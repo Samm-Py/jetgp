@@ -61,3 +61,7 @@ benchmark_lbfgs_grad.py
 verify_wdegp_grad.py
 verify_degp_grad.py
 utils.py
+
+# Profiler output (cProfile / line_profiler)
+*.prof
+*.lprof
