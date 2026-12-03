@@ -7,14 +7,14 @@ As a module:
     build_module('m10n4', '/path/to/otilib-master')
 
 As a script:
-    python build_static.py m10n4 /path/to/otilib-master
+    python build_static.py m10n4 /path/to/otilib-master [--output-base DIR] [--build-dir DIR]
 """
+import argparse
 import os
 import re
-import sys
 
 
-def build_module(module_target, otilib_path, build_dir=None):
+def build_module(module_target, otilib_path, build_dir=None, output_base=None):
     """
     Compile a Cython static onumm module and install it into pyoti.static.
 
@@ -30,12 +30,17 @@ def build_module(module_target, otilib_path, build_dir=None):
         Path to the otilib-master root directory.
     build_dir : str, optional
         Intermediate build directory. Defaults to <otilib_path>/build.
+    output_base : str, optional
+        Directory that contains the installed ``pyoti`` package (the .so goes
+        to ``<output_base>/pyoti/static/``). If omitted, it is found by
+        importing pyoti. Pass it explicitly to keep pyoti out of this process:
+        importing pyoti reserves tens of GB of virtual memory, after which
+        fork() (used by distutils to start gcc) can fail with ENOMEM.
     """
     import numpy
     from distutils.core import setup
     from distutils.extension import Extension
     from Cython.Build import cythonize
-    import pyoti
 
     match = re.match(r'm(\d+)n(\d+)', module_target)
     if not match:
@@ -50,8 +55,10 @@ def build_module(module_target, otilib_path, build_dir=None):
     # package path, so pyoti.static.onumm* lands at:
     #   <output_base>/pyoti/static/onumm*.so
     # Setting output_base to site-packages puts it alongside the installed pyoti.
-    pyoti_dir = pyoti.__path__[0]           # .../site-packages/pyoti
-    output_base = os.path.dirname(pyoti_dir) # .../site-packages
+    if output_base is None:
+        import pyoti
+        output_base = os.path.dirname(pyoti.__path__[0])  # .../site-packages
+    pyoti_dir = os.path.join(output_base, 'pyoti')
 
     os.environ['CFLAGS'] = (
         os.environ.get('CFLAGS', '') + f" -I{otilib_path}/include"
@@ -102,8 +109,16 @@ def build_module(module_target, otilib_path, build_dir=None):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 3:
-        print("Usage: python build_static.py <mXnY> <otilib_path>")
-        print("Example: python build_static.py m10n4 /path/to/otilib-master")
-        sys.exit(1)
-    build_module(sys.argv[1], sys.argv[2])
+    parser = argparse.ArgumentParser(
+        description="Build a static pyoti onumm module, e.g. "
+                    "python build_static.py m10n4 /path/to/otilib-master")
+    parser.add_argument("module_target", help="module target, e.g. m10n4")
+    parser.add_argument("otilib_path", help="path to the otilib-master root directory")
+    parser.add_argument("--output-base", default=None,
+                        help="directory containing the installed pyoti package "
+                             "(default: found by importing pyoti)")
+    parser.add_argument("--build-dir", default=None,
+                        help="intermediate build directory (default: <otilib_path>/build)")
+    args = parser.parse_args()
+    build_module(args.module_target, args.otilib_path,
+                 build_dir=args.build_dir, output_base=args.output_base)
