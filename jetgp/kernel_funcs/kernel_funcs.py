@@ -2,6 +2,7 @@ import numpy as np
 import jetgp.utils
 from line_profiler import profile
 import importlib
+import shutil
 import subprocess
 import sys
 import os
@@ -198,28 +199,74 @@ def _compile_oti_module(n_bases, oti_order, otilib_path=None):
 
     build_dir = os.path.join(otilib_path, 'build')
     module_target = f"m{n_bases}n{oti_order}"
+    os.makedirs(build_dir, exist_ok=True)
+    log_dir = os.path.join(build_dir, 'build_logs')
+    os.makedirs(log_dir, exist_ok=True)
+    log_path = os.path.join(log_dir, f"autocompile_{module_target}.log")
+    open(log_path, 'w').close()
 
     print(f"Compiling OTI module: {module_target}")
     print(f"  otilib_path: {otilib_path}")
     print(f"  build_dir: {build_dir}")
+    print(f"  log: {log_path}")
 
-    # Step 1: Generate C code using cmod_writer (from jetgp)
+    # Step 1: Generate C code using cmod_writer (from jetgp). Runs in this
+    # process; it needs pyoti.core but starts no child processes.
     print(f"Step 1/4: Generating C code for m={n_bases}, n={oti_order}...")
     _run_cmod_writer(n_bases, oti_order, otilib_path)
 
-    # Step 2: Run cmake (if needed)
+    # Steps 2-4 start child processes through _spawn (see its docstring for why
+    # not subprocess).
     print("Step 2/4: Running cmake...")
-    _run_cmake(build_dir)
+    _run_cmake(build_dir, log_path)
 
-    # Step 3: Run make
     print(f"Step 3/4: Compiling {module_target}...")
-    _run_make(build_dir, module_target)
+    _run_make(build_dir, module_target, log_path)
 
-    # Step 4: Build and install Python module
     print(f"Step 4/4: Building Python module...")
-    _run_build_static(build_dir, module_target, otilib_path)
+    _run_build_static(build_dir, module_target, otilib_path, log_path)
 
     print(f"Successfully compiled {module_target}")
+
+
+def _spawn(argv, log_path, env=None):
+    """
+    Run a command to completion, appending its stdout and stderr to log_path.
+
+    Uses os.posix_spawn rather than subprocess. Importing pyoti reserves tens of
+    GB of virtual memory; under Linux's default overcommit heuristic, fork()
+    from such a process fails with ENOMEM on machines with less RAM + swap than
+    that, and subprocess on Python < 3.10 forks. posix_spawn starts the child
+    without duplicating the parent's address space, so it is unaffected.
+
+    Raises RuntimeError with the tail of the log if the command fails.
+    """
+    exe = argv[0] if os.path.isabs(argv[0]) else shutil.which(argv[0])
+    if exe is None:
+        raise RuntimeError(f"'{argv[0]}' not found on PATH")
+    env = dict(os.environ) if env is None else env
+
+    if hasattr(os, 'posix_spawn'):
+        file_actions = [
+            (os.POSIX_SPAWN_OPEN, 0, os.devnull, os.O_RDONLY, 0),
+            (os.POSIX_SPAWN_OPEN, 1, log_path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644),
+            (os.POSIX_SPAWN_DUP2, 1, 2),
+        ]
+        pid = os.posix_spawn(exe, [exe] + list(argv[1:]), env, file_actions=file_actions)
+        _, status = os.waitpid(pid, 0)
+        code = os.WEXITSTATUS(status) if os.WIFEXITED(status) else -os.WTERMSIG(status)
+    else:
+        with open(log_path, 'a') as log:
+            code = subprocess.run([exe] + list(argv[1:]), stdin=subprocess.DEVNULL,
+                                  stdout=log, stderr=subprocess.STDOUT, env=env).returncode
+
+    if code != 0:
+        with open(log_path, errors='replace') as log:
+            tail = ''.join(log.readlines()[-20:])
+        raise RuntimeError(
+            f"'{' '.join(argv)}' failed with exit code {code}. "
+            f"Last lines of {log_path}:\n{tail}"
+        )
 
 
 def _run_cmod_writer(n_bases, oti_order, otilib_path):
@@ -230,47 +277,35 @@ def _run_cmod_writer(n_bases, oti_order, otilib_path):
     w.write_files(base_dir=otilib_path)
 
 
-def _run_cmake(build_dir):
-    """Run cmake in the build directory."""
-    os.makedirs(build_dir, exist_ok=True)
-
-    result = subprocess.run(
-        ['cmake', '..'],
-        cwd=build_dir,
-        capture_output=True,
-        text=True
-    )
-
-    if result.returncode != 0:
-        raise RuntimeError(
-            f"cmake failed with return code {result.returncode}.\n"
-            f"stdout: {result.stdout}\n"
-            f"stderr: {result.stderr}"
-        )
+def _run_cmake(build_dir, log_path):
+    """Configure the otilib build tree (equivalent to `cd build_dir && cmake ..`)."""
+    source_dir = os.path.dirname(os.path.abspath(build_dir))
+    _spawn(['cmake', '-S', source_dir, '-B', build_dir], log_path)
 
 
-def _run_make(build_dir, module_target, n_jobs=8):
+def _run_make(build_dir, module_target, log_path, n_jobs=8):
     """Run make for the specific module target."""
-    result = subprocess.run(
-        ['make', module_target, f'-j{n_jobs}'],
-        cwd=build_dir,
-        capture_output=True,
-        text=True
-    )
-
-    if result.returncode != 0:
-        raise RuntimeError(
-            f"make failed with return code {result.returncode}.\n"
-            f"stdout: {result.stdout}\n"
-            f"stderr: {result.stderr}"
-        )
+    _spawn(['make', '-C', build_dir, module_target, f'-j{n_jobs}'], log_path)
 
 
-def _run_build_static(build_dir, module_target, otilib_path):
-    """Build and install the Python module using jetgp's build_static."""
-    from jetgp.build_static import build_module
+def _run_build_static(build_dir, module_target, otilib_path, log_path):
+    """
+    Build and install the Python module with jetgp.build_static, in a fresh
+    interpreter that never imports pyoti, so distutils can fork gcc.
+    """
+    import pyoti
+    output_base = os.path.dirname(pyoti.__path__[0])
 
-    build_module(module_target, otilib_path=otilib_path, build_dir=build_dir)
+    # Make sure the child can import this copy of jetgp even if the parent
+    # found it through a sys.path edit rather than PYTHONPATH.
+    jetgp_parent = os.path.dirname(os.path.dirname(os.path.abspath(jetgp.utils.__file__)))
+    env = dict(os.environ)
+    env['PYTHONPATH'] = os.pathsep.join(
+        p for p in (jetgp_parent, env.get('PYTHONPATH', '')) if p)
+
+    _spawn([sys.executable, '-m', 'jetgp.build_static', module_target, otilib_path,
+            '--output-base', output_base, '--build-dir', build_dir],
+           log_path, env=env)
 
 
 class KernelFactory:
