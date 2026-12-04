@@ -1,11 +1,14 @@
 """
-Benchmark: sliced SDEGP (option C — shared ff block, slice-restricted
-gradients, signed weights from eq. 17) vs standard WDEGP (one-submodel-
-per-point) on Morris 20D.
+Benchmark: SDEGP (tree-structured sliced likelihood) vs standard WDEGP
+(one-submodel-per-point) on Morris 20D.
 
 Reports NRMSE for:
   - WDEGP  (weighted sum of per-point submodels)
-  - SDEGP  (sliced, option C)
+  - SDEGP  (default partition: balanced k-means joined by a spanning tree)
+
+Usage: python jetgp_sdegp_sliced_morris.py [partition]
+  partition: "balanced_kmeans" (default) or "slice" (Cheng & Zimmermann's
+  chain of slices). Non-default partitions write results_..._<partition>.json.
 """
 import os
 import sys
@@ -28,9 +31,10 @@ N_MACROREPLICATES = 1
 N_TEST = 2000
 KERNEL = "SE"
 KERNEL_TYPE = "anisotropic"
-# Number of slices for the sliced likelihood. With m slices we get
-# (m-1) pair blocks + (m-2) single-slice correction blocks = 2m - 3 submodels.
-M_SLICES = 5
+# Number of groups for the sliced likelihood (m - 1 pair blocks plus one
+# correction block per group of degree >= 2; 2m - 3 submodels for the chain).
+M_SLICES = 13
+PARTITION = sys.argv[1] if len(sys.argv) > 1 else "balanced_kmeans"
 
 TESTS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(TESTS_DIR, 'data')
@@ -58,6 +62,7 @@ def build_sdegp_sliced(X, y, grads, m):
         X, y, grads,
         n_order=1, m=m,
         kernel=KERNEL, kernel_type=KERNEL_TYPE,
+        partition=PARTITION,
     )
     return model, model.slice_dim, [len(s) for s in model.slices]
 
@@ -83,7 +88,7 @@ def run_single(n_train, seed):
     y_pred_w = np.asarray(y_pred_w).flatten()
     m_w = compute_metrics(y_test, y_pred_w)
 
-    # --- Sliced SDEGP (option C) ---
+    # --- SDEGP ---
     smodel, slice_dim, slice_sizes = build_sdegp_sliced(X, y, g, M_SLICES)
     t0 = time.perf_counter()
     s_params = smodel.optimize_hyperparameters(
@@ -99,6 +104,7 @@ def run_single(n_train, seed):
 
     return {
         'n_train': n_train, 'seed': seed, 'm_slices': M_SLICES,
+        'partition': PARTITION, 'n_submodels': smodel.num_submodels,
         'slice_dim': slice_dim, 'slice_sizes': slice_sizes,
         'wdegp_nrmse': m_w['nrmse'], 'wdegp_rmse': m_w['rmse'],
         'wdegp_train_time': t_w_train,
@@ -112,7 +118,7 @@ def main():
     results = []
     for n_train in SAMPLE_SIZES:
         print(f"\n{'=' * 66}")
-        print(f"  WDEGP vs sliced SDEGP (m={M_SLICES}) — Morris 20D — n={n_train}")
+        print(f"  WDEGP vs SDEGP (m={M_SLICES}, {PARTITION}) — Morris 20D — n={n_train}")
         print(f"{'=' * 66}")
         for rep in range(N_MACROREPLICATES):
             seed = 1000 + rep
@@ -136,7 +142,8 @@ def main():
         print(f"    WDEGP NRMSE: mean={np.mean(w):.6e}, std={np.std(w):.6e}")
         print(f"    SDEGP NRMSE: mean={np.mean(s):.6e}, std={np.std(s):.6e}")
 
-    outfile = os.path.join(DATA_DIR, f"results_sdegp_sliced_{FUNCTION_NAME}.json")
+    suffix = "" if PARTITION == "balanced_kmeans" else f"_{PARTITION}"
+    outfile = os.path.join(DATA_DIR, f"results_sdegp_sliced_{FUNCTION_NAME}{suffix}.json")
     with open(outfile, 'w') as f:
         json.dump(results, f, indent=2)
     print(f"\nResults saved to {outfile}")

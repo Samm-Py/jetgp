@@ -3,15 +3,17 @@ Sliced Derivative-Enhanced Gaussian Process (SDEGP)
 
 Overview
 --------
-The **Sliced Derivative-Enhanced Gaussian Process (SDEGP)** implements the Sliced GE-Kriging (SGE-Kriging) method from `Cheng & Zimmermann (2024) <https://doi.org/10.1007/s00158-024-03804-9>`_. It accelerates hyperparameter optimization for Derivative-Enhanced GPs by replacing the full joint log-likelihood with a **sliced 2-appendant likelihood factorization**.
+The **Sliced Derivative-Enhanced Gaussian Process (SDEGP)** speeds up hyperparameter optimization for derivative-enhanced GPs by replacing the full joint log-likelihood with a signed sum of smaller block log-likelihoods. It builds on the Sliced GE-Kriging (SGE-Kriging) method of `Cheng & Zimmermann (2024) <https://doi.org/10.1007/s00158-024-03804-9>`_, generalizing their chain of slices to any tree of point groups.
 
-**Key idea:** Training points are partitioned into :math:`m` slices along the coordinate with the largest derivative-based sensitivity index. The log-likelihood is then approximated as a signed sum of smaller submodel log-likelihoods:
+**Key idea:** Training points are split into :math:`m` groups of nearly equal size, and nearby groups are linked by a tree: :math:`m - 1` links that connect every group without forming a loop. The log-likelihood is then approximated as a signed sum of smaller submodel log-likelihoods, one for each linked pair of groups, minus a correction for each group shared by several pairs:
 
 .. math::
-   \ln \hat{f}(\tilde{\mathbf{y}}) = \sum_{i=1}^{m-1} \ln f(\tilde{\mathbf{y}}_i, \tilde{\mathbf{y}}_{i+1})
-   \;-\; \sum_{i=2}^{m-1} \ln f(\tilde{\mathbf{y}}_i)
+   \ln \hat{f}(\tilde{\mathbf{y}}) = \sum_{(i,j) \in E} \ln f(\tilde{\mathbf{y}}_i, \tilde{\mathbf{y}}_j)
+   \;-\; \sum_{i=1}^{m} (d_i - 1) \ln f(\tilde{\mathbf{y}}_i)
 
-This produces :math:`2m - 3` submodels: :math:`m-1` pair blocks (weight :math:`+1`) and :math:`m-2` single-slice correction blocks (weight :math:`-1`). Because each submodel involves only a subset of the training points, the Cholesky decompositions are smaller and faster.
+where :math:`E` is the set of links and :math:`d_i` is the number of links at group :math:`i`.
+
+By default (``partition="balanced_kmeans"``), the groups come from k-means clustering with equal group sizes, after scaling each input by its derivative-based sensitivity (the root-mean-square of the derivative along that input), so groups are compact along the inputs where the function changes fastest. The tree links the groups whose centres are closest (a minimum spanning tree). With ``partition="slice"``, the groups are instead Cheng & Zimmermann's slices along the single most sensitive input, linked as a chain; the formula above then reduces to their 2-appendant likelihood with :math:`2m - 3` submodels. Because each submodel involves only a subset of the training points, its Cholesky decomposition is smaller and faster.
 
 **Prediction** is always exact: after optimizing hyperparameters with the sliced likelihood, a full DEGP model is built for inference.
 
@@ -35,13 +37,13 @@ Step 1: Import required packages
 
    from jetgp.full_degp.degp import degp
    from jetgp.sdegp.sdegp import sdegp
-   from jetgp.sdegp.sliced_partition import partition_indices
+   from jetgp.sdegp.sliced_partition import balanced_kmeans_indices, partition_indices
    import jetgp.utils as utils
 
    print("Modules imported successfully.")
 
 **Explanation:**
-We import the ``degp`` module for the baseline, ``sdegp`` for the sliced model, and ``partition_indices`` to visualize the partitioning strategy.
+We import the ``degp`` module for the baseline, ``sdegp`` for the sliced model, and two partition helpers, ``balanced_kmeans_indices`` (the default) and ``partition_indices`` (the slicing option), to compare the two partitions in Step 4.
 
 ---
 
@@ -114,61 +116,69 @@ Step 4: Visualize the partitioning strategy
 
 .. jupyter-execute::
 
-   M = 5  # number of slices
-   slices, slice_dim = partition_indices(X_train, grads, M)
+   M = 5  # number of groups
+   groups, edges = balanced_kmeans_indices(X_train, grads, M)   # default partition
+   slices, slice_dim = partition_indices(X_train, grads, M)     # partition="slice"
+   chain = [(i, i + 1) for i in range(M - 1)]
 
-   # Sensitivity indices
-   S = np.mean(grads**2, axis=0)
+   S = np.mean(grads**2, axis=0)  # sensitivity indices
    dim_labels = [r'$x_1$', r'$x_2$']
+   colors = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac']
 
-   fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+   def draw_partition(ax, parts, links, title):
+       centres = np.array([X_train[p].mean(axis=0) for p in parts])
+       for i, j in links:  # tree links between group centres
+           ax.plot(centres[[i, j], 0], centres[[i, j], 1], color='#6b6b6b', lw=1.5, zorder=1)
+       for k, p in enumerate(parts):
+           ax.scatter(X_train[p, 0], X_train[p, 1], s=80, color=colors[k],
+                      edgecolors='white', linewidths=1.5, zorder=3)
+           ax.annotate(str(k + 1), centres[k], ha='center', va='center', fontsize=9,
+                       color='#222222', zorder=4,
+                       bbox=dict(boxstyle='circle,pad=0.25', fc='white', ec='#6b6b6b', lw=1))
+       pad = 0.04 * (BOUNDS_HI - BOUNDS_LO)  # keep edge points whole
+       ax.set_xlim(BOUNDS_LO[0] - pad[0], BOUNDS_HI[0] + pad[0])
+       ax.set_ylim(BOUNDS_LO[1] - pad[1], BOUNDS_HI[1] + pad[1])
+       ax.set_aspect('equal')
+       ax.set_xlabel(r'$x_1$'); ax.set_ylabel(r'$x_2$')
+       ax.set_title(title, fontsize=12)
+       for side in ('top', 'right'):
+           ax.spines[side].set_visible(False)
 
-   # --- Left panel: sensitivity bar chart ---
+   fig, axes = plt.subplots(1, 3, figsize=(15, 5), gridspec_kw={'width_ratios': [0.7, 1, 1]})
+
+   # (a) sensitivity indices
    ax = axes[0]
-   colors_bar = ['#e74c3c' if i == slice_dim else '#3498db' for i in range(DIM)]
-   ax.bar(dim_labels, S, color=colors_bar, edgecolor='black', width=0.5)
-   ax.set_ylabel('Sensitivity index  $S_k = \\mathrm{mean}(\\partial f / \\partial x_k)^2$',
-                  fontsize=11)
-   ax.set_title('Sensitivity Indices (slicing along max)', fontsize=13)
+   ax.bar(dim_labels, S, color='#257de0', width=0.5)
    for i, v in enumerate(S):
-       ax.text(i, v + 0.02 * max(S), f'{v:.1f}', ha='center', fontsize=11)
+       ax.text(i, v, f'{v:.0f}', ha='center', va='bottom', fontsize=10, color='#222222')
+   ax.set_ylabel(r'$S_k = \mathrm{mean}\,(\partial f / \partial x_k)^2$')
+   ax.set_title('Sensitivity indices', fontsize=12)
+   for side in ('top', 'right'):
+       ax.spines[side].set_visible(False)
 
-   # --- Right panel: domain with colored slices ---
-   ax = axes[1]
-   cmap = plt.cm.Set2
-   slice_colors = [cmap(i / M) for i in range(M)]
-   for i, s_idx in enumerate(slices):
-       ax.scatter(X_train[s_idx, 0], X_train[s_idx, 1],
-                  c=[slice_colors[i]], s=80, edgecolors='black', linewidths=0.8,
-                  label=f'Slice {i+1} ({len(s_idx)} pts)', zorder=3)
-
-   # Draw slice boundaries (sorted along slice_dim)
-   boundaries = []
+   # (b) slicing: slabs along the most sensitive input, linked as a chain
+   draw_partition(axes[1], slices, chain,
+                  f'partition="slice": chain of slabs along {dim_labels[slice_dim]}')
    for i in range(M - 1):
-       max_val = max(X_train[s, slice_dim] for s in slices[i])
-       min_val = min(X_train[s, slice_dim] for s in slices[i + 1])
-       boundary = (max_val + min_val) / 2.0
-       boundaries.append(boundary)
-       if slice_dim == 0:
-           ax.axvline(boundary, color='gray', ls='--', alpha=0.6)
-       else:
-           ax.axhline(boundary, color='gray', ls='--', alpha=0.6)
+       edge = (X_train[slices[i], slice_dim].max() + X_train[slices[i + 1], slice_dim].min()) / 2
+       (axes[1].axvline if slice_dim == 0 else axes[1].axhline)(edge, color='#b0b0b0', ls='--', lw=1, zorder=0)
 
-   ax.set_xlabel(r'$x_1$', fontsize=12)
-   ax.set_ylabel(r'$x_2$', fontsize=12)
-   ax.set_title(f'Domain Partitioning: {M} slices along {dim_labels[slice_dim]}',
-                fontsize=13)
-   ax.legend(fontsize=9)
-   ax.grid(True, alpha=0.2)
-   plt.tight_layout()
+   # (c) balanced k-means (default): compact equal-size groups, linked by a tree
+   draw_partition(axes[2], groups, edges, 'partition="balanced_kmeans" (default): tree of groups')
+
+   handles = [plt.Line2D([], [], marker='o', ls='', markersize=8, markerfacecolor=col,
+                         markeredgecolor='white', label=f'Group {k + 1}') for k, col in enumerate(colors)]
+   handles.append(plt.Line2D([], [], color='#6b6b6b', lw=1.5, label='Link (pair block)'))
+   fig.legend(handles=handles, loc='lower center', ncol=6, frameon=False, fontsize=10)
+   plt.tight_layout(rect=(0, 0.07, 1, 1))
    plt.show()
 
-   print(f"\nSlice dimension: {slice_dim} ({dim_labels[slice_dim]})")
-   print(f"Slice sizes: {[len(s) for s in slices]}")
-   print(f"Number of submodels: {2*M - 3}")
+   deg = np.bincount(np.ravel(edges), minlength=M)
+   print(f"Slicing:          sizes {[len(s) for s in slices]}, {2 * M - 3} submodels")
+   print(f"Balanced k-means: sizes {[len(g) for g in groups]}, {len(edges) + int((deg > 1).sum())} submodels")
 
 **Explanation:**
-The left panel shows the sensitivity indices :math:`S_k = \mathrm{mean}((\partial f / \partial x_k)^2)` for each coordinate. The partition selects the dimension with the largest :math:`S_k`. The right panel shows the training points colored by their slice assignment. Dashed lines indicate slice boundaries. With :math:`m=5` slices, we get :math:`2(5)-3 = 7` submodels.
+The left panel shows the sensitivity indices :math:`S_k = \mathrm{mean}((\partial f / \partial x_k)^2)` for each input; here :math:`x_1` is about three times as sensitive as :math:`x_2`. The middle panel shows the paper's slicing: five slabs along :math:`x_1`, linked as a chain, so points in one slab can be far apart in :math:`x_2` (slab 3 spans most of its range). The right panel shows the default balanced k-means: the same group sizes, but each group is compact once each input is scaled by :math:`\sqrt{S_k}`, which stretches :math:`x_1` by about 1.7 relative to :math:`x_2`. The groups are linked by a minimum spanning tree between their centres, and each link is one pair block. Here the tree happens to be a path; in general it can branch. Both partitions give 4 pair blocks and 3 correction blocks, 7 submodels in all.
 
 ---
 
@@ -205,7 +215,7 @@ Step 5: Build SDEGP and DEGP models
    print("DEGP model built.")
 
 **Explanation:**
-The SDEGP constructor takes raw ``(X, y, grads)`` and internally builds the sliced submodels. Compare this with the standard DEGP which requires manually specifying ``der_indices``, ``derivative_locations``, and the structured ``y_train`` list.
+The SDEGP constructor takes raw ``(X, y, grads)``, partitions the points (balanced k-means unless you pass ``partition="slice"`` or your own function), and builds the submodels internally. Compare this with the standard DEGP, which requires manually specifying ``der_indices``, ``derivative_locations``, and the structured ``y_train`` list.
 
 ---
 
@@ -243,20 +253,22 @@ Step 6: Visualize covariance matrices
    n_bases_s = phi_s.get_active_bases()[-1]
    phi_exp_s = phi_s.get_all_derivs(n_bases_s, 2 * sdegp_model.n_order)
 
-   # Pair block 0 (slices 0+1, weight +1)
+   # Pair block 0: the first linked pair of groups (weight +1)
    K_pair = sdegp_utils.rbf_kernel(
        phi_s, phi_exp_s, sdegp_model.n_order, sdegp_model.n_bases,
        sdegp_model.flattened_der_indices[0], sdegp_model.powers[0],
-       index=sdegp_model.derivative_locations[0]
+       index=sdegp_model.derivative_locations[0],
+       function_locations=sdegp_model.function_locations[0],
    )
    K_pair.flat[::K_pair.shape[0] + 1] += (10**sigma_n)**2
 
-   # Correction block (first single-slice block, weight -1)
-   corr_idx = M - 1  # index of first correction block
+   # First correction block: a single group (weight -(deg - 1))
+   corr_idx = M - 1  # pair blocks come first, one per link: M - 1 of them
    K_corr = sdegp_utils.rbf_kernel(
        phi_s, phi_exp_s, sdegp_model.n_order, sdegp_model.n_bases,
        sdegp_model.flattened_der_indices[corr_idx], sdegp_model.powers[corr_idx],
-       index=sdegp_model.derivative_locations[corr_idx]
+       index=sdegp_model.derivative_locations[corr_idx],
+       function_locations=sdegp_model.function_locations[corr_idx],
    )
    K_corr.flat[::K_corr.shape[0] + 1] += (10**sigma_n)**2
 
@@ -267,11 +279,11 @@ Step 6: Visualize covariance matrices
    fig.colorbar(im0, ax=axes[0], shrink=0.8, label=r'$\log_{10}|K|$')
 
    im1 = axes[1].imshow(np.log10(np.abs(K_pair) + 1e-15), cmap='viridis', aspect='auto')
-   axes[1].set_title(f'Pair Block (w=+1, {K_pair.shape[0]}x{K_pair.shape[0]})', fontsize=12)
+   axes[1].set_title(f'Pair Block (w={sdegp_model.submodel_weights[0]:+g}, {K_pair.shape[0]}x{K_pair.shape[0]})', fontsize=12)
    fig.colorbar(im1, ax=axes[1], shrink=0.8, label=r'$\log_{10}|K|$')
 
    im2 = axes[2].imshow(np.log10(np.abs(K_corr) + 1e-15), cmap='viridis', aspect='auto')
-   axes[2].set_title(f'Correction Block (w=-1, {K_corr.shape[0]}x{K_corr.shape[0]})', fontsize=12)
+   axes[2].set_title(f'Correction Block (w={sdegp_model.submodel_weights[corr_idx]:+g}, {K_corr.shape[0]}x{K_corr.shape[0]})', fontsize=12)
    fig.colorbar(im2, ax=axes[2], shrink=0.8, label=r'$\log_{10}|K|$')
 
    for ax in axes:
@@ -286,7 +298,7 @@ Step 6: Visualize covariance matrices
    print(f"Correction block matrix:   {K_corr.shape[0]} x {K_corr.shape[0]}")
 
 **Explanation:**
-The full DEGP kernel matrix has size :math:`N(1+d) \times N(1+d)` — for 15 points and 2 derivatives that is :math:`45 \times 45`. Each SDEGP submodel operates on a subset of these constraints. The pair blocks contain two adjacent slices and the correction blocks contain a single slice, so their kernel matrices are significantly smaller. This is the source of the computational speedup.
+The full DEGP kernel matrix has size :math:`N(1+d) \times N(1+d)` — for 15 points and 2 derivatives that is :math:`45 \times 45`. Each SDEGP submodel operates on a subset of these constraints: a pair block covers two linked groups (6 points, :math:`18 \times 18` here) and a correction block a single group (3 points, :math:`9 \times 9`), so their kernel matrices are much smaller. This is the source of the computational speedup.
 
 ---
 
@@ -324,7 +336,7 @@ Step 7: Optimize hyperparameters
    print(f"Speedup: {t_degp / t_sdegp:.2f}x")
 
 **Explanation:**
-Both models use the same optimizer settings for a fair comparison. The SDEGP optimizer works with smaller kernel matrices, so each NLL evaluation is cheaper. The speedup grows with the number of training points and dimensions.
+Both models use the same optimizer settings for a fair comparison. On a problem this small, SDEGP is slower (the printed speedup is below 1): with only 45 constraints, the savings from smaller matrices are outweighed by the extra work of handling seven submodels. The advantage appears as the number of training points and dimensions grows, because the cost of factorizing the full kernel matrix grows with the cube of its size while each submodel stays small. On the 20-dimensional Morris function with 100 training points, for example, SDEGP with :math:`m = 9` trained about three times faster than DEGP (7 s against 21 s on a laptop) and about five times faster with :math:`m = 20`; in both cases its prediction error was somewhat larger, by 15–25%.
 
 ---
 
@@ -409,7 +421,7 @@ Step 8: Compare predictions
    print(f"SDEGP NRMSE: {nrmse_sdegp:.6f}")
 
 **Explanation:**
-Both models produce similar prediction accuracy, confirming that the sliced likelihood approximation preserves the quality of the optimized hyperparameters. The error patterns are nearly identical.
+Both models reproduce the function closely: the predictions are visually indistinguishable from the true surface, and both NRMSE values are well under 1% of the function's standard deviation. The errors follow the same pattern, concentrated in the top-left corner far from the training points, where SDEGP's error is somewhat larger. With only 15 points, the full likelihood usually gives slightly better hyperparameters: in our tests on Branin, SDEGP was more accurate than DEGP in 1 of 10 designs with 15 points and in 5 of 10 with 30.
 
 ---
 
@@ -418,72 +430,76 @@ Step 9: Likelihood surface comparison
 
 .. jupyter-execute::
 
-   # Fix sigma_f and sigma_n at the DEGP-optimized values, sweep theta1 and theta2
-   sigma_f_fixed = params_degp[-2]
-   sigma_n_fixed = params_degp[-1]
+   # Sweep theta1 and theta2 with sigma_f fixed at the DEGP optimum. The noise is set to
+   # sigma_n = sigma_f * 1e-4 instead of its optimum (about 1e-11 here), so the kernel
+   # matrix stays well conditioned across the grid.
+   from matplotlib.colors import LinearSegmentedColormap
 
-   n_sweep = 40
-   theta1_range = np.linspace(-0.5, 0.5, n_sweep)
-   theta2_range = np.linspace(-1.4, -1.0, n_sweep)
-   T1, T2 = np.meshgrid(theta1_range, theta2_range)
+   seq_cmap = LinearSegmentedColormap.from_list(
+       'blues', ['#cce3fd', '#6aabf1', '#257de0', '#1757ac', '#0e3d7e'])
+   div_cmap = LinearSegmentedColormap.from_list('blue_red', ['#257de0', '#efefef', '#ec4647'])
 
-   nll_degp_grid = np.full_like(T1, np.nan)
-   nll_sdegp_grid = np.full_like(T1, np.nan)
+   def nll_surface(model, sigma_f, theta1_range, theta2_range):
+       """NLL on a (theta1, theta2) grid with sigma_f fixed and sigma_n = sigma_f * 1e-4.
+       Points where the optimizer reports a failed factorization are left blank (NaN)."""
+       T1, T2 = np.meshgrid(theta1_range, theta2_range)
+       grid = np.empty_like(T1)
+       for i in range(T1.shape[0]):
+           for j in range(T1.shape[1]):
+               x0 = np.array([T1[i, j], T2[i, j], sigma_f, sigma_f - 4.0])
+               grid[i, j] = model.optimizer.nll_wrapper(x0)
+       grid[grid >= 1e6] = np.nan
+       return T1, T2, grid
 
-   for i in range(n_sweep):
-       for j in range(n_sweep):
-           x0 = np.array([T1[i, j], T2[i, j], sigma_f_fixed, sigma_n_fixed])
-           nll_degp_grid[i, j] = degp_model.optimizer.nll_wrapper(x0)
-           nll_sdegp_grid[i, j] = sdegp_model.optimizer.nll_wrapper(x0)
+   def plot_nll_surfaces(T1, T2, nll_degp, nll_sdegp, title_suffix=''):
+       top = 30.0  # show NLL up to 30 above each surface's own minimum
+       d_degp = nll_degp - np.nanmin(nll_degp)
+       d_sdegp = nll_sdegp - np.nanmin(nll_sdegp)
+       # DEGP: open ring, SDEGP: filled triangle, so both stay visible when they coincide
+       minima = {'DEGP minimum': (np.unravel_index(np.nanargmin(nll_degp), T1.shape),
+                                  dict(marker='o', ms=15, mfc='none', mec='#222222', mew=2)),
+                 'SDEGP minimum': (np.unravel_index(np.nanargmin(nll_sdegp), T1.shape),
+                                   dict(marker='^', ms=9, mfc='#222222', mec='white', mew=1))}
 
-   # Clip for better visualization
-   nll_min = min(np.nanmin(nll_degp_grid), np.nanmin(nll_sdegp_grid))
-   clip_max = nll_min + 80
-   nll_degp_clip = np.clip(nll_degp_grid, None, clip_max)
-   nll_sdegp_clip = np.clip(nll_sdegp_grid, None, clip_max)
+       fig, axes = plt.subplots(1, 3, figsize=(18, 5.4))
+       for ax, d, name in ((axes[0], d_degp, 'DEGP'), (axes[1], d_sdegp, 'SDEGP')):
+           cs = ax.contourf(T1, T2, np.clip(d, None, top), levels=np.linspace(0, top, 31),
+                            cmap=seq_cmap)
+           ax.contour(T1, T2, d, levels=[1, 3, 10], colors='#222222', linewidths=0.8)
+           ax.set_title(f'{name}: NLL above its minimum{title_suffix}', fontsize=12)
+           fig.colorbar(cs, ax=ax, ticks=[0, 10, 20, 30], label=r'$\Delta$NLL')
 
-   fig, axes = plt.subplots(1, 3, figsize=(20, 5.5))
+       # Difference only where at least one surface is within `top` of its minimum
+       near = (d_degp < top) | (d_sdegp < top)
+       diff = np.where(near, np.clip(d_sdegp - d_degp, -top, top), np.nan)
+       cs = axes[2].contourf(T1, T2, diff, levels=np.linspace(-top, top, 31), cmap=div_cmap)
+       axes[2].set_title(f'Shape difference (SDEGP $-$ DEGP){title_suffix}', fontsize=12)
+       fig.colorbar(cs, ax=axes[2], ticks=[-30, -15, 0, 15, 30], label=r'$\Delta$NLL difference')
 
-   levels_nll = np.linspace(nll_min, clip_max, 40)
+       for ax in axes:
+           for label, ((i, j), style) in minima.items():
+               ax.plot(T1[i, j], T2[i, j], ls='none', label=label, **style)
+           ax.set_xlim(T1.min(), T1.max())
+           ax.set_ylim(T2.min(), T2.max())
+           ax.set_xlabel(r'$\log_{10}(\theta_1)$')
+           ax.set_ylabel(r'$\log_{10}(\theta_2)$')
+       handles, labels = axes[0].get_legend_handles_labels()
+       fig.legend(handles, labels, loc='lower center', ncol=2, frameon=False, fontsize=11)
+       plt.tight_layout(rect=(0, 0.07, 1, 1))
+       plt.show()
+       for label, ((i, j), _) in minima.items():
+           print(f"{label:14s} at (log10 theta1, log10 theta2) = ({T1[i, j]:.3f}, {T2[i, j]:.3f})")
+       n_failed = int(np.isnan(nll_degp).sum() + np.isnan(nll_sdegp).sum())
+       print(f"Failed grid points (blank): {n_failed}")
 
-   cs0 = axes[0].contourf(T1, T2, nll_degp_clip, levels=levels_nll, cmap='coolwarm')
-   axes[0].plot(params_degp[0], params_degp[1], 'k*', markersize=15, label='DEGP optimum')
-   axes[0].set_title('DEGP Negative Log-Likelihood', fontsize=13)
-   axes[0].set_xlabel(r'$\log_{10}(\theta_1)$', fontsize=12)
-   axes[0].set_ylabel(r'$\log_{10}(\theta_2)$', fontsize=12)
-   axes[0].legend()
-   fig.colorbar(cs0, ax=axes[0])
-
-   cs1 = axes[1].contourf(T1, T2, nll_sdegp_clip, levels=levels_nll, cmap='coolwarm')
-   axes[1].plot(params_sdegp[0], params_sdegp[1], 'k*', markersize=15, label='SDEGP optimum')
-   axes[1].set_title('SDEGP Negative Log-Likelihood', fontsize=13)
-   axes[1].set_xlabel(r'$\log_{10}(\theta_1)$', fontsize=12)
-   axes[1].set_ylabel(r'$\log_{10}(\theta_2)$', fontsize=12)
-   axes[1].legend()
-   fig.colorbar(cs1, ax=axes[1])
-
-   # Difference
-   nll_diff = nll_sdegp_grid - nll_degp_grid
-   diff_max = np.nanmax(np.abs(nll_diff))
-   cs2 = axes[2].contourf(T1, T2, nll_diff, levels=40, cmap='RdBu_r')
-   axes[2].set_title('NLL Difference (SDEGP - DEGP)', fontsize=13)
-   axes[2].set_xlabel(r'$\log_{10}(\theta_1)$', fontsize=12)
-   axes[2].set_ylabel(r'$\log_{10}(\theta_2)$', fontsize=12)
-   fig.colorbar(cs2, ax=axes[2])
-
-   plt.tight_layout()
-   plt.show()
-
-   # Report optimum locations
-   idx_degp = np.unravel_index(np.nanargmin(nll_degp_grid), nll_degp_grid.shape)
-   idx_sdegp = np.unravel_index(np.nanargmin(nll_sdegp_grid), nll_sdegp_grid.shape)
-   print(f"DEGP  NLL minimum at (theta1, theta2) = "
-         f"({theta1_range[idx_degp[1]]:.3f}, {theta2_range[idx_degp[0]]:.3f})")
-   print(f"SDEGP NLL minimum at (theta1, theta2) = "
-         f"({theta1_range[idx_sdegp[1]]:.3f}, {theta2_range[idx_sdegp[0]]:.3f})")
+   theta1_range = np.linspace(-0.6, 0.4, 40)
+   theta2_range = np.linspace(-1.9, -0.9, 40)
+   T1, T2, nll_degp_grid = nll_surface(degp_model, params_degp[-2], theta1_range, theta2_range)
+   _, _, nll_sdegp_grid = nll_surface(sdegp_model, params_degp[-2], theta1_range, theta2_range)
+   plot_nll_surfaces(T1, T2, nll_degp_grid, nll_sdegp_grid)
 
 **Explanation:**
-The likelihood surfaces show that SDEGP and DEGP share the same optimal region. The left and center panels are the NLL contours for DEGP and SDEGP respectively, with fixed :math:`\sigma_f` and :math:`\sigma_n`. The right panel shows their difference — the sliced approximation closely tracks the full likelihood, especially near the optimum.
+Each panel sweeps the two length scales with :math:`\sigma_f` fixed at the DEGP optimum and the noise set to :math:`\sigma_n = 10^{-4}\sigma_f`, because the optimizer's own noise value (about :math:`10^{-11}`) makes the kernel matrix nearly singular. Each surface is drawn relative to its own minimum, with contours 1, 3 and 10 above it, so the panels compare shapes. The two valleys overlap, but not exactly: SDEGP's minimum sits at about 16% shorter :math:`\theta_1` and 13% longer :math:`\theta_2`, and because DEGP's valley is narrow in :math:`\theta_1`, that point lies 40 above DEGP's minimum on the full likelihood (off the colour scale in the left panel). With only 15 points the sliced likelihood is a coarse approximation; in the second-order example below, the two minima coincide. The shift costs some accuracy but not much, as Step 8 showed.
 
 ---
 
@@ -491,10 +507,11 @@ Summary
 ~~~~~~~
 This example demonstrates first-order SDEGP on the 2D Branin-Hoo function:
 
-- The sensitivity-based partition selects the most influential coordinate for slicing
-- Covariance submatrices are significantly smaller than the full matrix, enabling faster optimization
-- The likelihood surfaces of SDEGP and DEGP share the same minimum region
-- Prediction accuracy is comparable, with SDEGP being faster to train
+- Balanced k-means splits the points into compact, equal-size groups linked by a tree (the paper's slicing is available with ``partition="slice"``)
+- Each submodel's kernel matrix is much smaller than the full one (:math:`18 \times 18` and :math:`9 \times 9` against :math:`45 \times 45`)
+- The likelihood valleys of SDEGP and DEGP overlap; with only 15 points, SDEGP's minimum is slightly shifted
+- Predictions are nearly as accurate as DEGP's
+- With only 15 points SDEGP trains more slowly than DEGP; its advantage appears on larger problems (about three times faster on a 20-dimensional problem with 100 points, see Step 7)
 
 ---
 
@@ -576,7 +593,7 @@ Step 2: Build second-order DEGP model
          f"({N_TRAIN} function + {N_TRAIN * n_deriv_types} derivatives)")
 
 **Explanation:**
-With second-order derivatives in 2D, each training point contributes 6 constraints (1 function value + 2 first derivatives + 3 second derivatives), making the kernel matrix :math:`90 \times 90` for 15 training points. This is where SDEGP's slicing becomes particularly beneficial.
+With second-order derivatives in 2D, each training point contributes 6 constraints (1 function value + 2 first derivatives + 3 second derivatives), making the full kernel matrix :math:`90 \times 90` for 15 training points, while SDEGP's largest block covers 6 points, :math:`36 \times 36`.
 
 ---
 
@@ -595,10 +612,11 @@ Step 3: Build second-order SDEGP model
    )
 
    print(f"Second-order SDEGP built: {sdegp_model_2.num_submodels} submodels")
-   print(f"Slice dimension: {sdegp_model_2.slice_dim}")
+   print(f"Partition: {sdegp_model_2.partition}, group sizes "
+         f"{[len(g) for g in sdegp_model_2.slices]}")
 
 **Explanation:**
-The SDEGP constructor accepts all derivative observations stacked column-wise: first the :math:`d` first-order gradients, then the second-order derivatives in the same order as ``gen_OTI_indices(DIM, 2)``. The constructor handles the slicing and submodel construction automatically.
+The SDEGP constructor accepts all derivative observations stacked column-wise: first the :math:`d` first-order gradients, then the second-order derivatives in the same order as ``gen_OTI_indices(DIM, 2)``. The constructor handles the partition and submodel construction automatically. The partition uses only the first-order gradients, so the groups and links are the same as in Example 1.
 
 ---
 
@@ -709,7 +727,7 @@ Step 5: Compare second-order predictions
    print(f"  SDEGP NRMSE: {nrmse_sdegp_2:.6f}")
 
 **Explanation:**
-Second-order derivatives provide curvature information that further improves prediction accuracy for both models. The SDEGP speedup is more pronounced here because the kernel matrix per training point grows from :math:`1+d=3` constraints (first-order) to :math:`1+d+d_2=6` constraints (second-order), making the full matrix significantly larger while each SDEGP submatrix remains manageable.
+Second-order derivatives add curvature information, and both models become much more accurate: NRMSE drops by more than an order of magnitude from Example 1. As in Example 1, SDEGP's error is somewhat larger than DEGP's at this sample size.
 
 ---
 
@@ -718,55 +736,18 @@ Step 6: Second-order likelihood surface
 
 .. jupyter-execute::
 
-   sigma_f_2 = params_degp_2[-2]
-   sigma_n_2 = params_degp_2[-1]
-
-   nll_degp_2_grid = np.full_like(T1, np.nan)
-   nll_sdegp_2_grid = np.full_like(T1, np.nan)
-
-   for i in range(n_sweep):
-       for j in range(n_sweep):
-           x0 = np.array([T1[i, j], T2[i, j], sigma_f_2, sigma_n_2])
-           nll_degp_2_grid[i, j] = degp_model_2.optimizer.nll_wrapper(x0)
-           nll_sdegp_2_grid[i, j] = sdegp_model_2.optimizer.nll_wrapper(x0)
-
-   nll_min_2 = min(np.nanmin(nll_degp_2_grid), np.nanmin(nll_sdegp_2_grid))
-   clip_max_2 = nll_min_2 + 80
-   nll_degp_2_clip = np.clip(nll_degp_2_grid, None, clip_max_2)
-   nll_sdegp_2_clip = np.clip(nll_sdegp_2_grid, None, clip_max_2)
-
-   fig, axes = plt.subplots(1, 3, figsize=(20, 5.5))
-
-   levels_nll_2 = np.linspace(nll_min_2, clip_max_2, 40)
-
-   cs0 = axes[0].contourf(T1, T2, nll_degp_2_clip, levels=levels_nll_2, cmap='coolwarm')
-   axes[0].plot(params_degp_2[0], params_degp_2[1], 'k*', markersize=15, label='DEGP optimum')
-   axes[0].set_title('DEGP 2nd-Order NLL', fontsize=13)
-   axes[0].set_xlabel(r'$\log_{10}(\theta_1)$', fontsize=12)
-   axes[0].set_ylabel(r'$\log_{10}(\theta_2)$', fontsize=12)
-   axes[0].legend()
-   fig.colorbar(cs0, ax=axes[0])
-
-   cs1 = axes[1].contourf(T1, T2, nll_sdegp_2_clip, levels=levels_nll_2, cmap='coolwarm')
-   axes[1].plot(params_sdegp_2[0], params_sdegp_2[1], 'k*', markersize=15, label='SDEGP optimum')
-   axes[1].set_title('SDEGP 2nd-Order NLL', fontsize=13)
-   axes[1].set_xlabel(r'$\log_{10}(\theta_1)$', fontsize=12)
-   axes[1].set_ylabel(r'$\log_{10}(\theta_2)$', fontsize=12)
-   axes[1].legend()
-   fig.colorbar(cs1, ax=axes[1])
-
-   nll_diff_2 = nll_sdegp_2_grid - nll_degp_2_grid
-   cs2 = axes[2].contourf(T1, T2, nll_diff_2, levels=40, cmap='RdBu_r')
-   axes[2].set_title('NLL Difference (SDEGP - DEGP)', fontsize=13)
-   axes[2].set_xlabel(r'$\log_{10}(\theta_1)$', fontsize=12)
-   axes[2].set_ylabel(r'$\log_{10}(\theta_2)$', fontsize=12)
-   fig.colorbar(cs2, ax=axes[2])
-
-   plt.tight_layout()
-   plt.show()
+   # Same sweep and plots as Step 9 of Example 1, at the second-order DEGP's sigma_f.
+   # The second-order valley is narrower, so the window is smaller.
+   theta1_range_2 = np.linspace(-0.25, 0.25, 40)
+   theta2_range_2 = np.linspace(-1.25, -0.55, 40)
+   T1_2, T2_2, nll_degp_2_grid = nll_surface(degp_model_2, params_degp_2[-2],
+                                             theta1_range_2, theta2_range_2)
+   _, _, nll_sdegp_2_grid = nll_surface(sdegp_model_2, params_degp_2[-2],
+                                        theta1_range_2, theta2_range_2)
+   plot_nll_surfaces(T1_2, T2_2, nll_degp_2_grid, nll_sdegp_2_grid, title_suffix=' (2nd order)')
 
 **Explanation:**
-The second-order likelihood surfaces confirm the same behavior: the sliced approximation closely matches the full likelihood, with both finding similar optimal hyperparameters.
+With second-order data the two likelihoods agree much more closely than in Example 1: the minima coincide to within one grid step (3–4% in each length scale), and near the minimum the valleys have nearly the same shape; the differences grow away from it (right panel). The window is narrower than in Example 1 because the curvature data pin the length scales down more tightly.
 
 ---
 
@@ -774,10 +755,10 @@ Summary
 ~~~~~~~
 This tutorial demonstrated the SDEGP module on the 2D Branin-Hoo function:
 
-- **Partitioning:** Training points are sliced along the coordinate with the largest sensitivity index, producing smaller submodels for faster optimization
-- **Covariance structure:** Submodel kernel matrices are significantly smaller than the full matrix, reducing the cost of each Cholesky decomposition
-- **Likelihood approximation:** The sliced NLL closely tracks the full NLL, sharing the same optimal region
-- **Prediction quality:** SDEGP achieves comparable accuracy to full DEGP for both first- and second-order models
-- **Computational savings:** The speedup grows with the number of constraints per point (i.e., higher derivative orders and higher dimensions)
+- **Partitioning:** By default, balanced k-means splits the training points into compact, equal-size groups linked by a tree; ``partition="slice"`` gives Cheng & Zimmermann's slicing
+- **Covariance structure:** Each submodel's kernel matrix is much smaller than the full matrix, so each Cholesky factorization is cheaper
+- **Likelihood approximation:** The sliced and full likelihoods have overlapping valleys; with 15 points the first-order minimum is slightly shifted, and with second-order data the minima coincide
+- **Prediction quality:** SDEGP's predictions are nearly as accurate as full DEGP's, for both first- and second-order models
+- **Computational savings:** SDEGP pays off as problems grow: in this tutorial, with 15 points, it trains about 4 times more slowly than DEGP with first-order data and about 2 times more slowly with second-order data, while on a 20-dimensional problem with 100 points it trains three to five times faster, depending on :math:`m`
 
-The SDEGP API is intentionally simple: pass raw ``(X, y, grads)`` and the number of slices ``m``, and the module handles partitioning, submodel construction, and exact prediction internally.
+The SDEGP API is intentionally simple: pass raw ``(X, y, grads)`` and the number of groups ``m`` (optionally ``partition``), and the module handles partitioning, submodel construction, and exact prediction internally.

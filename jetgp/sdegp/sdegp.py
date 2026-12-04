@@ -2,13 +2,14 @@
 Sliced Derivative-Enhanced Gaussian Process (SDEGP)
 ====================================================
 
-Implements Sliced GE-Kriging (SGE-Kriging) from Cheng & Zimmermann (2024).
-Training points are partitioned into m slices along the coordinate with the
-largest sensitivity index; the likelihood is approximated as a signed sum
-of pair-block and single-slice-block log-likelihoods (eq. 20).
+Generalizes Sliced GE-Kriging (SGE-Kriging) from Cheng & Zimmermann (2024).
+Training points are partitioned into m groups joined by a tree, and the
+likelihood used for training is approximated as a signed sum of block
+log-likelihoods: +1 for each pair of joined groups, -(deg - 1) for each group
+(the tree factorization; for the paper's chain of slices this is eq. 20).
 
-The partitioning strategy (currently sensitivity-based coordinate slicing)
-is pluggable via the ``partition_indices`` function in ``sliced_partition.py``.
+The partition is chosen with ``partition``: balanced k-means (default), the
+paper's coordinate slicing, or a user callable; see ``sliced_partition.py``.
 """
 
 import numpy as np
@@ -21,11 +22,11 @@ class sdegp:
     """
     Sliced Derivative-Enhanced Gaussian Process (SDEGP) regression model.
 
-    Implements the sliced GE-Kriging (SGE-Kriging) method from
+    Generalizes the sliced GE-Kriging (SGE-Kriging) method of
     Cheng & Zimmermann (2024). Training points are partitioned into *m*
-    slices along the coordinate with the largest sensitivity index; the
-    likelihood is approximated as a signed sum of pair-block and
-    single-slice-block log-likelihoods (eq. 20).
+    groups joined by a tree; hyperparameters are trained on a signed sum of
+    block log-likelihoods (+1 for each pair of joined groups, -(deg - 1) for
+    each group). Prediction always uses the full DEGP.
 
     Parameters
     ----------
@@ -38,7 +39,7 @@ class sdegp:
     n_order : int
         Maximum derivative order (typically 1).
     m : int
-        Number of slices (must be >= 3).  Produces 2*m - 3 submodels.
+        Number of groups (must be >= 3 for the built-in partitions).
     normalize : bool, default=True
         If True, normalizes the input and output data.
     sigma_data : float or ndarray, optional
@@ -49,6 +50,19 @@ class sdegp:
         Whether kernel is 'anisotropic' or 'isotropic'.
     smoothness_parameter : float, optional
         Smoothness parameter for Matern kernel.
+    partition : {"balanced_kmeans", "slice"} or callable, default="balanced_kmeans"
+        How training points are grouped:
+
+        - ``"balanced_kmeans"``: equal-size groups (eq. 12 sizes) by k-means
+          in sensitivity-scaled coordinates sqrt(S_k) x_k, joined by a
+          minimum spanning tree. Produces m - 1 pair blocks plus one
+          correction block per group of degree >= 2.
+        - ``"slice"``: Cheng & Zimmermann's m slices along the coordinate with
+          the largest sensitivity index, joined as a chain (2m - 3 submodels).
+        - callable ``partition(x_train, grads, m)`` returning a list of index
+          groups, or ``(groups, edges)`` with the tree edges.
+    partition_seed : int, default=0
+        Seed for the balanced k-means restarts (results are deterministic).
     """
 
     def __init__(
@@ -63,6 +77,8 @@ class sdegp:
         kernel="SE",
         kernel_type="anisotropic",
         smoothness_parameter=None,
+        partition="balanced_kmeans",
+        partition_seed=0,
     ):
         from jetgp.sdegp.sliced_partition import build_sliced_submodels
 
@@ -77,12 +93,17 @@ class sdegp:
             weights,
             slice_dim,
             slices,
-        ) = build_sliced_submodels(x_train, y_vals, grads, m, n_order=n_order)
+            partition_edges,
+        ) = build_sliced_submodels(x_train, y_vals, grads, m, n_order=n_order,
+                                   partition=partition, partition_seed=partition_seed)
 
-        # Store slicing metadata
+        # Store partition metadata (slices holds the groups for every partition)
         self.m = m
+        self.partition = partition
+        self.partition_seed = partition_seed
         self.slices = slices
         self.slice_dim = slice_dim
+        self.partition_edges = partition_edges
 
         # Store basic parameters
         self.x_train = x_train
@@ -229,16 +250,18 @@ class sdegp:
         self.mus_x = np.mean(self.x_train, axis=0).reshape(1, -1)
         self.sigmas_x = np.std(self.x_train, axis=0).reshape(1, -1)
 
-        # Compute output normalization from full y dataset.
-        # Collect all unique function values across submodels.
-        all_func_vals = np.concatenate([
-            np.asarray(self.y_train[k][0]).flatten()
-            for k in range(self.num_submodels)
-        ])
-        # Deduplicate: take unique values to avoid bias from overlapping slices
-        all_func_vals_unique = np.unique(all_func_vals)
-        self.mu_y = np.mean(all_func_vals_unique).reshape(-1, 1)
-        self.sigma_y = np.std(all_func_vals_unique).reshape(-1, 1)
+        # Output normalization from the function value at each training point,
+        # counted once although a point appears in several submodels.
+        # Deduplicating by point index (not by value) keeps distinct points
+        # that happen to share a function value.
+        y_by_point = {}
+        for k in range(self.num_submodels):
+            vals = np.asarray(self.y_train[k][0]).ravel()
+            for pt, val in zip(self.function_locations[k], vals):
+                y_by_point[pt] = val
+        y_all = np.array([y_by_point[pt] for pt in sorted(y_by_point)])
+        self.mu_y = np.mean(y_all).reshape(-1, 1)
+        self.sigma_y = np.std(y_all).reshape(-1, 1)
 
         self.y_train_normalized = []
         for k, submodel_data in enumerate(self.y_train):
@@ -309,9 +332,10 @@ class sdegp:
         """
         One _SubmodelView per submodel, or None to keep the global n x n kernel path.
 
-        Each submodel only couples its own points (a slice or a pair of adjacent
-        slices), so the likelihood never uses the kernel between points that share
-        no submodel: with m slices, roughly (5m - 6) / m^2 of the n^2 point pairs.
+        Each submodel only couples its own points (a group or a pair of joined
+        groups), so the likelihood never uses the kernel between points that share
+        no submodel: for a chain of m slices it builds roughly (5m - 6) / m^2 of
+        the n^2 entries.
         A view holds that submodel's points with local indices 0..|S|-1, in the same
         order as its global indices, so its K matrix is entry-for-entry the one the
         global path assembles.
