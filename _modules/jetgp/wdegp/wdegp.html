@@ -387,6 +387,7 @@ document.write(`
 <span class="sd">&quot;&quot;&quot;</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.threads</span><span class="w"> </span><span class="kn">import</span> <span class="n">blas_limited</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">numpy.linalg</span><span class="w"> </span><span class="kn">import</span> <span class="n">cholesky</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.linalg</span><span class="w"> </span><span class="kn">import</span> <span class="n">cho_solve</span><span class="p">,</span> <span class="n">cho_factor</span><span class="p">,</span> <span class="n">solve_triangular</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">jetgp.utils</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">utils</span>
@@ -940,6 +941,7 @@ document.write(`
 
 <div class="viewcode-block" id="wdegp.optimize_hyperparameters">
 <a class="viewcode-back" href="../../../api/weighted_degp.html#jetgp.wdegp.wdegp.wdegp.optimize_hyperparameters">[docs]</a>
+    <span class="nd">@blas_limited</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">optimize_hyperparameters</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Optimize hyperparameters via the configured optimizer.</span>
@@ -954,6 +956,7 @@ document.write(`
     
 <div class="viewcode-block" id="wdegp.predict">
 <a class="viewcode-back" href="../../../api/weighted_degp.html#jetgp.wdegp.wdegp.wdegp.predict">[docs]</a>
+    <span class="nd">@blas_limited</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">predict</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">X_test</span><span class="p">,</span>

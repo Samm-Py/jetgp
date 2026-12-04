@@ -375,6 +375,7 @@ document.write(`
                   
   <h1>Source code for jetgp.utils</h1><div class="highlight"><pre>
 <span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">lru_cache</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pyoti.core</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">coti</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pyoti.sparse</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">oti</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sympy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sp</span>
@@ -1499,6 +1500,102 @@ document.write(`
         <span class="k">return</span> <span class="n">sp</span><span class="o">.</span><span class="n">lambdify</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">dk_dr</span><span class="p">,</span> <span class="n">modules</span><span class="o">=</span><span class="p">[</span><span class="n">custom_dict</span><span class="p">,</span> <span class="s2">&quot;numpy&quot;</span><span class="p">])</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">sp</span><span class="o">.</span><span class="n">lambdify</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">dk_dr</span><span class="p">,</span> <span class="n">modules</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;numpy&quot;</span><span class="p">])</span></div>
+
+
+
+<span class="c1"># Scaled squared distances at or below this are treated as coincident points.</span>
+<span class="n">MATERN_COINCIDENT_SQDIST</span> <span class="o">=</span> <span class="mf">1e-20</span>
+
+
+<div class="viewcode-block" id="matern_even_coefficients">
+<a class="viewcode-back" href="../../api/utilities_and_helpers.html#jetgp.utils.matern_even_coefficients">[docs]</a>
+<span class="nd">@lru_cache</span><span class="p">(</span><span class="n">maxsize</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">matern_even_coefficients</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">max_power</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Coefficients e_j of r^(2j), j = 0..max_power, in the Taylor expansion at r = 0 of the</span>
+<span class="sd">    unit-variance half-integer Matérn kernel k(r) of scaled distance r.</span>
+
+<span class="sd">    For nu = n + 1/2 the expansion is even through r^(2n); its first odd term is r^(2n+1).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">symbols</span><span class="p">(</span><span class="s1">&#39;r&#39;</span><span class="p">,</span> <span class="n">positive</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">nu</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">Rational</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">nu</span><span class="p">)),</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="n">z</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">nu</span><span class="p">)</span> <span class="o">*</span> <span class="n">r</span>
+    <span class="n">k_r</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">simplify</span><span class="p">((</span><span class="mi">2</span> <span class="o">**</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">nu</span><span class="p">))</span> <span class="o">/</span> <span class="n">sp</span><span class="o">.</span><span class="n">gamma</span><span class="p">(</span><span class="n">nu</span><span class="p">)</span> <span class="o">*</span> <span class="n">z</span><span class="o">**</span><span class="n">nu</span> <span class="o">*</span> <span class="n">sp</span><span class="o">.</span><span class="n">besselk</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">z</span><span class="p">))</span>
+    <span class="n">series</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">series</span><span class="p">(</span><span class="n">k_r</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">max_power</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">removeO</span><span class="p">()</span>
+    <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">series</span><span class="o">.</span><span class="n">coeff</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">j</span><span class="p">))</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">max_power</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span></div>
+
+
+
+<div class="viewcode-block" id="matern_from_sqdist">
+<a class="viewcode-back" href="../../api/utilities_and_helpers.html#jetgp.utils.matern_from_sqdist">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">matern_from_sqdist</span><span class="p">(</span><span class="n">oti_module</span><span class="p">,</span> <span class="n">sqdist</span><span class="p">,</span> <span class="n">closed_form</span><span class="p">,</span> <span class="n">nu</span><span class="p">,</span> <span class="n">gradient</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Matérn kernel k (gradient=False) or f&#39;(r)/r (gradient=True, with f&#39;(r) = dk/dr) as a</span>
+<span class="sd">    function of the scaled squared distance s = r^2, an OTI array.</span>
+
+<span class="sd">    The closed forms are evaluated at r = sqrt(s), which is accurate for distinct points but not</span>
+<span class="sd">    for coincident ones: there s has no real part, the OTI coefficients of sqrt(s) are singular,</span>
+<span class="sd">    and regularizing with sqrt(s + eps^2) leaves coefficients of order eps^(1-2k) that cancel in</span>
+<span class="sd">    floating point only through second order, which corrupts the covariances of derivative data</span>
+<span class="sd">    of order two and higher. At coincident points s holds only perturbation terms of order two</span>
+<span class="sd">    and higher, so the even Taylor series of k in s, truncated at the OTI order, is exact: the</span>
+<span class="sd">    first odd term, r^(2n+1) for nu = n + 1/2, lies beyond the order 2p that order-p derivative</span>
+<span class="sd">    data need when nu &gt; p (and f&#39;(r)/r is always multiplied by a squared difference). Distinct</span>
+<span class="sd">    points keep the closed form; coincident points take the series.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    oti_module : module</span>
+<span class="sd">        The PyOTI module of `sqdist`.</span>
+<span class="sd">    sqdist : OTI array</span>
+<span class="sd">        Scaled squared distances.</span>
+<span class="sd">    closed_form : callable</span>
+<span class="sd">        k(r) from matern_kernel_builder, or dk/dr from matern_kernel_grad_builder.</span>
+<span class="sd">    nu : float</span>
+<span class="sd">        Smoothness parameter (half-integer).</span>
+<span class="sd">    gradient : bool, optional</span>
+<span class="sd">        If True, return f&#39;(r)/r = 2 dk/ds instead of k.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">order</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">sqdist</span><span class="p">,</span> <span class="s1">&#39;order&#39;</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">order</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="c1"># Real arrays (no derivative data): the regularized closed form is accurate.</span>
+        <span class="n">r</span> <span class="o">=</span> <span class="n">oti_module</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">oti_module</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">sqdist</span><span class="p">,</span> <span class="mf">1e-20</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">oti_module</span><span class="o">.</span><span class="n">mul</span><span class="p">(</span><span class="n">closed_form</span><span class="p">(</span><span class="n">r</span><span class="p">),</span> <span class="n">oti_module</span><span class="o">.</span><span class="n">pow</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">))</span> <span class="k">if</span> <span class="n">gradient</span> <span class="k">else</span> <span class="n">closed_form</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">closed</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
+        <span class="n">r</span> <span class="o">=</span> <span class="n">oti_module</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">oti_module</span><span class="o">.</span><span class="n">mul</span><span class="p">(</span><span class="n">closed_form</span><span class="p">(</span><span class="n">r</span><span class="p">),</span> <span class="n">oti_module</span><span class="o">.</span><span class="n">pow</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">))</span> <span class="k">if</span> <span class="n">gradient</span> <span class="k">else</span> <span class="n">closed_form</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+
+    <span class="n">coincident</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sqdist</span><span class="o">.</span><span class="n">real</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">MATERN_COINCIDENT_SQDIST</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">coincident</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+        <span class="k">return</span> <span class="n">closed</span><span class="p">(</span><span class="n">sqdist</span><span class="p">)</span>
+
+    <span class="n">terms</span> <span class="o">=</span> <span class="n">matern_even_coefficients</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">nu</span><span class="p">),</span> <span class="n">order</span> <span class="o">//</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">coeffs</span> <span class="o">=</span> <span class="p">[</span><span class="mi">2</span> <span class="o">*</span> <span class="n">j</span> <span class="o">*</span> <span class="n">terms</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">terms</span><span class="p">))]</span> <span class="k">if</span> <span class="n">gradient</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">terms</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">series</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">oti_module</span><span class="o">.</span><span class="n">mul</span><span class="p">(</span><span class="n">coeffs</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">s</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="n">coeffs</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]):</span>
+            <span class="n">out</span> <span class="o">=</span> <span class="n">oti_module</span><span class="o">.</span><span class="n">mul</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">oti_module</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">c</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">oti_module</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">coeffs</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+
+    <span class="n">index</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argwhere</span><span class="p">(</span><span class="n">coincident</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>     <span class="c1"># plain ints: pyoti rejects numpy integers</span>
+    <span class="k">if</span> <span class="n">coincident</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">index</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">4</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">coincident</span><span class="o">.</span><span class="n">shape</span><span class="p">):</span>
+        <span class="c1"># Few coincident pairs (e.g. the diagonal of a training matrix): move them to s = 1 so</span>
+        <span class="c1"># the closed form stays finite, then overwrite them with the series entry by entry.</span>
+        <span class="n">shifted</span> <span class="o">=</span> <span class="n">oti_module</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">sqdist</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">index</span><span class="p">:</span>
+            <span class="n">shifted</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">oti_module</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">sqdist</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">],</span> <span class="mf">1.0</span><span class="p">)</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">closed</span><span class="p">(</span><span class="n">shifted</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">index</span><span class="p">:</span>
+            <span class="n">result</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">series</span><span class="p">(</span><span class="n">sqdist</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">])</span>
+        <span class="k">return</span> <span class="n">result</span>
+
+    <span class="c1"># Many coincident pairs: the same with a real mask over the whole array.</span>
+    <span class="n">mask</span> <span class="o">=</span> <span class="n">oti_module</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">coincident</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">))</span>
+    <span class="n">distinct</span> <span class="o">=</span> <span class="n">closed</span><span class="p">(</span><span class="n">oti_module</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">sqdist</span><span class="p">,</span> <span class="n">mask</span><span class="p">))</span>
+    <span class="n">exact</span> <span class="o">=</span> <span class="n">series</span><span class="p">(</span><span class="n">oti_module</span><span class="o">.</span><span class="n">mul</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">sqdist</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">oti_module</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">distinct</span><span class="p">,</span> <span class="n">oti_module</span><span class="o">.</span><span class="n">mul</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">oti_module</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="n">exact</span><span class="p">,</span> <span class="n">distinct</span><span class="p">)))</span></div>
 
 
 

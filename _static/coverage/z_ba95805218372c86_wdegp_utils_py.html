@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Coverage for jetgp/wdegp/wdegp_utils.py: 58%</title>
+    <title>Coverage for jetgp/wdegp/wdegp_utils.py: 56%</title>
     <link rel="icon" sizes="32x32" href="favicon_32_cb_58284776.png">
     <link rel="stylesheet" href="style_cb_6b508a39.css" type="text/css">
     <script src="coverage_html_cb_6fb7b396.js" defer></script>
@@ -12,7 +12,7 @@
     <div class="content">
         <h1>
             <span class="text">Coverage for </span><b>jetgp/wdegp/wdegp_utils.py</b>:
-            <span class="pc_cov">58%</span>
+            <span class="pc_cov">56%</span>
         </h1>
         <aside id="help_panel_wrapper">
             <input id="help_panel_state" type="checkbox">
@@ -55,8 +55,8 @@
         </aside>
         <h2>
             <span class="text">451 statements &nbsp;</span>
-            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">261<span class="text"> run</span></button>
-            <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">190<span class="text"> missing</span></button>
+            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">251<span class="text"> run</span></button>
+            <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">200<span class="text"> missing</span></button>
             <button type="button" class="exc show_exc button_toggle_exc" value="exc" data-shortcut="x" title="Toggle lines excluded">0<span class="text"> excluded</span></button>
         </h2>
         <p class="text">
@@ -65,7 +65,7 @@
             <a id="nextFileLink" class="nav" href="index.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.10.7">coverage.py v7.10.7</a>,
-            created at 2026-04-10 23:19 -0500
+            created at 2026-12-04 15:21 -0600
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -775,29 +775,29 @@
     <p class="pln"><span class="n"><a id="t693" href="#t693">693</a></span><span class="t"><span class="str">    K : ndarray</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t694" href="#t694">694</a></span><span class="t"><span class="str">        Full kernel matrix.</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t695" href="#t695">695</a></span><span class="t"><span class="str">    """</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t696" href="#t696">696</a></span><span class="t">    <span class="nam">n_rows_func</span> <span class="op">=</span> <span class="nam">phi_exp_3d</span><span class="op">.</span><span class="nam">shape</span><span class="op">[</span><span class="num">1</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t697" href="#t697">697</a></span><span class="t">    <span class="nam">n_cols_func</span> <span class="op">=</span> <span class="nam">phi_exp_3d</span><span class="op">.</span><span class="nam">shape</span><span class="op">[</span><span class="num">2</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t698" href="#t698">698</a></span><span class="t">    <span class="nam">total</span> <span class="op">=</span> <span class="nam">n_rows_func</span> <span class="op">+</span> <span class="nam">plan</span><span class="op">[</span><span class="str">'n_pts_with_derivs'</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t699" href="#t699">699</a></span><span class="t">    <span class="key">if</span> <span class="nam">out</span> <span class="key">is</span> <span class="key">not</span> <span class="key">None</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t700" href="#t700">700</a></span><span class="t">        <span class="nam">K</span> <span class="op">=</span> <span class="nam">out</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t696" href="#t696">696</a></span><span class="t">    <span class="nam">n_rows_func</span> <span class="op">=</span> <span class="nam">phi_exp_3d</span><span class="op">.</span><span class="nam">shape</span><span class="op">[</span><span class="num">1</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t697" href="#t697">697</a></span><span class="t">    <span class="nam">n_cols_func</span> <span class="op">=</span> <span class="nam">phi_exp_3d</span><span class="op">.</span><span class="nam">shape</span><span class="op">[</span><span class="num">2</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t698" href="#t698">698</a></span><span class="t">    <span class="nam">total</span> <span class="op">=</span> <span class="nam">n_rows_func</span> <span class="op">+</span> <span class="nam">plan</span><span class="op">[</span><span class="str">'n_pts_with_derivs'</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t699" href="#t699">699</a></span><span class="t">    <span class="key">if</span> <span class="nam">out</span> <span class="key">is</span> <span class="key">not</span> <span class="key">None</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t700" href="#t700">700</a></span><span class="t">        <span class="nam">K</span> <span class="op">=</span> <span class="nam">out</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t701" href="#t701">701</a></span><span class="t">    <span class="key">else</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="mis show_mis"><span class="n"><a id="t702" href="#t702">702</a></span><span class="t">        <span class="nam">K</span> <span class="op">=</span> <span class="nam">np</span><span class="op">.</span><span class="nam">empty</span><span class="op">(</span><span class="op">(</span><span class="nam">total</span><span class="op">,</span> <span class="nam">total</span><span class="op">)</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t703" href="#t703">703</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t704" href="#t704">704</a></span><span class="t">    <span class="key">if</span> <span class="str">'row_offsets_abs'</span> <span class="key">in</span> <span class="nam">plan</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t705" href="#t705">705</a></span><span class="t">        <span class="nam">row_off</span> <span class="op">=</span> <span class="nam">plan</span><span class="op">[</span><span class="str">'row_offsets_abs'</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t706" href="#t706">706</a></span><span class="t">        <span class="nam">col_off</span> <span class="op">=</span> <span class="nam">plan</span><span class="op">[</span><span class="str">'col_offsets_abs'</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t704" href="#t704">704</a></span><span class="t">    <span class="key">if</span> <span class="str">'row_offsets_abs'</span> <span class="key">in</span> <span class="nam">plan</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t705" href="#t705">705</a></span><span class="t">        <span class="nam">row_off</span> <span class="op">=</span> <span class="nam">plan</span><span class="op">[</span><span class="str">'row_offsets_abs'</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t706" href="#t706">706</a></span><span class="t">        <span class="nam">col_off</span> <span class="op">=</span> <span class="nam">plan</span><span class="op">[</span><span class="str">'col_offsets_abs'</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t707" href="#t707">707</a></span><span class="t">    <span class="key">else</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="mis show_mis"><span class="n"><a id="t708" href="#t708">708</a></span><span class="t">        <span class="nam">row_off</span> <span class="op">=</span> <span class="nam">plan</span><span class="op">[</span><span class="str">'row_offsets'</span><span class="op">]</span> <span class="op">+</span> <span class="nam">n_rows_func</span>&nbsp;</span><span class="r"></span></p>
     <p class="mis show_mis"><span class="n"><a id="t709" href="#t709">709</a></span><span class="t">        <span class="nam">col_off</span> <span class="op">=</span> <span class="nam">plan</span><span class="op">[</span><span class="str">'col_offsets'</span><span class="op">]</span> <span class="op">+</span> <span class="nam">n_cols_func</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t710" href="#t710">710</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t711" href="#t711">711</a></span><span class="t">    <span class="nam">_assemble_kernel_numba</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run run2"><span class="n"><a id="t712" href="#t712">712</a></span><span class="t">        <span class="nam">phi_exp_3d</span><span class="op">,</span> <span class="nam">K</span><span class="op">,</span> <span class="nam">n_rows_func</span><span class="op">,</span> <span class="nam">n_cols_func</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run run2"><span class="n"><a id="t713" href="#t713">713</a></span><span class="t">        <span class="nam">plan</span><span class="op">[</span><span class="str">'fd_flat_indices'</span><span class="op">]</span><span class="op">,</span> <span class="nam">plan</span><span class="op">[</span><span class="str">'df_flat_indices'</span><span class="op">]</span><span class="op">,</span> <span class="nam">plan</span><span class="op">[</span><span class="str">'dd_flat_indices'</span><span class="op">]</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run run2"><span class="n"><a id="t714" href="#t714">714</a></span><span class="t">        <span class="nam">plan</span><span class="op">[</span><span class="str">'idx_flat'</span><span class="op">]</span><span class="op">,</span> <span class="nam">plan</span><span class="op">[</span><span class="str">'idx_offsets'</span><span class="op">]</span><span class="op">,</span> <span class="nam">plan</span><span class="op">[</span><span class="str">'index_sizes'</span><span class="op">]</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run run2"><span class="n"><a id="t715" href="#t715">715</a></span><span class="t">        <span class="nam">plan</span><span class="op">[</span><span class="str">'signs'</span><span class="op">]</span><span class="op">,</span> <span class="nam">plan</span><span class="op">[</span><span class="str">'n_deriv_types'</span><span class="op">]</span><span class="op">,</span> <span class="nam">row_off</span><span class="op">,</span> <span class="nam">col_off</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run run2"><span class="n"><a id="t716" href="#t716">716</a></span><span class="t">    <span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t711" href="#t711">711</a></span><span class="t">    <span class="nam">_assemble_kernel_numba</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis mis2 show_mis"><span class="n"><a id="t712" href="#t712">712</a></span><span class="t">        <span class="nam">phi_exp_3d</span><span class="op">,</span> <span class="nam">K</span><span class="op">,</span> <span class="nam">n_rows_func</span><span class="op">,</span> <span class="nam">n_cols_func</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis mis2 show_mis"><span class="n"><a id="t713" href="#t713">713</a></span><span class="t">        <span class="nam">plan</span><span class="op">[</span><span class="str">'fd_flat_indices'</span><span class="op">]</span><span class="op">,</span> <span class="nam">plan</span><span class="op">[</span><span class="str">'df_flat_indices'</span><span class="op">]</span><span class="op">,</span> <span class="nam">plan</span><span class="op">[</span><span class="str">'dd_flat_indices'</span><span class="op">]</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis mis2 show_mis"><span class="n"><a id="t714" href="#t714">714</a></span><span class="t">        <span class="nam">plan</span><span class="op">[</span><span class="str">'idx_flat'</span><span class="op">]</span><span class="op">,</span> <span class="nam">plan</span><span class="op">[</span><span class="str">'idx_offsets'</span><span class="op">]</span><span class="op">,</span> <span class="nam">plan</span><span class="op">[</span><span class="str">'index_sizes'</span><span class="op">]</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis mis2 show_mis"><span class="n"><a id="t715" href="#t715">715</a></span><span class="t">        <span class="nam">plan</span><span class="op">[</span><span class="str">'signs'</span><span class="op">]</span><span class="op">,</span> <span class="nam">plan</span><span class="op">[</span><span class="str">'n_deriv_types'</span><span class="op">]</span><span class="op">,</span> <span class="nam">row_off</span><span class="op">,</span> <span class="nam">col_off</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis mis2 show_mis"><span class="n"><a id="t716" href="#t716">716</a></span><span class="t">    <span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t717" href="#t717">717</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t718" href="#t718">718</a></span><span class="t">    <span class="key">return</span> <span class="nam">K</span>&nbsp;</span><span class="r"></span></p>
+    <p class="mis show_mis"><span class="n"><a id="t718" href="#t718">718</a></span><span class="t">    <span class="key">return</span> <span class="nam">K</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t719" href="#t719">719</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t720" href="#t720">720</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t721" href="#t721">721</a></span><span class="t"><span class="key">def</span> <span class="nam">rbf_kernel_predictions</span><span class="op">(</span>&nbsp;</span><span class="r"></span></p>
@@ -1069,7 +1069,7 @@
             <a class="nav" href="index.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.10.7">coverage.py v7.10.7</a>,
-            created at 2026-04-10 23:19 -0500
+            created at 2026-12-04 15:21 -0600
         </p>
     </div>
 </footer>

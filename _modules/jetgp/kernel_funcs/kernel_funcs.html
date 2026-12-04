@@ -378,6 +378,7 @@ document.write(`
 <span class="kn">import</span><span class="w"> </span><span class="nn">jetgp.utils</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">line_profiler</span><span class="w"> </span><span class="kn">import</span> <span class="n">profile</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">importlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
@@ -577,28 +578,74 @@ document.write(`
 
     <span class="n">build_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">otilib_path</span><span class="p">,</span> <span class="s1">&#39;build&#39;</span><span class="p">)</span>
     <span class="n">module_target</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;m</span><span class="si">{</span><span class="n">n_bases</span><span class="si">}</span><span class="s2">n</span><span class="si">{</span><span class="n">oti_order</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">build_dir</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">log_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">build_dir</span><span class="p">,</span> <span class="s1">&#39;build_logs&#39;</span><span class="p">)</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">log_dir</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">log_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">log_dir</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;autocompile_</span><span class="si">{</span><span class="n">module_target</span><span class="si">}</span><span class="s2">.log&quot;</span><span class="p">)</span>
+    <span class="nb">open</span><span class="p">(</span><span class="n">log_path</span><span class="p">,</span> <span class="s1">&#39;w&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Compiling OTI module: </span><span class="si">{</span><span class="n">module_target</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  otilib_path: </span><span class="si">{</span><span class="n">otilib_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  build_dir: </span><span class="si">{</span><span class="n">build_dir</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  log: </span><span class="si">{</span><span class="n">log_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 
-    <span class="c1"># Step 1: Generate C code using cmod_writer (from jetgp)</span>
+    <span class="c1"># Step 1: Generate C code using cmod_writer (from jetgp). Runs in this</span>
+    <span class="c1"># process; it needs pyoti.core but starts no child processes.</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Step 1/4: Generating C code for m=</span><span class="si">{</span><span class="n">n_bases</span><span class="si">}</span><span class="s2">, n=</span><span class="si">{</span><span class="n">oti_order</span><span class="si">}</span><span class="s2">...&quot;</span><span class="p">)</span>
     <span class="n">_run_cmod_writer</span><span class="p">(</span><span class="n">n_bases</span><span class="p">,</span> <span class="n">oti_order</span><span class="p">,</span> <span class="n">otilib_path</span><span class="p">)</span>
 
-    <span class="c1"># Step 2: Run cmake (if needed)</span>
+    <span class="c1"># Steps 2-4 start child processes through _spawn (see its docstring for why</span>
+    <span class="c1"># not subprocess).</span>
     <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Step 2/4: Running cmake...&quot;</span><span class="p">)</span>
-    <span class="n">_run_cmake</span><span class="p">(</span><span class="n">build_dir</span><span class="p">)</span>
+    <span class="n">_run_cmake</span><span class="p">(</span><span class="n">build_dir</span><span class="p">,</span> <span class="n">log_path</span><span class="p">)</span>
 
-    <span class="c1"># Step 3: Run make</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Step 3/4: Compiling </span><span class="si">{</span><span class="n">module_target</span><span class="si">}</span><span class="s2">...&quot;</span><span class="p">)</span>
-    <span class="n">_run_make</span><span class="p">(</span><span class="n">build_dir</span><span class="p">,</span> <span class="n">module_target</span><span class="p">)</span>
+    <span class="n">_run_make</span><span class="p">(</span><span class="n">build_dir</span><span class="p">,</span> <span class="n">module_target</span><span class="p">,</span> <span class="n">log_path</span><span class="p">)</span>
 
-    <span class="c1"># Step 4: Build and install Python module</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Step 4/4: Building Python module...&quot;</span><span class="p">)</span>
-    <span class="n">_run_build_static</span><span class="p">(</span><span class="n">build_dir</span><span class="p">,</span> <span class="n">module_target</span><span class="p">,</span> <span class="n">otilib_path</span><span class="p">)</span>
+    <span class="n">_run_build_static</span><span class="p">(</span><span class="n">build_dir</span><span class="p">,</span> <span class="n">module_target</span><span class="p">,</span> <span class="n">otilib_path</span><span class="p">,</span> <span class="n">log_path</span><span class="p">)</span>
 
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Successfully compiled </span><span class="si">{</span><span class="n">module_target</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_spawn</span><span class="p">(</span><span class="n">argv</span><span class="p">,</span> <span class="n">log_path</span><span class="p">,</span> <span class="n">env</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Run a command to completion, appending its stdout and stderr to log_path.</span>
+
+<span class="sd">    Uses os.posix_spawn rather than subprocess. Importing pyoti reserves tens of</span>
+<span class="sd">    GB of virtual memory; under Linux&#39;s default overcommit heuristic, fork()</span>
+<span class="sd">    from such a process fails with ENOMEM on machines with less RAM + swap than</span>
+<span class="sd">    that, and subprocess on Python &lt; 3.10 forks. posix_spawn starts the child</span>
+<span class="sd">    without duplicating the parent&#39;s address space, so it is unaffected.</span>
+
+<span class="sd">    Raises RuntimeError with the tail of the log if the command fails.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">exe</span> <span class="o">=</span> <span class="n">argv</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isabs</span><span class="p">(</span><span class="n">argv</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="k">else</span> <span class="n">shutil</span><span class="o">.</span><span class="n">which</span><span class="p">(</span><span class="n">argv</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">exe</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;&#39;</span><span class="si">{</span><span class="n">argv</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">&#39; not found on PATH&quot;</span><span class="p">)</span>
+    <span class="n">env</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">)</span> <span class="k">if</span> <span class="n">env</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">env</span>
+
+    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">os</span><span class="p">,</span> <span class="s1">&#39;posix_spawn&#39;</span><span class="p">):</span>
+        <span class="n">file_actions</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">POSIX_SPAWN_OPEN</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">devnull</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">O_RDONLY</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span>
+            <span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">POSIX_SPAWN_OPEN</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">log_path</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">O_WRONLY</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">O_CREAT</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">O_APPEND</span><span class="p">,</span> <span class="mo">0o644</span><span class="p">),</span>
+            <span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">POSIX_SPAWN_DUP2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span>
+        <span class="p">]</span>
+        <span class="n">pid</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">posix_spawn</span><span class="p">(</span><span class="n">exe</span><span class="p">,</span> <span class="p">[</span><span class="n">exe</span><span class="p">]</span> <span class="o">+</span> <span class="nb">list</span><span class="p">(</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]),</span> <span class="n">env</span><span class="p">,</span> <span class="n">file_actions</span><span class="o">=</span><span class="n">file_actions</span><span class="p">)</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">waitpid</span><span class="p">(</span><span class="n">pid</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">code</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">WEXITSTATUS</span><span class="p">(</span><span class="n">status</span><span class="p">)</span> <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">WIFEXITED</span><span class="p">(</span><span class="n">status</span><span class="p">)</span> <span class="k">else</span> <span class="o">-</span><span class="n">os</span><span class="o">.</span><span class="n">WTERMSIG</span><span class="p">(</span><span class="n">status</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">log_path</span><span class="p">,</span> <span class="s1">&#39;a&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">log</span><span class="p">:</span>
+            <span class="n">code</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">exe</span><span class="p">]</span> <span class="o">+</span> <span class="nb">list</span><span class="p">(</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:]),</span> <span class="n">stdin</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">DEVNULL</span><span class="p">,</span>
+                                  <span class="n">stdout</span><span class="o">=</span><span class="n">log</span><span class="p">,</span> <span class="n">stderr</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">STDOUT</span><span class="p">,</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">)</span><span class="o">.</span><span class="n">returncode</span>
+
+    <span class="k">if</span> <span class="n">code</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">log_path</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="s1">&#39;replace&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">log</span><span class="p">:</span>
+            <span class="n">tail</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">log</span><span class="o">.</span><span class="n">readlines</span><span class="p">()[</span><span class="o">-</span><span class="mi">20</span><span class="p">:])</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;&#39;</span><span class="si">{</span><span class="s1">&#39; &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">argv</span><span class="p">)</span><span class="si">}</span><span class="s2">&#39; failed with exit code </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s2">. &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;Last lines of </span><span class="si">{</span><span class="n">log_path</span><span class="si">}</span><span class="s2">:</span><span class="se">\n</span><span class="si">{</span><span class="n">tail</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_run_cmod_writer</span><span class="p">(</span><span class="n">n_bases</span><span class="p">,</span> <span class="n">oti_order</span><span class="p">,</span> <span class="n">otilib_path</span><span class="p">):</span>
@@ -609,47 +656,35 @@ document.write(`
     <span class="n">w</span><span class="o">.</span><span class="n">write_files</span><span class="p">(</span><span class="n">base_dir</span><span class="o">=</span><span class="n">otilib_path</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_run_cmake</span><span class="p">(</span><span class="n">build_dir</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Run cmake in the build directory.&quot;&quot;&quot;</span>
-    <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">build_dir</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-
-    <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
-        <span class="p">[</span><span class="s1">&#39;cmake&#39;</span><span class="p">,</span> <span class="s1">&#39;..&#39;</span><span class="p">],</span>
-        <span class="n">cwd</span><span class="o">=</span><span class="n">build_dir</span><span class="p">,</span>
-        <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="n">text</span><span class="o">=</span><span class="kc">True</span>
-    <span class="p">)</span>
-
-    <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">&quot;cmake failed with return code </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">returncode</span><span class="si">}</span><span class="s2">.</span><span class="se">\n</span><span class="s2">&quot;</span>
-            <span class="sa">f</span><span class="s2">&quot;stdout: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">stdout</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span>
-            <span class="sa">f</span><span class="s2">&quot;stderr: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">stderr</span><span class="si">}</span><span class="s2">&quot;</span>
-        <span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_run_cmake</span><span class="p">(</span><span class="n">build_dir</span><span class="p">,</span> <span class="n">log_path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Configure the otilib build tree (equivalent to `cd build_dir &amp;&amp; cmake ..`).&quot;&quot;&quot;</span>
+    <span class="n">source_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">build_dir</span><span class="p">))</span>
+    <span class="n">_spawn</span><span class="p">([</span><span class="s1">&#39;cmake&#39;</span><span class="p">,</span> <span class="s1">&#39;-S&#39;</span><span class="p">,</span> <span class="n">source_dir</span><span class="p">,</span> <span class="s1">&#39;-B&#39;</span><span class="p">,</span> <span class="n">build_dir</span><span class="p">],</span> <span class="n">log_path</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_run_make</span><span class="p">(</span><span class="n">build_dir</span><span class="p">,</span> <span class="n">module_target</span><span class="p">,</span> <span class="n">n_jobs</span><span class="o">=</span><span class="mi">8</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_run_make</span><span class="p">(</span><span class="n">build_dir</span><span class="p">,</span> <span class="n">module_target</span><span class="p">,</span> <span class="n">log_path</span><span class="p">,</span> <span class="n">n_jobs</span><span class="o">=</span><span class="mi">8</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Run make for the specific module target.&quot;&quot;&quot;</span>
-    <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
-        <span class="p">[</span><span class="s1">&#39;make&#39;</span><span class="p">,</span> <span class="n">module_target</span><span class="p">,</span> <span class="sa">f</span><span class="s1">&#39;-j</span><span class="si">{</span><span class="n">n_jobs</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">],</span>
-        <span class="n">cwd</span><span class="o">=</span><span class="n">build_dir</span><span class="p">,</span>
-        <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="n">text</span><span class="o">=</span><span class="kc">True</span>
-    <span class="p">)</span>
-
-    <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">&quot;make failed with return code </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">returncode</span><span class="si">}</span><span class="s2">.</span><span class="se">\n</span><span class="s2">&quot;</span>
-            <span class="sa">f</span><span class="s2">&quot;stdout: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">stdout</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span>
-            <span class="sa">f</span><span class="s2">&quot;stderr: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">stderr</span><span class="si">}</span><span class="s2">&quot;</span>
-        <span class="p">)</span>
+    <span class="n">_spawn</span><span class="p">([</span><span class="s1">&#39;make&#39;</span><span class="p">,</span> <span class="s1">&#39;-C&#39;</span><span class="p">,</span> <span class="n">build_dir</span><span class="p">,</span> <span class="n">module_target</span><span class="p">,</span> <span class="sa">f</span><span class="s1">&#39;-j</span><span class="si">{</span><span class="n">n_jobs</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">],</span> <span class="n">log_path</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_run_build_static</span><span class="p">(</span><span class="n">build_dir</span><span class="p">,</span> <span class="n">module_target</span><span class="p">,</span> <span class="n">otilib_path</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Build and install the Python module using jetgp&#39;s build_static.&quot;&quot;&quot;</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.build_static</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_module</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_run_build_static</span><span class="p">(</span><span class="n">build_dir</span><span class="p">,</span> <span class="n">module_target</span><span class="p">,</span> <span class="n">otilib_path</span><span class="p">,</span> <span class="n">log_path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Build and install the Python module with jetgp.build_static, in a fresh</span>
+<span class="sd">    interpreter that never imports pyoti, so distutils can fork gcc.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">pyoti</span>
+    <span class="n">output_base</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">pyoti</span><span class="o">.</span><span class="n">__path__</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
 
-    <span class="n">build_module</span><span class="p">(</span><span class="n">module_target</span><span class="p">,</span> <span class="n">otilib_path</span><span class="o">=</span><span class="n">otilib_path</span><span class="p">,</span> <span class="n">build_dir</span><span class="o">=</span><span class="n">build_dir</span><span class="p">)</span>
+    <span class="c1"># Make sure the child can import this copy of jetgp even if the parent</span>
+    <span class="c1"># found it through a sys.path edit rather than PYTHONPATH.</span>
+    <span class="n">jetgp_parent</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">jetgp</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="vm">__file__</span><span class="p">)))</span>
+    <span class="n">env</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">)</span>
+    <span class="n">env</span><span class="p">[</span><span class="s1">&#39;PYTHONPATH&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">pathsep</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+        <span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">(</span><span class="n">jetgp_parent</span><span class="p">,</span> <span class="n">env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;PYTHONPATH&#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">))</span> <span class="k">if</span> <span class="n">p</span><span class="p">)</span>
+
+    <span class="n">_spawn</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s1">&#39;-m&#39;</span><span class="p">,</span> <span class="s1">&#39;jetgp.build_static&#39;</span><span class="p">,</span> <span class="n">module_target</span><span class="p">,</span> <span class="n">otilib_path</span><span class="p">,</span>
+            <span class="s1">&#39;--output-base&#39;</span><span class="p">,</span> <span class="n">output_base</span><span class="p">,</span> <span class="s1">&#39;--build-dir&#39;</span><span class="p">,</span> <span class="n">build_dir</span><span class="p">],</span>
+           <span class="n">log_path</span><span class="p">,</span> <span class="n">env</span><span class="o">=</span><span class="n">env</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="KernelFactory">
@@ -1289,12 +1324,9 @@ document.write(`
         <span class="c1"># Compute scaled squared distance using fused op if available</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_compute_sqdist_aniso</span><span class="p">(</span><span class="n">differences_by_dim</span><span class="p">,</span> <span class="n">ell</span><span class="p">,</span> <span class="n">sqdist</span><span class="p">,</span> <span class="n">tmp1</span><span class="p">,</span> <span class="n">tmp2</span><span class="p">)</span>
 
-        <span class="c1"># r = sqrt(sqdist + eps²) — regularise r directly (not each diff)</span>
-        <span class="c1"># so that r.e([d]) = 0 at training-point diagonals, preserving</span>
-        <span class="c1"># correct OTI derivative structure for the covariance blocks.</span>
-        <span class="n">_eps</span> <span class="o">=</span> <span class="mf">1e-10</span>
-        <span class="n">r</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">oti</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">oti</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">sqdist</span><span class="p">,</span> <span class="n">_eps</span> <span class="o">**</span> <span class="mi">2</span><span class="p">))</span>
-        <span class="k">return</span> <span class="n">sigma_f_sq</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">matern_kernel_prebuild</span><span class="p">(</span><span class="n">r</span><span class="p">)</span></div>
+        <span class="c1"># k(r) with r = sqrt(sqdist); exact at coincident points (jetgp.utils.matern_from_sqdist)</span>
+        <span class="k">return</span> <span class="n">sigma_f_sq</span> <span class="o">*</span> <span class="n">jetgp</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">matern_from_sqdist</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">oti</span><span class="p">,</span> <span class="n">sqdist</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">matern_kernel_prebuild</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">nu</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="KernelFactory.SI_kernel_anisotropic">
@@ -1445,10 +1477,9 @@ document.write(`
         <span class="c1"># Compute scaled squared distance using fused op if available</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_compute_sqdist_iso</span><span class="p">(</span><span class="n">differences_by_dim</span><span class="p">,</span> <span class="n">ell</span><span class="p">,</span> <span class="n">sqdist</span><span class="p">,</span> <span class="n">tmp1</span><span class="p">,</span> <span class="n">tmp2</span><span class="p">)</span>
 
-        <span class="c1"># r = sqrt(sqdist + eps²) — regularise r directly</span>
-        <span class="n">_eps</span> <span class="o">=</span> <span class="mf">1e-10</span>
-        <span class="n">r</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">oti</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">oti</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">sqdist</span><span class="p">,</span> <span class="n">_eps</span> <span class="o">**</span> <span class="mi">2</span><span class="p">))</span>
-        <span class="k">return</span> <span class="n">sigma_f_sq</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">matern_kernel_prebuild</span><span class="p">(</span><span class="n">r</span><span class="p">)</span></div>
+        <span class="c1"># k(r) with r = sqrt(sqdist); exact at coincident points (jetgp.utils.matern_from_sqdist)</span>
+        <span class="k">return</span> <span class="n">sigma_f_sq</span> <span class="o">*</span> <span class="n">jetgp</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">matern_from_sqdist</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">oti</span><span class="p">,</span> <span class="n">sqdist</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">matern_kernel_prebuild</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">nu</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="KernelFactory.SI_kernel_isotropic">

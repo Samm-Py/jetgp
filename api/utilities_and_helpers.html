@@ -328,7 +328,7 @@
       
       
       
-      <li><a href="https://github.com/Samm-Py/jetgp/blob/dev/docs/source/api/utilities_and_helpers.rst?plain=1" target="_blank"
+      <li><a href="https://github.com/Samm-Py/jetgp/blob/main/docs/source/api/utilities_and_helpers.rst?plain=1" target="_blank"
    class="btn btn-sm btn-source-file-button dropdown-item"
    title="Show source"
    data-bs-placement="left" data-bs-toggle="tooltip"
@@ -475,6 +475,8 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.get_surrogate_gradient_ray"><code class="docutils literal notranslate"><span class="pre">get_surrogate_gradient_ray()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.jade"><code class="docutils literal notranslate"><span class="pre">jade()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.local_box_around_point"><code class="docutils literal notranslate"><span class="pre">local_box_around_point()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.matern_even_coefficients"><code class="docutils literal notranslate"><span class="pre">matern_even_coefficients()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.matern_from_sqdist"><code class="docutils literal notranslate"><span class="pre">matern_from_sqdist()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.matern_kernel_builder"><code class="docutils literal notranslate"><span class="pre">matern_kernel_builder()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.matern_kernel_grad_builder"><code class="docutils literal notranslate"><span class="pre">matern_kernel_grad_builder()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.normalize_directions"><code class="docutils literal notranslate"><span class="pre">normalize_directions()</span></code></a></li>
@@ -1123,6 +1125,41 @@ and stagnation-based stopping criterion.</p>
 <dt class="sig sig-object py" id="jetgp.utils.local_box_around_point">
 <span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">local_box_around_point</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x_next</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#local_box_around_point"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.local_box_around_point" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="jetgp.utils.matern_even_coefficients">
+<span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">matern_even_coefficients</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">nu</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_power</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#matern_even_coefficients"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.matern_even_coefficients" title="Link to this definition">#</a></dt>
+<dd><p>Coefficients e_j of r^(2j), j = 0..max_power, in the Taylor expansion at r = 0 of the
+unit-variance half-integer Matérn kernel k(r) of scaled distance r.</p>
+<p>For nu = n + 1/2 the expansion is even through r^(2n); its first odd term is r^(2n+1).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="jetgp.utils.matern_from_sqdist">
+<span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">matern_from_sqdist</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">oti_module</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sqdist</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">closed_form</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nu</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gradient</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#matern_from_sqdist"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.matern_from_sqdist" title="Link to this definition">#</a></dt>
+<dd><p>Matérn kernel k (gradient=False) or f’(r)/r (gradient=True, with f’(r) = dk/dr) as a
+function of the scaled squared distance s = r^2, an OTI array.</p>
+<p>The closed forms are evaluated at r = sqrt(s), which is accurate for distinct points but not
+for coincident ones: there s has no real part, the OTI coefficients of sqrt(s) are singular,
+and regularizing with sqrt(s + eps^2) leaves coefficients of order eps^(1-2k) that cancel in
+floating point only through second order, which corrupts the covariances of derivative data
+of order two and higher. At coincident points s holds only perturbation terms of order two
+and higher, so the even Taylor series of k in s, truncated at the OTI order, is exact: the
+first odd term, r^(2n+1) for nu = n + 1/2, lies beyond the order 2p that order-p derivative
+data need when nu &gt; p (and f’(r)/r is always multiplied by a squared difference). Distinct
+points keep the closed form; coincident points take the series.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>oti_module</strong> (<em>module</em>) – The PyOTI module of <cite>sqdist</cite>.</p></li>
+<li><p><strong>sqdist</strong> (<em>OTI array</em>) – Scaled squared distances.</p></li>
+<li><p><strong>closed_form</strong> (<em>callable</em>) – k(r) from matern_kernel_builder, or dk/dr from matern_kernel_grad_builder.</p></li>
+<li><p><strong>nu</strong> (<em>float</em>) – Smoothness parameter (half-integer).</p></li>
+<li><p><strong>gradient</strong> (<em>bool</em><em>, </em><em>optional</em>) – If True, return f’(r)/r = 2 dk/ds instead of k.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="jetgp.utils.matern_kernel_builder">
@@ -2143,6 +2180,8 @@ Requires jetgp.cmod_writer and jetgp.build_static to be available.</p></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.get_surrogate_gradient_ray"><code class="docutils literal notranslate"><span class="pre">get_surrogate_gradient_ray()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.jade"><code class="docutils literal notranslate"><span class="pre">jade()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.local_box_around_point"><code class="docutils literal notranslate"><span class="pre">local_box_around_point()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.matern_even_coefficients"><code class="docutils literal notranslate"><span class="pre">matern_even_coefficients()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.matern_from_sqdist"><code class="docutils literal notranslate"><span class="pre">matern_from_sqdist()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.matern_kernel_builder"><code class="docutils literal notranslate"><span class="pre">matern_kernel_builder()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.matern_kernel_grad_builder"><code class="docutils literal notranslate"><span class="pre">matern_kernel_grad_builder()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.normalize_directions"><code class="docutils literal notranslate"><span class="pre">normalize_directions()</span></code></a></li>

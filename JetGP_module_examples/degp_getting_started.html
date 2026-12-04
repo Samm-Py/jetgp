@@ -329,7 +329,7 @@
       
       
       
-      <li><a href="https://github.com/Samm-Py/jetgp/blob/dev/docs/source/JetGP_module_examples/degp_getting_started.rst?plain=1" target="_blank"
+      <li><a href="https://github.com/Samm-Py/jetgp/blob/main/docs/source/JetGP_module_examples/degp_getting_started.rst?plain=1" target="_blank"
    class="btn btn-sm btn-source-file-button dropdown-item"
    title="Show source"
    data-bs-placement="left" data-bs-toggle="tooltip"
@@ -1165,7 +1165,7 @@ Here, (<code class="docutils literal notranslate"><span class="pre">n_bases=2</s
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [ -0.6730514   -0.73774335   0.68510178 -11.73930474]
+Optimized hyperparameters: [ -0.67302888  -0.73774831   0.68506532 -11.73930474]
 </pre></div>
 </div>
 </div>
@@ -1193,13 +1193,13 @@ Hyperparameter optimization for 2D problems may take longer due to increased dim
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Predictions at training points (function): [-1.81648085e-10  4.79425538e-01  8.41470985e-01 -1.55333968e-10
-  4.20735492e-01  7.38460262e-01 -4.98061592e-11  2.59034724e-01
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Predictions at training points (function): [-3.13591375e-11  4.79425539e-01  8.41470985e-01  2.12521278e-10
+  4.20735493e-01  7.38460263e-01  4.13438173e-11  2.59034724e-01
   4.54648713e-01]
 Predictions at training points (deriv x): [1.         0.87758256 0.54030231 0.87758256 0.77015115 0.47415988
  0.54030231 0.47415988 0.29192658]
-Predictions at training points (deriv y): [-3.75440698e-11 -2.05994011e-11 -1.92704075e-11  0.00000000e+00
- -2.29848847e-01 -4.03422680e-01  1.02997006e-11 -4.03422680e-01
+Predictions at training points (deriv y): [ 1.59479235e-11  4.31922927e-12 -8.97070695e-12 -1.99349043e-12
+ -2.29848847e-01 -4.03422680e-01  2.45863820e-11 -4.03422680e-01
  -7.08073418e-01]
 </pre></div>
 </div>
@@ -1224,15 +1224,15 @@ Predictions are split into function values and derivatives for each dimension.</
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at training points: [1.81648085e-10 1.34269262e-10 1.29725342e-10 1.55333968e-10
- 2.95124480e-10 1.09971365e-10 4.98061592e-11 1.06604947e-10
- 9.97113503e-12]
-Absolute error (deriv x) at training points: [6.78246348e-12 4.86631846e-11 3.97543110e-11 2.78976842e-11
- 4.04908329e-11 3.88912236e-11 1.35067513e-11 3.23293059e-11
- 4.71883088e-11]
-Absolute error (deriv y) at training points: [3.75440698e-11 2.05994011e-11 1.92704075e-11 0.00000000e+00
- 9.85711512e-13 1.63096203e-11 1.02997006e-11 2.18989826e-11
- 1.89186444e-11]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at training points: [3.13591375e-11 4.36902181e-11 8.51281268e-11 2.12521278e-10
+ 1.08810960e-10 4.44355663e-12 4.13438173e-11 1.44057488e-10
+ 3.60140251e-11]
+Absolute error (deriv x) at training points: [2.27045049e-11 7.03648251e-11 2.41386910e-11 3.78875820e-11
+ 3.67946784e-11 3.05486747e-11 9.91684512e-12 1.80921944e-12
+ 3.22190608e-11]
+Absolute error (deriv y) at training points: [1.59479235e-11 4.31922927e-12 8.97070695e-12 1.99349043e-12
+ 1.34003919e-12 1.32605038e-11 2.45863820e-11 3.29303251e-12
+ 3.63520325e-12]
 </pre></div>
 </div>
 </div>
@@ -1519,21 +1519,21 @@ Predictions are organized by derivative order and type.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function)       : [8.02325872e-09 3.64032783e-08 2.22009933e-09 4.84190915e-09
- 1.92130847e-08 7.42265160e-09 3.34758041e-08 4.27561123e-08
- 1.94596396e-08]
-Absolute error (derivative x)  : [1.11309575e-08 5.29669286e-09 1.28120048e-09 5.42905165e-10
- 9.40555633e-10 1.16753907e-09 4.84280205e-09 2.61211880e-09
- 3.40256495e-09]
-Absolute error (derivative y)  : [1.99880641e-09 1.48847286e-10 5.27344669e-09 1.01109835e-08
- 2.15459658e-08 2.69921546e-09 1.13974493e-08 1.22397370e-09
- 6.61803645e-09]
-Absolute error (second x-x)    : [2.10133246e-09 1.07222345e-08 2.31873587e-09 4.63562729e-09
- 1.56561747e-08 5.49825074e-10 6.18517687e-11 1.19998733e-09
- 7.44965456e-09]
-Absolute error (second y-y)    : [4.62260587e-09 2.23552082e-09 1.24772359e-09 4.42728449e-10
- 9.82257636e-09 1.68695862e-08 6.01589834e-09 3.72862202e-09
- 2.88345461e-08]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function)       : [3.39436074e-09 1.84932780e-09 4.19512269e-09 1.16996410e-08
+ 1.45817979e-08 9.45784118e-10 1.21076457e-08 1.13826323e-08
+ 5.67863151e-09]
+Absolute error (derivative x)  : [3.04310910e-10 1.07448017e-09 4.14696721e-10 2.54491095e-10
+ 2.61519140e-10 1.14627519e-09 1.66119141e-09 1.00407282e-09
+ 2.17457485e-09]
+Absolute error (derivative y)  : [2.42674235e-09 2.95036584e-09 1.74363963e-09 3.90724125e-10
+ 1.05998293e-10 8.89067320e-10 9.78139306e-10 1.84062671e-09
+ 1.39845302e-09]
+Absolute error (second x-x)    : [1.45148197e-09 1.76287052e-09 7.16069981e-10 1.24598760e-09
+ 2.87401847e-09 6.07607631e-10 1.63500267e-09 1.43030376e-09
+ 1.47282048e-09]
+Absolute error (second y-y)    : [8.41509589e-10 8.34280145e-10 2.10529327e-09 2.36013328e-09
+ 2.28642666e-09 4.78207252e-10 8.33371199e-10 4.57253641e-09
+ 3.82318771e-09]
 </pre></div>
 </div>
 </div>
