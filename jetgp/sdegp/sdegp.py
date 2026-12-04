@@ -12,6 +12,7 @@ is pluggable via the ``partition_indices`` function in ``sliced_partition.py``.
 """
 
 import numpy as np
+from jetgp.threads import blas_limited
 import jetgp.utils as utils
 from jetgp.kernel_funcs.kernel_funcs import KernelFactory, get_oti_module
 
@@ -396,6 +397,7 @@ class sdegp:
             smoothness_parameter=smoothness_param,
         )
 
+    @blas_limited
     def optimize_hyperparameters(self, *args, **kwargs):
         """
         Optimize hyperparameters via the configured optimizer.
@@ -407,6 +409,7 @@ class sdegp:
         """
         return self.optimizer.optimize_hyperparameters(*args, **kwargs)
     
+    @blas_limited
     def predict(
         self,
         X_test,

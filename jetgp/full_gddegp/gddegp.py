@@ -1,4 +1,5 @@
 import numpy as np
+from jetgp.threads import blas_limited
 import jetgp.utils as utils
 from jetgp.kernel_funcs.kernel_funcs import KernelFactory, get_oti_module
 from jetgp.full_gddegp.optimizer import Optimizer
@@ -135,6 +136,7 @@ class gddegp:
         self.bounds = self.kernel_factory.bounds
         self.optimizer = Optimizer(self)
 
+    @blas_limited
     def optimize_hyperparameters(self, *args, **kwargs):
         """
         Run the optimizer to find the best kernel hyperparameters.
@@ -143,6 +145,7 @@ class gddegp:
         self.params = self.optimizer.optimize_hyperparameters(*args, **kwargs)
         return self.params
 
+    @blas_limited
     def predict(self, X_test, params, rays_predict=None, calc_cov=False,
                 return_deriv=False, derivs_to_predict=None,
                 return_full_cov=False):

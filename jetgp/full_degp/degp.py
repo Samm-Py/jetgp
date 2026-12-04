@@ -1,4 +1,5 @@
 import numpy as np
+from jetgp.threads import blas_limited
 from numpy.linalg import cholesky, solve
 from scipy.linalg import cho_solve, cho_factor, solve_triangular
 from jetgp.full_degp import degp_utils
@@ -141,6 +142,7 @@ class degp:
         self.bounds = self.kernel_factory.bounds
         self.optimizer = Optimizer(self)
 
+    @blas_limited
     def optimize_hyperparameters(self, *args, **kwargs):
         """
         Optimize model hyperparameters using the optimizer.
@@ -149,6 +151,7 @@ class degp:
         self.params = self.optimizer.optimize_hyperparameters(*args, **kwargs)
         return self.params
 
+    @blas_limited
     def predict(self, X_test, params, calc_cov=False, return_deriv=False,
                 derivs_to_predict=None, return_full_cov=False):
         """
