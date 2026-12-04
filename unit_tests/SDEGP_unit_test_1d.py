@@ -98,19 +98,22 @@ class TestBuildSlicedSubmodels(unittest.TestCase):
         self.grads = g_1d_grad(self.X)
 
     def test_num_submodels(self):
-        result = build_sliced_submodels(self.X, self.y, self.grads, self.M)
+        result = build_sliced_submodels(self.X, self.y, self.grads, self.M,
+                                       partition="slice")
         submodel_data = result[0]
         self.assertEqual(len(submodel_data), 2 * self.M - 3)
 
     def test_weights(self):
-        result = build_sliced_submodels(self.X, self.y, self.grads, self.M)
+        result = build_sliced_submodels(self.X, self.y, self.grads, self.M,
+                                       partition="slice")
         weights = result[4]
         # First m-1 are pair blocks (+1), next m-2 are corrections (-1)
         expected = [+1.0] * (self.M - 1) + [-1.0] * (self.M - 2)
         np.testing.assert_array_equal(weights, expected)
 
     def test_function_locations_sizes(self):
-        result = build_sliced_submodels(self.X, self.y, self.grads, self.M)
+        result = build_sliced_submodels(self.X, self.y, self.grads, self.M,
+                                       partition="slice")
         func_locs = result[3]
         slices = result[6]
         # Pair blocks: union of two adjacent slices
@@ -306,7 +309,7 @@ class TestSDEGPMetadata(unittest.TestCase):
         grads = g_1d_grad(X)
 
         model = sdegp(X, y, grads, n_order=1, m=M,
-                       kernel='SE', kernel_type='anisotropic')
+                       kernel='SE', kernel_type='anisotropic', partition='slice')
 
         self.assertEqual(model.m, M)
         self.assertEqual(len(model.slices), M)
