@@ -18,8 +18,7 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
 ## Checks
 
 - `python -m pytest tests/ -q` (~40 s).
-- `MPLBACKEND=Agg python -m pytest unit_tests -q -p no:cacheprovider` (~1.5 min). One known
-  failure on main: `GDDEGP_unit_test.py::test_cholesky_vs_fallback_consistency` (absolute tolerance).
+- `MPLBACKEND=Agg python -m pytest unit_tests -q -p no:cacheprovider` (~1.5 min).
 
 ## Conventions
 

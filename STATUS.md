@@ -1,6 +1,6 @@
 # JetGP status
 
-Last updated 2026-12-03. History lives in git; this file is where things stand now.
+Last updated 2026-12-04. History lives in git; this file is where things stand now.
 
 ## Where we are
 
@@ -34,15 +34,13 @@ more accurate under every setting tried.
    σₙ = 1e-16), so gradients near the optimum are mostly rounding error. Plan: measure cond(K) at the
    optima of existing cases (30D n = 10–100, Morris n = 20/100, 3 seeds) and compare with optimizer
    evaluation counts; if common, test noise floors 1e-10/1e-8/1e-6 on Morris and confirm on held-out
-   functions (borehole, OTL circuit).
-2. `unit_tests/GDDEGP_unit_test.py::test_cholesky_vs_fallback_consistency` fails on main: absolute
-   tolerance (1.5e-6) on predictions of size 4–220. Switch to a relative tolerance.
-3. SDEGP follow-ups: shared blocks instead of per-submodel kernels (~18% est.); call LAPACK directly
+   functions (borehole, OTL circuit). Another data point: the GDDEGP Branin unit test's PSO optimum
+   has σₙ = 10^-12.4 and σ_f = 10^2.83 on normalized data (prior variance 1.8e9 in data units).
+2. SDEGP follow-ups: shared blocks instead of per-submodel kernels (~18% est.); call LAPACK directly
    for the many tiny Cholesky factorizations and skip `check_finite` (~10% est.).
-4. Unused `_subtract_outer` definitions in `sdegp/optimizer.py` and `wdegp/optimizer.py`.
-5. Docs: performance notes (`JETGP_BLAS_THREADS`; batch `predict` at high dimension, since the OTI
+3. Docs: performance notes (`JETGP_BLAS_THREADS`; batch `predict` at high dimension, since the OTI
    test–train arrays need ~n_test · n_train · d · n_coef · 8 bytes).
-6. Paper/docs follow-ups from the 2026-11-20 review: Matérn guideline should be
+4. Paper/docs follow-ups from the 2026-11-20 review: Matérn guideline should be
    smoothness_parameter ≥ n_order (and add a check); `rays_list` vs `rays_array` naming; numeric slips.
    In future comparisons, state why GPyTorch used a small learning rate.
 

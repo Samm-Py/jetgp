@@ -19,6 +19,39 @@ from scipy.linalg import LinAlgError
 import io
 
 
+def assert_close_relative(actual, desired, rtol=1e-6, err_msg=""):
+    """Compare Cholesky and fallback predictions relative to the array's scale.
+
+    The fallback solves with a different factorization, so the two agree only
+    to about cond(K) * machine epsilon relative to the values, not to a fixed
+    number of decimals (predictions here range up to ~2e2).
+    """
+    scale = np.max(np.abs(desired))
+    np.testing.assert_allclose(actual, desired, rtol=rtol, atol=rtol * scale,
+                               err_msg=err_msg)
+
+
+def assert_cov_close(actual, desired, prior_var, tol=1e-12, err_msg=""):
+    """Compare Cholesky and fallback variances on the scale of the prior variance.
+
+    At training points the posterior variance k** - k*^T K^-1 k* nearly cancels
+    to zero, so what is left is rounding at the scale of the prior variance
+    (measured: the two methods differ by 6e-16 to 8e-16 of it). Each output row
+    (function values, each derivative) is compared against its own prior scale.
+    """
+    actual, desired, prior_var = (np.atleast_2d(a) for a in (actual, desired, prior_var))
+    for r in range(desired.shape[0]):
+        atol = tol * np.max(np.abs(prior_var[r]))
+        np.testing.assert_allclose(actual[r], desired[r], rtol=0, atol=atol,
+                                   err_msg=f"{err_msg} (output row {r})")
+
+
+def prior_variance(model, X, params, **predict_kwargs):
+    """Prior variance at X: predict far from the data, where the posterior equals the prior."""
+    _, var = model.predict(X + 1e4, params, **predict_kwargs)
+    return var
+
+
 class TestGDDEGPBraninGradientAligned(unittest.TestCase):
     """Test case for GDDEGP on the 2D Branin function with gradient-aligned rays."""
 
@@ -406,13 +439,22 @@ class TestGDDEGPBraninGradientAligned(unittest.TestCase):
             )
         
         # Results should be very similar (within numerical tolerance)
-        np.testing.assert_array_almost_equal(
-            y_pred_chol, y_pred_fallback, decimal=6,
+        assert_close_relative(
+            y_pred_chol, y_pred_fallback,
             err_msg="Cholesky and fallback predictions should match"
         )
         
-        np.testing.assert_array_almost_equal(
-            cov_chol, cov_fallback, decimal=6,
+        # Posterior variance at training points is ~0 up to rounding on the
+        # prior-variance scale, so compare on that scale.
+        cov_prior = prior_variance(
+            self.model, self.X_train, self.params,
+            rays_predict=[self.rays_array],
+            calc_cov=True,
+            return_deriv=True,
+            derivs_to_predict=derivs_to_predict,
+        )
+        assert_cov_close(
+            cov_chol, cov_fallback, cov_prior,
             err_msg="Cholesky and fallback covariances should match"
         )
 
@@ -823,13 +865,20 @@ class TestGDDEGPBraninZeroOrder(unittest.TestCase):
             )
         
         # Results should match
-        np.testing.assert_array_almost_equal(
-            y_pred_chol, y_pred_fallback, decimal=6,
+        assert_close_relative(
+            y_pred_chol, y_pred_fallback,
             err_msg="Cholesky and fallback predictions should match (n_order=0)"
         )
         
-        np.testing.assert_array_almost_equal(
-            cov_chol, cov_fallback, decimal=6,
+        # Posterior variance at training points is ~0 up to rounding on the
+        # prior-variance scale, so compare on that scale.
+        cov_prior = prior_variance(
+            self.model, self.X_train, self.params,
+            calc_cov=True,
+            return_deriv=False,
+        )
+        assert_cov_close(
+            cov_chol, cov_fallback, cov_prior,
             err_msg="Cholesky and fallback covariances should match (n_order=0)"
         )
 
@@ -1221,13 +1270,22 @@ class TestGDDEGPBraninGradientAlignedNoNormalize(unittest.TestCase):
             )
         
         # Results should match
-        np.testing.assert_array_almost_equal(
-            y_pred_chol, y_pred_fallback, decimal=6,
+        assert_close_relative(
+            y_pred_chol, y_pred_fallback,
             err_msg="Cholesky and fallback predictions should match (no normalize)"
         )
         
-        np.testing.assert_array_almost_equal(
-            cov_chol, cov_fallback, decimal=6,
+        # Posterior variance at training points is ~0 up to rounding on the
+        # prior-variance scale, so compare on that scale.
+        cov_prior = prior_variance(
+            self.model, self.X_train, self.params,
+            rays_predict=[self.rays_array],
+            calc_cov=True,
+            return_deriv=True,
+            derivs_to_predict=derivs_to_predict,
+        )
+        assert_cov_close(
+            cov_chol, cov_fallback, cov_prior,
             err_msg="Cholesky and fallback covariances should match (no normalize)"
         )
 
