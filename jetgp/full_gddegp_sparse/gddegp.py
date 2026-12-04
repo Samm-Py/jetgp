@@ -1,4 +1,5 @@
 import numpy as np
+from jetgp.threads import blas_limited
 import jetgp.utils as utils
 from jetgp.kernel_funcs.kernel_funcs import KernelFactory, get_oti_module
 from jetgp.full_gddegp_sparse.optimizer import Optimizer
@@ -183,11 +184,13 @@ class gddegp:
             self.sparse_supernodes = None
             self.sparse_supernodes_full = None
 
+    @blas_limited
     def optimize_hyperparameters(self, *args, **kwargs):
         """Run the optimizer. Returns optimized hyperparameter vector."""
         self.params = self.optimizer.optimize_hyperparameters(*args, **kwargs)
         return self.params
 
+    @blas_limited
     def predict(self, X_test, params, rays_predict=None, calc_cov=False,
                 return_deriv=False, derivs_to_predict=None):
         """

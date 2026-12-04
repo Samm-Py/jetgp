@@ -1,4 +1,5 @@
 import numpy as np
+from jetgp.threads import blas_limited
 from numpy.linalg import cholesky, solve
 import jetgp.utils as utils
 from jetgp.kernel_funcs.kernel_funcs import KernelFactory, get_oti_module
@@ -122,6 +123,7 @@ class ddegp:
         self.bounds = self.kernel_factory.bounds
         self.optimizer = Optimizer(self)
 
+    @blas_limited
     def optimize_hyperparameters(self, *args, **kwargs):
         """
         Run the optimizer to find the best kernel hyperparameters.
@@ -129,6 +131,7 @@ class ddegp:
         """
         return self.optimizer.optimize_hyperparameters(*args, **kwargs)
 
+    @blas_limited
     def predict(self, X_test, params, calc_cov=False, return_deriv=False, derivs_to_predict=None):
         """
         Predict posterior mean and optional variance at test points.

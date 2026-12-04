@@ -1,4 +1,5 @@
 import numpy as np
+from jetgp.threads import blas_limited
 from numpy.linalg import cholesky, solve
 from scipy.linalg import cho_solve, cho_factor, solve_triangular
 from jetgp.full_degp_sparse import degp_utils  # noqa: E402 (sparse copy)
@@ -223,6 +224,7 @@ class degp:
             self.sparse_supernodes = None
             self.sparse_supernodes_full = None
 
+    @blas_limited
     def optimize_hyperparameters(self, *args, **kwargs):
         """
         Optimize model hyperparameters using the optimizer.
@@ -231,6 +233,7 @@ class degp:
         self.params = self.optimizer.optimize_hyperparameters(*args, **kwargs)
         return self.params
 
+    @blas_limited
     def predict(self, X_test, params, calc_cov=False, return_deriv=False, derivs_to_predict=None):
         """
         Compute posterior predictive mean and (optionally) covariance at X_test.

@@ -11,6 +11,7 @@ Submodel Types:
 """
 
 import numpy as np
+from jetgp.threads import blas_limited
 from numpy.linalg import cholesky
 from scipy.linalg import cho_solve, cho_factor, solve_triangular
 import jetgp.utils as utils
@@ -560,6 +561,7 @@ class wdegp:
             f"'{self.submodel_type}'."
         )
 
+    @blas_limited
     def optimize_hyperparameters(self, *args, **kwargs):
         """
         Optimize hyperparameters via the configured optimizer.
@@ -571,6 +573,7 @@ class wdegp:
         """
         return self.optimizer.optimize_hyperparameters(*args, **kwargs)
     
+    @blas_limited
     def predict(
         self,
         X_test,
