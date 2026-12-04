@@ -160,7 +160,7 @@ html_theme_options = {
     "content_footer_items": ["last-updated"],
     "navigation_depth": 4,
     "repository_url": "https://github.com/Samm-Py/jetgp",
-    "repository_branch": "dev",
+    "repository_branch": "main",
     "path_to_docs": "docs/source/",
     "use_source_button": True,
     "collapse_navigation" : True,
