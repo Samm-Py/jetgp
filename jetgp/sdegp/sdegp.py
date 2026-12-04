@@ -99,6 +99,7 @@ class sdegp:
         self.normalize = normalize
         self.kernel = kernel
         self.kernel_type = kernel_type
+        self.smoothness_parameter = smoothness_parameter
 
         self.oti = get_oti_module(self.n_bases, n_order)
 
@@ -154,6 +155,9 @@ class sdegp:
             kernel_type=self.kernel_type,
         )
         self.bounds = self.kernel_factory.bounds
+
+        # Per-submodel kernels on local points (see _SubmodelView); None -> global path
+        self.submodel_views = self._build_submodel_views()
         
         # Set up optimizer
         from jetgp.sdegp.optimizer import Optimizer
@@ -271,32 +275,72 @@ class sdegp:
         gp_utils = self._get_utils_module()
         if gp_utils is None or not hasattr(gp_utils, 'precompute_kernel_plan'):
             return
-        plan_n_bases = self.n_bases
-        plans = []
-        for i in range(len(self.derivative_locations)):
-            func_idx = np.asarray(self.function_locations[i], dtype=np.int64)
-            plan = gp_utils.precompute_kernel_plan(
-                self.n_order, plan_n_bases,
-                self.flattened_der_indices[i],
-                self.powers[i],
-                self.derivative_locations[i],
-                function_locations=func_idx,
+        self.kernel_plans = [
+            self._make_kernel_plan(gp_utils, i, self.function_locations[i], self.derivative_locations[i])
+            for i in range(len(self.derivative_locations))
+        ]
+
+    def _make_kernel_plan(self, gp_utils, i, function_locations, derivative_locations):
+        """Kernel plan for submodel i, indexing a kernel array by the given point indices."""
+        func_idx = np.asarray(function_locations, dtype=np.int64)
+        plan = gp_utils.precompute_kernel_plan(
+            self.n_order, self.n_bases,
+            self.flattened_der_indices[i],
+            self.powers[i],
+            derivative_locations,
+            function_locations=func_idx,
+        )
+        # Pre-bake everything the optimizer's hot path needs so it can
+        # call _assemble_kernel_numba directly without any per-call dict
+        # lookups on the plan.
+        n_func = len(func_idx)
+        plan['row_offsets_abs'] = plan['row_offsets'] + n_func
+        plan['col_offsets_abs'] = plan['col_offsets'] + n_func
+        plan['_numba_args'] = (
+            plan['fd_flat_indices'], plan['df_flat_indices'], plan['dd_flat_indices'],
+            plan['idx_flat'], plan['idx_offsets'], plan['index_sizes'],
+            plan['signs'], plan['n_deriv_types'],
+            plan['row_offsets_abs'], plan['col_offsets_abs'],
+            func_idx,
+        )
+        return plan
+
+    def _build_submodel_views(self):
+        """
+        One _SubmodelView per submodel, or None to keep the global n x n kernel path.
+
+        Each submodel only couples its own points (a slice or a pair of adjacent
+        slices), so the likelihood never uses the kernel between points that share
+        no submodel: with m slices, roughly (5m - 6) / m^2 of the n^2 point pairs.
+        A view holds that submodel's points with local indices 0..|S|-1, in the same
+        order as its global indices, so its K matrix is entry-for-entry the one the
+        global path assembles.
+        """
+        if self.kernel_plans is None:
+            return None
+        gp_utils = self._get_utils_module()
+        from jetgp.sdegp import sdegp_utils
+        x = self.x_train_normalized if self.normalize else self.x_train
+        views = []
+        for i in range(self.num_submodels):
+            S = [int(g) for g in self.function_locations[i]]
+            local = {g: k for k, g in enumerate(S)}
+            if any(int(g) not in local for locs in self.derivative_locations[i] for g in locs):
+                return None  # derivatives outside the function-value set: use the global path
+            der_local = [[local[int(g)] for g in locs] for locs in self.derivative_locations[i]]
+            diffs = sdegp_utils.differences_by_dim_func(x[S], x[S], self.n_order, self.oti)
+            factory = KernelFactory(
+                dim=self.dim, normalize=self.normalize, n_order=self.n_order,
+                differences_by_dim=diffs, smoothness_parameter=self.smoothness_parameter,
+                oti_module=self.oti, sparse_diffs=(self.submodel_type == 'degp'),
             )
-            # Pre-bake everything the optimizer's hot path needs so it can
-            # call _assemble_kernel_numba directly without any per-call dict
-            # lookups on the plan.
-            n_func = len(func_idx)
-            plan['row_offsets_abs'] = plan['row_offsets'] + n_func
-            plan['col_offsets_abs'] = plan['col_offsets'] + n_func
-            plan['_numba_args'] = (
-                plan['fd_flat_indices'], plan['df_flat_indices'], plan['dd_flat_indices'],
-                plan['idx_flat'], plan['idx_offsets'], plan['index_sizes'],
-                plan['signs'], plan['n_deriv_types'],
-                plan['row_offsets_abs'], plan['col_offsets_abs'],
-                func_idx,
-            )
-            plans.append(plan)
-        self.kernel_plans = plans
+            views.append(_SubmodelView(
+                model=self, i=i, points=S, derivative_locations=der_local, differences_by_dim=diffs,
+                kernel_factory=factory,
+                kernel_func=factory.create_kernel(kernel_name=self.kernel, kernel_type=self.kernel_type),
+                kernel_plan=self._make_kernel_plan(gp_utils, i, range(len(S)), der_local),
+            ))
+        return views
 
     def _get_utils_module(self):
         """Get the appropriate utils module."""
@@ -456,3 +500,33 @@ class sdegp:
             derivs_to_predict=derivs_to_predict,
         )
 
+
+class _SubmodelView:
+    """
+    One SDEGP submodel on its own points, exposing the attributes Optimizer reads.
+
+    Optimizer works on a list of submodels sharing one n x n kernel. Given a view,
+    it sees a one-submodel model whose kernel covers only that submodel's points,
+    and the top-level Optimizer sums the weighted results over all views.
+    """
+
+    def __init__(self, model, i, points, derivative_locations, differences_by_dim,
+                 kernel_factory, kernel_func, kernel_plan):
+        self.n_order = model.n_order
+        self.n_bases = model.n_bases
+        self.kernel = model.kernel
+        self.kernel_type = model.kernel_type
+        self.submodel_type = model.submodel_type
+        self.bounds = model.bounds
+        self.x_train = model.x_train[points]
+        self.der_indices = [model.der_indices[i]]
+        self.flattened_der_indices = [model.flattened_der_indices[i]]
+        self.powers = [model.powers[i]]
+        self.y_train_normalized = [model.y_train_normalized[i]]
+        self.submodel_weights = np.asarray([model.submodel_weights[i]])
+        self.function_locations = [list(range(len(points)))]
+        self.derivative_locations = [derivative_locations]
+        self.differences_by_dim = differences_by_dim
+        self.kernel_factory = kernel_factory
+        self.kernel_func = kernel_func
+        self.kernel_plans = [kernel_plan]
