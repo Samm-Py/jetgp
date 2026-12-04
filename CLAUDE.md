@@ -12,6 +12,9 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
 - Importing pyoti reserves a lot of virtual memory (~2.75 GB per OpenMP thread). After that,
   `fork()` can fail with ENOMEM: don't call `subprocess` or `multiprocessing` from a process that
   imported pyoti; use `os.posix_spawn` (see `kernel_funcs._spawn`) or separate scripts.
+- In the `jetgp` env, `site-packages/conda.pth` points at `/root/jetgp-main` (since 2026-12-04; it
+  used to point at an old partial copy, `/root/Research/jetgp`), so `import jetgp` gets the working
+  copy from any folder; study scripts need no `PYTHONPATH`.
 - BLAS threads are limited to physical cores inside model methods (`jetgp/threads.py`);
   `JETGP_BLAS_THREADS=<n>|off` overrides.
 
@@ -19,6 +22,17 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
 
 - `python -m pytest tests/ -q` (~40 s).
 - `MPLBACKEND=Agg python -m pytest unit_tests -q -p no:cacheprovider` (~1.5 min).
+
+## Docs
+
+- `cd docs && make html` (~5 min): runs `unit_tests` under coverage, then executes every example
+  page; output in `docs/build/html`. `conf.py` sets `OMP_NUM_THREADS=2` (pyoti's memory
+  reservation otherwise breaks the notebook kernels' fork) and puts the repo first on the kernels'
+  `PYTHONPATH` (so they never import another jetgp from the environment).
+- The build rewrites tracked files (`docs/source/coverage/`, `docs/gddegp_mixed_coverage.png`):
+  restore them with `git checkout -- <paths>` unless updating them on purpose.
+- Publishing: copy `docs/build/html/` into the `gh-pages` branch through a worktree, commit
+  "Rebuild documentation", and ask before pushing.
 
 ## Conventions
 

@@ -17,6 +17,18 @@ import shutil
 
 sys.path.insert(0, os.path.abspath('../../.'))
 
+# Environment for this build and the Jupyter kernels it starts (they inherit it).
+# - Importing pyoti (autodoc imports every jetgp module) reserves about 2.75 GB of
+#   virtual memory per OpenMP thread; with many threads the build can no longer fork
+#   notebook kernels ("Notebook execution failed ... Cannot allocate memory").
+#   The documentation examples are small, so two threads are plenty.
+os.environ.setdefault("OMP_NUM_THREADS", "2")
+# - Kernels must import this working copy, not another jetgp that a .pth file may
+#   put on sys.path.
+_repo_root = str(Path(__file__).resolve().parents[2])
+os.environ["PYTHONPATH"] = os.pathsep.join(
+    p for p in (_repo_root, os.environ.get("PYTHONPATH")) if p)
+
 import jetgp
 import subprocess
 
