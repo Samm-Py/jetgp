@@ -69,6 +69,31 @@ class Optimizer:
         self._dK_bufs = None  # per-submodel pre-allocated dK buffers
         self._W_proj_buf = None
         self._W_proj_shape = None
+        self._failed = False  # set when the last nll/grad call hit a failure guard
+
+        # With per-submodel views (sdegp._SubmodelView), each submodel gets its own
+        # Optimizer on its local kernel and this one only sums their weighted results.
+        views = getattr(self.model, 'submodel_views', None)
+        self._inner = [Optimizer(v) for v in views] if views else None
+
+    def _sum_over_submodels(self, x0, what):
+        """Sum per-submodel results ('value', 'grad' or 'both'); any failure -> penalty."""
+        nll, grad = 0.0, np.zeros(len(x0))
+        for opt in self._inner:
+            if what == 'value':
+                v = opt.nll_wrapper(x0)
+            elif what == 'grad':
+                g = opt.nll_grad(x0)
+            else:
+                v, g = opt.nll_and_grad(x0)
+            if opt._failed:
+                return {'value': 1e6, 'grad': np.zeros(len(x0)),
+                        'both': (1e6, np.zeros(len(x0)))}[what]
+            if what != 'grad':
+                nll += v
+            if what != 'value':
+                grad += g
+        return {'value': nll, 'grad': grad, 'both': (float(nll), grad)}[what]
 
     def _get_deriv_buf(self, phi, n_bases, order):
         if self._deriv_buf_ndir is None:
@@ -233,6 +258,7 @@ class Optimizer:
         float
             The computed negative log marginal likelihood.
         """
+        self._failed = False
         ell = x0[:-1]
         sigma_n = x0[-1]
         llhood = 0
@@ -303,12 +329,14 @@ class Optimizer:
                 # any single submodel's NLL is outside a reasonable range,
                 # return a large penalty so the optimizer steers away.
                 if not np.isfinite(nll_i) or abs(nll_i) > 1e8:
+                    self._failed = True
                     return 1e6
 
                 llhood += w_i * nll_i
             except np.linalg.LinAlgError:
                 # Cholesky failure — always penalise upward regardless of
                 # the submodel weight (we want the optimizer to move away).
+                self._failed = True
                 return 1e6
 
         return llhood
@@ -327,6 +355,8 @@ class Optimizer:
         float
             Computed NLL value.
         """
+        if self._inner is not None:
+            return self._sum_over_submodels(x0, 'value')
         return self.negative_log_marginal_likelihood(
             x0,
             self.model.x_train,
@@ -339,6 +369,9 @@ class Optimizer:
 
     def nll_grad(self, x0):
         """Analytic gradient of the NLL w.r.t. log10-scaled hyperparameters."""
+        if self._inner is not None:
+            return self._sum_over_submodels(x0, 'grad')
+        self._failed = False
         ln10 = np.log(10.0)
 
         kernel      = self.model.kernel
@@ -396,6 +429,7 @@ class Optimizer:
                 N       = len(y_train_sub)
                 W_list.append(inv_minus_outer_from_cholesky(L, alpha_v, w_i))
             except Exception:
+                self._failed = True
                 return np.zeros(len(x0))
 
         grad = np.zeros(len(x0))
@@ -668,6 +702,9 @@ class Optimizer:
     def nll_and_grad(self, x0):
         
         """Compute NLL and its gradient in a single pass, sharing one Cholesky per submodel."""
+        if self._inner is not None:
+            return self._sum_over_submodels(x0, 'both')
+        self._failed = False
         ln10 = np.log(10.0)
 
         kernel      = self.model.kernel
@@ -735,6 +772,7 @@ class Optimizer:
 
                 # Guard against numerical blow-up (see nll_wrapper).
                 if not np.isfinite(nll_i) or abs(nll_i) > 1e8:
+                    self._failed = True
                     return 1e6, np.zeros(len(x0))
 
                 llhood  += w_i * nll_i
@@ -746,6 +784,7 @@ class Optimizer:
             except np.linalg.LinAlgError:
                 # Cholesky failure — always penalise upward regardless of
                 # the submodel weight.
+                self._failed = True
                 return 1e6, np.zeros(len(x0))
 
         # --- gradient from W_list (no second kernel build / Cholesky) ---
