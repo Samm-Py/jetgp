@@ -1,29 +1,12 @@
 import numpy as np
-import numba
 from numpy.linalg import cholesky, solve
 from jetgp.full_gddegp import gddegp_utils as utils
 import jetgp.utils as gen_utils
 from scipy.linalg import cho_solve, cho_factor
+from jetgp.chol_utils import inv_minus_outer_from_cholesky
 from jetgp.hyperparameter_optimizers import OPTIMIZERS
 from line_profiler import profile
 from jetgp.utils import matern_kernel_grad_builder, matern_from_sqdist
-
-
-@numba.jit(nopython=True, parallel=True, cache=True)
-def _subtract_outer(K_inv, alpha_v, W):
-    """Fused: W[i,j] = K_inv[i,j] - alpha_v[i]*alpha_v[j]
-    Exploits symmetry — writes both (i,j) and (j,i) per inner iteration,
-    halving inner loop work vs a naive double loop.
-    Avoids the N×N temporary that np.outer allocates.
-    """
-    N = K_inv.shape[0]
-    for i in numba.prange(N):
-        ai = alpha_v[i]
-        W[i, i] = K_inv[i, i] - ai * ai
-        for j in range(i + 1, N):
-            val = K_inv[i, j] - ai * alpha_v[j]
-            W[i, j] = val
-            W[j, i] = val
 
 
 class Optimizer:
@@ -274,9 +257,7 @@ class Optimizer:
             L, low  = cho_factor(K, lower=True)
             alpha_v = cho_solve((L, low), self.model.y_train)
             N       = len(self.model.y_train)
-            K_inv   = cho_solve((L, low), np.eye(N))
-            W       = np.empty((N, N))
-            _subtract_outer(K_inv, alpha_v, W)
+            W = inv_minus_outer_from_cholesky(L, alpha_v)
         except Exception:
             return np.zeros(len(x0))
 
@@ -516,9 +497,7 @@ class Optimizer:
                    + 0.5 * N * np.log(2 * np.pi))
 
             # W matrix for gradient (reuse same Cholesky)
-            K_inv = cho_solve((L, low), np.eye(N))
-            W     = np.empty((N, N))
-            _subtract_outer(K_inv, alpha_v, W)
+            W = inv_minus_outer_from_cholesky(L, alpha_v)
         except Exception:
             return 1e6, np.zeros(len(x0))
 

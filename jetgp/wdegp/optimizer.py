@@ -1,6 +1,7 @@
 import numpy as np
 import numba
 from scipy.linalg import cho_solve, cho_factor
+from jetgp.chol_utils import inv_minus_outer_from_cholesky
 from line_profiler import profile
 import jetgp.utils as gen_utils
 from jetgp.hyperparameter_optimizers import OPTIMIZERS
@@ -375,8 +376,7 @@ class Optimizer:
                 L, low  = cho_factor(K, lower=True)
                 alpha_v = cho_solve((L, low), y_train_sub)
                 N       = len(y_train_sub)
-                K_inv   = cho_solve((L, low), np.eye(N))
-                W_list.append(K_inv - np.outer(alpha_v, alpha_v))
+                W_list.append(inv_minus_outer_from_cholesky(L, alpha_v))
             except Exception:
                 return np.zeros(len(x0))
 
@@ -712,8 +712,7 @@ class Optimizer:
                 llhood  += data_fit + log_det + const
 
                 # W matrix for gradient (reuse same Cholesky)
-                K_inv = cho_solve((L, low), np.eye(N))
-                W_list.append(K_inv - np.outer(alpha_v, alpha_v))
+                W_list.append(inv_minus_outer_from_cholesky(L, alpha_v))
             except np.linalg.LinAlgError:
                 llhood += 1e6
                 return float(llhood), np.zeros(len(x0))

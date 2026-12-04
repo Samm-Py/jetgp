@@ -1,6 +1,7 @@
 import numpy as np
 import numba
 from scipy.linalg import cho_solve, cho_factor, blas
+from jetgp.chol_utils import inv_minus_outer_from_cholesky
 from jetgp.full_degp_sparse import degp_utils as utils
 from jetgp.full_degp_sparse.sparse_cholesky import (
     build_U, build_U_supernodes, nlml_from_U, alpha_from_U
@@ -1440,8 +1441,7 @@ class Optimizer:
                + np.sum(np.log(np.diag(L)))
                + 0.5 * N * np.log(2 * np.pi))
 
-        K_inv = cho_solve((L, low), np.eye(N))
-        W = K_inv - np.outer(alpha_v, alpha_v)
+        W = inv_minus_outer_from_cholesky(L, alpha_v)
 
         # Cache dense factors for prediction
         self.model._cached_L = L
