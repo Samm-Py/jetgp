@@ -463,6 +463,30 @@ class Optimizer:
 
         return grad
 
+    def _training_sqdist(self, phi, diffs, ell, D):
+        """sum_d ell_d**2 diff_d**2 for the training differences: structured when possible."""
+        oti = self.model.kernel_factory.oti
+        r2 = oti.zeros(phi.shape)
+        if self.model.kernel_factory._structured_sqdist(diffs, ell ** 2, r2):
+            return r2
+        if hasattr(phi, 'fused_sqdist'):
+            r2.fused_sqdist(diffs, np.ascontiguousarray(ell ** 2, dtype=np.float64))
+            return r2
+        r2 = oti.mul(ell[0], diffs[0]); r2 = oti.mul(r2, r2)
+        for d in range(1, D):
+            td = oti.mul(ell[d], diffs[d]); r2 = oti.sum(r2, oti.mul(td, td))
+        return r2
+
+    def _expand_separate(self, x, n_bases, deriv_order):
+        """Derivative arrays of x in a buffer of their own (phi_exp's buffer stays intact)."""
+        if hasattr(x, 'get_all_derivs_fast'):
+            factors = self._get_deriv_factors(n_bases, deriv_order)
+            shape = (len(factors),) + tuple(x.shape)
+            if getattr(self, '_base_buf', None) is None or self._base_buf.shape != shape:
+                self._base_buf = np.zeros(shape)
+            return x.get_all_derivs_fast(factors, self._base_buf)
+        return x.get_all_derivs(n_bases, deriv_order)
+
     @profile
     def nll_and_grad(self, x0):
         """Compute NLL and its gradient in a single pass, sharing one Cholesky."""
@@ -541,9 +565,9 @@ class Optimizer:
 
         # SE length-scale terms from the structure of the differences, computed before any
         # other gradient term: the fallback _gc path reuses phi_exp's buffer.
-        G_struct = None
-        if (self.use_structured_gradient and kernel == 'SE' and W_proj is not None
-                and getattr(self.model, 'rays_list', None) is not None):
+        structured = None
+        if (self.use_structured_gradient and kernel in ('SE', 'RQ', 'Matern')
+                and W_proj is not None and getattr(self.model, 'rays_list', None) is not None):
             key = (n_bases, deriv_order)
             if self._structured is None or self._structured.key != key:
                 from jetgp.full_gddegp.structured import StructuredGradient
@@ -551,7 +575,9 @@ class Optimizer:
                     self.model.x_train, self.model.rays_list,
                     self.model.derivative_locations, n_bases, deriv_order)
                 self._structured.key = key
-            G_struct = self._structured.terms(W_proj, phi_exp)
+            structured = self._structured
+        G_struct = (structured.terms(W_proj, phi_exp)
+                    if structured is not None and kernel == 'SE' else None)
 
         _use_vdot_fused = W_proj is not None and hasattr(phi, 'vdot_expand_fast')
         if _use_vdot_fused:
@@ -616,18 +642,17 @@ class Optimizer:
             else:
                 ell = np.full(D, 10.0 ** float(x0[0]))
                 alpha_rq = np.exp(float(x0[1])); alpha_idx = 1
-            if hasattr(phi, 'fused_sqdist'):
-                r2 = oti.zeros(phi.shape)
-                ell_sq = np.ascontiguousarray(ell ** 2, dtype=np.float64)
-                r2.fused_sqdist(diffs, ell_sq)
-            else:
-                r2 = oti.mul(ell[0], diffs[0]); r2 = oti.mul(r2, r2)
-                for d in range(1, D):
-                    td = oti.mul(ell[d], diffs[d]); r2 = oti.sum(r2, oti.mul(td, td))
+            r2 = self._training_sqdist(phi, diffs, ell, D)
             base = oti.sum(1.0, oti.mul(r2, 1.0 / (2.0 * alpha_rq)))
             inv_base = oti.pow(base, -1)
             phi_over_base = oti.mul(phi, inv_base)
-            if kernel_type == 'anisotropic':
+            if structured is not None:
+                G = structured.terms(W_proj, self._expand_separate(phi_over_base, n_bases, deriv_order))
+                if kernel_type == 'anisotropic':
+                    grad[:D] = 0.5 * (-ln10 * ell ** 2) * G
+                else:
+                    grad[0] = 0.5 * (-ln10 * ell[0] ** 2) * G.sum()
+            elif kernel_type == 'anisotropic':
                 if hasattr(phi, 'fused_scale_sq_mul'):
                     dphi_buf = oti.zeros(phi.shape)
                     for d in range(D):
@@ -696,19 +721,18 @@ class Optimizer:
             ell = (10.0 ** x0[:D] if kernel_type == 'anisotropic'
                    else np.full(D, 10.0 ** float(x0[0])))
             sigma_f_sq = (10.0 ** float(x0[-2])) ** 2
-            if hasattr(phi, 'fused_sqdist'):
-                r2 = oti.zeros(phi.shape)
-                ell_sq = np.ascontiguousarray(ell ** 2, dtype=np.float64)
-                r2.fused_sqdist(diffs, ell_sq)
-            else:
-                r2 = oti.mul(ell[0], diffs[0]); r2 = oti.mul(r2, r2)
-                for d in range(1, D):
-                    td = oti.mul(ell[d], diffs[d]); r2 = oti.sum(r2, oti.mul(td, td))
+            r2 = self._training_sqdist(phi, diffs, ell, D)
             # f'(r)/r, exact at coincident points (see gen_utils.matern_from_sqdist)
             grad_over_r = matern_from_sqdist(oti, r2, kf._matern_grad_prebuild,
                                              getattr(kf, "nu", 1.5), gradient=True)
             base_matern = oti.mul(sigma_f_sq, grad_over_r)
-            if kernel_type == 'anisotropic':
+            if structured is not None:
+                G = structured.terms(W_proj, self._expand_separate(base_matern, n_bases, deriv_order))
+                if kernel_type == 'anisotropic':
+                    grad[:D] = 0.5 * (ln10 * ell ** 2) * G
+                else:
+                    grad[0] = 0.5 * (ln10 * ell[0] ** 2) * G.sum()
+            elif kernel_type == 'anisotropic':
                 if hasattr(phi, 'fused_scale_sq_mul'):
                     dphi_buf = oti.zeros(phi.shape)
                     for d in range(D):

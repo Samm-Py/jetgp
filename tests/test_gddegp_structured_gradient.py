@@ -55,7 +55,10 @@ def _model(d=4, n=14, q=2, n_order=1, partial=False, normalize=True, kernel_type
 
 
 CASES = [dict(), dict(q=1), dict(q=3, d=3), dict(partial=True), dict(normalize=False),
-         dict(kernel_type="isotropic"), dict(n_order=2, q=1, d=3, n=10)]
+         dict(kernel_type="isotropic"), dict(n_order=2, q=1, d=3, n=10),
+         dict(kernel="RQ"), dict(kernel="RQ", kernel_type="isotropic"), dict(kernel="RQ", partial=True),
+         dict(kernel="Matern"), dict(kernel="Matern", kernel_type="isotropic"),
+         dict(kernel="Matern", partial=True, normalize=False)]
 
 
 @pytest.mark.parametrize("case", CASES)

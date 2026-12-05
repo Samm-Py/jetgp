@@ -547,6 +547,8 @@ class KernelFactory:
     def _compute_scaled_sqdist_aniso(self, differences_by_dim, ell, scale, sqdist, tmp1, tmp2):
         """Compute scale * Σ ell[i]² * diff[i]², absorbing scale into ell_sq on the fused
         path to avoid a separate mul step after sqdist construction."""
+        if self._structured_sqdist(differences_by_dim, scale * ell ** 2, sqdist):
+            return
         self._init_fused_sqdist_caps(sqdist)
         if self._has_fused_sqdist_sparse:
             ell_sq = np.ascontiguousarray(scale * ell ** 2, dtype=np.float64)
@@ -568,6 +570,8 @@ class KernelFactory:
     def _compute_scaled_sqdist_iso(self, differences_by_dim, ell, scale, sqdist, tmp1, tmp2):
         """Compute scale * Σ ell² * diff[i]², absorbing scale into ell_sq on the fused
         path to avoid a separate mul step after sqdist construction."""
+        if self._structured_sqdist(differences_by_dim, np.full(self.dim, scale * float(ell) ** 2), sqdist):
+            return
         self._init_fused_sqdist_caps(sqdist)
         if self._has_fused_sqdist_sparse:
             ell_sq_val = scale * float(ell) ** 2
