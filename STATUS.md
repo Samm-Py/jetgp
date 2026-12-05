@@ -1,6 +1,6 @@
 # JetGP status
 
-Last updated 2026-12-05 (afternoon). History lives in git and the PR descriptions; this file is where things stand now.
+Last updated 2026-12-05 (evening). History lives in git and the PR descriptions; this file is where things stand now.
 
 ## Where we are
 
@@ -42,13 +42,20 @@ Key numbers (development laptop, Morris 20D, seed 1000, the paper's JADE budget;
      on this AMD CPU (Cholesky 25–30% faster).
    - Corrections to 12-04: JetGP's DEGP Morris n = 200 had also failed silently (prediction OOM);
      WDEGP's n = 100 OOM was prediction, not training (training peaks at 2.0 GB). Both fixed by #19–#21.
-   - Next: **rerun JetGP's part** (all of 4.2–4.4, now including DEGP Morris n = 200 and WDEGP
-     n = 100/200, standard and grouped) once #25 is merged, on a quiet machine.
+   - **JetGP rerun done** (2026-12-05, 16:42–17:51, main at a4ca0db, all static modules rebuilt from the
+     current `cmod_writer`; `paper_rerun/data_jetgp_final/`): 32 cases × 5 seeds, no failures, quiet
+     machine. Accuracy matches July to 4 figures wherever July has data. Against Thursday's runs on this
+     laptop: GDDEGP 1.7–3.3× faster (n ≥ 100), DEGP Morris n = 100 1.17×, cases under ~1 s within noise
+     (a direct A/B shows the structured gradient faster per evaluation except at n = 8, by 0.05 ms).
+     Newly possible: DEGP Morris n = 200 (102 s training, 2.7 s prediction), WDEGP n = 100/200
+     (standard 9.1 / 43.3 s training, grouped 7.5 / 29.2 s). WDEGP prediction is slow at n = 200
+     (~30 s for 2000 points; weights recomputed per block): a possible follow-up.
    - Then decide, one at a time: how to show GPyTorch Morris n = 200 (proposed: "out of memory
      (12 GB)", ran on the paper's 32 GB machine); how to state the BLAS libraries (proposed: name
      them and give the same-machine numbers above); decision 3 (SDEGP section); the pinned
-     Example 1 wording. Ask Sammie where the paper's WDEGP n = 100/200 numbers came from (July's
-     file has only n = 20).
+     Example 1 wording. Ask Sammie where the paper's WDEGP n = 100/200 numbers came from: July's
+     `benchmark_ratios_wdegp.csv` has ratios at n = 100/200, but `results_wdegp_morris.json` only n = 20
+     (the submodel sweep used 1 generation, pop 20, no local optimizer, so it is not the source).
 2. **Observation Noise page** (all eight models): check `sigma_data` in each with the units-invariance
    test from #16 (WDEGP discards its normalized noise), fix, then write the examples.
 3. **DEGP interface**: accept `grads=` (padded array) alongside the list form; one helper shared
