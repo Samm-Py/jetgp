@@ -22,6 +22,8 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
 
 - `python -m pytest tests/ -q` (~40 s).
 - `MPLBACKEND=Agg python -m pytest unit_tests -q -p no:cacheprovider` (~1.5 min).
+- `python -m pytest` imports `jetgp` from the current directory, ahead of `PYTHONPATH`: to test
+  another copy (a worktree), run the checks from inside it.
 
 ## Docs
 
@@ -36,8 +38,9 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
 
 ## Conventions
 
-- Work on a branch (`fix/`, `perf/`, `chore/`, `docs/`) and open a PR into `main`; the maintainer
-  merges. Ask before pushing. Commit messages state what changed, why, and measured results.
+- Work on a branch (`feat/`, `fix/`, `perf/`, `chore/`, `docs/`) and open a PR into `main`; the
+  maintainer merges. Ask before pushing. Commit messages state what changed, why, and measured
+  results.
 - Line endings vary: `jetgp/utils.py` is CRLF, `jetgp/kernel_funcs/kernel_funcs.py` is mixed. Edit
   without normalizing them, and check `git diff --stat` against `--ignore-cr-at-eol`.
 - Numerical changes: record a baseline first (NLL and gradient at fixed hyperparameters, plus a
