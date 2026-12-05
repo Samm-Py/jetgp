@@ -34,6 +34,10 @@ class Optimizer:
         self._kernel_buf_size = None
         self._W_proj_buf = None
         self._W_proj_shape = None
+        # SE length-scale gradients from the structure of the differences (structured.py);
+        # set to False to use the per-dimension OTI loop instead.
+        self.use_structured_gradient = True
+        self._structured = None
 
     def _get_deriv_buf(self, phi, n_bases, order):
         if self._deriv_buf_ndir is None:
@@ -535,6 +539,20 @@ class Optimizer:
                 plan['n_deriv_types'], row_off, col_off,
             )
 
+        # SE length-scale terms from the structure of the differences, computed before any
+        # other gradient term: the fallback _gc path reuses phi_exp's buffer.
+        G_struct = None
+        if (self.use_structured_gradient and kernel == 'SE' and W_proj is not None
+                and getattr(self.model, 'rays_list', None) is not None):
+            key = (n_bases, deriv_order)
+            if self._structured is None or self._structured.key != key:
+                from jetgp.full_gddegp.structured import StructuredGradient
+                self._structured = StructuredGradient(
+                    self.model.x_train, self.model.rays_list,
+                    self.model.derivative_locations, n_bases, deriv_order)
+                self._structured.key = key
+            G_struct = self._structured.terms(W_proj, phi_exp)
+
         _use_vdot_fused = W_proj is not None and hasattr(phi, 'vdot_expand_fast')
         if _use_vdot_fused:
             _vdot_factors = self._get_deriv_factors(n_bases, deriv_order)
@@ -564,7 +582,12 @@ class Optimizer:
         grad[-2] = _gc(oti.mul(2.0 * ln10, phi))
         grad[-1] = ln10 * sigma_n_sq * np.trace(W)
 
-        if kernel == 'SE':
+        if kernel == 'SE' and G_struct is not None:
+            if kernel_type == 'anisotropic':
+                grad[:D] = 0.5 * (-ln10 * (10.0 ** x0[:D]) ** 2) * G_struct
+            else:
+                grad[0] = 0.5 * (-ln10 * (10.0 ** float(x0[0])) ** 2) * G_struct.sum()
+        elif kernel == 'SE':
             if kernel_type == 'anisotropic':
                 ell = 10.0 ** x0[:D]
                 if hasattr(phi, 'fused_scale_sq_mul'):
