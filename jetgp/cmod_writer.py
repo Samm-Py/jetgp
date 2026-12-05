@@ -3811,6 +3811,50 @@ class writer:
     str_out += level + "#---------------------------------------------------------------------------------------------------" + endl
     str_out += level + "" + endl
 
+    # ── set_all_derivs_fast: inverse of get_all_derivs_fast ─────────────────────────────────
+    str_out += level + "def set_all_derivs_fast(self, double[:] factors, double[:,:,:] values):" + endl
+    str_out += level + tab + '"""' + endl
+    str_out += level + tab + "Set every element from derivative arrays: the inverse of get_all_derivs_fast." + endl
+    str_out += level + tab + "Coefficient d of element kk becomes values[d, i, j] / factors[d]; coefficients" + endl
+    str_out += level + tab + "beyond len(factors) are set to zero." + endl
+    str_out += level + tab + "" + endl
+    str_out += level + tab + "Args:" + endl
+    str_out += level + tab + "  factors: 1D array of length ndir with the derivative factors used by" + endl
+    str_out += level + tab + "    get_all_derivs_fast (all nonzero)." + endl
+    str_out += level + tab + "  values: 3D C-contiguous array of shape (ndir, nrows, ncols)." + endl
+    str_out += level + tab + '"""' + endl
+    str_out += level + tab + "cdef uint64_t ncols = self.arr.ncols" + endl
+    str_out += level + tab + "cdef uint64_t nrows = self.arr.nrows" + endl
+    str_out += level + tab + "cdef uint64_t size = self.arr.size" + endl
+    str_out += level + tab + "cdef uint64_t ndir = factors.shape[0]" + endl
+    str_out += level + tab + "cdef uint64_t ncoef = sizeof(" + self.type_name + ") // sizeof(double)" + endl
+    str_out += level + tab + "cdef " + self.type_name + "* p_data = self.arr.p_data" + endl
+    str_out += level + tab + "cdef double* coeffs" + endl
+    str_out += level + tab + "cdef double* fptr = &factors[0]" + endl
+    str_out += level + tab + "cdef double* vptr = &values[0, 0, 0]" + endl
+    str_out += level + tab + "cdef uint64_t kk, d, plane_size" + endl
+    str_out += level + tab + "" + endl
+    str_out += level + tab + "if ndir > ncoef:" + endl
+    str_out += level + tab + tab + 'raise ValueError("more derivative slots than coefficients")' + endl
+    str_out += level + tab + "if values.shape[0] != ndir or values.shape[1] != nrows or values.shape[2] != ncols:" + endl
+    str_out += level + tab + tab + 'raise ValueError("values must have shape (len(factors), nrows, ncols)")' + endl
+    str_out += level + tab + "if not values.is_c_contig():" + endl
+    str_out += level + tab + tab + 'raise ValueError("values must be C-contiguous")' + endl
+    str_out += level + tab + "plane_size = nrows * ncols" + endl
+    str_out += level + tab + "" + endl
+    str_out += level + tab + "with nogil:" + endl
+    str_out += level + tab + tab + "for kk in range(size):" + endl
+    str_out += level + tab + tab + tab + "coeffs = <double*>&p_data[kk]" + endl
+    str_out += level + tab + tab + tab + "for d in range(ndir):" + endl
+    str_out += level + tab + tab + tab + tab + "coeffs[d] = vptr[d * plane_size + kk] / fptr[d]" + endl
+    str_out += level + tab + tab + tab + "for d in range(ndir, ncoef):" + endl
+    str_out += level + tab + tab + tab + tab + "coeffs[d] = 0.0" + endl
+    str_out += level + tab + "" + endl
+    str_out += level + tab + "return self" + endl
+    str_out += level + "" + endl
+    str_out += level + "#---------------------------------------------------------------------------------------------------" + endl
+    str_out += level + "" + endl
+
     # ── vdot_expand_fast: fused vdot(W, expand(self)) without materializing expand ────────
     str_out += level + "def vdot_expand_fast(self, double[:] factors, double[:,:,:] W):" + endl
     str_out += level + tab + '"""' + endl

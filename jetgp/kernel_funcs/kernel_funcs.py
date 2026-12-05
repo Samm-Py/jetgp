@@ -333,7 +333,7 @@ class KernelFactory:
 
     def __init__(self, dim, normalize, differences_by_dim, n_order,
                  true_noise_std=None, smoothness_parameter=None, oti_module=None,
-                 sparse_diffs=True):
+                 sparse_diffs=True, difference_structure=None):
         self.dim = dim
         self.normalize = normalize
         self.differences_by_dim = differences_by_dim
@@ -345,6 +345,9 @@ class KernelFactory:
         # they touch, leaving any uninitialized entries to leak NaNs/Infs.
         self._alloc = oti_module.zeros
         self.sparse_diffs = sparse_diffs
+        # Structure of differences_by_dim (GDDEGP training differences), used to build their
+        # squared distance directly when the kernel is called with that same list.
+        self.difference_structure = difference_structure
         if smoothness_parameter is not None:
             self.alpha = smoothness_parameter
             self.nu = smoothness_parameter + 0.5
@@ -433,8 +436,24 @@ class KernelFactory:
             self._has_fused_sqdist = hasattr(sqdist, 'fused_sqdist')
 
     @profile
+    def _structured_sqdist(self, differences_by_dim, w, sqdist):
+        """
+        Build sqdist = sum_k w_k diff_k**2 from the structure of the training differences
+        (difference_structure, e.g. jetgp.full_gddegp.structured.TrainingStructure) when the
+        kernel is called with those differences and the OTI module can set derivative arrays
+        (set_all_derivs_fast). Returns False otherwise.
+        """
+        if (self.difference_structure is None
+                or differences_by_dim is not self.differences_by_dim
+                or not hasattr(sqdist, 'set_all_derivs_fast')):
+            return False
+        self.difference_structure.write_sqdist(np.ascontiguousarray(w, dtype=np.float64), sqdist)
+        return True
+
     def _compute_sqdist_aniso(self, differences_by_dim, ell, sqdist, tmp1, tmp2):
         """Compute sqdist = Σ ell[i]² * diff[i]², using fused C kernel when available."""
+        if self._structured_sqdist(differences_by_dim, ell ** 2, sqdist):
+            return
         self._init_fused_sqdist_caps(sqdist)
         if self._has_fused_sqdist_sparse:
             ell_sq = np.ascontiguousarray(ell ** 2, dtype=np.float64)
@@ -454,6 +473,8 @@ class KernelFactory:
 
     def _compute_sqdist_iso(self, differences_by_dim, ell, sqdist, tmp1, tmp2):
         """Compute sqdist = Σ ell² * diff[i]², using fused C kernel when available."""
+        if self._structured_sqdist(differences_by_dim, np.full(self.dim, float(ell) ** 2), sqdist):
+            return
         self._init_fused_sqdist_caps(sqdist)
         if self._has_fused_sqdist_sparse:
             ell_sq_val = float(ell) ** 2
@@ -477,6 +498,8 @@ class KernelFactory:
     def _compute_neg_half_sqdist_aniso(self, differences_by_dim, ell, sqdist, tmp1, tmp2):
         """Compute -0.5 * Σ ell[i]² * diff[i]² directly, absorbing the -0.5 into ell_sq
         on the fused path to avoid a separate mul step."""
+        if self._structured_sqdist(differences_by_dim, -0.5 * ell ** 2, sqdist):
+            return
         self._init_fused_sqdist_caps(sqdist)
         if self._has_fused_sqdist_sparse:
             ell_sq = np.ascontiguousarray(-0.5 * ell ** 2, dtype=np.float64)
@@ -498,6 +521,8 @@ class KernelFactory:
     def _compute_neg_half_sqdist_iso(self, differences_by_dim, ell, sqdist, tmp1, tmp2):
         """Compute -0.5 * Σ ell² * diff[i]² directly, absorbing the -0.5 into ell_sq
         on the fused path to avoid a separate mul step."""
+        if self._structured_sqdist(differences_by_dim, np.full(self.dim, -0.5 * float(ell) ** 2), sqdist):
+            return
         self._init_fused_sqdist_caps(sqdist)
         if self._has_fused_sqdist_sparse:
             ell_sq_val = -0.5 * float(ell) ** 2
