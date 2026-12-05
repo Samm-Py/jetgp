@@ -7,7 +7,7 @@ from scipy.stats import qmc
 from scipy.optimize import minimize
 from scipy.stats import norm
 import sys
-from scipy.linalg import null_space
+from scipy.linalg import null_space, solve_triangular, lu_factor, lu_solve
 #from full_gddegp import gddegp
 #from line_profiler import profile
 from scipy.stats.qmc import Sobol
@@ -398,23 +398,29 @@ def reshape_y_train(y_train):
 PREDICT_MEMORY_BYTES = 2 ** 28
 
 
-def predict_block_size(n_train, n_bases, oti_order, n_obs, n_outputs, budget=None):
+def n_oti_coefficients(n_bases, order):
+    """Coefficients per OTI number with ``n_bases`` imaginary bases, truncated at ``order``."""
+    return math.comb(n_bases + order, order)
+
+
+def predict_block_size(n_train, n_coef, n_arrays, n_obs, n_outputs, budget=None):
     """
     Number of test points per prediction block.
 
-    The OTI train-test arrays dominate the memory: one per input dimension plus about five for
-    the kernel, its temporaries and its derivatives, each holding n_train numbers per test point
-    with comb(n_bases + oti_order, oti_order) coefficients. The real cross-covariance
-    (n_obs x n_outputs per test point) is counted twice, for K_s and the triangular solve.
+    The OTI train-test arrays dominate the memory: ``n_arrays`` difference arrays (one per
+    input dimension) plus about five for the kernel, its temporaries and its derivatives, each
+    holding n_train numbers per test point with ``n_coef`` coefficients. The real
+    cross-covariance (n_obs x n_outputs per test point) is counted twice, for K_s and the
+    triangular solve.
 
     Parameters
     ----------
     n_train : int
         Number of training points.
-    n_bases : int
-        Number of input dimensions.
-    oti_order : int
-        Order of the OTI module used for the train-test kernel.
+    n_coef : int
+        Coefficients per OTI number: comb(n_bases + order, order) for the module used.
+    n_arrays : int
+        Number of difference arrays (input dimensions).
     n_obs : int
         Number of training observations (function values and derivatives).
     n_outputs : int
@@ -428,9 +434,101 @@ def predict_block_size(n_train, n_bases, oti_order, n_obs, n_outputs, budget=Non
         Test points per block, at least 1.
     """
     budget = PREDICT_MEMORY_BYTES if budget is None else budget
-    n_coef = math.comb(n_bases + oti_order, oti_order)
-    per_point = 8 * (n_train * n_coef * (n_bases + 5) + 2 * n_obs * n_outputs)
+    per_point = 8 * (n_train * n_coef * (n_arrays + 5) + 2 * n_obs * n_outputs)
     return max(1, int(budget // per_point))
+
+
+def diag_block_size(n_coef, n_arrays, n_outputs, budget=None):
+    """
+    Test points per sub-block when computing the diagonal of the test-test covariance.
+
+    A sub-block of t points builds t x t OTI arrays (counted as in predict_block_size) and a
+    real (n_outputs t) x (n_outputs t) covariance.
+    """
+    budget = PREDICT_MEMORY_BYTES if budget is None else budget
+    per_pair = 8 * (n_coef * (n_arrays + 5) + n_outputs ** 2)
+    return max(1, math.isqrt(int(budget // per_pair)))
+
+
+def explained_variance_fn(L=None, low=True, K=None):
+    """
+    Callable ``K_s -> diag(K_s^T K^{-1} K_s)``, the variance explained by the training data.
+
+    Uses the Cholesky factor ``L`` (``low`` as returned by ``cho_factor``); when the
+    factorization failed, pass ``L=None`` and ``K``, which is LU-factorized once. Solving
+    with the LU factors is as accurate as ``np.linalg.solve``; an explicit inverse is not
+    when K is nearly singular.
+    """
+    if L is not None:
+        def explained(K_s):
+            v = solve_triangular(L, K_s, lower=low)
+            return np.einsum('ij,ij->j', v, v)
+    else:
+        lu = lu_factor(K)
+
+        def explained(K_s):
+            return np.einsum('ij,ij->j', K_s, lu_solve(lu, K_s))
+    return explained
+
+
+def predict_in_blocks(n_test, block, cross_cov, mean_of, num_outputs, self_cov=None,
+                      explained=None, scale_var=None, diag_block=None):
+    """
+    Posterior mean, and optionally variances, over test points in blocks.
+
+    Memory stays bounded by the block size whatever the number of test points. Variances need
+    only the diagonal of the test-test covariance, computed in sub-blocks of ``diag_block``
+    points, so the full n_test x n_test matrix is never built.
+
+    Parameters
+    ----------
+    n_test : int
+        Number of test points.
+    block : int
+        Test points per block (see predict_block_size).
+    cross_cov : callable
+        ``cross_cov(rows)`` -> K_s of shape (n_obs, num_outputs * n_rows) for the test points
+        ``rows`` (a slice), outputs ordered output-major (all points for output 0, then 1, ...).
+    mean_of : callable
+        ``mean_of(K_s, rows)`` -> posterior mean of shape (num_outputs, n_rows), original units.
+    num_outputs : int
+        Outputs per test point (function value plus derivatives).
+    self_cov : callable, optional
+        ``self_cov(rows)`` -> prior covariance among the outputs at ``rows``, a square matrix
+        of size num_outputs * n_rows in the same ordering; only its diagonal is used. Pass it
+        (with ``explained`` and ``scale_var``) to compute variances.
+    explained : callable, optional
+        ``explained(K_s)`` -> variance explained by the data, shape (num_outputs * n_rows,).
+    scale_var : callable, optional
+        ``scale_var(var, rows)`` -> variances in original units, same shape.
+    diag_block : int, optional
+        Test points per sub-block for the diagonal (see diag_block_size); defaults to block.
+
+    Returns
+    -------
+    mean : ndarray of shape (num_outputs, n_test)
+    var : ndarray of shape (num_outputs, n_test), only if ``self_cov`` is given
+    """
+    diag_block = block if diag_block is None else diag_block
+    means, variances = [], []
+    for start in range(0, n_test, block):
+        rows = slice(start, min(start + block, n_test))
+        n_rows = rows.stop - rows.start
+        K_s = cross_cov(rows)
+        means.append(mean_of(K_s, rows))
+        if self_cov is None:
+            continue
+        prior = []
+        for s in range(rows.start, rows.stop, diag_block):
+            sub = slice(s, min(s + diag_block, rows.stop))
+            prior.append(np.diag(self_cov(sub)).reshape(num_outputs, sub.stop - sub.start))
+        prior = np.concatenate(prior, axis=1).ravel()
+        var = scale_var(prior - explained(K_s), rows)
+        variances.append(np.reshape(var, (num_outputs, n_rows)))
+    mean = np.concatenate(means, axis=1)
+    if self_cov is None:
+        return mean
+    return mean, np.concatenate(variances, axis=1)
 
 
 def transform_var(var, sigma_y, sigmas_x, der_indices, n_test):

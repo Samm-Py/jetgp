@@ -119,6 +119,8 @@ def test_full_cov_requires_calc_cov():
 
 def test_block_size():
     # Morris 20D, n = 200, second-order OTI module: about 9.3 MB per test point.
-    assert utils.predict_block_size(200, 20, 2, 4200, 1, budget=2 ** 28) == 28
-    assert utils.predict_block_size(200, 20, 2, 4200, 1, budget=1) == 1
-    assert utils.predict_block_size(10, 2, 2, 30, 3, budget=2 ** 28) == 2 ** 28 // 4800
+    assert utils.n_oti_coefficients(20, 2) == 231
+    assert utils.predict_block_size(200, 231, 20, 4200, 1, budget=2 ** 28) == 28
+    assert utils.predict_block_size(200, 231, 20, 4200, 1, budget=1) == 1
+    assert utils.predict_block_size(10, 6, 2, 30, 3, budget=2 ** 28) == 2 ** 28 // 4800
+    assert utils.diag_block_size(231, 20, 21, budget=2 ** 28) == 73  # 49,728 bytes per pair
