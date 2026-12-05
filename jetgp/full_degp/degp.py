@@ -189,8 +189,8 @@ class degp:
         -----
         Test points are processed in blocks sized by ``jetgp.utils.PREDICT_MEMORY_BYTES``
         (256 MB by default), so memory does not grow with the number of test points, and
-        variances use only the diagonal of the test covariance. ``return_full_cov=True``
-        needs every pair of test points at once and is not split.
+        variances need only the diagonal of the test covariance, computed in small blocks.
+        ``return_full_cov=True`` needs every pair of test points at once and is not split.
         """
         length_scales = params[:-1]
         sigma_n = params[-1]
@@ -372,42 +372,30 @@ class degp:
                 f_cov_full = f_cov
             return reshaped_mean, f_var.reshape(num_derivs, n), f_cov_full
 
-        # Mean and variances: test points in blocks, so the OTI train-test arrays
-        # (one per input dimension) stay within utils.PREDICT_MEMORY_BYTES.
+        # Mean and variances: test points in blocks, so memory stays within
+        # utils.PREDICT_MEMORY_BYTES whatever the number of test points.
+        n_coef = utils.n_oti_coefficients(self.n_bases, 2 * predict_order)
         block = utils.predict_block_size(
-            self.x_train.shape[0], self.n_bases, 2 * predict_order,
-            np.size(self.y_train), num_derivs)
+            self.x_train.shape[0], n_coef, self.n_bases, np.size(self.y_train), num_derivs)
+        variance_args = {}
         if calc_cov:
-            # The kernels are stationary, so each output's prior variance is the
-            # same at every test point: one point gives the diagonal of K_ss.
-            prior_var = np.diag(test_test_cov(X_test[:1]))
-            if cho_solve_failed:
-                K_inv = np.linalg.inv(K)
+            explained = (utils.explained_variance_fn(K=K) if cho_solve_failed
+                         else utils.explained_variance_fn(L, low))
 
-        means, variances = [], []
-        for start in range(0, n, block):
-            X_block = X_test[start:start + block]
-            n_block = X_block.shape[0]
-            K_s = train_test_cov(X_block)
-            means.append(posterior_mean(K_s, X_block))
-            if not calc_cov:
-                continue
-            if cho_solve_failed:
-                explained = np.einsum('ji,ij->j', K_s.T @ K_inv, K_s)
-            else:
-                v = solve_triangular(L, K_s, lower=low)
-                explained = np.einsum('ij,ij->j', v, v)
-            f_var = np.repeat(prior_var, n_block) - explained
-            if self.normalize and return_deriv:
-                f_var = utils.transform_var(
-                    f_var, self.sigma_y, self.sigmas_x, common_derivs, n_block)
-            elif self.normalize:
-                f_var = self.sigma_y ** 2 * np.abs(f_var)
-            else:
-                f_var = np.abs(f_var)
-            variances.append(np.reshape(f_var, (num_derivs, n_block)))
+            def scale_var(f_var, rows):
+                if self.normalize and return_deriv:
+                    return utils.transform_var(f_var, self.sigma_y, self.sigmas_x,
+                                               common_derivs, rows.stop - rows.start)
+                if self.normalize:
+                    return self.sigma_y ** 2 * np.abs(f_var)
+                return np.abs(f_var)
 
-        reshaped_mean = np.concatenate(means, axis=1)
-        if not calc_cov:
-            return reshaped_mean
-        return reshaped_mean, np.concatenate(variances, axis=1)
+            variance_args = dict(
+                self_cov=lambda rows: test_test_cov(X_test[rows]),
+                explained=explained, scale_var=scale_var,
+                diag_block=utils.diag_block_size(n_coef, self.n_bases, num_derivs))
+        return utils.predict_in_blocks(
+            n, block,
+            cross_cov=lambda rows: train_test_cov(X_test[rows]),
+            mean_of=lambda K_s, rows: posterior_mean(K_s, X_test[rows]),
+            num_outputs=num_derivs, **variance_args)

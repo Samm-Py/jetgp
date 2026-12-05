@@ -181,6 +181,13 @@ class gddegp:
             Predictive mean vector.
         f_var : ndarray, optional
             Predictive variance vector (only if calc_cov=True).
+
+        Notes
+        -----
+        Test points are processed in blocks sized by ``jetgp.utils.PREDICT_MEMORY_BYTES``
+        (256 MB by default), so memory does not grow with the number of test points, and
+        variances need only the diagonal of the test covariance, computed in small blocks.
+        ``return_full_cov=True`` needs every pair of test points at once and is not split.
         """
 
         n_predict = X_test.shape[0]
@@ -346,118 +353,127 @@ class gddegp:
 
         # Normalize test inputs and rays
         rays_test = rays_predict
-        
+        if return_full_cov and not calc_cov:
+            raise ValueError("return_full_cov=True requires calc_cov=True.")
         if self.normalize:
             X_test = utils.normalize_x_data_test(X_test, self.sigmas_x, self.mus_x)
 
         if not return_deriv:
             rays_test = None
-            derivative_locations_test = None    
-        else:
-            derivative_locations_test = [
-                list(range(X_test.shape[0])) for _ in range(len(common_derivs))]
-            if self.normalize:
-                rays_test = utils.normalize_directions_2(self.sigmas_x, rays_test)
+        elif self.normalize:
+            rays_test = utils.normalize_directions_2(self.sigmas_x, rays_test)
 
-        # Compute train-test differences
-        diff_x_train_x_test = gddegp_utils.differences_by_dim_func(
-            self.x_train, X_test,
-            self.rays_list, rays_test,
-            self.derivative_locations, derivative_locations_test,
-            predict_order, predict_oti, return_deriv=return_deriv
-        )
-
-        # Compute train-test kernel
-        phi_train_test = predict_kernel_func(diff_x_train_x_test, length_scales)
-        if predict_order > 0:
-            if return_deriv:
-                phi_exp_train_test = phi_train_test.get_all_derivs(self.n_bases, 2 * predict_order)
-            else:
-                phi_exp_train_test = phi_train_test.get_all_derivs(self.n_bases, predict_order)
-        else:
-            phi_exp_train_test = phi_train_test.real
-            phi_exp_train_test = phi_exp_train_test[np.newaxis, :, :]
-        K_s = gddegp_utils.rbf_kernel_predictions(
-            phi_train_test, phi_exp_train_test, predict_order, self.n_bases,
-            self.flattened_der_indices,
-            return_deriv=return_deriv,
-            index=self.derivative_locations,
-            common_derivs=common_derivs
-        )
-
-        # Compute posterior mean
-        f_mean = K_s @ alpha
-
-        # Denormalize predictions
-        if self.normalize:
-            if return_deriv:
-                f_mean = utils.transform_predictions_directional(
-                    f_mean, self.mu_y, self.sigma_y, self.sigmas_x,
-                    common_derivs, X_test)
-            else:
-                f_mean = self.mu_y + f_mean * self.sigma_y
-
-        # Reshape predictions
-        f_mean = f_mean.reshape(-1, 1)
         n = X_test.shape[0]
-        m = f_mean.shape[0]
-        num_derivs = m // n
-        reshaped_mean = f_mean.reshape(num_derivs, n)
+        num_derivs = 1 + len(common_derivs)
 
-        if return_full_cov and not calc_cov:
-            raise ValueError("return_full_cov=True requires calc_cov=True.")
+        def rays_at(rows):
+            return None if rays_test is None else [R[:, rows] for R in rays_test]
 
-        if not calc_cov:
-            return reshaped_mean
+        def locations_at(rows):
+            n_rows = rows.stop - rows.start
+            return ([list(range(n_rows)) for _ in common_derivs]
+                    if return_deriv else None)
 
-        # Compute test-test differences
-        diff_x_test_x_test = gddegp_utils.differences_by_dim_func(
-            X_test, X_test,
-            rays_test, rays_test,
-            derivative_locations_test, derivative_locations_test,
-            predict_order, predict_oti, return_deriv=return_deriv
-        )
+        def train_test_cov(rows):
+            """Covariance (n_obs x outputs) between the training data and the outputs at rows."""
+            diff = gddegp_utils.differences_by_dim_func(
+                self.x_train, X_test[rows],
+                self.rays_list, rays_at(rows),
+                self.derivative_locations, locations_at(rows),
+                predict_order, predict_oti, return_deriv=return_deriv
+            )
+            phi = predict_kernel_func(diff, length_scales)
+            if predict_order > 0:
+                phi_exp = phi.get_all_derivs(
+                    self.n_bases, 2 * predict_order if return_deriv else predict_order)
+            else:
+                phi_exp = phi.real[np.newaxis, :, :]
+            return gddegp_utils.rbf_kernel_predictions(
+                phi, phi_exp, predict_order, self.n_bases,
+                self.flattened_der_indices,
+                return_deriv=return_deriv,
+                index=self.derivative_locations,
+                common_derivs=common_derivs
+            ).T
 
-        # Compute test-test kernel
-        phi_test_test = predict_kernel_func(diff_x_test_x_test, length_scales)
-        if predict_order > 0:
-            phi_exp_test_test = phi_test_test.get_all_derivs(self.n_bases, 2 * predict_order)
-        else:
-            phi_exp_test_test = phi_test_test.real
-            phi_exp_test_test = phi_exp_test_test[np.newaxis, :, :]
+        def test_test_cov(rows):
+            """Prior covariance among the outputs at rows."""
+            diff = gddegp_utils.differences_by_dim_func(
+                X_test[rows], X_test[rows],
+                rays_at(rows), rays_at(rows),
+                locations_at(rows), locations_at(rows),
+                predict_order, predict_oti, return_deriv=return_deriv
+            )
+            phi = predict_kernel_func(diff, length_scales)
+            if predict_order > 0:
+                phi_exp = phi.get_all_derivs(self.n_bases, 2 * predict_order)
+            else:
+                phi_exp = phi.real[np.newaxis, :, :]
+            return gddegp_utils.rbf_kernel_predictions(
+                phi, phi_exp, predict_order, self.n_bases,
+                self.flattened_der_indices,
+                return_deriv=return_deriv,
+                index=locations_at(rows),
+                common_derivs=common_derivs,
+                calc_cov=True,
+            )
 
-        K_ss = gddegp_utils.rbf_kernel_predictions(
-            phi_test_test, phi_exp_test_test, predict_order, self.n_bases,
-            self.flattened_der_indices,
-            return_deriv=return_deriv,
-            index=derivative_locations_test,
-            common_derivs=common_derivs,
-            calc_cov=True,
-        )
+        def mean_of(K_s_T, rows):
+            f_mean = K_s_T.T @ alpha
+            if self.normalize:
+                if return_deriv:
+                    f_mean = utils.transform_predictions_directional(
+                        f_mean, self.mu_y, self.sigma_y, self.sigmas_x,
+                        common_derivs, X_test[rows])
+                else:
+                    f_mean = self.mu_y + f_mean * self.sigma_y
+            return np.reshape(f_mean, (num_derivs, rows.stop - rows.start))
 
-        # Compute predictive covariance
-        if cho_solve_failed:
-            v_fallback = np.linalg.solve(K, K_s.T)
-            f_cov = K_ss - K_s @ v_fallback
-        else:
-            v = solve_triangular(L, K_s.T, lower=low)
-            f_cov = K_ss - v.T @ v
+        if return_full_cov:
+            # The full covariance needs every pair of test points at once.
+            everything = slice(0, n)
+            K_s = train_test_cov(everything).T
+            reshaped_mean = mean_of(K_s.T, everything)
+            K_ss = test_test_cov(everything)
+            if cho_solve_failed:
+                v_fallback = np.linalg.solve(K, K_s.T)
+                f_cov = K_ss - K_s @ v_fallback
+            else:
+                v = solve_triangular(L, K_s.T, lower=low)
+                f_cov = K_ss - v.T @ v
 
-        # Transform covariance
-        if self.normalize:
-            if return_deriv:
-                f_var = utils.transform_cov_directional(
-                    f_cov, self.sigma_y, self.sigmas_x,
-                    common_derivs, X_test)
+            if self.normalize:
+                if return_deriv:
+                    f_var = utils.transform_cov_directional(
+                        f_cov, self.sigma_y, self.sigmas_x,
+                        common_derivs, X_test)
+                else:
+                    f_var = self.sigma_y ** 2 * np.diag(np.abs(f_cov))
                 f_cov_full = f_cov * self.sigma_y**2
             else:
-                f_var = self.sigma_y ** 2 * np.diag(np.abs(f_cov))
-                f_cov_full = f_cov * self.sigma_y**2
-        else:
-            f_var = np.diag(np.abs(f_cov))
-            f_cov_full = f_cov
+                f_var = np.diag(np.abs(f_cov))
+                f_cov_full = f_cov
+            return reshaped_mean, f_var.reshape(num_derivs, n), f_cov_full
+        # Test points in blocks, so memory stays within utils.PREDICT_MEMORY_BYTES
+        # whatever the number of test points. Variances use the diagonal of the test
+        # covariance only; it varies between test points when their rays differ.
+        n_coef = utils.n_oti_coefficients(self.n_bases, 2 * predict_order)
+        block = utils.predict_block_size(
+            self.x_train.shape[0], n_coef, self.dim, np.size(self.y_train), num_derivs)
+        variance_args = {}
+        if calc_cov:
+            # Directional derivatives: every output scales by sigma_y**2.
+            def scale_var(f_var, rows):
+                if self.normalize:
+                    return self.sigma_y ** 2 * np.abs(f_var)
+                return np.abs(f_var)
 
-        reshaped_var = f_var.reshape(num_derivs, n)
-        if return_full_cov:
-            return reshaped_mean, reshaped_var, f_cov_full
-        return reshaped_mean, reshaped_var
+            variance_args = dict(
+                self_cov=test_test_cov,
+                explained=(utils.explained_variance_fn(K=K) if cho_solve_failed
+                           else utils.explained_variance_fn(L, low)),
+                scale_var=scale_var,
+                diag_block=utils.diag_block_size(n_coef, self.dim, num_derivs))
+        return utils.predict_in_blocks(
+            n, block, cross_cov=train_test_cov, mean_of=mean_of,
+            num_outputs=num_derivs, **variance_args)
