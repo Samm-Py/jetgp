@@ -68,6 +68,12 @@ warnings; Matérn `smoothness_parameter` must be an integer p (non-integers cras
 - **Higher-order structured gradients for the DEGP family** (Sammie, 2026-12-05: keep in mind, not
   needed yet): second-order DEGP at 20 inputs has 10,626 derivative slots instead of 231; the
   per-dimension terms would need a vectorized table. Unmeasured.
+- **Kernel derivatives from s through singleton/pair partitions** (Sammie and Claude, 2026-12-05;
+  untested, may not pay off): s is exactly quadratic in the OTI perturbations, so Faà di Bruno keeps
+  only blocks of size 1 and 2, D_α(κ∘s) = Σ_π κ^(|π|)(s) Π_{B∈π} D_B(s) over partitions of α into
+  singletons and pairs (Hermite polynomials for SE). With s built from the rays (`TrainingStructure`),
+  K's derivative arrays would need only a one-variable jet of κ: no 2q-basis OTI numbers for GDDEGP,
+  at any order. Open: counting with repeated indices (multisets), fitting it into K's assembly.
 - **Input rotation by the gradient covariance**, **pyoti's virtual-memory reservation**,
   **streaming SDEGP**, **GPU support** (see git history of this file).
 
