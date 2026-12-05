@@ -34,8 +34,14 @@ class sdegp:
         Input training points.
     y_train : ndarray of shape (n_samples,) or (n_samples, 1)
         Function values at training points.
-    grads : ndarray of shape (n_samples, n_features)
-        Gradient observations at all training points.
+    grads : ndarray of shape (n_samples, n_der)
+        Derivative observations, one column per derivative in ``der_indices``
+        (flattened), in order. By default ``der_indices`` holds every
+        derivative up to ``n_order``, so for ``n_order=1`` this is the
+        (n_samples, n_features) gradient. Entries at points not listed in
+        ``derivative_locations`` are ignored (NaN is fine there). Unlike DEGP,
+        which takes a list with one array per derivative, SDEGP takes this
+        single padded array.
     n_order : int
         Maximum derivative order (typically 1).
     m : int
@@ -63,6 +69,23 @@ class sdegp:
           groups, or ``(groups, edges)`` with the tree edges.
     partition_seed : int, default=0
         Seed for the balanced k-means restarts (results are deterministic).
+    der_indices : list, optional
+        Derivative multi-indices, grouped as in DEGP: e.g.
+        ``[[[[1, 1]], [[3, 1]]], [[[1, 2]]]]`` for df/dx1, df/dx3 and
+        d2f/dx1^2. Default: every derivative up to ``n_order``
+        (``utils.gen_OTI_indices(n_features, n_order)``).
+    derivative_locations : list of list of int, optional
+        For each derivative in ``der_indices``, the training points where it
+        is observed, as in DEGP. Default: all points.
+
+    Notes
+    -----
+    The partitions rank coordinates by S_k = mean((df/dx_k)^2), using each
+    first-order derivative at the points where it is observed. Coordinates
+    without first-order data are scaled as set by
+    ``sliced_partition._scaling``; ``"slice"`` cuts along the most sensitive
+    coordinate that has first-order data. Function values are needed at
+    every training point.
     """
 
     def __init__(
@@ -79,6 +102,8 @@ class sdegp:
         smoothness_parameter=None,
         partition="balanced_kmeans",
         partition_seed=0,
+        der_indices=None,
+        derivative_locations=None,
     ):
         from jetgp.sdegp.sliced_partition import build_sliced_submodels
 
@@ -95,7 +120,9 @@ class sdegp:
             slices,
             partition_edges,
         ) = build_sliced_submodels(x_train, y_vals, grads, m, n_order=n_order,
-                                   partition=partition, partition_seed=partition_seed)
+                                   partition=partition, partition_seed=partition_seed,
+                                   der_indices=der_indices,
+                                   derivative_locations=derivative_locations)
 
         # Store partition metadata (slices holds the groups for every partition)
         self.m = m

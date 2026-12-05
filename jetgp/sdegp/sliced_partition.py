@@ -37,25 +37,28 @@ import jetgp.utils as utils
 PARTITIONS = ("balanced_kmeans", "slice")
 
 
-def partition_indices(X_train, grads, m):
+def partition_indices(X_train, grads, m, der_indices=None, derivative_locations=None):
     """
     Partition training sample indices into m balanced slices along the
     coordinate with the largest derivative-based sensitivity index
-    (eq. 11: S_k = mean(grads[:, k]**2)). Slice sizes follow eq. 12.
+    (eq. 11: S_k = mean((df/dx_k)**2)). Slice sizes follow eq. 12.
 
-    The sensitivity index is computed from the first-order gradients only
-    (the first ``d`` columns of ``grads``), regardless of whether
-    higher-order derivatives are also present.
+    The sensitivity index uses the first-order derivative columns only. Without
+    ``der_indices`` these are the first ``d`` columns of ``grads``; with it, the
+    columns whose multi-index is a single first derivative, each averaged over
+    its ``derivative_locations``. The slice coordinate is the most sensitive
+    coordinate among those with first-order data.
 
     Parameters
     ----------
     X_train : ndarray of shape (N, d)
     grads   : ndarray of shape (N, n_deriv_cols)
-        Derivative observations.  Only the first ``d`` columns (first-order
-        coordinate gradients) are used for the sensitivity index.
+        Derivative observations, one column per entry of ``der_indices``.
     m       : int, number of slices (m >= 3 is required by the 2-appendant
               factorization so that at least one single-slice correction
               block exists).
+    der_indices, derivative_locations : optional
+        As in ``sdegp``.
 
     Returns
     -------
@@ -70,10 +73,8 @@ def partition_indices(X_train, grads, m):
     if N < m:
         raise ValueError(f"N={N} must be >= m={m}")
 
-    # Use only first-order gradients (first D columns) for sensitivity
-    first_order_grads = grads[:, :D]
-    S = np.mean(first_order_grads ** 2, axis=0)
-    slice_dim = int(np.argmax(S))
+    S = _sensitivity(X_train, grads, der_indices, derivative_locations)
+    slice_dim = _most_sensitive(S)
 
     sort_idx = np.argsort(X_train[:, slice_dim])
     N_floor = N // m
@@ -93,11 +94,54 @@ def balanced_sizes(N, m):
     return [N // m + 1 if i < N % m else N // m for i in range(m)]
 
 
-def _sensitivity(X_train, grads):
+def _first_order_columns(D, der_indices):
+    """Column of grads holding df/dx_k for each coordinate k, or None if absent."""
+    if der_indices is None:
+        return list(range(D))
+    cols = [None] * D
+    for j, idx in enumerate(utils.flatten_der_indices(der_indices)):
+        if len(idx) == 1 and idx[0][1] == 1:
+            cols[idx[0][0] - 1] = j
+    return cols
+
+
+def _sensitivity(X_train, grads, der_indices=None, derivative_locations=None):
     """Derivative-based sensitivity indices S_k = mean(df/dx_k ** 2) (eq. 11),
-    from the first-order gradient columns only."""
+    from the first-order derivative columns only, each averaged over the points
+    where it is observed. NaN for coordinates without first-order data."""
     D = X_train.shape[1]
-    return np.mean(np.asarray(grads)[:, :D] ** 2, axis=0)
+    grads = np.asarray(grads)
+    S = np.full(D, np.nan)
+    for k, j in enumerate(_first_order_columns(D, der_indices)):
+        if j is None:
+            continue
+        rows = slice(None) if derivative_locations is None else derivative_locations[j]
+        S[k] = np.mean(grads[rows, j] ** 2)
+    return S
+
+
+# How coordinates without first-order data are scaled in balanced k-means
+# (under study; see _scaling).
+MISSING_RULE = "mean"
+
+
+def _scaling(S, rule=None):
+    """Sensitivities used to scale coordinates; fills NaN entries by ``rule``:
+    "mean" or "max" of the known S_k, or "ones" (no scaling at all if any
+    coordinate lacks first-order data). All ones if no coordinate has any."""
+    rule = MISSING_RULE if rule is None else rule
+    known = ~np.isnan(S)
+    if known.all():
+        return S
+    if not known.any() or rule == "ones":
+        return np.ones_like(S)
+    fill = {"mean": np.mean, "max": np.max}[rule](S[known])
+    return np.where(known, S, fill)
+
+
+def _most_sensitive(S):
+    """Most sensitive coordinate among those with first-order data (0 if none)."""
+    return 0 if np.isnan(S).all() else int(np.nanargmax(S))
 
 
 def _mst_edges(Z, groups):
@@ -138,7 +182,8 @@ def _default_restarts(N):
     return RESTARTS_SMALL_N if N <= LARGE_N else 1
 
 
-def balanced_kmeans_indices(X_train, grads, m, seed=0, n_init=None, max_iter=100):
+def balanced_kmeans_indices(X_train, grads, m, seed=0, n_init=None, max_iter=100,
+                            der_indices=None, derivative_locations=None):
     """
     Partition training points into m equal-size groups by balanced k-means in
     sensitivity-scaled coordinates, and join the groups by a minimum spanning
@@ -166,12 +211,16 @@ def balanced_kmeans_indices(X_train, grads, m, seed=0, n_init=None, max_iter=100
     ----------
     X_train : ndarray (N, d)
     grads   : ndarray (N, n_deriv_cols)
-        Derivative observations; only the first d columns are used.
+        Derivative observations, one column per entry of ``der_indices``;
+        only the first-order columns are used.
     m       : int, number of groups (>= 3)
     seed    : int, default=0
     n_init  : int, optional
         Number of restarts; default 10 for N <= 2000, else 1.
     max_iter : int, default=100
+    der_indices, derivative_locations : optional
+        As in ``sdegp``. Coordinates without first-order data are scaled as
+        set by ``_scaling``.
 
     Returns
     -------
@@ -187,8 +236,8 @@ def balanced_kmeans_indices(X_train, grads, m, seed=0, n_init=None, max_iter=100
         raise ValueError(f"N={N} must be >= m={m}")
     if n_init is None:
         n_init = _default_restarts(N)
-    S = _sensitivity(X_train, grads)
-    Z = np.asarray(X_train, dtype=float) * np.sqrt(S)
+    S = _sensitivity(X_train, grads, der_indices, derivative_locations)
+    Z = np.asarray(X_train, dtype=float) * np.sqrt(_scaling(S))
     slot_owner = np.repeat(np.arange(m), balanced_sizes(N, m))
 
     best = None
@@ -203,7 +252,7 @@ def balanced_kmeans_indices(X_train, grads, m, seed=0, n_init=None, max_iter=100
             best = (inertia, labels)
 
     groups = [np.where(best[1] == c)[0] for c in range(m)]
-    k = int(np.argmax(S))
+    k = _most_sensitive(S)
     order = np.argsort([X_train[g, k].mean() for g in groups], kind="stable")
     groups = [sorted(groups[c].tolist()) for c in order]
     return groups, _mst_edges(Z, groups)
@@ -238,7 +287,87 @@ def _validate_partition(groups, edges, N):
         parent[ri] = rj
 
 
-def build_tree_submodels(X_train, y_vals, grads, groups, edges, n_order=1):
+def validate_derivatives(X_train, grads, n_order, der_indices=None, derivative_locations=None):
+    """
+    Check the derivative specification of an SDEGP and return it normalized.
+
+    Parameters
+    ----------
+    X_train : ndarray (N, d)
+    grads   : ndarray (N, n_der)
+        One column per entry of ``der_indices`` (flattened), in order.
+    n_order : int
+        Maximum derivative order; every entry of ``der_indices`` must be within it.
+    der_indices : list, optional
+        Derivative multi-indices grouped as in DEGP, e.g. ``[[[[1, 1]], [[2, 1]]]]``
+        for df/dx1 and df/dx2. Default: every derivative up to ``n_order``
+        (``gen_OTI_indices(d, n_order)``).
+    derivative_locations : list of list[int], optional
+        Training points where each derivative is observed. Default: all points.
+
+    Returns
+    -------
+    der_indices : list
+    derivative_locations : list of sorted list[int], or None for all points
+    grads : ndarray (N, n_der)
+    """
+    N, D = X_train.shape
+    if der_indices is None:
+        der_indices = utils.gen_OTI_indices(D, n_order)
+    flat = utils.flatten_der_indices(der_indices)
+    if len(flat) == 0:
+        raise ValueError("der_indices must contain at least one derivative")
+    seen = set()
+    for idx in flat:
+        if (len(idx) == 0 or any(len(t) != 2 for t in idx)
+                or any(not (1 <= int(t[0]) <= D) or int(t[1]) < 1 for t in idx)):
+            raise ValueError(
+                f"Invalid derivative multi-index {idx}: expected [[dim, power], ...] "
+                f"with 1 <= dim <= {D} and power >= 1")
+        order = sum(int(t[1]) for t in idx)
+        if order > n_order:
+            raise ValueError(f"Derivative {idx} has order {order} > n_order={n_order}")
+        key = tuple(sorted((int(t[0]), int(t[1])) for t in idx))
+        if key in seen:
+            raise ValueError(f"Derivative {idx} appears more than once in der_indices")
+        seen.add(key)
+
+    grads = np.asarray(grads, dtype=float)
+    if grads.ndim == 1 and len(flat) == 1:
+        grads = grads.reshape(-1, 1)
+    if grads.shape != (N, len(flat)):
+        raise ValueError(
+            f"grads must have shape (N, n_der) = ({N}, {len(flat)}): one column per "
+            f"derivative in der_indices, in order; got {grads.shape}")
+
+    if derivative_locations is None:
+        if not np.all(np.isfinite(grads)):
+            raise ValueError(
+                "grads contains non-finite values; pass derivative_locations to "
+                "mark where each derivative is observed")
+        return der_indices, None, grads
+    if len(derivative_locations) != len(flat):
+        raise ValueError(
+            f"derivative_locations needs one list per derivative in der_indices "
+            f"({len(flat)}), got {len(derivative_locations)}")
+    locs = []
+    for j, loc in enumerate(derivative_locations):
+        loc = sorted(int(i) for i in loc)
+        if len(loc) == 0:
+            raise ValueError(f"derivative_locations[{j}] is empty; drop that derivative instead")
+        if loc[0] < 0 or loc[-1] >= N or len(set(loc)) != len(loc):
+            raise ValueError(
+                f"derivative_locations[{j}] must hold distinct point indices in [0, {N})")
+        if not np.all(np.isfinite(grads[loc, j])):
+            raise ValueError(
+                f"grads[:, {j}] has non-finite values at points listed in "
+                f"derivative_locations[{j}]")
+        locs.append(loc)
+    return der_indices, locs, grads
+
+
+def build_tree_submodels(X_train, y_vals, grads, groups, edges, n_order=1,
+                         der_indices=None, derivative_locations=None):
     """
     Build submodel specs for the tree-structured sliced likelihood.
 
@@ -247,15 +376,21 @@ def build_tree_submodels(X_train, y_vals, grads, groups, edges, n_order=1):
     (weight -(deg - 1)), in group order. For the chain of slices this is
     exactly the 2-appendant likelihood of Cheng & Zimmermann (eq. 17).
 
+    Each block holds the function values at its points and, for each
+    derivative, the observations at those of its points listed in
+    ``derivative_locations`` (all of its points by default).
+
     Returns
     -------
     submodel_data, derivative_specs_list, derivative_locations_list,
     function_locations_list, submodel_weights
     """
     D = X_train.shape[1]
-    der_specs = utils.gen_OTI_indices(D, n_order)
+    der_specs = utils.gen_OTI_indices(D, n_order) if der_indices is None else der_indices
     n_deriv_types = sum(len(group) for group in der_specs)
     y_col = np.asarray(y_vals).reshape(-1, 1)
+    loc_sets = (None if derivative_locations is None
+                else [set(int(i) for i in loc) for loc in derivative_locations])
 
     deg = np.zeros(len(groups), dtype=int)
     for i, j in edges:
@@ -271,10 +406,14 @@ def build_tree_submodels(X_train, y_vals, grads, groups, edges, n_order=1):
     function_locations_list = []
     weights = []
     for idx, w in blocks:
-        grad_cols = [grads[idx, j:j + 1] for j in range(n_deriv_types)]
+        if loc_sets is None:
+            locs = [idx for _ in range(n_deriv_types)]
+        else:
+            locs = [[p for p in idx if p in loc_set] for loc_set in loc_sets]
+        grad_cols = [grads[loc, j:j + 1] for j, loc in enumerate(locs)]
         submodel_data.append([y_col[idx].reshape(-1, 1)] + grad_cols)
         derivative_specs_list.append(der_specs)
-        derivative_locations_list.append([idx for _ in range(n_deriv_types)])
+        derivative_locations_list.append(locs)
         function_locations_list.append(idx)
         weights.append(w)
     return (submodel_data, derivative_specs_list, derivative_locations_list,
@@ -282,7 +421,8 @@ def build_tree_submodels(X_train, y_vals, grads, groups, edges, n_order=1):
 
 
 def build_sliced_submodels(X_train, y_vals, grads, m, n_order=1,
-                           partition="balanced_kmeans", partition_seed=0):
+                           partition="balanced_kmeans", partition_seed=0,
+                           der_indices=None, derivative_locations=None):
     """
     Partition the training points and build the submodel specs for SDEGP.
 
@@ -291,9 +431,11 @@ def build_sliced_submodels(X_train, y_vals, grads, m, n_order=1,
     X_train : ndarray (N, d)
     y_vals  : ndarray (N,) or (N, 1)
     grads   : ndarray (N, n_deriv_types)
-        All derivative observations stacked column-wise in the order
-        produced by ``gen_OTI_indices(d, n_order)``.  For ``n_order=1``
-        this is ``(N, d)``; for ``n_order=2`` in 2D this is ``(N, 5)``.
+        Derivative observations stacked column-wise, one column per entry of
+        ``der_indices`` (flattened), in order. By default every derivative up
+        to ``n_order`` in the order of ``gen_OTI_indices(d, n_order)``: for
+        ``n_order=1`` this is ``(N, d)``; for ``n_order=2`` in 2D, ``(N, 5)``.
+        Entries at points not listed in ``derivative_locations`` are ignored.
     m       : int, number of groups (>= 3 for the built-in partitions)
     n_order : int, default=1
         Maximum derivative order.
@@ -308,6 +450,10 @@ def build_sliced_submodels(X_train, y_vals, grads, m, n_order=1,
         coordinates is used.
     partition_seed : int, default=0
         Seed for ``"balanced_kmeans"``.
+    der_indices : list, optional
+        Derivative multi-indices, grouped as in DEGP. Default: all up to n_order.
+    derivative_locations : list of list[int], optional
+        Training points where each derivative is observed. Default: all points.
 
     Returns
     -------
@@ -328,6 +474,9 @@ def build_sliced_submodels(X_train, y_vals, grads, m, n_order=1,
         Tree edges between groups.
     """
     N = X_train.shape[0]
+    der_indices, derivative_locations, grads = validate_derivatives(
+        X_train, grads, n_order, der_indices, derivative_locations)
+    custom = dict(der_indices=der_indices, derivative_locations=derivative_locations)
     slice_dim = None
     if callable(partition):
         result = partition(X_train, grads, m)
@@ -337,18 +486,21 @@ def build_sliced_submodels(X_train, y_vals, grads, m, n_order=1,
             groups, edges = result, None
         groups = [sorted(int(i) for i in g) for g in groups]
         if edges is None:
-            Z = np.asarray(X_train, dtype=float) * np.sqrt(_sensitivity(X_train, grads))
+            S = _sensitivity(X_train, grads, **custom)
+            Z = np.asarray(X_train, dtype=float) * np.sqrt(_scaling(S))
             edges = _mst_edges(Z, groups)
         edges = [tuple(sorted((int(i), int(j)))) for i, j in edges]
     elif partition == "slice":
-        groups, slice_dim = partition_indices(X_train, grads, m)
+        groups, slice_dim = partition_indices(X_train, grads, m, **custom)
         edges = [(i, i + 1) for i in range(m - 1)]
     elif partition == "balanced_kmeans":
-        groups, edges = balanced_kmeans_indices(X_train, grads, m, seed=partition_seed)
+        groups, edges = balanced_kmeans_indices(X_train, grads, m, seed=partition_seed,
+                                                **custom)
     else:
         raise ValueError(
             f"partition must be one of {PARTITIONS} or a callable, got {partition!r}")
     _validate_partition(groups, edges, N)
 
-    specs = build_tree_submodels(X_train, y_vals, grads, groups, edges, n_order=n_order)
+    specs = build_tree_submodels(X_train, y_vals, grads, groups, edges, n_order=n_order,
+                                 **custom)
     return specs + (slice_dim, groups, edges)
