@@ -50,6 +50,10 @@ class Optimizer:
         self._K_bufs = None   # per-submodel pre-allocated K buffers
         self._dK_bufs = None  # per-submodel pre-allocated dK buffers
         self._W_proj_buf = None
+        # Anisotropic length-scale gradients for first-order DEGP submodels from the structure
+        # of the differences (jetgp.full_degp.structured); False uses fused_grad_all_dims.
+        self.use_structured_gradient = True
+        self._structured = None
         self._W_proj_shape = None
 
     def _get_deriv_buf(self, phi, n_bases, order):
@@ -305,6 +309,29 @@ class Optimizer:
             self.model.derivative_locations,
         )
 
+    def _structured_for(self, W_proj, n_bases, D, kernel, kernel_type):
+        """DegpStructuredGradient when it applies (first-order DEGP submodels, anisotropic SE, RQ
+        or Matern, projected W available), else None."""
+        if not (self.use_structured_gradient and self._sparse_safe and W_proj is not None
+                and self.model.n_order == 1 and n_bases == D
+                and kernel_type == 'anisotropic' and kernel in ('SE', 'RQ', 'Matern')):
+            return None
+        if self._structured is None:
+            from jetgp.full_degp.structured import DegpStructuredGradient
+            x = self.model.x_train_normalized if self.model.normalize else self.model.x_train
+            self._structured = DegpStructuredGradient(x)
+        return self._structured
+
+    def _expand_separate(self, x, n_bases, deriv_order):
+        """Derivative arrays of x in a buffer of their own (the shared phi_exp buffer stays intact)."""
+        if hasattr(x, 'get_all_derivs_fast'):
+            factors = self._get_deriv_factors(n_bases, deriv_order)
+            shape = (len(factors),) + tuple(x.shape)
+            if getattr(self, '_base_buf', None) is None or self._base_buf.shape != shape:
+                self._base_buf = np.zeros(shape)
+            return x.get_all_derivs_fast(factors, self._base_buf)
+        return x.get_all_derivs(n_bases, deriv_order)
+
     def nll_grad(self, x0):
         """Analytic gradient of the NLL w.r.t. log10-scaled hyperparameters."""
         ln10 = np.log(10.0)
@@ -391,6 +418,7 @@ class Optimizer:
                 self.utils._project_W_to_phi_space_accum(*args)
 
         _use_vdot_fused = W_proj is not None and hasattr(phi, 'vdot_expand_fast')
+        structured = self._structured_for(W_proj, n_bases, D, kernel, kernel_type)
         FW_T = None
         if _use_vdot_fused:
             _vdot_factors = self._get_deriv_factors(n_bases, deriv_order)
@@ -439,7 +467,10 @@ class Optimizer:
         if kernel == 'SE':
             if kernel_type == 'anisotropic':
                 ell = 10.0 ** x0[:D]
-                if self._sparse_safe and _use_vdot_fused and hasattr(phi, 'fused_grad_all_dims'):
+                if structured is not None:
+                    G = structured.terms(W_proj, self._expand_separate(phi, n_bases, 2))
+                    grad[:D] = 0.5 * (-ln10 * ell ** 2) * G
+                elif self._sparse_safe and _use_vdot_fused and hasattr(phi, 'fused_grad_all_dims'):
                     scales = np.array([-ln10 * ell[d] ** 2 for d in range(D)])
                     grad_buf = np.zeros(D)
                     phi.fused_grad_all_dims(diffs, scales, _vdot_factors, W_proj, grad_buf, FW_T)
@@ -494,7 +525,10 @@ class Optimizer:
             inv_base = oti.pow(base, -1)
             phi_over_base = oti.mul(phi, inv_base)
             if kernel_type == 'anisotropic':
-                if self._sparse_safe and _use_vdot_fused and hasattr(phi, 'fused_grad_all_dims'):
+                if structured is not None:
+                    G = structured.terms(W_proj, self._expand_separate(phi_over_base, n_bases, 2))
+                    grad[:D] = 0.5 * (-ln10 * ell ** 2) * G
+                elif self._sparse_safe and _use_vdot_fused and hasattr(phi, 'fused_grad_all_dims'):
                     scales = np.array([-ln10 * ell[d] ** 2 for d in range(D)])
                     grad_buf = np.zeros(D)
                     phi_over_base.fused_grad_all_dims(diffs, scales, _vdot_factors, W_proj, grad_buf, FW_T)
@@ -592,7 +626,10 @@ class Optimizer:
                                              getattr(kf, "nu", 1.5), gradient=True)
             base_matern = oti.mul(sigma_f_sq, grad_over_r)
             if kernel_type == 'anisotropic':
-                if self._sparse_safe and _use_vdot_fused and hasattr(phi, 'fused_grad_all_dims'):
+                if structured is not None:
+                    G = structured.terms(W_proj, self._expand_separate(base_matern, n_bases, 2))
+                    grad[:D] = 0.5 * (ln10 * ell ** 2) * G
+                elif self._sparse_safe and _use_vdot_fused and hasattr(phi, 'fused_grad_all_dims'):
                     scales = np.array([ln10 * ell[d] ** 2 for d in range(D)])
                     grad_buf = np.zeros(D)
                     base_matern.fused_grad_all_dims(diffs, scales, _vdot_factors, W_proj, grad_buf, FW_T)
@@ -730,6 +767,7 @@ class Optimizer:
                 self.utils._project_W_to_phi_space_accum(*args)
 
         _use_vdot_fused = W_proj is not None and hasattr(phi, 'vdot_expand_fast')
+        structured = self._structured_for(W_proj, n_bases, D, kernel, kernel_type)
         FW_T = None
         if _use_vdot_fused:
             _vdot_factors = self._get_deriv_factors(n_bases, deriv_order)
@@ -779,7 +817,10 @@ class Optimizer:
         if kernel == 'SE':
             if kernel_type == 'anisotropic':
                 ell = 10.0 ** x0[:D]
-                if self._sparse_safe and _use_vdot_fused and hasattr(phi, 'fused_grad_all_dims'):
+                if structured is not None:
+                    G = structured.terms(W_proj, self._expand_separate(phi, n_bases, 2))
+                    grad[:D] = 0.5 * (-ln10 * ell ** 2) * G
+                elif self._sparse_safe and _use_vdot_fused and hasattr(phi, 'fused_grad_all_dims'):
                     scales = np.array([-ln10 * ell[d] ** 2 for d in range(D)])
                     grad_buf = np.zeros(D)
                     phi.fused_grad_all_dims(diffs, scales, _vdot_factors, W_proj, grad_buf, FW_T)
@@ -834,7 +875,10 @@ class Optimizer:
             inv_base = oti.pow(base, -1)
             phi_over_base = oti.mul(phi, inv_base)
             if kernel_type == 'anisotropic':
-                if self._sparse_safe and _use_vdot_fused and hasattr(phi, 'fused_grad_all_dims'):
+                if structured is not None:
+                    G = structured.terms(W_proj, self._expand_separate(phi_over_base, n_bases, 2))
+                    grad[:D] = 0.5 * (-ln10 * ell ** 2) * G
+                elif self._sparse_safe and _use_vdot_fused and hasattr(phi, 'fused_grad_all_dims'):
                     scales = np.array([-ln10 * ell[d] ** 2 for d in range(D)])
                     grad_buf = np.zeros(D)
                     phi_over_base.fused_grad_all_dims(diffs, scales, _vdot_factors, W_proj, grad_buf, FW_T)
@@ -932,7 +976,10 @@ class Optimizer:
                                              getattr(kf, "nu", 1.5), gradient=True)
             base_matern = oti.mul(sigma_f_sq, grad_over_r)
             if kernel_type == 'anisotropic':
-                if self._sparse_safe and _use_vdot_fused and hasattr(phi, 'fused_grad_all_dims'):
+                if structured is not None:
+                    G = structured.terms(W_proj, self._expand_separate(base_matern, n_bases, 2))
+                    grad[:D] = 0.5 * (ln10 * ell ** 2) * G
+                elif self._sparse_safe and _use_vdot_fused and hasattr(phi, 'fused_grad_all_dims'):
                     scales = np.array([ln10 * ell[d] ** 2 for d in range(D)])
                     grad_buf = np.zeros(D)
                     base_matern.fused_grad_all_dims(diffs, scales, _vdot_factors, W_proj, grad_buf, FW_T)
