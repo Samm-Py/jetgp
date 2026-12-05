@@ -4,6 +4,7 @@ import jetgp.utils as utils
 from jetgp.kernel_funcs.kernel_funcs import KernelFactory, get_oti_module
 from jetgp.full_gddegp.optimizer import Optimizer
 from jetgp.full_gddegp import gddegp_utils
+from jetgp.full_gddegp.structured import TrainingStructure
 from scipy.linalg import cho_solve, cho_factor, solve_triangular
 import warnings
 
@@ -109,6 +110,12 @@ class gddegp:
             self.derivative_locations, self.derivative_locations,
             n_order, self.oti, return_deriv=True
         )
+        # Lets the kernel build the training squared distance from x_train and the rays
+        # directly (jetgp.full_gddegp.structured) instead of from the difference arrays.
+        self.difference_structure = (
+            TrainingStructure(self.x_train, self.rays_list, self.derivative_locations,
+                              self.n_bases)
+            if n_order > 0 and self.rays_list else None)
 
         self.sigma_data = (
             np.zeros((self.y_train.shape[0], self.y_train.shape[0]))
@@ -127,7 +134,8 @@ class gddegp:
             differences_by_dim=self.differences_by_dim,
             smoothness_parameter=smoothness_parameter,
             oti_module=self.oti,
-            sparse_diffs=False
+            sparse_diffs=False,
+            difference_structure=self.difference_structure
         )
         self.kernel_func = self.kernel_factory.create_kernel(
             kernel_name=self.kernel,

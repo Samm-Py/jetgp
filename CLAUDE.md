@@ -9,6 +9,10 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
 
 - Conda env `jetgp` (`environment.yml`, Python 3.9). pyoti comes from a built otilib checkout;
   missing static modules (`onumm{bases}n{2*order}`) are auto-compiled on first use.
+- `jetgp/cmod_writer.py` generates the static modules. After changing it, rebuild the modules in
+  use with `jetgp.kernel_funcs.kernel_funcs._compile_oti_module(n_bases, 2 * n_order)` (~30 s
+  each; back up the `.so` files in otilib's `build/pyoti/static` first). Code using a new module
+  method must fall back when it is missing (`hasattr`), since other installs have older modules.
 - Importing pyoti reserves a lot of virtual memory (~2.75 GB per OpenMP thread). After that,
   `fork()` can fail with ENOMEM: don't call `subprocess` or `multiprocessing` from a process that
   imported pyoti; use `os.posix_spawn` (see `kernel_funcs._spawn`) or separate scripts.
@@ -42,7 +46,8 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
   maintainer merges. Ask before pushing. Commit messages state what changed, why, and measured
   results.
 - Line endings vary: `jetgp/utils.py` is CRLF, `jetgp/kernel_funcs/kernel_funcs.py` is mixed. Edit
-  without normalizing them, and check `git diff --stat` against `--ignore-cr-at-eol`.
+  without normalizing them, and check `git diff --stat` against `--ignore-cr-at-eol`. Python
+  edit scripts must use `open(path, newline='')`: plain `open()` rewrites every line ending.
 - Numerical changes: record a baseline first (NLL and gradient at fixed hyperparameters, plus a
   training run) and compare. Compare gradients at a well-conditioned point: near-singular K
   amplifies rounding differences (roughly cond(K) × 1e-18 relative), whatever the method.
