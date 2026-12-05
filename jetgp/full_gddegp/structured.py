@@ -11,6 +11,8 @@ with r_pi the (normalized) ray of direction p at training point i, zero where po
 derivative along p. For a kernel built on the scaled squared distance, the derivative of phi with
 respect to the log length scale of dimension k is c_k * diff_k**2 * phi, and its contribution to
 the gradient is a contraction of the projected W with the derivatives of that OTI product.
+For RQ and Matern the same holds with phi replaced by a base array (d phi / d s up to a factor:
+phi / (1 + s / 2 alpha) for RQ, sigma_f**2 f'(r) / r for Matern).
 
 ``diff_k**2`` has nonzero derivatives up to second order only:
 
@@ -169,20 +171,20 @@ class StructuredGradient:
                     pairs.append((kb, self.slot[g], self.slot[alpha], float(_binom(alpha, b))))
         self.pairs = pairs
 
-    def terms(self, W_proj, phi_exp):
+    def terms(self, W_proj, base_exp):
         """
-        Return G of shape (d,), G_k = sum_alpha <W_proj[alpha], D_alpha(diff_k**2 * phi)>.
+        Return G of shape (d,), G_k = sum_alpha <W_proj[alpha], D_alpha(diff_k**2 * base)>.
 
-        ``W_proj`` and ``phi_exp`` are the optimizer's projected W and the derivatives of phi,
-        both of shape (n_dir, n, n) in get_all_derivs order.
+        ``W_proj`` is the optimizer's projected W and ``base_exp`` the derivatives of the base
+        array (phi for SE), both of shape (n_dir, n, n) in get_all_derivs order.
         """
         X = self.X
         T = np.zeros((len(self.beta),) + W_proj.shape[1:])
         for kb, kg, ka, c in self.pairs:
             if c == 1.0:
-                T[kb] += W_proj[ka] * phi_exp[kg]
+                T[kb] += W_proj[ka] * base_exp[kg]
             else:
-                T[kb] += c * (W_proj[ka] * phi_exp[kg])
+                T[kb] += c * (W_proj[ka] * base_exp[kg])
         G = np.zeros(X.shape[1])
         for kb, b in enumerate(self.beta):
             Tb = T[kb]
