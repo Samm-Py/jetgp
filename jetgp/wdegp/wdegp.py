@@ -948,7 +948,11 @@ class wdegp:
                 std_k = None
                 if calc_cov:
                     f_var = np.concatenate(priors[k], axis=1).ravel() - explained[k](K_s)
-                    if self.normalize:
+                    if self.normalize and return_deriv and not directional:
+                        # Partial derivatives: divide by the input scales, as the means do.
+                        f_var = utils.transform_var(f_var, self.sigma_y, self.sigmas_x,
+                                                    common_derivs, n_rows)
+                    elif self.normalize:
                         f_var = utils.transform_var_directional(f_var, self.sigma_y)
                     else:
                         f_var = np.abs(f_var)
@@ -1046,69 +1050,6 @@ class wdegp:
             return wgddegp_utils.differences_by_dim_func(
                 X_test, x_train, None, None, None, None, 0,self.oti, return_deriv=False
             )
-
-    def _compute_predictive_variance(
-        self, X_test, deriv_locs_i, common_derivs, powers_predict, ell, submodel_idx, K, K_s, L, low, cho_solve_failed,
-        return_deriv, rays_predict, predict_order=None, predict_oti=None, predict_kernel_func=None,
-        phi_test_test_cached=None, phi_exp_test_test_cached=None
-    ):
-        """Compute predictive variance for a submodel."""
-        gp_utils = self._get_utils_module()
-        p_order = predict_order if predict_order is not None else self.n_order
-
-        # Use pre-computed test-test kernel if available, otherwise compute
-        if phi_test_test_cached is not None:
-            phi_test_test = phi_test_test_cached
-            phi_exp_test_test = phi_exp_test_test_cached
-        else:
-            p_kernel_func = predict_kernel_func if predict_kernel_func is not None else self.kernel_func
-            diffs_test_test = self._compute_test_test_differences(
-                X_test, return_deriv, rays_predict, submodel_idx=submodel_idx,
-                predict_order=p_order, predict_oti=predict_oti
-            )
-            phi_test_test = p_kernel_func(diffs_test_test, ell).copy()
-            if p_order == 0:
-                phi_exp_test_test = phi_test_test.real[np.newaxis, :, :]
-            else:
-                bases = phi_test_test.get_active_bases()
-                n_bases = bases[-1]
-                phi_exp_test_test = phi_test_test.get_all_derivs(n_bases, 2 * p_order)
-
-        deriv_locs_test = [list(range(len(X_test)))] * len(self.derivative_locations[submodel_idx]) if return_deriv else None
-
-        K_ss = gp_utils.rbf_kernel_predictions(
-            phi_test_test, phi_exp_test_test, p_order, self.n_bases_rays,
-            self.flattened_der_indices[submodel_idx], self.powers[submodel_idx],
-            return_deriv=return_deriv,
-            index=deriv_locs_test,
-            common_derivs=common_derivs,
-            calc_cov=True,
-            powers_predict=powers_predict
-        )
-        
-        n_test = len(X_test)
-        
-        if cho_solve_failed:
-                f_cov = K_ss - K_s.T @ np.linalg.solve(K, K_s)
-
-        else:
-            v = solve_triangular(L, K_s, lower=low)
-            f_cov = K_ss - v.T @ v
-
-        if self.normalize:
-            if self.submodel_type == 'gddegp' or 'ddegp':
-                f_var = utils.transform_cov_directional(
-                    f_cov, self.sigma_y, self.sigmas_x,
-                    common_derivs, X_test)
-            else:
-                f_var = utils.transform_cov(
-                    f_cov, self.sigma_y, self.sigmas_x,
-                    common_derivs, X_test
-                )
-        else:
-            f_var = np.diag(np.abs(f_cov))
-        
-        return np.sqrt(f_var)
 
     def _compute_test_test_differences(self, X_test, return_deriv, rays_predict,
                                         submodel_idx=0, predict_order=None, predict_oti=None):

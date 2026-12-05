@@ -49,7 +49,7 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
 - Timing: the development laptop varies ~20% run to run; use ≥ 3 seeds, run cases sequentially, and
   run nothing else meanwhile. Long runs import JetGP from the working copy: don't switch branches
   while they run (inspect other branches with `git show <branch>:<path>` or a worktree).
-- `predict` memory: OTI test–train arrays scale with n_test · n_train · d · n_coef. DEGP, DDEGP,
-  GDDEGP, their sparse variants and SDEGP (which predicts with DEGP) split test points into
-  blocks themselves (`utils.predict_in_blocks`, `utils.PREDICT_MEMORY_BYTES` = 256 MB); WDEGP's
-  weighted mode does not yet: batch test points by hand there.
+- `predict` memory: OTI test–train arrays scale with n_test · n_train · d · n_coef. Every model
+  splits test points into blocks itself (`utils.PREDICT_MEMORY_BYTES` = 256 MB;
+  `utils.predict_in_blocks`, WDEGP's weighted mode has its own loop); variances use only the
+  diagonal of the test covariance, in sub-blocks.
