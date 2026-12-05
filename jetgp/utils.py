@@ -391,6 +391,70 @@ def reshape_y_train(y_train):
     return y_train_flattened.flatten()
 
 
+# Memory budget, in bytes, for one block of test points in predict: larger test sets are
+# split into blocks so the OTI train-test arrays stay within it. Blocks this size also run
+# faster than larger ones (Morris 20D, n = 200, 2000 test points: 3.8-4.0 s from 64 MB to
+# 256 MB, 10 s at 1 GB, 16.6 s at 4 GB), likely because their arrays stay in cache.
+PREDICT_MEMORY_BYTES = 2 ** 28
+
+
+def predict_block_size(n_train, n_bases, oti_order, n_obs, n_outputs, budget=None):
+    """
+    Number of test points per prediction block.
+
+    The OTI train-test arrays dominate the memory: one per input dimension plus about five for
+    the kernel, its temporaries and its derivatives, each holding n_train numbers per test point
+    with comb(n_bases + oti_order, oti_order) coefficients. The real cross-covariance
+    (n_obs x n_outputs per test point) is counted twice, for K_s and the triangular solve.
+
+    Parameters
+    ----------
+    n_train : int
+        Number of training points.
+    n_bases : int
+        Number of input dimensions.
+    oti_order : int
+        Order of the OTI module used for the train-test kernel.
+    n_obs : int
+        Number of training observations (function values and derivatives).
+    n_outputs : int
+        Outputs predicted per test point (function value plus derivatives).
+    budget : int, optional
+        Bytes per block; defaults to PREDICT_MEMORY_BYTES.
+
+    Returns
+    -------
+    int
+        Test points per block, at least 1.
+    """
+    budget = PREDICT_MEMORY_BYTES if budget is None else budget
+    n_coef = math.comb(n_bases + oti_order, oti_order)
+    per_point = 8 * (n_train * n_coef * (n_bases + 5) + 2 * n_obs * n_outputs)
+    return max(1, int(budget // per_point))
+
+
+def transform_var(var, sigma_y, sigmas_x, der_indices, n_test):
+    """
+    Rescale predictive variances from normalized space to the original units.
+
+    ``var`` holds the function-value variances at the n_test points first, then one block of
+    n_test per derivative in ``der_indices``. Absolute values are taken first, as in
+    ``transform_cov``.
+    """
+    var = abs(np.asarray(var))
+    y_var_normalized = np.zeros((var.shape[0],))
+    y_var_normalized[0:n_test] = var[0:n_test]*sigma_y**2
+    for i in range(len(der_indices)):
+        factor = 1
+        for j in range(len(der_indices[i])):
+            factor = factor * \
+                (sigmas_x[0][der_indices[i][j][0] - 1])**(der_indices[i][j][1])
+        factor = sigma_y**2 / factor**2
+        y_var_normalized[(i+1) * n_test: (i+2) * n_test
+                         ] = var[(i+1) * n_test: (i+2) * n_test]*factor
+    return y_var_normalized
+
+
 def transform_cov(cov, sigma_y, sigmas_x, der_indices, X_test):
     """
     Rescale the diagonal of a covariance matrix to reflect the original (unnormalized) variance
@@ -421,18 +485,7 @@ def transform_cov(cov, sigma_y, sigmas_x, der_indices, X_test):
     >>> cov.shape = (n_total, n_total)
     >>> transform_cov(cov, sigma_y, sigmas_x, der_indices, X_test).shape == (n_total,)
     """
-    var = abs(np.diag(cov))
-    y_var_normalized = np.zeros((var.shape[0],))
-    y_var_normalized[0:X_test.shape[0]] = var[0:X_test.shape[0]]*sigma_y**2
-    for i in range(len(der_indices)):
-        factor = 1
-        for j in range(len(der_indices[i])):
-            factor = factor * \
-                (sigmas_x[0][der_indices[i][j][0] - 1])**(der_indices[i][j][1])
-        factor = sigma_y**2 / factor**2
-        y_var_normalized[(i+1) * X_test.shape[0]: (i+2) * X_test.shape[0]
-                         ] = var[(i+1) * X_test.shape[0]: (i+2) * X_test.shape[0]]*factor
-    return y_var_normalized
+    return transform_var(np.diag(cov), sigma_y, sigmas_x, der_indices, X_test.shape[0])
 
 
 def transform_cov_directional(cov, sigma_y, sigmas_x, der_indices, X_test):

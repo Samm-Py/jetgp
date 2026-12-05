@@ -49,5 +49,6 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
 - Timing: the development laptop varies ~20% run to run; use ≥ 3 seeds, run cases sequentially, and
   run nothing else meanwhile. Long runs import JetGP from the working copy: don't switch branches
   while they run (inspect other branches with `git show <branch>:<path>` or a worktree).
-- `predict` at high dimension: batch test points; OTI test–train arrays scale with
-  n_test · n_train · d · n_coef.
+- `predict` memory: OTI test–train arrays scale with n_test · n_train · d · n_coef. DEGP (and
+  SDEGP, which predicts with DEGP) splits test points into blocks itself
+  (`utils.PREDICT_MEMORY_BYTES`, 256 MB); for the other models, batch test points by hand.
