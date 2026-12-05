@@ -48,8 +48,13 @@ class sdegp:
         Number of groups (must be >= 3 for the built-in partitions).
     normalize : bool, default=True
         If True, normalizes the input and output data.
-    sigma_data : float or ndarray, optional
-        Known observation noise or covariance matrix.
+    sigma_data : ndarray, optional
+        Known noise standard deviation of each observation, in DEGP's order:
+        the function value at every training point, then each derivative in
+        ``der_indices`` at its ``derivative_locations`` (every point by
+        default), in the order given there. Added (squared) to the diagonal of
+        every block's covariance, on top of the trained noise, and used by
+        prediction. Scaled like the observations when ``normalize=True``.
     kernel : str, default='SE'
         Type of kernel to use: 'SE', 'RQ', 'Matern', or 'SineExp'.
     kernel_type : str, default='anisotropic'
@@ -132,6 +137,8 @@ class sdegp:
         self.slice_dim = slice_dim
         self.partition_edges = partition_edges
 
+        self._derivative_locations_input = derivative_locations
+
         # Store basic parameters
         self.x_train = x_train
         self.y_train = submodel_data
@@ -172,11 +179,9 @@ class sdegp:
         # Precompute kernel plans (purely structural — no hyperparameters)
         self._precompute_kernel_plans()
 
-        # Handle sigma_data
-        if sigma_data is None:
-            sigma_data = np.zeros(self._compute_total_constraints())
-        self.sigma_data = np.diag(sigma_data)
-        self.sigma_data_sq_diag = np.asarray(sigma_data) ** 2
+        # Known observation noise: standard deviation per (point, component)
+        self.sigma_data = sigma_data
+        self._noise_by_point = self._known_noise_by_point(sigma_data)
 
         # Normalize if requested
         if normalize:
@@ -184,6 +189,7 @@ class sdegp:
         else:
             self.y_train_normalized = [utils.reshape_y_train(submodel) for submodel in self.y_train]
             self.x_train_normalized = x_train
+        self.submodel_noise_sq = self._submodel_noise_sq()
             
         # Precompute differences
         self._precompute_differences()
@@ -297,15 +303,62 @@ class sdegp:
             y_norm = y_func_norm
             # Normalize derivatives using chain rule
             for i, der_idx in enumerate(self.flattened_der_indices[k]):
-                factor = 1.0 / self.sigma_y
-                for j in range(len(der_idx)):
-                    factor = factor * self.sigmas_x[0][der_idx[j][0] - 1] ** der_idx[j][1]
                 y_norm = np.vstack((y_norm.reshape(-1, 1),
-                                   submodel_data[i + 1] * factor[0, 0]))
+                                   submodel_data[i + 1] * self._derivative_scale(der_idx)))
             self.y_train_normalized.append(y_norm.flatten())
 
         self.x_train_normalized = utils.normalize_x_data_train(self.x_train)
         
+    def _derivative_scale(self, der_idx):
+        """Normalized derivative = original * this (chain rule: prod sigma_x^p / sigma_y)."""
+        factor = 1.0 / self.sigma_y
+        for j in range(len(der_idx)):
+            factor = factor * self.sigmas_x[0][der_idx[j][0] - 1] ** der_idx[j][1]
+        return factor[0, 0]
+
+    def _known_noise_by_point(self, sigma_data):
+        """sigma_data (DEGP order) as an (N, 1 + n_der) array of standard deviations:
+        column 0 function values, column j + 1 derivative j; NaN where unobserved."""
+        if sigma_data is None:
+            return None
+        N = self.num_points
+        n_der = len(utils.flatten_der_indices(self.der_indices[0]))
+        locs = self._derivative_locations_input
+        if locs is None:
+            locs = [range(N)] * n_der
+        sizes = [N] + [len(loc) for loc in locs]
+        noise = np.asarray(sigma_data, dtype=float)
+        if noise.ndim != 1 or noise.size != sum(sizes):
+            raise ValueError(
+                f"sigma_data needs one noise standard deviation per observation "
+                f"({sum(sizes)}: function values at all {N} points, then each derivative "
+                f"at its derivative_locations), got shape {noise.shape}")
+        if not np.all(np.isfinite(noise)) or np.any(noise < 0):
+            raise ValueError("sigma_data must be finite and non-negative")
+        out = np.full((N, 1 + n_der), np.nan)
+        out[:, 0] = noise[:N]
+        offset = N
+        for j, loc in enumerate(locs):
+            out[[int(i) for i in loc], j + 1] = noise[offset:offset + len(loc)]
+            offset += len(loc)
+        return out
+
+    def _submodel_noise_sq(self):
+        """Known noise variance of each submodel observation, in the submodel's order and
+        in normalized units if normalize=True; None without sigma_data."""
+        if self._noise_by_point is None:
+            return None
+        out = []
+        for k in range(self.num_submodels):
+            scale = 1.0 / self.sigma_y[0, 0] if self.normalize else 1.0
+            parts = [self._noise_by_point[self.function_locations[k], 0] * scale]
+            for j, (der_idx, locs) in enumerate(zip(self.flattened_der_indices[k],
+                                                    self.derivative_locations[k])):
+                scale = self._derivative_scale(der_idx) if self.normalize else 1.0
+                parts.append(self._noise_by_point[locs, j + 1] * scale)
+            out.append(np.concatenate(parts) ** 2)
+        return out
+
     def _precompute_differences(self):
         """Precompute differences_by_dim for DEGP (coordinate-aligned)."""
         x = self.x_train_normalized if self.normalize else self.x_train
@@ -478,6 +531,12 @@ class sdegp:
         full_locs, full_y_derivs = self._union_degp_derivs()
         y_train_full = [y_func_ref.reshape(-1, 1)] + full_y_derivs
 
+        sigma_full = None
+        if self._noise_by_point is not None:
+            sigma_full = np.concatenate(
+                [self._noise_by_point[:, 0]]
+                + [self._noise_by_point[locs, j + 1] for j, locs in enumerate(full_locs)])
+
         from jetgp.full_degp.degp import degp
         return degp(
             self.x_train_input,
@@ -487,6 +546,7 @@ class sdegp:
             der_indices=self.der_indices[0],
             derivative_locations=full_locs,
             normalize=self.normalize,
+            sigma_data=sigma_full,
             kernel=self.kernel,
             kernel_type=self.kernel_type,
             smoothness_parameter=smoothness_param,
@@ -512,6 +572,7 @@ class sdegp:
         calc_cov=False,
         return_deriv=False,
         derivs_to_predict=None,
+        return_full_cov=False,
     ):
         """
         Compute posterior predictive mean and (optionally) covariance at test points.
@@ -534,6 +595,9 @@ class sdegp:
         derivs_to_predict : list, optional
             Specific derivatives to predict. If None, defaults to all
             derivatives within n_bases and n_order.
+        return_full_cov : bool, default=False
+            If True (requires calc_cov=True), return the full predictive
+            covariance matrix instead of the variances, as in DEGP.
 
         Returns
         -------
@@ -549,6 +613,7 @@ class sdegp:
             calc_cov=calc_cov,
             return_deriv=return_deriv,
             derivs_to_predict=derivs_to_predict,
+            return_full_cov=return_full_cov,
         )
 
 
@@ -574,6 +639,8 @@ class _SubmodelView:
         self.flattened_der_indices = [model.flattened_der_indices[i]]
         self.powers = [model.powers[i]]
         self.y_train_normalized = [model.y_train_normalized[i]]
+        self.submodel_noise_sq = (None if model.submodel_noise_sq is None
+                                  else [model.submodel_noise_sq[i]])
         self.submodel_weights = np.asarray([model.submodel_weights[i]])
         self.function_locations = [list(range(len(points)))]
         self.derivative_locations = [derivative_locations]

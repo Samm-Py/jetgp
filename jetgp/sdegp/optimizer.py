@@ -292,6 +292,9 @@ class Optimizer:
                 )
 
             K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2
+            noise_sq = getattr(self.model, 'submodel_noise_sq', None)
+            if noise_sq is not None:
+                K.flat[::K.shape[0] + 1] += noise_sq[i]  # known observation noise
 
             try:
                 L, low = cho_factor(K, lower=True)
@@ -405,6 +408,9 @@ class Optimizer:
                     function_locations=self.model.function_locations[i],
                 )
             K.flat[::K.shape[0] + 1] += sigma_n_sq
+            noise_sq = getattr(self.model, 'submodel_noise_sq', None)
+            if noise_sq is not None:
+                K.flat[::K.shape[0] + 1] += noise_sq[i]  # known observation noise
             try:
                 L, low  = cho_factor(K, lower=True)
                 alpha_v = cho_solve((L, low), y_train_sub)
@@ -740,6 +746,9 @@ class Optimizer:
                     function_locations=self.model.function_locations[i],
                 )
             K.flat[::K.shape[0] + 1] += sigma_n_sq
+            noise_sq = getattr(self.model, 'submodel_noise_sq', None)
+            if noise_sq is not None:
+                K.flat[::K.shape[0] + 1] += noise_sq[i]  # known observation noise
 
             try:
                 L, low  = cho_factor(K, lower=True)
