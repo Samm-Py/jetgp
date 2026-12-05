@@ -87,8 +87,8 @@ class sdegp:
     -----
     The partitions rank coordinates by S_k = mean((df/dx_k)^2), using each
     first-order derivative at the points where it is observed. Coordinates
-    without first-order data are scaled as set by
-    ``sliced_partition._scaling``; ``"slice"`` cuts along the most sensitive
+    without first-order data count as average importance (the mean of the
+    known S_k) in balanced k-means; ``"slice"`` cuts along the most sensitive
     coordinate that has first-order data. Function values are needed at
     every training point.
     """

@@ -126,6 +126,13 @@ def test_sensitivity_uses_listed_points_only():
     assert sp._most_sensitive(S) == 0
 
 
+def test_coordinates_without_first_order_data_get_mean_sensitivity():
+    np.testing.assert_array_equal(sp._scaling(np.array([4.0, np.nan, 1.0])), [4.0, 2.5, 1.0])
+    np.testing.assert_array_equal(sp._scaling(np.array([np.nan, np.nan])), [1.0, 1.0])
+    S = np.array([4.0, 2.0, 1.0])
+    assert sp._scaling(S) is S
+
+
 def test_slice_cuts_along_most_sensitive_observed_coordinate():
     X, y, G = _data()
     # only df/dx3 observed: slicing must use x3 even though x1 dominates the function

@@ -120,23 +120,22 @@ def _sensitivity(X_train, grads, der_indices=None, derivative_locations=None):
     return S
 
 
-# How coordinates without first-order data are scaled in balanced k-means
-# (under study; see _scaling).
-MISSING_RULE = "mean"
+def _scaling(S):
+    """Sensitivities used to scale coordinates. A coordinate without first-order
+    data (NaN) gets the mean of the known S_k ("average importance"); all ones
+    if no coordinate has any.
 
-
-def _scaling(S, rule=None):
-    """Sensitivities used to scale coordinates; fills NaN entries by ``rule``:
-    "mean" or "max" of the known S_k, or "ones" (no scaling at all if any
-    coordinate lacks first-order data). All ones if no coordinate has any."""
-    rule = MISSING_RULE if rule is None else rule
+    Chosen 2026-12-04 over the max of the known S_k and no scaling at all, with
+    first derivatives removed for half the inputs (most, least or randomly
+    sensitive): NRMSE / oracle (true S_k) 0.99 (worst seed 2.5x) on Morris and
+    borehole, 1.03 (1.66x) held out on OTL; no scaling 1.14 and 1.08.
+    """
     known = ~np.isnan(S)
     if known.all():
         return S
-    if not known.any() or rule == "ones":
+    if not known.any():
         return np.ones_like(S)
-    fill = {"mean": np.mean, "max": np.max}[rule](S[known])
-    return np.where(known, S, fill)
+    return np.where(known, S, np.mean(S[known]))
 
 
 def _most_sensitive(S):
@@ -219,8 +218,8 @@ def balanced_kmeans_indices(X_train, grads, m, seed=0, n_init=None, max_iter=100
         Number of restarts; default 10 for N <= 2000, else 1.
     max_iter : int, default=100
     der_indices, derivative_locations : optional
-        As in ``sdegp``. Coordinates without first-order data are scaled as
-        set by ``_scaling``.
+        As in ``sdegp``. A coordinate without first-order data is scaled by
+        the mean of the known S_k (see ``_scaling``).
 
     Returns
     -------
