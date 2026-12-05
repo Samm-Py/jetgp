@@ -254,7 +254,7 @@ class wdegp:
                     utils.normalize_y_data(
                         self.x_train, 
                         submodel_data,
-                        np.zeros(len(submodel_data)),  # placeholder
+                        None,  # noise is handled separately
                         self.flattened_der_indices[k]
                     )
                 self.y_train_normalized.append(y_norm)

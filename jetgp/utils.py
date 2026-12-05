@@ -748,9 +748,11 @@ def normalize_y_data(X_train, y_train, sigma_data, der_indices):
         List where:
         - y_train[0] contains function values.
         - y_train[1:], if present, contain derivative values for each derivative component.
-    sigma_data : float or None
-        Standard deviation of the observational noise (for function values).
-        If provided, it will be normalized.
+    sigma_data : array-like or None
+        Noise standard deviation of each observation, in the order of the stacked
+        observations: function values, then each derivative at its locations.
+        Each entry is scaled like its observation (1 / std_y for function values,
+        the chain-rule factor for derivatives); the input is not modified.
     der_indices : list of lists
         Multi-index derivative structures for each derivative component.
 
@@ -766,8 +768,8 @@ def normalize_y_data(X_train, y_train, sigma_data, der_indices):
         Standard deviations of input variables.
     mean_vec_x : ndarray of shape (1, nvars)
         Means of input variables.
-    noise_std_normalized : float or None
-        Normalized observational noise standard deviation.
+    noise_std_normalized : ndarray or None
+        Normalized noise standard deviation of each observation.
 
     Example:
     --------
@@ -776,7 +778,6 @@ def normalize_y_data(X_train, y_train, sigma_data, der_indices):
      std_vec_x, mean_vec_x, noise_std_normalized)
     """
 
-    num_points = len(X_train)
     mean_vec_x = np.mean(X_train, axis=0).reshape(1, -1)  # shape: (m, 1)
     std_vec_x = np.std(X_train, axis=0).reshape(1, -1)    # shape: (m, 1)
 
@@ -784,7 +785,7 @@ def normalize_y_data(X_train, y_train, sigma_data, der_indices):
     std_vec_y = np.std(y_train[0], axis=0).reshape(-1, 1)    # shape: (m, 1)
 
     y_train_normalized = (y_train[0] - mean_vec_y)/std_vec_y
-    noise_std_normalized = sigma_data
+    scales = [1 / std_vec_y[0, 0]]  # normalized = original * scale, per component
     for i in range(len(der_indices)):
         factor = 1/std_vec_y
         for j in range(len(der_indices[i])):
@@ -793,13 +794,20 @@ def normalize_y_data(X_train, y_train, sigma_data, der_indices):
                  )**(der_indices[i][j][1])
         y_train_normalized = np.vstack(
             (y_train_normalized.reshape(-1, 1), y_train[i + 1] * factor[0, 0]))
-        if sigma_data is not None:
-            noise_std_normalized[(
-                i + 1)*num_points:(i+2)*num_points] = sigma_data[(
-                    i + 1)*num_points:(i+2)*num_points] * factor[0, 0]
-        else:
-            noise_std_normalized = None
-        # Scale noise if provided
+        scales.append(factor[0, 0])
+
+    # Noise standard deviations scale like the observations they belong to. Components are
+    # sized by their own observation counts (derivatives may be observed at a subset of points).
+    noise_std_normalized = None
+    if sigma_data is not None:
+        noise = np.asarray(sigma_data, dtype=float).ravel()
+        sizes = [np.size(y_train[k]) for k in range(len(scales))]
+        if noise.size != sum(sizes):
+            raise ValueError(
+                f"sigma_data needs one noise standard deviation per observation "
+                f"({sum(sizes)}: function values, then each derivative at its locations), "
+                f"got {noise.size}")
+        noise_std_normalized = noise * np.repeat(scales, sizes)
 
     return y_train_normalized.flatten(), mean_vec_y, std_vec_y, std_vec_x, mean_vec_x, noise_std_normalized
 
