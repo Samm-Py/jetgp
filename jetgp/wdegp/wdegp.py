@@ -823,40 +823,9 @@ class wdegp:
             predict_oti = self.oti
             predict_kernel_func = self.kernel_func
     
-        y_val = 0
-        y_var = 0
-        submodel_vals = []
-        submodel_cov = []
-    
-        # For multiple submodels, compute weights (using function-only differences)
-        if self.num_submodels > 1:
-            if self.submodel_type == 'degp':
-                from jetgp.wdegp import wdegp_utils
-                diffs_for_weights = wdegp_utils.differences_by_dim_func(
-                    X_test_norm, x_train, 0,self.oti, return_deriv=False
-                )
-            else:
-                diffs_for_weights = self._compute_weight_differences(X_test_norm, x_train)
-            
-            # Use train-train differences for weight computation
-            diffs_train_for_weights = self.differences_by_dim
-            
-            weights_matrix = gp_utils.determine_weights(
-                diffs_train_for_weights, diffs_for_weights, ell, self.kernel_func, sigma_n
-            )
-    
-        # Hoist shared computations out of the submodel loop.
-        # OTI kernel_func reuses internal buffers, so a second call corrupts
-        # the imaginary parts of previously returned OTI objects.  We use
-        # .copy() to snapshot each phi into independent memory before the
-        # next kernel_func call overwrites the shared buffer.
-        diffs_train_train = self.differences_by_dim
-        diffs_train_test = self._compute_train_test_differences(
-            x_train, X_test_norm, return_deriv, rays_predict,
-            predict_order=predict_order, predict_oti=predict_oti
-        )
-
-        phi_train_train = self.kernel_func(diffs_train_train, ell).copy()
+        # Train-only quantities, computed once. OTI kernel_func reuses internal
+        # buffers, so each phi is copied before the next kernel_func call.
+        phi_train_train = self.kernel_func(self.differences_by_dim, ell).copy()
         if self.n_order == 0:
             self.n_bases_rays = 0
             phi_exp_train_train = phi_train_train.real
@@ -865,154 +834,172 @@ class wdegp:
             self.n_bases_rays = phi_train_train.get_active_bases()[-1]
             phi_exp_train_train = phi_train_train.get_all_derivs(self.n_bases_rays, 2 * self.n_order)
 
-        phi_train_test = predict_kernel_func(diffs_train_test, ell).copy()
-        if predict_order > 0:
-            if return_deriv:
-                phi_exp_train_test = phi_train_test.get_all_derivs(self.n_bases_rays, 2 * predict_order)
-            else:
-                phi_exp_train_test = phi_train_test.get_all_derivs(self.n_bases_rays, predict_order)
-        else:
-            phi_exp_train_test = phi_train_test.real
-            phi_exp_train_test = phi_exp_train_test[np.newaxis, :, :]
+        # With n_order == 0 only the first submodel is used, unweighted.
+        submodels = [0] if self.n_order == 0 else list(range(self.num_submodels))
+        weighted = self.num_submodels > 1 and self.n_order > 0
+        if self.num_submodels == 1 and return_submodels and (self.n_order > 0 or calc_cov):
+            raise ValueError('Cannot return submodels for a single model')
 
-        # Pre-compute test-test kernel if covariance is requested
-        phi_test_test = None
-        phi_exp_test_test = None
-        if calc_cov:
-            diffs_test_test = self._compute_test_test_differences(
-                X_test_norm, return_deriv, rays_predict,
-                predict_order=predict_order, predict_oti=predict_oti
-            )
-            phi_test_test = predict_kernel_func(diffs_test_test, ell).copy()
-            if predict_order == 0:
-                phi_exp_test_test = phi_test_test.real[np.newaxis, :, :]
-            else:
-                phi_exp_test_test = phi_test_test.get_all_derivs(self.n_bases_rays, 2 * predict_order)
-
-        # Loop over submodels
-        for i in range(self.num_submodels):
-            deriv_locs_i = self.derivative_locations[i]
-
-            # Build training kernel matrix (per-submodel: different indices/powers)
+        # Per-submodel factorization, once for all test points.
+        alphas, explained = [], []
+        for i in submodels:
             K = gp_utils.rbf_kernel(
                 phi_train_train, phi_exp_train_train, self.n_order, self.n_bases,
                 self.flattened_der_indices[i], self.powers[i],
-                index=deriv_locs_i
+                index=self.derivative_locations[i]
             )
             K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2
-
-            # Solve linear system
             try:
-                cho_solve_failed = False
                 L, low = cho_factor(K, lower=True)
-                alpha = cho_solve((L, low), self.y_train_normalized[i])
-            except Exception as e:
-                cho_solve_failed = True
-                alpha = np.linalg.solve(K, self.y_train_normalized[i])
+                alphas.append(cho_solve((L, low), self.y_train_normalized[i]))
+                explained.append(utils.explained_variance_fn(L, low) if calc_cov else None)
+            except Exception:
+                alphas.append(np.linalg.solve(K, self.y_train_normalized[i]))
                 print('Warning: Cholesky decomposition failed, using standard solve.')
+                explained.append(utils.explained_variance_fn(K=K) if calc_cov else None)
 
-            K_s = gp_utils.rbf_kernel_predictions(
-                phi_train_test, phi_exp_train_test, predict_order, self.n_bases_rays,
-                self.flattened_der_indices[i], self.powers[i],
-                return_deriv=return_deriv,
-                index=deriv_locs_i,
-                common_derivs=common_derivs,
-                powers_predict=self.powers_predict
-            )
-            
-            # Compute predictive mean
-            if self.submodel_type == 'gddegp':
-                K_s = K_s.T
-                f_mean = K_s.T @ alpha
-            else:
-                f_mean = K_s.T @ alpha
-            f_mean = f_mean.reshape(-1, 1)
-            
-            # Denormalize predictions
-            if self.normalize:
-                if return_deriv:
-                    if self.submodel_type == 'gddegp' or self.submodel_type == 'ddegp':
-                        f_mean = utils.transform_predictions_directional(
-                           f_mean, self.mu_y, self.sigma_y, self.sigmas_x,
-                           common_derivs, X_test)
-                    else:
-                        f_mean = utils.transform_predictions(
-                            f_mean, self.mu_y, self.sigma_y, self.sigmas_x,
-                            common_derivs, X_test
-                        )
-                else:
-                    f_mean = self.mu_y + f_mean * self.sigma_y
-    
-            # Reshape predictions
-            n = X_test.shape[0]
-            m = f_mean.shape[0]
-            num_derivs = m // n
-            reshaped = f_mean.reshape(num_derivs, n)
-            
-            if self.n_order == 0 and not calc_cov:
-                return reshaped
-                
-            # Apply weights for multiple submodels
-            if self.num_submodels > 1:
-                # Compute weight for this submodel
-                unique_indices = set()
-                for subindex in deriv_locs_i:
-                    unique_indices.update(subindex)
-                unique_indices = sorted(unique_indices)
-                
-                weight = np.zeros(weights_matrix.shape[0])
-                for idx in unique_indices:
-                    weight += weights_matrix[:, idx]
-                
-                if return_submodels:
-                    submodel_vals.append(reshaped.copy())
-                
-                reshaped_weighted = reshaped * weight
-            else:
-                reshaped_weighted = reshaped
-                if return_submodels:
-                    raise ValueError('Cannot return submodels for a single model')
-            
-            y_val += reshaped_weighted
-    
-            # Compute covariance if requested
-            if calc_cov:
-                f_var = self._compute_predictive_variance(
-                    X_test_norm, deriv_locs_i, common_derivs, self.powers_predict,
-                    ell, i, K, K_s, L if not cho_solve_failed else None,
-                    low if not cho_solve_failed else None, cho_solve_failed,
-                    return_deriv, rays_predict,
-                    predict_order=predict_order, predict_oti=predict_oti,
-                    predict_kernel_func=predict_kernel_func,
-                    phi_test_test_cached=phi_test_test,
-                    phi_exp_test_test_cached=phi_exp_test_test
+        # Training points whose weights add up to each submodel's weight.
+        weight_points = []
+        for i in submodels:
+            unique_indices = set()
+            for subindex in self.derivative_locations[i]:
+                unique_indices.update(subindex)
+            weight_points.append(sorted(unique_indices))
+
+        n_outputs = 1 + len(common_derivs)
+        directional = self.submodel_type in ('gddegp', 'ddegp')
+        per_point_rays = self.submodel_type == 'gddegp' and rays_predict is not None
+
+        def rays_at(rows):
+            return [R[:, rows] for R in rays_predict] if per_point_rays else rays_predict
+
+        def block_outputs(rows):
+            """Weighted mean and standard deviation (and per-submodel ones) at X_test[rows]."""
+            X_rows = X_test_norm[rows]
+            n_rows = rows.stop - rows.start
+            if weighted:
+                weights_matrix = gp_utils.determine_weights(
+                    self.differences_by_dim, self._compute_weight_differences(X_rows, x_train),
+                    ell, self.kernel_func, sigma_n
                 )
-                
-                if self.num_submodels > 1:
-                    f_var_reshaped = f_var.reshape(num_derivs, n)
-                    if self.n_order == 0:
-                        return reshaped, f_var_reshaped
-                    if return_submodels:
-                        submodel_cov.append(f_var_reshaped.copy())
-                    f_var_reshaped = f_var_reshaped * weight
-                    y_var += f_var_reshaped
-                else:
-                    y_var = f_var.reshape(num_derivs, n)
-    
-        # Return results
-        if self.num_submodels == 1:
-            if calc_cov:
-                return (y_val, y_var ** 2)
-            return y_val
-        else:
-            if return_submodels:
-                if calc_cov:
-                    return (y_val, y_var ** 2, submodel_vals, submodel_cov)
-                return (y_val, submodel_vals)
+            diffs_train_test = self._compute_train_test_differences(
+                x_train, X_rows, return_deriv, rays_at(rows),
+                predict_order=predict_order, predict_oti=predict_oti
+            )
+            phi_train_test = predict_kernel_func(diffs_train_test, ell).copy()
+            if predict_order > 0:
+                phi_exp_train_test = phi_train_test.get_all_derivs(
+                    self.n_bases_rays, 2 * predict_order if return_deriv else predict_order)
             else:
+                phi_exp_train_test = phi_train_test.real[np.newaxis, :, :]
+
+            # Prior variances: diagonal of the test covariance, in sub-blocks.
+            priors = [[] for _ in submodels]
+            if calc_cov:
+                for start in range(rows.start, rows.stop, diag_block):
+                    sub = slice(start, min(start + diag_block, rows.stop))
+                    n_sub = sub.stop - sub.start
+                    diffs_test_test = self._compute_test_test_differences(
+                        X_test_norm[sub], return_deriv, rays_at(sub),
+                        predict_order=predict_order, predict_oti=predict_oti
+                    )
+                    phi_test_test = predict_kernel_func(diffs_test_test, ell).copy()
+                    if predict_order == 0:
+                        phi_exp_test_test = phi_test_test.real[np.newaxis, :, :]
+                    else:
+                        phi_exp_test_test = phi_test_test.get_all_derivs(
+                            self.n_bases_rays, 2 * predict_order)
+                    for k, i in enumerate(submodels):
+                        locs = ([list(range(n_sub))] * len(self.derivative_locations[i])
+                                if return_deriv else None)
+                        K_ss = gp_utils.rbf_kernel_predictions(
+                            phi_test_test, phi_exp_test_test, predict_order, self.n_bases_rays,
+                            self.flattened_der_indices[i], self.powers[i],
+                            return_deriv=return_deriv,
+                            index=locs,
+                            common_derivs=common_derivs,
+                            calc_cov=True,
+                            powers_predict=self.powers_predict
+                        )
+                        priors[k].append(np.diag(K_ss).reshape(n_outputs, n_sub))
+
+            y_val, y_std, sub_vals, sub_stds = 0, 0, [], []
+            for k, i in enumerate(submodels):
+                K_s = gp_utils.rbf_kernel_predictions(
+                    phi_train_test, phi_exp_train_test, predict_order, self.n_bases_rays,
+                    self.flattened_der_indices[i], self.powers[i],
+                    return_deriv=return_deriv,
+                    index=self.derivative_locations[i],
+                    common_derivs=common_derivs,
+                    powers_predict=self.powers_predict
+                )
+                if self.submodel_type == 'gddegp':
+                    K_s = K_s.T
+                f_mean = (K_s.T @ alphas[k]).reshape(-1, 1)
+                if self.normalize:
+                    if return_deriv:
+                        transform = (utils.transform_predictions_directional if directional
+                                     else utils.transform_predictions)
+                        f_mean = transform(f_mean, self.mu_y, self.sigma_y, self.sigmas_x,
+                                           common_derivs, X_test[rows])
+                    else:
+                        f_mean = self.mu_y + f_mean * self.sigma_y
+                mean_k = f_mean.reshape(n_outputs, n_rows)
+                std_k = None
                 if calc_cov:
-                    return (y_val, y_var ** 2)
+                    f_var = np.concatenate(priors[k], axis=1).ravel() - explained[k](K_s)
+                    if self.normalize and return_deriv and not directional:
+                        # Partial derivatives: divide by the input scales, as the means do.
+                        f_var = utils.transform_var(f_var, self.sigma_y, self.sigmas_x,
+                                                    common_derivs, n_rows)
+                    elif self.normalize:
+                        f_var = utils.transform_var_directional(f_var, self.sigma_y)
+                    else:
+                        f_var = np.abs(f_var)
+                    std_k = np.sqrt(f_var).reshape(n_outputs, n_rows)
+                if weighted:
+                    weight = np.zeros(weights_matrix.shape[0])
+                    for idx in weight_points[k]:
+                        weight += weights_matrix[:, idx]
+                    sub_vals.append(mean_k)
+                    sub_stds.append(std_k)
+                    y_val += mean_k * weight
+                    if calc_cov:
+                        y_std += std_k * weight
+                else:
+                    y_val, y_std = mean_k, std_k
+            return y_val, y_std, sub_vals, sub_stds
+
+        # Test points in blocks, so memory stays within utils.PREDICT_MEMORY_BYTES
+        # whatever the number of test points: the train-test differences, the weight
+        # differences and the kernel all scale with the number of test points.
+        oti_bases = 2 * self.n_bases if self.submodel_type == 'gddegp' else self.n_bases
+        n_coef = utils.n_oti_coefficients(oti_bases, 2 * max(predict_order, self.n_order))
+        n_obs = max(np.size(self.y_train_normalized[i]) for i in submodels)
+        block = utils.predict_block_size(n_train, n_coef, 2 * self.dim, n_obs, n_outputs)
+        diag_block = utils.diag_block_size(n_coef, self.dim, n_outputs)
+        results = [block_outputs(slice(s, min(s + block, n_test)))
+                   for s in range(0, n_test, block)]
+        y_val = np.concatenate([r[0] for r in results], axis=1)
+        y_std = np.concatenate([r[1] for r in results], axis=1) if calc_cov else None
+
+        if self.n_order == 0:
+            if not calc_cov:
                 return y_val
+            if self.num_submodels > 1:
+                return y_val, y_std
+            return y_val, y_std ** 2
+        if self.num_submodels == 1:
+            return (y_val, y_std ** 2) if calc_cov else y_val
+        if return_submodels:
+            submodel_vals = [np.concatenate([r[2][k] for r in results], axis=1)
+                             for k in range(len(submodels))]
+            if calc_cov:
+                submodel_cov = [np.concatenate([r[3][k] for r in results], axis=1)
+                                for k in range(len(submodels))]
+                return (y_val, y_std ** 2, submodel_vals, submodel_cov)
+            return (y_val, submodel_vals)
+        return (y_val, y_std ** 2) if calc_cov else y_val
 
     def _compute_train_test_differences(self, x_train, X_test, return_deriv, rays_predict,
                                          submodel_idx=0, predict_order=None, predict_oti=None):
@@ -1063,69 +1050,6 @@ class wdegp:
             return wgddegp_utils.differences_by_dim_func(
                 X_test, x_train, None, None, None, None, 0,self.oti, return_deriv=False
             )
-
-    def _compute_predictive_variance(
-        self, X_test, deriv_locs_i, common_derivs, powers_predict, ell, submodel_idx, K, K_s, L, low, cho_solve_failed,
-        return_deriv, rays_predict, predict_order=None, predict_oti=None, predict_kernel_func=None,
-        phi_test_test_cached=None, phi_exp_test_test_cached=None
-    ):
-        """Compute predictive variance for a submodel."""
-        gp_utils = self._get_utils_module()
-        p_order = predict_order if predict_order is not None else self.n_order
-
-        # Use pre-computed test-test kernel if available, otherwise compute
-        if phi_test_test_cached is not None:
-            phi_test_test = phi_test_test_cached
-            phi_exp_test_test = phi_exp_test_test_cached
-        else:
-            p_kernel_func = predict_kernel_func if predict_kernel_func is not None else self.kernel_func
-            diffs_test_test = self._compute_test_test_differences(
-                X_test, return_deriv, rays_predict, submodel_idx=submodel_idx,
-                predict_order=p_order, predict_oti=predict_oti
-            )
-            phi_test_test = p_kernel_func(diffs_test_test, ell).copy()
-            if p_order == 0:
-                phi_exp_test_test = phi_test_test.real[np.newaxis, :, :]
-            else:
-                bases = phi_test_test.get_active_bases()
-                n_bases = bases[-1]
-                phi_exp_test_test = phi_test_test.get_all_derivs(n_bases, 2 * p_order)
-
-        deriv_locs_test = [list(range(len(X_test)))] * len(self.derivative_locations[submodel_idx]) if return_deriv else None
-
-        K_ss = gp_utils.rbf_kernel_predictions(
-            phi_test_test, phi_exp_test_test, p_order, self.n_bases_rays,
-            self.flattened_der_indices[submodel_idx], self.powers[submodel_idx],
-            return_deriv=return_deriv,
-            index=deriv_locs_test,
-            common_derivs=common_derivs,
-            calc_cov=True,
-            powers_predict=powers_predict
-        )
-        
-        n_test = len(X_test)
-        
-        if cho_solve_failed:
-                f_cov = K_ss - K_s.T @ np.linalg.solve(K, K_s)
-
-        else:
-            v = solve_triangular(L, K_s, lower=low)
-            f_cov = K_ss - v.T @ v
-
-        if self.normalize:
-            if self.submodel_type == 'gddegp' or 'ddegp':
-                f_var = utils.transform_cov_directional(
-                    f_cov, self.sigma_y, self.sigmas_x,
-                    common_derivs, X_test)
-            else:
-                f_var = utils.transform_cov(
-                    f_cov, self.sigma_y, self.sigmas_x,
-                    common_derivs, X_test
-                )
-        else:
-            f_var = np.diag(np.abs(f_cov))
-        
-        return np.sqrt(f_var)
 
     def _compute_test_test_differences(self, X_test, return_deriv, rays_predict,
                                         submodel_idx=0, predict_order=None, predict_oti=None):

@@ -531,6 +531,14 @@ def predict_in_blocks(n_test, block, cross_cov, mean_of, num_outputs, self_cov=N
     return mean, np.concatenate(variances, axis=1)
 
 
+def transform_var_directional(var, sigma_y):
+    """
+    Rescale predictive variances of function values and directional derivatives to the
+    original units: every output scales by sigma_y**2 (as in ``transform_cov_directional``).
+    """
+    return abs(np.asarray(var)) * sigma_y**2
+
+
 def transform_var(var, sigma_y, sigmas_x, der_indices, n_test):
     """
     Rescale predictive variances from normalized space to the original units.
