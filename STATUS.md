@@ -1,22 +1,16 @@
 # JetGP status
 
-Last updated 2026-12-04. History lives in git and the PR descriptions; this file is where things stand now.
+Last updated 2026-12-04 (late evening). History lives in git and the PR descriptions; this file is where things stand now.
 
 ## Where we are
 
-Merged 2026-12-03/04:
-
-- #5–#9: untrack cache/profiler output; pyoti auto-compile without `fork()`; K⁻¹ for the NLL gradient
-  via LAPACK `dpotri`; BLAS threads limited to physical cores (`JETGP_BLAS_THREADS`); SDEGP builds
-  each submodel's kernel on its own points.
-- #11: GDDEGP Cholesky-vs-fallback tests compare on the right scale; unused helpers removed.
-- #12: **SDEGP tree-structured sliced likelihood.** Groups joined by a tree (pair blocks +1, group
-  blocks −(deg − 1)); `partition="balanced_kmeans"` (default: equal-size k-means in √S-scaled
-  coordinates, minimum spanning tree; 10 restarts up to N = 2000, 1 above), `"slice"` (the paper's
-  chain, unchanged), or a callable. Fixed output normalization (deduplicated by value). SDEGP
-  getting-started doc revised; its kernel and likelihood figures were wrong and are fixed.
-- #13, #14: docs source buttons point at `main`; `conf.py` sets `OMP_NUM_THREADS=2` and the kernels'
-  `PYTHONPATH`, so `make html` works on this laptop. gh-pages rebuilt and published 2026-12-04.
+- Merged 2026-12-03/04: #5–#9 (perf and build fixes), #11 (GDDEGP tests), #12 (SDEGP tree-structured
+  sliced likelihood, balanced k-means partition), #13–#15 (docs build, gh-pages, status), and
+  **#16: DEGP noise normalization** (function-value noise was never divided by std_y, derivative noise
+  was misplaced with `derivative_locations` subsets, the caller's `sigma_data` was modified in place).
+- **Open: #17, SDEGP matches DEGP's model capabilities**: `der_indices`, `derivative_locations`,
+  `sigma_data` (accepted but unused before), `return_full_cov`, `n_order=0`, stored `params`; a fix
+  to the gradient's slow path; docs Example 3 (incomplete derivative data, m = 3). Waiting on Sammie.
 
 Key numbers (development laptop, quiet machine, 5 seeds unless noted):
 
@@ -25,52 +19,62 @@ Key numbers (development laptop, quiet machine, 5 seeds unless noted):
 | Full DEGP, Morris 20D, n = 100 | 20.6 s | 1.46e-2 |
 | SDEGP balanced k-means, m = 9 / 20 | 7.1 / 3.7 s | 1.67e-2 / 1.82e-2 |
 | SDEGP slicing, m = 9 / 13 | 7.3 / 5.7 s | 1.80e-2 / 1.83e-2 |
-| Full DEGP, 30D Rosenbrock, n = 100 (3 seeds, 12-03) | 74 s → 46 s after #7/#8 | — |
 
-Balanced k-means vs slicing: 17/20 seed wins on Morris (m = 9–25), 15/20 held out (borehole, OTL),
-7/10 on Branin at N = 15. At N = 15 (the tutorial) SDEGP is 2–4× slower than DEGP; it pays off as
-n and d grow. GPyTorch comparison (Morris): JetGP more accurate under every learning rate tried; the
-paper's GPyTorch used Adam's default 0.001 for stability, worth stating in future comparisons.
+## Decisions (2026-12-04)
 
-## Open
+- SDEGP mirrors DEGP's model capabilities; `grads` stays one padded `(N, n_der)` array.
+- Partition with missing first derivatives: averaged over observed points; an input with none gets
+  the mean of the known S_k (vs max / no scaling: 0.99 vs 1.01 / 1.14 of the oracle's NRMSE,
+  held out on OTL 1.03 vs 0.98 / 1.08; mean and max indistinguishable at 5 seeds).
+- Docs Example 3 uses m = 3: at 15 points, m = 5 (groups of 3) gave SDEGP 2–5× DEGP's median error.
+- Observation noise gets its own docs page covering every model; DEGP gets the `grads=` array form
+  in a separate, non-breaking PR.
 
-1. **Conditioning at the optimum.** Optima often sit at near-singular K: cond(K) ≈ 7e16 in a 2D test,
-   σₙ = 10^-12.4 in the GDDEGP Branin unit test, σₙ ≈ 1e-11 in the SDEGP tutorial (whose second-order
-   prediction prints a Cholesky-fallback warning). Plan: measure cond(K) at existing optima and compare
-   with optimizer evaluation counts; if common, test noise floors 1e-10/1e-8/1e-6 on Morris and confirm
-   on held-out functions.
-2. **Follow-up PRs (decided 2026-12-04):** (a) a Benchmarks docs page: when SDEGP pays off, and the
-   paper's benchmarks rerun on current code (static results + scripts); (b) custom derivative sets in
-   SDEGP (`der_indices`), deciding there what the partition does with incomplete first-order data.
-3. Candidate chore: untrack `docs/source/coverage/` (generated; every docs build rewrites it).
-4. SDEGP speed: shared blocks instead of per-submodel kernels (~18% est.); LAPACK directly for the
-   many tiny Cholesky factorizations (~10% est.).
-5. Docs: performance notes (`JETGP_BLAS_THREADS`; batch `predict` at high dimension); the build reports
-   276 warnings and 12 non-fatal errors (malformed tables in the three sparse pages, `np.ix_` in
-   docstrings, autodoc entries for a nonexistent `jetgp.wddegp`).
-6. Paper/docs follow-ups from the 2026-11-20 review: Matérn smoothness_parameter ≥ n_order (and a
-   check); `rays_list` vs `rays_array` naming; numeric slips.
+## Open (in this order)
+
+1. **Benchmarks docs page** (paper Sections 4.2–4.4 rerun, then SDEGP: when it pays off).
+   Decided 2026-12-04: the paper's JADE budget (10 generations, pop 10: on borehole, OTL, Morris and
+   active subspace, larger budgets reached the same or worse optima; a run's optimum depends on its
+   starting population, e.g. pop 20 ended 60–130 NLL units worse on borehole/OTL); all of 4.2–4.4,
+   not sparse DEGP; baselines re-timed on this laptop. **The paper's benchmarks ran on another machine
+   (i7-10750H); this laptop is a Ryzen 7 5800HS**, so timings are compared within this laptop only.
+   - Done: JetGP rerun of DEGP (4 functions), DDEGP (active subspace), GDDEGP (q = 1–3), standard
+     WDEGP n = 20 (`/root/Research/jetgp_benchmarks/paper_rerun/`); reproduces July's errors to 7 figures.
+   - Running overnight (started 22:47, ~midday 12-05): GEKPLS, GPyTorch 100/200/500/1000, GEKPLS-nDIM in
+     env `jetgp_bench` (the paper's versions); first runs reproduce July's errors.
+   - Next: **optimization pass** on DDEGP, GDDEGP, WDEGP and DEGP (Morris n = 200 is the slowest case),
+     including **WDEGP memory**: standard WDEGP at n = 100 needs > 11.5 GB and was OOM-killed (July's file
+     also has only n = 20; ask where the paper's n = 100/200 WDEGP numbers came from). Then rerun JetGP.
+   - Decision 3 (SDEGP section) and the pinned Example 1 wording ("slightly better hyperparameters" at
+     m = 5, N = 15 understates a median 4.7× error) are taken when writing the page.
+2. **Observation Noise page** (all eight models): check `sigma_data` in each with the units-invariance
+   test from #16 (WDEGP discards its normalized noise), fix, then write the examples.
+3. **DEGP interface**: accept `grads=` (padded array, `n_bases` inferred, `der_indices` defaulting to
+   all up to `n_order`) alongside the list form; one conversion helper shared with SDEGP; DEGP and
+   sparse DEGP first.
+4. **SDEGP acquisition functions**: rebuilt on the current class (they use an old constructor and
+   import `line_profiler`); likely by delegating to DEGP's through the prediction model.
+5. **A better optimizer** (Sammie, 2026-12-04): single JADE runs depend on their starting population
+   (above) and short runs stop at noise-dependent points (Branin N = 15: 20 generations ended at NLL
+   −91.1 to −92.1 depending on last-bit noise, 60 generations at −96.2 every time). Optima often sit at
+   σₙ ≈ 1e-11, but evaluation at fixed hyperparameters is stable.
+
+Smaller items: untrack `docs/source/coverage/` (every docs build rewrites it); SDEGP speed (shared
+blocks ~18%, LAPACK for tiny Choleskys ~10%); docs performance notes and the build's 276 warnings;
+Matérn: `smoothness_parameter` is the integer p in ν = p + ½, non-integers crash with a `besselk`
+NameError (add a check, ≥ n_order); `rays_list` vs `rays_array` naming.
 
 ## Parked
 
-- **Input rotation by the gradient covariance (active subspace).** Rotating inputs by eig(E[g gᵀ])
-  helped only the synthetic `active_subspace_10d` (9–51×); no gain on OTL/borehole, ~2× worse on
-  Morris. Post-hoc hypothesis: with gradient data the relevant matrix is the curvature E[H H]
-  (axis-aligned for OTL and Morris). Needs held-out functions and an estimate of E[H H] from
-  first-order data.
-- **pyoti's virtual-memory reservation** (~2.75 GB per OpenMP thread): `fork()` fails after
-  `import pyoti` on small machines. Handled for the auto-compile (`posix_spawn`) and the docs build
-  (`OMP_NUM_THREADS=2`); a real fix in otilib (`mmap(MAP_NORESERVE)`) needs a buffer ownership audit.
-- **Streaming SDEGP** (sliced likelihood updates locally; prediction is the bottleneck) and **GPU
-  support** (dense algebra ports easily, OTI kernels are CPU-only C).
-
-## Next
-
-The conditioning study (open item 1), or one of the follow-up PRs (open item 2).
+- **Input rotation by the gradient covariance (active subspace)**: helped only the synthetic
+  `active_subspace_10d`; hypothesis: the relevant matrix is the curvature E[H H].
+- **pyoti's virtual-memory reservation** (~2.75 GB per OpenMP thread): handled for auto-compile and
+  the docs build; a real fix in otilib needs a buffer ownership audit.
+- **Streaming SDEGP** and **GPU support**.
 
 ## Local study data (not in the repo)
 
-- `/root/Research/jetgp_30d_runtime/`: 30D timing, GPyTorch learning-rate study, profiles, SDEGP baselines.
-- `/root/Research/jetgp_active_rotation/`: rotation study, spectra, exploration scripts.
-- `/root/Research/jetgp_sdegp_partition/`: partition prototype, results, Branin check, quiet-machine
-  re-timing and restart check (`retime/`).
+- `/root/Research/jetgp_30d_runtime/`: 30D timing, GPyTorch learning-rate study, SDEGP baselines.
+- `/root/Research/jetgp_active_rotation/`: rotation study.
+- `/root/Research/jetgp_sdegp_partition/`: partition prototype, results, re-timing.
+- `/root/Research/jetgp_sdegp_der_indices/`: missing-derivative partition study (README has results).
