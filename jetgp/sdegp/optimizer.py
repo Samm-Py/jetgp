@@ -488,6 +488,7 @@ class Optimizer:
                         self.model.flattened_der_indices[i],
                         self.model.powers[i],
                         index=index[i],
+                        function_locations=self.model.function_locations[i],
                     )
                     total += np.vdot(W_list[i], dK)
                 return 0.5 * total
@@ -849,6 +850,7 @@ class Optimizer:
                         self.model.flattened_der_indices[i],
                         self.model.powers[i],
                         index=index[i],
+                        function_locations=self.model.function_locations[i],
                     )
                     total += np.vdot(W_list[i], dK)
                 return 0.5 * total

@@ -163,3 +163,63 @@ def test_nan_at_listed_location_raises():
               derivative_locations=[LOCS[0], LOCS[1] + [15], LOCS[2]])
     with pytest.raises(ValueError, match="derivative_locations"):
         sdegp(X, y, G, n_order=2, m=5, der_indices=DER_INDICES)   # NaN padding needs locations
+
+
+# --- function values only (n_order=0), as DEGP; stored params; slow kernel path -------------
+
+def test_order_zero_matches_degp_n_order_zero():
+    X, y, _ = _data()
+    for part in ["balanced_kmeans", "slice"]:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            model = sdegp(X, y, None, n_order=0, m=4, partition=part)
+        assert any("No first-order derivatives" in str(w.message) for w in caught) == (part == "slice")
+        assert all(len(locs) == 0 for locs in model.derivative_locations)
+        x0 = _point(model)
+        glob = Optimizer(model)
+        glob._inner = None
+        nll_l, grad_l = model.optimizer.nll_and_grad(x0)
+        nll_g, grad_g = glob.nll_and_grad(x0)
+        assert nll_l == nll_g
+        np.testing.assert_allclose(grad_l, grad_g, rtol=1e-10)
+        h = 1e-4
+        fd = np.array([(model.optimizer.nll_wrapper(x0 + h * e) - model.optimizer.nll_wrapper(x0 - h * e))
+                       / (2 * h) for e in np.eye(len(x0))])
+        assert np.max(np.abs(grad_l - fd)) < 1e-5 * np.max(np.abs(grad_l))
+        full = degp(X, [y.reshape(-1, 1)], n_order=0, n_bases=D, der_indices=None)
+        Xt = np.random.default_rng(2).random((10, D))
+        for u, v in zip(model.predict(Xt, x0, calc_cov=True), full.predict(Xt, x0, calc_cov=True)):
+            np.testing.assert_array_equal(u, v)
+
+
+def test_order_zero_rejects_derivatives():
+    X, y, G = _data()
+    with pytest.raises(ValueError, match="n_order=0 takes no derivatives"):
+        sdegp(X, y, G, n_order=0, m=4)
+    with pytest.raises(ValueError, match="n_order=0 takes no derivatives"):
+        sdegp(X, y, None, n_order=0, m=4, der_indices=[[[[1, 1]]]])
+
+
+def test_slow_kernel_path_gradient_matches_fast_path():
+    """The gradient's slow path (no precomputed plans) builds each block's dK on the block's own
+    points, like the fast path."""
+    X, y, G = _data()
+    model = sdegp(X, y, G, n_order=2, m=5, der_indices=DER_INDICES, derivative_locations=LOCS)
+    x0 = _point(model)
+    fast = Optimizer(model)
+    fast._inner = None
+    slow = Optimizer(model)
+    slow._inner = None
+    slow._kernel_plans = None
+    nll_f, grad_f = fast.nll_and_grad(x0)
+    nll_s, grad_s = slow.nll_and_grad(x0)
+    assert nll_s == pytest.approx(nll_f, rel=1e-12)
+    np.testing.assert_allclose(grad_s, grad_f, rtol=1e-8)
+    np.testing.assert_allclose(slow.nll_grad(x0), grad_f, rtol=1e-8)
+
+
+def test_optimize_hyperparameters_stores_params():
+    X, y, G = _data()
+    model = sdegp(X, y, G, n_order=2, m=5, der_indices=DER_INDICES, derivative_locations=LOCS)
+    p = model.optimize_hyperparameters(optimizer="lbfgs", n_restart_optimizer=1)
+    np.testing.assert_array_equal(model.params, p)

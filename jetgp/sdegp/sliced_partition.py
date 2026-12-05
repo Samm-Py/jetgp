@@ -74,6 +74,9 @@ def partition_indices(X_train, grads, m, der_indices=None, derivative_locations=
         raise ValueError(f"N={N} must be >= m={m}")
 
     S = _sensitivity(X_train, grads, der_indices, derivative_locations)
+    if np.isnan(S).all():
+        warnings.warn("No first-order derivatives to rank the inputs: slicing along x1; "
+                      "the balanced_kmeans partition does not need them.")
     slice_dim = _most_sensitive(S)
 
     sort_idx = np.argsort(X_train[:, slice_dim])
@@ -311,11 +314,20 @@ def validate_derivatives(X_train, grads, n_order, der_indices=None, derivative_l
     grads : ndarray (N, n_der)
     """
     N, D = X_train.shape
+    if n_order == 0:
+        # function values only (a plain GP), as DEGP with n_order=0
+        if der_indices is not None and len(utils.flatten_der_indices(der_indices)) > 0:
+            raise ValueError("n_order=0 takes no derivatives; der_indices must be None or []")
+        if derivative_locations:
+            raise ValueError("n_order=0 takes no derivatives; derivative_locations must be None or []")
+        if grads is not None and np.size(grads) > 0:
+            raise ValueError("n_order=0 takes no derivatives; pass grads=None")
+        return [], None, np.zeros((N, 0))
     if der_indices is None:
         der_indices = utils.gen_OTI_indices(D, n_order)
     flat = utils.flatten_der_indices(der_indices)
     if len(flat) == 0:
-        raise ValueError("der_indices must contain at least one derivative")
+        raise ValueError("der_indices must contain at least one derivative (or use n_order=0)")
     seen = set()
     for idx in flat:
         if (len(idx) == 0 or any(len(t) != 2 for t in idx)

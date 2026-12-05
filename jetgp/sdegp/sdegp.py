@@ -34,7 +34,7 @@ class sdegp:
         Input training points.
     y_train : ndarray of shape (n_samples,) or (n_samples, 1)
         Function values at training points.
-    grads : ndarray of shape (n_samples, n_der)
+    grads : ndarray of shape (n_samples, n_der), or None for n_order=0
         Derivative observations, one column per derivative in ``der_indices``
         (flattened), in order. By default ``der_indices`` holds every
         derivative up to ``n_order``, so for ``n_order=1`` this is the
@@ -43,7 +43,9 @@ class sdegp:
         which takes a list with one array per derivative, SDEGP takes this
         single padded array.
     n_order : int
-        Maximum derivative order (typically 1).
+        Maximum derivative order (typically 1). ``n_order=0`` uses function
+        values only (a plain GP trained on the sliced likelihood), as in DEGP;
+        pass ``grads=None``.
     m : int
         Number of groups (must be >= 3 for the built-in partitions).
     normalize : bool, default=True
@@ -114,7 +116,6 @@ class sdegp:
 
         # Build submodel structures from raw data
         y_vals = np.asarray(y_train).ravel()
-        grads = np.asarray(grads)
         (
             submodel_data,
             der_specs_list,
@@ -562,7 +563,8 @@ class sdegp:
         ndarray
             Optimized hyperparameter vector.
         """
-        return self.optimizer.optimize_hyperparameters(*args, **kwargs)
+        self.params = self.optimizer.optimize_hyperparameters(*args, **kwargs)
+        return self.params
     
     @blas_limited
     def predict(
