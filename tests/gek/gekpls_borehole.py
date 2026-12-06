@@ -36,7 +36,7 @@ N_MACROREPLICATES = 5
 N_TEST = 2000
 N_COMP = DIM  # Number of PLS components
 TESTS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(TESTS_DIR, 'data')
+DATA_DIR = os.environ.get('DATA_DIR', os.path.join(TESTS_DIR, 'data'))  # DATA_DIR=<folder> writes the results elsewhere
 
 
 def run_single(n_train, seed):
@@ -174,6 +174,7 @@ def single():
 
 
 if __name__ == "__main__":
+    import smt, numpy; print(f'  smt {smt.__version__}, numpy {numpy.__version__}', flush=True)
     if len(sys.argv) > 1 and sys.argv[1] == '--single':
         single()
     else:

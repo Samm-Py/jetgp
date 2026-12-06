@@ -33,6 +33,21 @@ Last updated 2026-12-06. History lives in git and the PR descriptions; this file
   SDEGP. The squared-distance speedup needs modules rebuilt from the current `cmod_writer`
   (`onumm{2,4,6,8,10,20}n2` rebuilt here; others fall back).
 - The Benchmarks page reports training time and NRMSE, not prediction times.
+- (2026-12-06) Benchmarks page outline agreed (overview, setup, DEGP vs baselines, active subspace,
+  GDDEGP, WDEGP, SDEGP, reproducing). Fig. 1 style: NRMSE and training time against N in two rows,
+  log–log, ticks "6 (d)"; every point on its N (no sideways nudge); faint marks per seed, lines
+  through the means. Colours: JetGP orange; GPyTorch a blue ramp, darker = more iterations; GEKPLS
+  light aqua circles, GEKPLS-ndim dark teal squares (validated). Mock-up script in
+  `Research/jetgp_benchmarks/paper_rerun/docs_figures/`.
+- (2026-12-06) Benchmarks tables: absolute mean NRMSE and training time visible under each figure;
+  the paper's ratios to JetGP in a collapsed `sphinx_design` dropdown below. The text stays in words,
+  with at most one headline number per section (Sammie: ratios would swamp the prose).
+- (2026-12-06) The rerun's raw results replace July's in `tests/data/` (Sammie: keep this run's
+  timings in the repo, not July's); July's stay reachable at the tag `softwarex-2026-data` (on
+  `af9b05e`), named in `tests/data/README.md`. Benchmark scripts gain the optional `DATA_DIR`;
+  new `gpytorch/gpytorch_morris_batched.py`, `jetgp_sdegp/jetgp_sdegp_morris.py`,
+  `bash_scripts/run_jetgp_sdegp.sh`. The page's plotting script goes in `tests/plots/` and writes
+  committed PNGs into `docs/source/benchmarks/`; the docs build does not re-plot.
 - (2026-12-06) GPyTorch Morris n = 200 appears like the other cases, with a footnote: its posterior
   mean was predicted in batches of 200 test points to fit in 12 GB (training and NRMSE unaffected).
 - (2026-12-06) The page's setup text, agreed: "All timings come from one laptop (AMD Ryzen 7 5800HS,

@@ -23,7 +23,7 @@ FUNCTION_NAME = "active_subspace_10d"
 DIM = 10
 N_RAYS = 2
 TESTS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(TESTS_DIR, 'data')
+DATA_DIR = os.environ.get('DATA_DIR', os.path.join(TESTS_DIR, 'data'))  # DATA_DIR=<folder> writes the results elsewhere
 SAMPLE_SIZES = [DIM, 5 * DIM, 10 * DIM]
 N_MACROREPLICATES = 5
 N_TEST = 2000
@@ -148,6 +148,7 @@ def single():
 
 
 if __name__ == "__main__":
+    import jetgp; print(f'  jetgp from {os.path.dirname(jetgp.__file__)}', flush=True)
     if len(sys.argv) > 1 and sys.argv[1] == '--single':
         single()
     else:

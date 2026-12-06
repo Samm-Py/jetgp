@@ -32,7 +32,7 @@ KERNEL = "SE"
 KERNEL_TYPE = "anisotropic"
 DER_INDICES = [[[[i, 1]] for i in range(1, DIM + 1)]]
 TESTS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(TESTS_DIR, 'data')
+DATA_DIR = os.environ.get('DATA_DIR', os.path.join(TESTS_DIR, 'data'))  # DATA_DIR=<folder> writes the results elsewhere
 
 
 def run_single(n_train, seed):
@@ -137,6 +137,7 @@ def single():
 
 
 if __name__ == "__main__":
+    import jetgp; print(f'  jetgp from {os.path.dirname(jetgp.__file__)}', flush=True)
     if len(sys.argv) > 1 and sys.argv[1] == '--single':
         single()
     else:
