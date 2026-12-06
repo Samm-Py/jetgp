@@ -10,6 +10,5 @@ API Reference
    weighted_degp
    full_ddegp
    full_gddegp
-   weighted_ddegp
    hyperparameter_optimizers
    utilities_and_helpers

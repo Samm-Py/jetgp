@@ -1,7 +1,7 @@
 JetGP Module Examples
 =======================
 
-This section provides **examples** for using JetGP classes, including DEGP, WDEGP, SDEGP, DDEGP, GDDEGP, and WDDEGP.
+This section provides **examples** for using JetGP classes, including DEGP, WDEGP, SDEGP, DDEGP, and GDDEGP.
 
 .. toctree::
    :maxdepth: 2
