@@ -1,7 +1,7 @@
 Getting Started with JetGP
 ==========================
 
-This section provides **tutorials** for using JetGP classes, including DEGP, WDEGP, DDEGP, GDDEGP, and WDDEGP.
+This section provides **tutorials** for using JetGP classes, including DEGP, WDEGP, DDEGP, and GDDEGP.
 
 .. toctree::
    :maxdepth: 2
