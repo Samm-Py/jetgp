@@ -1,3 +1,4 @@
+import weakref
 import numpy as np
 from scipy.linalg import cho_solve, cho_factor
 from jetgp.chol_utils import inv_minus_outer_from_cholesky
@@ -29,7 +30,9 @@ class Optimizer:
             An instance of a wDEGP model containing training data, hyperparameter bounds,
             and other model-specific structures required for kernel computation.
         """
-        self.model = model
+        # Weak: the model owns its optimizer, so a strong reference would make a cycle that keeps
+        # a discarded model (and its large arrays) alive until the next full garbage collection.
+        self.model = weakref.proxy(model)
 
         # Import the appropriate utils module based on submodel_type
         self._setup_utils()

@@ -707,7 +707,7 @@ class KernelFactory:
             max_val = float(diffs.real.max())
             self.bounds.append((-3, np.log(max_val)))
 
-    def create_kernel(self, kernel_name, kernel_type):
+    def create_kernel(self, kernel_name, kernel_type, prewarm=True):
         """
         Returns a kernel function based on specified name and type.
 
@@ -717,6 +717,9 @@ class KernelFactory:
             Name of the kernel ('SE', 'RQ', 'SineExp', 'Matern').
         kernel_type : str
             Type of kernel ('anisotropic' or 'isotropic').
+        prewarm : bool, default=True
+            Allocate the temporary arrays for the training shape now. Models that never
+            evaluate this kernel on the full training set (SDEGP with submodel views) pass False.
 
         Returns
         -------
@@ -738,7 +741,7 @@ class KernelFactory:
 
         # Pre-warm the temp array cache for the training shape so the first
         # optimizer call hits immediately instead of allocating on the fly.
-        if self.differences_by_dim is not None and len(self.differences_by_dim) > 0:
+        if prewarm and self.differences_by_dim is not None and len(self.differences_by_dim) > 0:
             self._ensure_temp_arrays(self.differences_by_dim[0].shape)
 
         return kernel_func

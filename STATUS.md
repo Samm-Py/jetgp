@@ -13,7 +13,10 @@ Last updated 2026-12-06 (evening). History lives in git and the PR descriptions;
   `Research/jetgp_sdegp_unified/`): full GDDEGP at N = 1000 takes 34 / 96 / 206 s for q = 1 / 2 / 3
   and peaks at 3.3 / 5.2 / 7.9 GB; from N = 500 to 1000 time grows ~N^2.3–2.6 and memory 2.4×, so
   12 GB is reached around N ≈ 1200–1500. Slicing pays off in time and memory. PR 1 (list-only
-  `y_train`, branch `feat/sdegp-list-interface`) is this one.
+  `y_train`) merged as #32. Fix-up (branch `fix/sdegp-memory`): SDEGP builds its global differences
+  only on use (1.5 GB at N = 200, 20D, never read in training) and every optimizer holds its model
+  weakly (a model ↔ optimizer cycle kept discarded models alive until a full garbage collection).
+  SDEGP at N = 200 / 500 / 1000 in 20D now takes 0.38 / 0.96 / 1.93 GB to build (2.08 GB at N = 200 before).
 - **README** (`docs/readme-sdegp`, local only): SDEGP in the module overview and comparison table.
   Pinned: merging WDEGP and SDEGP under one "For Large Training Sets" heading (open until Sammie
   comes back to it).
@@ -41,7 +44,7 @@ Last updated 2026-12-06 (evening). History lives in git and the PR descriptions;
 
 ## Open (in this order)
 
-1. **Unified SDEGP**: PR 1 list interface (this branch); PR 2 `submodel_type='ddegp'`; PR 3 `'gddegp'`
+1. **Unified SDEGP**: PR 1 list interface (#32); the memory fix-up (this branch); PR 2 `submodel_type='ddegp'`; PR 3 `'gddegp'`
    with the partition options; PR 4 measure the partitions on Morris, pick the default, check it on
    Borehole or OTL circuit, write it up.
 2. **Front-facing SDEGP docs**: the pinned README items (overview heading, an SDEGP quick start, the
@@ -55,8 +58,8 @@ Last updated 2026-12-06 (evening). History lives in git and the PR descriptions;
 
 Dropped 12-06: DEGP accepting a padded `grads=` array (one input form per model).
 
-Smaller items: SDEGP construction at N = 200, d = 20, m = 20 takes 1–2 s with outliers of 17–28 s
-(also on main; benchmark timings start after construction); reorganize `tests/` and `active_learning/`
+Smaller items: SDEGP predicts with a full DEGP, which at N = 1000 in 20D still needs its own n × n
+differences (~37 GB): training scales, exact prediction does not yet; reorganize `tests/` and `active_learning/`
 (Sammie: another time); untrack `docs/source/coverage/` and the 13 stale build files in
 `docs/source/jupyter_execute/`; three sparse getting-started pages are in no toctree; WDEGP
 prediction is slow at N = 200 (~30 s for 2000 points); SDEGP prediction takes ~2× DEGP's; rebuild

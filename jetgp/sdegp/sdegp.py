@@ -18,6 +18,30 @@ import jetgp.utils as utils
 from jetgp.kernel_funcs.kernel_funcs import KernelFactory, get_oti_module
 
 
+class _DifferenceRange:
+    """
+    Stand-in for one input's global (n x n) differences in SDEGP's kernel factory.
+
+    The factory reads only the range of the real parts (bounds for ``normalize=False``),
+    which is ``x.max() - x.min()``: the same floats the dense differences hold, since
+    rounding is monotone. The full OTI differences are built only when used.
+    """
+
+    def __init__(self, x_col):
+        lo, hi = float(np.min(x_col)), float(np.max(x_col))
+        self._min, self._max = lo - hi, hi - lo
+
+    @property
+    def real(self):
+        return self
+
+    def min(self):
+        return self._min
+
+    def max(self):
+        return self._max
+
+
 def _derivative_array(y_train, n_points, n_bases, n_order, der_indices, derivative_locations):
     """
     Function values and the padded derivative array from DEGP's list form.
@@ -255,11 +279,12 @@ class sdegp:
         self._precompute_differences()
         
         # Set up kernel
+        x = self.x_train_normalized if self.normalize else self.x_train
         self.kernel_factory = KernelFactory(
             dim=self.dim,
             normalize=self.normalize,
             n_order=self.n_order,
-            differences_by_dim=self.differences_by_dim,
+            differences_by_dim=[_DifferenceRange(x[:, k]) for k in range(self.dim)],
             smoothness_parameter=smoothness_parameter,
             oti_module=self.oti,
             sparse_diffs=(self.submodel_type == 'degp')
@@ -267,6 +292,7 @@ class sdegp:
         self.kernel_func = self.kernel_factory.create_kernel(
             kernel_name=self.kernel,
             kernel_type=self.kernel_type,
+            prewarm=False,
         )
         self.bounds = self.kernel_factory.bounds
 
@@ -420,12 +446,26 @@ class sdegp:
         return out
 
     def _precompute_differences(self):
-        """Precompute differences_by_dim for DEGP (coordinate-aligned)."""
-        x = self.x_train_normalized if self.normalize else self.x_train
-        from jetgp.sdegp import sdegp_utils
-        self.differences_by_dim = sdegp_utils.differences_by_dim_func(
-            x, x, self.n_order, self.oti
-        )
+        """Defer the global differences: training uses each submodel's own (see _SubmodelView)."""
+        self._differences_by_dim = None
+
+    @property
+    def differences_by_dim(self):
+        """
+        Global differences_by_dim over all training points (n x n per input), built on first use.
+
+        Training with submodel views never reads them (each view has its own); only the
+        global fallback path and direct calls to the Optimizer's global methods do. At
+        N = 200 in 20D they take about 1.5 GB.
+        """
+        if self._differences_by_dim is None:
+            x = self.x_train_normalized if self.normalize else self.x_train
+            from jetgp.sdegp import sdegp_utils
+            self._differences_by_dim = sdegp_utils.differences_by_dim_func(
+                x, x, self.n_order, self.oti
+            )
+            self.kernel_factory.differences_by_dim = self._differences_by_dim
+        return self._differences_by_dim
 
     def _precompute_kernel_plans(self):
         """Precompute structural kernel plans once per model.

@@ -1,3 +1,4 @@
+import weakref
 import numpy as np
 from numpy.linalg import cholesky, solve
 from jetgp.full_gddegp import gddegp_utils as utils
@@ -22,7 +23,9 @@ class Optimizer:
     """
 
     def __init__(self, model):
-        self.model = model
+        # Weak: the model owns its optimizer, so a strong reference would make a cycle that keeps
+        # a discarded model (and its large arrays) alive until the next full garbage collection.
+        self.model = weakref.proxy(model)
         self._kernel_plan = None
         self._deriv_buf = None
         self._deriv_buf_shape = None
