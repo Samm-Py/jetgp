@@ -62,12 +62,16 @@ Key numbers (development laptop, Morris 20D, seed 1000, the paper's JADE budget;
      the same-machine numbers above); the pinned Example 1 wording. Ask Sammie where the paper's WDEGP n = 100/200 numbers came from: July's
      `benchmark_ratios_wdegp.csv` has ratios at n = 100/200, but `results_wdegp_morris.json` only n = 20
      (the submodel sweep used 1 generation, pop 20, no local optimizer, so it is not the source).
-2. **Observation Noise page** (all eight models): check `sigma_data` in each with the units-invariance
+2. **SDEGP in the front-facing docs** (Sammie, 2026-12-05): add SDEGP to the GitHub README and the
+   docs' module overview page, and possibly an SDEGP tab in the theory manual (the tree-structured
+   sliced likelihood, its partitions and when it pays off, using the SDEGP vs DEGP vs WDEGP results).
+   Text changes claims: review paragraph by paragraph; build the docs on a quiet machine.
+3. **Observation Noise page** (all eight models): check `sigma_data` in each with the units-invariance
    test from #16 (WDEGP discards its normalized noise), fix, then write the examples.
-3. **DEGP interface**: accept `grads=` (padded array) alongside the list form; one helper shared
+4. **DEGP interface**: accept `grads=` (padded array) alongside the list form; one helper shared
    with SDEGP.
-4. **SDEGP acquisition functions**: rebuilt on the current class.
-5. **A better optimizer** (Sammie, 2026-12-04): single JADE runs depend on their starting
+5. **SDEGP acquisition functions**: rebuilt on the current class.
+6. **A better optimizer** (Sammie, 2026-12-04): single JADE runs depend on their starting
    population and short runs stop at noise-dependent points.
 
 Smaller items: rebuild further static modules when a model needs the setter (e.g. second-order
