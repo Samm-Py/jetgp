@@ -41,13 +41,15 @@ Last updated 2026-12-06. History lives in git and the PR descriptions; this file
   1.25× as long as OpenBLAS to multiply double-precision matrices and factors them 2–3× faster, so
   part of a timing gap between libraries can come from the BLAS rather than the method." Measured
   2026-12-06, N = 2100 / 4200, 3 runs: matmul ratio 1.23–1.29 (one 1.50), Cholesky 0.31–0.56.
+- (2026-12-06) The paper's WDEGP n = 100 / 200 numbers are confirmed by the rerun: DEGP/WDEGP NRMSE
+  0.49 / 0.38 vs July's 0.52 / 0.39, training time 2.08 / 2.36 vs 1.93 / 2.16. July's raw results
+  for them are missing (`results_wdegp_morris.json` holds only three n = 20 runs; the ratios survive
+  in `benchmark_ratios_wdegp.csv`).
 
 ## Open (in this order)
 
-1. **Benchmarks docs page**. Decide one at a time, then write it:
-   - the pinned Example 1 wording;
-   - ask Sammie where the paper's WDEGP n = 100 / 200 numbers came from (July's
-     `benchmark_ratios_wdegp.csv` has them, `results_wdegp_morris.json` only n = 20).
+1. **Benchmarks docs page**: write it (training time and NRMSE; review paragraph by paragraph). Still open:
+   - the pinned Example 1 wording (open until Sammie comes back to it).
 2. **SDEGP in the front-facing docs** (Sammie, 2026-12-05): the GitHub README, the module overview
    page, possibly an SDEGP tab in the theory manual (sliced likelihood, partitions, when it pays
    off). Review paragraph by paragraph; build the docs on a quiet machine.
