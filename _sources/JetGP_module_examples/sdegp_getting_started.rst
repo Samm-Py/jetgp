@@ -189,7 +189,7 @@ Step 5: Build SDEGP and DEGP models
 
    # --- SDEGP (sliced training, exact prediction) ---
    sdegp_model = sdegp(
-       X_train, y_train_vals, grads,
+       X_train, [y_train_vals, g1, g2],   # DEGP's list form: values, df/dx1, df/dx2
        n_order=1, m=M,
        kernel="SE", kernel_type="anisotropic",
    )
@@ -215,7 +215,7 @@ Step 5: Build SDEGP and DEGP models
    print("DEGP model built.")
 
 **Explanation:**
-The SDEGP constructor takes raw ``(X, y, grads)``, partitions the points (balanced k-means unless you pass ``partition="slice"`` or your own function), and builds the submodels internally. By default it assumes every derivative up to ``n_order`` at every training point, so unlike DEGP it needs no ``der_indices``, ``derivative_locations`` or structured ``y_train`` list here. When only some derivatives are observed, SDEGP takes the same ``der_indices`` and ``derivative_locations`` as DEGP (Example 3).
+The SDEGP constructor takes the training points and DEGP's list of observations, ``[y, df/dx1, df/dx2]`` here, partitions the points (balanced k-means unless you pass ``partition="slice"`` or your own function), and builds the submodels internally. By default it assumes every derivative up to ``n_order`` at every training point, so unlike DEGP it needs no ``der_indices`` or ``derivative_locations`` here. When only some derivatives are observed, SDEGP takes the same ``der_indices`` and ``derivative_locations`` as DEGP (Example 3).
 
 ---
 
@@ -602,11 +602,9 @@ Step 3: Build second-order SDEGP model
 
 .. jupyter-execute::
 
-   # For SDEGP, we need to stack all derivatives: first-order + second-order
-   grads_2 = np.hstack([g1, g2, h11, h12, h22])
-
+   # DEGP's list form: values, then the first- and second-order derivatives
    sdegp_model_2 = sdegp(
-       X_train, y_train_vals, grads_2,
+       X_train, [y_train_vals, g1, g2, h11, h12, h22],
        n_order=2, m=M,
        kernel="SE", kernel_type="anisotropic",
    )
@@ -780,14 +778,13 @@ Step 1: Mark which derivatives are observed
    locs_dx2 = [i for i in range(N_TRAIN) if X_train[i, 0] < 2.5]  # df/dx2 on the left only
    derivative_locations_3 = [locs_dx1, locs_dx2]
 
-   # SDEGP: one array, one column per derivative; entries at unlisted points are ignored
-   grads_3 = grads.copy()
-   grads_3[[i for i in range(N_TRAIN) if i not in locs_dx2], 1] = np.nan
+   # As in DEGP: one array per derivative, holding its values at its locations
+   y_train_3 = [y_train_vals, g1, g2[locs_dx2]]
 
    print(f"df/dx1 observed at {len(locs_dx1)} points, df/dx2 at {len(locs_dx2)} points")
 
 **Explanation:**
-``der_indices`` uses DEGP's format: each derivative is a list of ``[input, order]`` pairs, so ``[[1, 1]]`` is :math:`\partial f/\partial x_1`. SDEGP keeps a single ``grads`` array with one column per derivative in ``der_indices``; the values at points not listed in ``derivative_locations`` are ignored, so ``NaN`` is a natural filler. DEGP instead takes one array per derivative, holding only the observed values.
+``der_indices`` uses DEGP's format: each derivative is a list of ``[input, order]`` pairs, so ``[[1, 1]]`` is :math:`\partial f/\partial x_1`. As in DEGP, ``y_train`` holds one array per derivative, with values only at the points in its ``derivative_locations`` list.
 
 ---
 
@@ -799,7 +796,7 @@ Step 2: Build SDEGP and DEGP with the same derivative specification
    M3 = 3  # groups of 5 points (see below)
 
    sdegp_model_3 = sdegp(
-       X_train, y_train_vals, grads_3,
+       X_train, y_train_3,
        n_order=1, m=M3,
        der_indices=der_indices_3,
        derivative_locations=derivative_locations_3,
@@ -808,7 +805,7 @@ Step 2: Build SDEGP and DEGP with the same derivative specification
 
    degp_model_3 = degp(
        X_train,
-       [y_train_vals, g1, g2[locs_dx2]],
+       y_train_3,
        n_order=1,
        n_bases=DIM,
        der_indices=der_indices_3,
@@ -825,7 +822,7 @@ Step 2: Build SDEGP and DEGP with the same derivative specification
        print(f"  submodel {k + 1}: {n_pts} points, df/dx2 at {n_dx2} of them")
 
 **Explanation:**
-Both models receive the same ``der_indices`` and ``derivative_locations``. Each SDEGP submodel keeps, for each derivative, the observations at those of its points where that derivative was observed, so the submodels hold :math:`\partial f/\partial x_2` at different fractions of their points.
+Both models receive the same ``y_train``, ``der_indices`` and ``derivative_locations``. Each SDEGP submodel keeps, for each derivative, the observations at those of its points where that derivative was observed, so the submodels hold :math:`\partial f/\partial x_2` at different fractions of their points.
 
 We use :math:`m = 3` here rather than 5: with 15 points, :math:`m = 5` leaves only 3 points per group, which makes the sliced likelihood a noisy guide to the hyperparameters. Across 10 other Branin designs with 15 points, with every derivative observed or with :math:`\partial f/\partial x_2` on the left half only, SDEGP's median error was under twice DEGP's with :math:`m = 3`, but two to five times DEGP's with :math:`m = 5`.
 
@@ -889,12 +886,12 @@ Step 3: Optimize and compare predictions
 **Explanation:**
 Filled markers have both derivatives; open markers have only :math:`\partial f/\partial x_1`. SDEGP's error is about 30% larger than DEGP's. Both models' largest errors lie at the edges of the domain, far from the training points: along the right edge, where :math:`\partial f/\partial x_2` is missing, and for SDEGP also in the top-left corner, as in Example 1.
 
-SDEGP also takes DEGP's other options: ``sigma_data`` for known observation noise (one standard deviation per observation, in DEGP's order: function values, then each derivative at its locations), ``n_order=0`` for function values only (pass ``grads=None``), and ``predict(..., return_full_cov=True)`` for the full predictive covariance.
+SDEGP also takes DEGP's other options: ``sigma_data`` for known observation noise (one standard deviation per observation, in DEGP's order: function values, then each derivative at its locations), ``n_order=0`` for function values only (``y_train = [y]``), and ``predict(..., return_full_cov=True)`` for the full predictive covariance.
 
 Summary
 ~~~~~~~
-- **Same derivative specification as DEGP:** ``der_indices`` and ``derivative_locations``, with ``grads`` as one array whose unobserved entries are ignored
+- **Same inputs as DEGP:** the ``y_train`` list, ``der_indices`` and ``derivative_locations``
 - **Partition:** sensitivities come from the observed derivatives; an input with none counts as average importance
 - **Group size matters:** with few points, keep enough points per group (here :math:`m = 3`, groups of 5)
 
-The SDEGP API is intentionally simple: pass raw ``(X, y, grads)`` and the number of groups ``m`` (optionally ``partition``), and the module handles partitioning, submodel construction, and exact prediction internally. For incomplete derivative data, add ``der_indices`` and ``derivative_locations`` as in DEGP.
+The SDEGP API is intentionally simple: pass the training points, the observations in DEGP's list form and the number of groups ``m`` (optionally ``partition``), and the module handles partitioning, submodel construction, and exact prediction internally. For incomplete derivative data, add ``der_indices`` and ``derivative_locations`` as in DEGP.

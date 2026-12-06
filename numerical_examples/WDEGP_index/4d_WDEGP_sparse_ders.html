@@ -619,13 +619,13 @@ the original cluster assignments directly.</p>
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Number of submodels: 3
-Points per cluster: [12, 13, 11]
+Points per cluster: [9, 15, 12]
 Derivatives per submodel: 8
 
 submodel_indices structure (one entry per derivative):
-  Submodel 0: 8 derivatives, point indices = [0, 1, 3, 8, 13, 15, 17, 19, 20, 23, 24, 31]
-  Submodel 1: 8 derivatives, point indices = [2, 4, 6, 11, 12, 14, 16, 18, 22, 26, 29, 32, 34]
-  Submodel 2: 8 derivatives, point indices = [5, 7, 9, 10, 21, 25, 27, 28, 30, 33, 35]
+  Submodel 0: 8 derivatives, point indices = [1, 3, 7, 15, 19, 20, 24, 31, 35]
+  Submodel 1: 8 derivatives, point indices = [2, 4, 6, 8, 9, 12, 14, 16, 18, 22, 26, 29, 30, 32, 34]
+  Submodel 2: 8 derivatives, point indices = [0, 5, 10, 11, 13, 17, 21, 23, 25, 27, 28, 33]
 </pre></div>
 </div>
 </div>
@@ -746,14 +746,14 @@ Derivative specs structure:
 Submodel 0 data structure:
   Total arrays: 9 (1 func + 2 derivs)
     [0] Function values: shape (36, 1)
-    [1] Order 1, dim 1: shape (12, 1)
-    [2] Order 1, dim 2: shape (12, 1)
-    [3] Order 1, dim 3: shape (12, 1)
-    [4] Order 1, dim 4: shape (12, 1)
-    [5] Order 2, dim 1: shape (12, 1)
-    [6] Order 2, dim 2: shape (12, 1)
-    [7] Order 2, dim 3: shape (12, 1)
-    [8] Order 2, dim 4: shape (12, 1)
+    [1] Order 1, dim 1: shape (9, 1)
+    [2] Order 1, dim 2: shape (9, 1)
+    [3] Order 1, dim 3: shape (9, 1)
+    [4] Order 1, dim 4: shape (9, 1)
+    [5] Order 2, dim 1: shape (9, 1)
+    [6] Order 2, dim 2: shape (9, 1)
+    [7] Order 2, dim 3: shape (9, 1)
+    [8] Order 2, dim 4: shape (9, 1)
 
 Number of submodels: 3
 </pre></div>
@@ -815,35 +815,35 @@ Number of submodels: 3
 Optimizing hyperparameters...
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 1: best f=693.7836922952083
-Gen 2: best f=693.7836922952083
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 1: best f=823.6427505879062
+Gen 2: best f=823.6427505879062
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 3: best f=693.7836922952083
-Gen 4: best f=693.7836922952083
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 3: best f=823.6427505879062
+Gen 4: best f=787.0605933489431
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 5: best f=693.7836922952083
-Gen 6: best f=674.7229235397039
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 5: best f=787.0605933489431
+Gen 6: best f=725.5665521805906
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 7: best f=674.7229235397039
-Gen 8: best f=674.7229235397039
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 7: best f=725.5665521805906
+Gen 8: best f=725.5665521805906
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 9: best f=674.7229235397039
-Gen 10: best f=651.3528184297132
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 9: best f=725.5665521805906
+Gen 10: best f=725.5665521805906
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 11: best f=651.3528184297132
-Gen 12: best f=651.3528184297132
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 11: best f=725.5665521805906
+Gen 12: best f=725.5665521805906
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 13: best f=651.3528184297132
-Gen 14: best f=647.2399153145648
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 13: best f=725.5665521805906
+Gen 14: best f=725.5665521805906
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 15: best f=647.2399153145648
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 15: best f=725.5665521805906
 
 GP model built and optimized.
 </pre></div>
@@ -876,9 +876,9 @@ GP model built and optimized.
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Test set size: 5000
-RMSE: 51.696380
-NRMSE: 0.104815
-MAE: 14.319371
+RMSE: 36.983537
+NRMSE: 0.084614
+MAE: 12.730606
 </pre></div>
 </div>
 </div>

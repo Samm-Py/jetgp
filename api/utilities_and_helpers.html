@@ -2017,13 +2017,15 @@ in isotropic and anisotropic forms with caching for improved performance.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="jetgp.kernel_funcs.kernel_funcs.KernelFactory.create_kernel">
-<span class="sig-name descname"><span class="pre">create_kernel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">kernel_name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kernel_type</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/kernel_funcs/kernel_funcs.html#KernelFactory.create_kernel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.kernel_funcs.kernel_funcs.KernelFactory.create_kernel" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">create_kernel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">kernel_name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kernel_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prewarm</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/kernel_funcs/kernel_funcs.html#KernelFactory.create_kernel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.kernel_funcs.kernel_funcs.KernelFactory.create_kernel" title="Link to this definition">#</a></dt>
 <dd><p>Returns a kernel function based on specified name and type.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>kernel_name</strong> (<em>str</em>) – Name of the kernel (‘SE’, ‘RQ’, ‘SineExp’, ‘Matern’).</p></li>
 <li><p><strong>kernel_type</strong> (<em>str</em>) – Type of kernel (‘anisotropic’ or ‘isotropic’).</p></li>
+<li><p><strong>prewarm</strong> (<em>bool</em><em>, </em><em>default=True</em>) – Allocate the temporary arrays for the training shape now. Models that never
+evaluate this kernel on the full training set (SDEGP with submodel views) pass False.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>

@@ -1098,7 +1098,7 @@ document.write(`
 
 <div class="viewcode-block" id="KernelFactory.create_kernel">
 <a class="viewcode-back" href="../../../api/utilities_and_helpers.html#jetgp.kernel_funcs.kernel_funcs.KernelFactory.create_kernel">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">create_kernel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">kernel_name</span><span class="p">,</span> <span class="n">kernel_type</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">create_kernel</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">kernel_name</span><span class="p">,</span> <span class="n">kernel_type</span><span class="p">,</span> <span class="n">prewarm</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">        Returns a kernel function based on specified name and type.</span>
 
@@ -1108,6 +1108,9 @@ document.write(`
 <span class="sd">            Name of the kernel (&#39;SE&#39;, &#39;RQ&#39;, &#39;SineExp&#39;, &#39;Matern&#39;).</span>
 <span class="sd">        kernel_type : str</span>
 <span class="sd">            Type of kernel (&#39;anisotropic&#39; or &#39;isotropic&#39;).</span>
+<span class="sd">        prewarm : bool, default=True</span>
+<span class="sd">            Allocate the temporary arrays for the training shape now. Models that never</span>
+<span class="sd">            evaluate this kernel on the full training set (SDEGP with submodel views) pass False.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1129,7 +1132,7 @@ document.write(`
 
         <span class="c1"># Pre-warm the temp array cache for the training shape so the first</span>
         <span class="c1"># optimizer call hits immediately instead of allocating on the fly.</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">differences_by_dim</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">differences_by_dim</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">prewarm</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">differences_by_dim</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">differences_by_dim</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_ensure_temp_arrays</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">differences_by_dim</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
 
         <span class="k">return</span> <span class="n">kernel_func</span></div>
