@@ -36,7 +36,10 @@ Key numbers (development laptop, Morris 20D, seed 1000, the paper's JADE budget;
 1. **Benchmarks docs page** (paper Sections 4.2–4.4 rerun, then SDEGP: when it pays off).
    - Baselines re-timed on this laptop overnight 12-04/05 (`Research/jetgp_benchmarks/paper_rerun/`,
      env `jetgp_bench`): GPyTorch errors match July exactly, GEKPLS within 6%; seed spread ≤ 10%.
-     **GPyTorch Morris n = 200 does not fit in 12 GB** (6/6 OOM-killed; July's machine had 32 GB).
+     GPyTorch Morris n = 200 was OOM-killed 6/6: its training fits (1.8 GB peak), but the paper script's
+     unbatched prediction with posterior variances needs > 11.5 GB. **Rerunning it overnight 12-05/06**
+     with the mean predicted in batches of 200 (training unchanged; `run_gpytorch_morris200.sh`, results
+     appended to `data/` with `pred_mode`; NRMSE matched July to 1.2e-4 in the check).
      Relative to the paper's Intel machine, GEKPLS runs 10–35% faster here and GPyTorch 30–45%
      slower at larger sizes; PyTorch uses MKL, whose float64 matmul is 15–35% slower than OpenBLAS
      on this AMD CPU (Cholesky 25–30% faster).
@@ -50,10 +53,13 @@ Key numbers (development laptop, Morris 20D, seed 1000, the paper's JADE budget;
      Newly possible: DEGP Morris n = 200 (102 s training, 2.7 s prediction), WDEGP n = 100/200
      (standard 9.1 / 43.3 s training, grouped 7.5 / 29.2 s). WDEGP prediction is slow at n = 200
      (~30 s for 2000 points; weights recomputed per block): a possible follow-up.
-   - Then decide, one at a time: how to show GPyTorch Morris n = 200 (proposed: "out of memory
-     (12 GB)", ran on the paper's 32 GB machine); how to state the BLAS libraries (proposed: name
-     them and give the same-machine numbers above); decision 3 (SDEGP section); the pinned
-     Example 1 wording. Ask Sammie where the paper's WDEGP n = 100/200 numbers came from: July's
+   - **SDEGP vs DEGP vs WDEGP** (decision 3, 2026-12-05: Morris, n = 20/100/200, the paper's protocol;
+     SDEGP balanced k-means at ~10 and ~5 points per group, m >= 3): done. At n = 200, NRMSE / training:
+     DEGP 9.56e-3 / 102 s, SDEGP 1.26e-2 / 11.2 s (m = 20) and 1.34e-2 / 7.0 s (m = 40), WDEGP 2.49e-2 /
+     43 s (grouped 2.71e-2 / 29 s): SDEGP beats WDEGP on both at every n. Morris only, 5 seeds.
+   - Decided 2026-12-05: the page reports training time and NRMSE, not prediction times.
+   - Still to decide, one at a time: how to state the BLAS libraries (proposed: name them and give
+     the same-machine numbers above); the pinned Example 1 wording. Ask Sammie where the paper's WDEGP n = 100/200 numbers came from: July's
      `benchmark_ratios_wdegp.csv` has ratios at n = 100/200, but `results_wdegp_morris.json` only n = 20
      (the submodel sweep used 1 generation, pop 20, no local optimizer, so it is not the source).
 2. **Observation Noise page** (all eight models): check `sigma_data` in each with the units-invariance
