@@ -41,13 +41,24 @@ Last updated 2026-12-06. History lives in git and the PR descriptions; this file
   `Research/jetgp_benchmarks/paper_rerun/docs_figures/`.
 - (2026-12-06) Benchmarks tables: absolute mean NRMSE and training time visible under each figure;
   the paper's ratios to JetGP in a collapsed `sphinx_design` dropdown below. The text stays in words,
-  with at most one headline number per section (Sammie: ratios would swamp the prose).
+  with at most one headline number per section (Sammie: ratios would swamp the prose). Keep the
+  section texts short, about three sentences (Sammie: "short and sweet is fine on this page").
 - (2026-12-06) The rerun's raw results replace July's in `tests/data/` (Sammie: keep this run's
   timings in the repo, not July's); July's stay reachable at the tag `softwarex-2026-data` (on
   `af9b05e`), named in `tests/data/README.md`. Benchmark scripts gain the optional `DATA_DIR`;
   new `gpytorch/gpytorch_morris_batched.py`, `jetgp_sdegp/jetgp_sdegp_morris.py`,
   `bash_scripts/run_jetgp_sdegp.sh`. The page's plotting script goes in `tests/plots/` and writes
   committed PNGs into `docs/source/benchmarks/`; the docs build does not re-plot.
+- (2026-12-06) Benchmarks figures (`tests/plots/plot_benchmarks_page.py`): Figs. 1–4 in Fig. 1's line
+  style, Fig. 5 (SDEGP) too: an accuracy–cost plot was tried and dropped, since it invites comparing
+  SDEGP at N = 200 with DEGP at N = 100, i.e. twice the data; for expensive simulations compare at
+  the same N (side agent's note, Sammie agreed). Each method keeps its colour on every figure; the section's own model is
+  violet, SDEGP magenta. Figs. 2–4 show GPyTorch at 100 and 1000 iterations (violet fails against
+  the middle blues); the tables list all four where the paper did.
+- (2026-12-06) GPyTorch is reported as run: Adam at PyTorch's default learning rate (0.001), which the
+  page states; no tuned rerun (Sammie: default settings are fair in one sense, unfair in another).
+  Its error still falls from 100 to 1000 iterations, so phrase comparisons as "with default Adam
+  settings". GEKPLS-ndim differs from GEKPLS by `extra_points = d` (not the PLS components; both use d).
 - (2026-12-06) GPyTorch Morris n = 200 appears like the other cases, with a footnote: its posterior
   mean was predicted in batches of 200 test points to fit in 12 GB (training and NRMSE unaffected).
 - (2026-12-06) The page's setup text, agreed: "All timings come from one laptop (AMD Ryzen 7 5800HS,
@@ -63,8 +74,10 @@ Last updated 2026-12-06. History lives in git and the PR descriptions; this file
 
 ## Open (in this order)
 
-1. **Benchmarks docs page**: write it (training time and NRMSE; review paragraph by paragraph). Still open:
-   - the pinned Example 1 wording (open until Sammie comes back to it).
+1. **Benchmarks docs page**: written and reviewed paragraph by paragraph (2026-12-06), on
+   `docs/benchmarks-page`, stacked on PR #29 (rerun data in `tests/data/`). Next: merge #29, then the
+   page PR, then publish the docs (gh-pages; ask before pushing). Still open: the pinned Example 1
+   wording (open until Sammie comes back to it).
 2. **SDEGP in the front-facing docs** (Sammie, 2026-12-05): the GitHub README, the module overview
    page, possibly an SDEGP tab in the theory manual (sliced likelihood, partitions, when it pays
    off). Review paragraph by paragraph; build the docs on a quiet machine.
@@ -76,7 +89,7 @@ Last updated 2026-12-06. History lives in git and the PR descriptions; this file
 6. **A better optimizer** (Sammie, 2026-12-04): single JADE runs depend on their starting
    population and short runs stop at noise-dependent points.
 
-Smaller items: WDEGP prediction is slow at n = 200 (~30 s for 2000 points; weights recomputed per
+Smaller items: reorganize `tests/` and `active_learning/` (Sammie, 2026-12-06: another time); WDEGP prediction is slow at n = 200 (~30 s for 2000 points; weights recomputed per
 block); SDEGP prediction takes ~2× DEGP's (hypothesis: no cached Cholesky); rebuild further static
 modules when a model needs the setter (e.g. `onumm2n4`); WDEGP with `n_order = 0` and several
 submodels returns a standard deviation as its second output; untrack `docs/source/coverage/`; the
@@ -85,6 +98,10 @@ docs build's 276 warnings; Matérn `smoothness_parameter` must be an integer; `r
 
 ## Parked
 
+- **Why DDEGP trails DEGP on the active subspace** (2026-12-06, untested): the gradient lies in
+  span{w1, w2}, so the two directional derivatives determine it, yet DDEGP has ~1.7× DEGP's error at
+  N = 50/100. Hypothesis: the full gradient also says the function is flat in the other 8 directions.
+  Test: DDEGP with w1, w2 plus 8 orthogonal directions carrying zero derivatives; should match DEGP.
 - **Higher-order structured gradients for the DEGP family** (Sammie, 2026-12-05: not needed yet):
   second-order DEGP at 20 inputs has 10,626 derivative slots instead of 231. Unmeasured.
 - **Kernel derivatives from s through singleton/pair partitions** (Sammie and Claude, 2026-12-05;

@@ -25,6 +25,12 @@ Quick Access
 
       Numerical examples showcasing JetGP capabilities
 
+   .. grid-item-card:: :octicon:`graph` Benchmarks
+      :link: benchmarks/index
+      :link-type: doc
+
+      Training time and accuracy against GPyTorch and GEKPLS on the paper's benchmarks
+
    .. grid-item-card:: :octicon:`question` Help & References
       :link: help_and_reference/index
       :link-type: doc
@@ -64,6 +70,13 @@ Quick Access
    :maxdepth: 2
 
    numerical_examples/index
+
+.. Benchmarks
+.. toctree::
+   :hidden:
+   :maxdepth: 2
+
+   benchmarks/index
 
 .. Help & Reference
 .. toctree::
