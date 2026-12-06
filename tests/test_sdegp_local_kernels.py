@@ -17,6 +17,7 @@ import pytest
 warnings.filterwarnings("ignore")
 from jetgp.sdegp.optimizer import Optimizer  # noqa: E402
 from jetgp.sdegp.sdegp import sdegp  # noqa: E402
+from sdegp_lists import as_list  # noqa: E402
 
 
 @pytest.fixture(params=[(24, 4), (40, 6)], ids=["n24_m4", "n40_m6"])
@@ -26,7 +27,7 @@ def model(request):
     X = rng.random((n, 3))
     y = np.sin(3 * X[:, 0]) + X[:, 1] ** 2 + X[:, 0] * X[:, 2]
     g = np.column_stack([3 * np.cos(3 * X[:, 0]) + X[:, 2], 2 * X[:, 1], X[:, 0]])
-    return sdegp(X, y, g, n_order=1, m=m, kernel="SE", kernel_type="anisotropic")
+    return sdegp(X, as_list(y, g), n_order=1, m=m, kernel="SE", kernel_type="anisotropic")
 
 
 def global_optimizer(model):

@@ -799,7 +799,7 @@ class TestSDEGPGradient(unittest.TestCase):
         if kernel == "Matern":
             kw["smoothness_parameter"] = 3
         return self.sdegp_cls(
-            self.X, self.y.ravel(), self.grads,
+            self.X, [self.y.ravel()] + [self.grads[:, k] for k in range(self.grads.shape[1])],
             n_order=1, m=self.m,
             kernel=kernel, kernel_type=kernel_type,
             **kw
