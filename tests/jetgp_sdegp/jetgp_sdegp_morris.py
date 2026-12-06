@@ -34,7 +34,7 @@ def run_single(points_per_group, n_train, seed):
     X_test, y_test = generate_test_data(morris, N_TEST, DIM, seed=99)
     m = max(3, n_train // points_per_group)   # SDEGP needs m >= 3: n = 20 at ~10 points per group uses m = 3
 
-    model = sdegp(X_train, y_vals, grads, n_order=1, m=m, kernel=KERNEL, kernel_type=KERNEL_TYPE,
+    model = sdegp(X_train, [y_vals] + [grads[:, k] for k in range(DIM)], n_order=1, m=m, kernel=KERNEL, kernel_type=KERNEL_TYPE,
                   partition="balanced_kmeans")
     t_start = time.perf_counter()
     params = model.optimize_hyperparameters(

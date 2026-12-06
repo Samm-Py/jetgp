@@ -185,7 +185,7 @@ class TestSDEGP1DModel(unittest.TestCase):
 
         # --- Sliced SDEGP (new simplified API) ---
         cls.sdegp_model = sdegp(
-            cls.X, cls.y, cls.grads,
+            cls.X, [cls.y] + [cls.grads[:, k] for k in range(cls.grads.shape[1])],
             n_order=1, m=cls.M,
             kernel='SE', kernel_type='anisotropic',
         )
@@ -266,7 +266,7 @@ class TestSDEGP1DPrediction(unittest.TestCase):
         cls.grads = g_1d_grad(cls.X)
 
         cls.model = sdegp(
-            cls.X, cls.y, cls.grads,
+            cls.X, [cls.y] + [cls.grads[:, k] for k in range(cls.grads.shape[1])],
             n_order=1, m=cls.M,
             kernel='SE', kernel_type='anisotropic',
         )
@@ -308,7 +308,7 @@ class TestSDEGPMetadata(unittest.TestCase):
         y = g_1d(X)
         grads = g_1d_grad(X)
 
-        model = sdegp(X, y, grads, n_order=1, m=M,
+        model = sdegp(X, [y] + [grads[:, k] for k in range(grads.shape[1])], n_order=1, m=M,
                        kernel='SE', kernel_type='anisotropic', partition='slice')
 
         self.assertEqual(model.m, M)
@@ -355,7 +355,7 @@ class TestSDEGP1DSecondOrder(unittest.TestCase):
 
         # --- Second-order SDEGP ---
         cls.sdegp_model = sdegp(
-            cls.X, cls.y, cls.grads_2,
+            cls.X, [cls.y] + [cls.grads_2[:, k] for k in range(cls.grads_2.shape[1])],
             n_order=2, m=cls.M,
             kernel='SE', kernel_type='anisotropic',
         )

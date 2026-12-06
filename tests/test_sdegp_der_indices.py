@@ -15,6 +15,7 @@ from jetgp.full_degp.degp import degp  # noqa: E402
 from jetgp.sdegp import sliced_partition as sp  # noqa: E402
 from jetgp.sdegp.optimizer import Optimizer  # noqa: E402
 from jetgp.sdegp.sdegp import sdegp  # noqa: E402
+from sdegp_lists import as_list  # noqa: E402
 
 N, D = 30, 3
 # df/dx1 (all but four points), df/dx3 (points 0-9), d2f/dx1^2 (points 20-29)
@@ -42,7 +43,7 @@ def _point(model):
 @pytest.fixture(params=["balanced_kmeans", "slice"])
 def model(request):
     X, y, G = _data()
-    return sdegp(X, y, G, n_order=2, m=5, normalize=False, partition=request.param,
+    return sdegp(X, as_list(y, G, LOCS), n_order=2, m=5, normalize=False, partition=request.param,
                  der_indices=DER_INDICES, derivative_locations=LOCS)
 
 
@@ -85,7 +86,8 @@ def test_local_and_global_kernel_paths_agree(model):
 
 def test_gradient_matches_finite_differences():
     X, y, G = _data()
-    model = sdegp(X, y, G, n_order=2, m=5, der_indices=DER_INDICES, derivative_locations=LOCS)
+    model = sdegp(X, as_list(y, G, LOCS), n_order=2, m=5, der_indices=DER_INDICES,
+                  derivative_locations=LOCS)
     x0 = _point(model)
     _, grad = model.optimizer.nll_and_grad(x0)
     h = 1e-4
@@ -109,8 +111,8 @@ def test_prediction_equals_direct_degp(model):
 def test_defaults_equal_explicit_full_derivative_set():
     X, y, G = _data()
     g = np.column_stack([3 * np.cos(3 * X[:, 0]) + X[:, 2], 2 * X[:, 1], X[:, 0]])
-    a = sdegp(X, y, g, n_order=1, m=5)
-    b = sdegp(X, y, g, n_order=1, m=5, der_indices=[[[[1, 1]], [[2, 1]], [[3, 1]]]],
+    a = sdegp(X, as_list(y, g), n_order=1, m=5)
+    b = sdegp(X, as_list(y, g), n_order=1, m=5, der_indices=[[[[1, 1]], [[2, 1]], [[3, 1]]]],
               derivative_locations=[list(range(N))] * 3)
     assert a.slices == b.slices and a.partition_edges == b.partition_edges
     x0 = _point(a)
@@ -136,33 +138,36 @@ def test_coordinates_without_first_order_data_get_mean_sensitivity():
 def test_slice_cuts_along_most_sensitive_observed_coordinate():
     X, y, G = _data()
     # only df/dx3 observed: slicing must use x3 even though x1 dominates the function
-    model = sdegp(X, y, G[:, 1:2], n_order=1, m=4, partition="slice",
+    model = sdegp(X, as_list(y, G[:, 1:2], [LOCS[1]]), n_order=1, m=4, partition="slice",
                   der_indices=[[[[3, 1]]]], derivative_locations=[LOCS[1]])
     assert model.slice_dim == 2
 
 
-@pytest.mark.parametrize("kwargs, grads_cols, match", [
-    (dict(der_indices=[[[[1, 1]], [[3, 1]]]]), 3, "shape"),
-    (dict(der_indices=[[[[1, 2]]]]), 1, "order 2 > n_order=1"),
-    (dict(der_indices=[[[[1, 1]], [[1, 1]]]]), 2, "more than once"),
-    (dict(der_indices=[[[[4, 1]]]]), 1, "Invalid derivative"),
-    (dict(der_indices=[[[[1, 1]]]], derivative_locations=[[]]), 1, "empty"),
-    (dict(der_indices=[[[[1, 1]]]], derivative_locations=[[0, N]]), 1, "distinct point indices"),
-    (dict(der_indices=[[[[1, 1]]]], derivative_locations=[[0], [1]]), 1, "one list per derivative"),
+@pytest.mark.parametrize("kwargs, derivs, match", [
+    (dict(der_indices=[[[[1, 1]], [[3, 1]]]]), [N, N, N], r"1 \+ 2 arrays"),
+    (dict(der_indices=[[[[1, 2]]]]), [N], "order 2 > n_order=1"),
+    (dict(der_indices=[[[[1, 1]], [[1, 1]]]]), [N, N], "more than once"),
+    (dict(der_indices=[[[[4, 1]]]]), [N], "Invalid derivative"),
+    (dict(der_indices=[[[[1, 1]]]], derivative_locations=[[]]), [0], "empty"),
+    (dict(der_indices=[[[[1, 1]]]], derivative_locations=[[0, N]]), [2], "distinct point indices"),
+    (dict(der_indices=[[[[1, 1]]]], derivative_locations=[[0, 0]]), [2], "distinct point indices"),
+    (dict(der_indices=[[[[1, 1]]]], derivative_locations=[[0], [1]]), [1], "one list per derivative"),
+    (dict(der_indices=[[[[1, 1]]]], derivative_locations=[[0, 1, 2]]), [2], "has 2 values"),
 ])
-def test_invalid_derivative_specs_raise(kwargs, grads_cols, match):
+def test_invalid_derivative_specs_raise(kwargs, derivs, match):
     X, y, _ = _data()
     with pytest.raises(ValueError, match=match):
-        sdegp(X, y, np.ones((N, grads_cols)), n_order=1, m=4, **kwargs)
+        sdegp(X, [y] + [np.ones(k) for k in derivs], n_order=1, m=4, **kwargs)
 
 
 def test_nan_at_listed_location_raises():
     X, y, G = _data()
     with pytest.raises(ValueError, match="non-finite"):
-        sdegp(X, y, G, n_order=2, m=5, der_indices=DER_INDICES,
-              derivative_locations=[LOCS[0], LOCS[1] + [15], LOCS[2]])
+        locs = [LOCS[0], LOCS[1] + [15], LOCS[2]]
+        sdegp(X, as_list(y, G, locs), n_order=2, m=5, der_indices=DER_INDICES,
+              derivative_locations=locs)
     with pytest.raises(ValueError, match="derivative_locations"):
-        sdegp(X, y, G, n_order=2, m=5, der_indices=DER_INDICES)   # NaN padding needs locations
+        sdegp(X, as_list(y, G), n_order=2, m=5, der_indices=DER_INDICES)   # NaN values need locations
 
 
 # --- function values only (n_order=0), as DEGP; stored params; slow kernel path -------------
@@ -172,7 +177,7 @@ def test_order_zero_matches_degp_n_order_zero():
     for part in ["balanced_kmeans", "slice"]:
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
-            model = sdegp(X, y, None, n_order=0, m=4, partition=part)
+            model = sdegp(X, [y], n_order=0, m=4, partition=part)
         assert any("No first-order derivatives" in str(w.message) for w in caught) == (part == "slice")
         assert all(len(locs) == 0 for locs in model.derivative_locations)
         x0 = _point(model)
@@ -195,16 +200,17 @@ def test_order_zero_matches_degp_n_order_zero():
 def test_order_zero_rejects_derivatives():
     X, y, G = _data()
     with pytest.raises(ValueError, match="n_order=0 takes no derivatives"):
-        sdegp(X, y, G, n_order=0, m=4)
+        sdegp(X, as_list(y, G, LOCS), n_order=0, m=4)
     with pytest.raises(ValueError, match="n_order=0 takes no derivatives"):
-        sdegp(X, y, None, n_order=0, m=4, der_indices=[[[[1, 1]]]])
+        sdegp(X, [y], n_order=0, m=4, der_indices=[[[[1, 1]]]])
 
 
 def test_slow_kernel_path_gradient_matches_fast_path():
     """The gradient's slow path (no precomputed plans) builds each block's dK on the block's own
     points, like the fast path."""
     X, y, G = _data()
-    model = sdegp(X, y, G, n_order=2, m=5, der_indices=DER_INDICES, derivative_locations=LOCS)
+    model = sdegp(X, as_list(y, G, LOCS), n_order=2, m=5, der_indices=DER_INDICES,
+                  derivative_locations=LOCS)
     x0 = _point(model)
     fast = Optimizer(model)
     fast._inner = None
@@ -220,6 +226,7 @@ def test_slow_kernel_path_gradient_matches_fast_path():
 
 def test_optimize_hyperparameters_stores_params():
     X, y, G = _data()
-    model = sdegp(X, y, G, n_order=2, m=5, der_indices=DER_INDICES, derivative_locations=LOCS)
+    model = sdegp(X, as_list(y, G, LOCS), n_order=2, m=5, der_indices=DER_INDICES,
+                  derivative_locations=LOCS)
     p = model.optimize_hyperparameters(optimizer="lbfgs", n_restart_optimizer=1)
     np.testing.assert_array_equal(model.params, p)

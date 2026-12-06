@@ -59,7 +59,7 @@ def build_wdegp_point_per_submodel(X, y, grads):
 
 def build_sdegp_sliced(X, y, grads, m):
     model = sdegp(
-        X, y, grads,
+        X, [y] + [grads[:, k] for k in range(grads.shape[1])],
         n_order=1, m=m,
         kernel=KERNEL, kernel_type=KERNEL_TYPE,
         partition=PARTITION,

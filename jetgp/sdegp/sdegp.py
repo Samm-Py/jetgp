@@ -18,6 +18,64 @@ import jetgp.utils as utils
 from jetgp.kernel_funcs.kernel_funcs import KernelFactory, get_oti_module
 
 
+def _derivative_array(y_train, n_points, n_bases, n_order, der_indices, derivative_locations):
+    """
+    Function values and the padded derivative array from DEGP's list form.
+
+    ``y_train`` is ``[function values, one array per derivative in der_indices
+    (flattened), holding its values at derivative_locations]``. Returns the function
+    values (n_points,) and an (n_points, n_der) array with NaN where a derivative
+    is not observed (None for ``n_order=0``), the layout the partition code uses.
+    Shapes and indices are checked here; ``validate_derivatives`` checks the rest.
+    """
+    if not isinstance(y_train, (list, tuple)):
+        raise TypeError(
+            "SDEGP takes y_train as a list, like DEGP: [function values, then one array "
+            "per derivative in der_indices holding its values at derivative_locations]. "
+            "The padded grads array is no longer accepted; for a first-order model, "
+            "sdegp(x_train, [y] + [grads[:, k] for k in range(d)], n_order=1, m=m).")
+    if len(y_train) == 0:
+        raise ValueError("y_train is empty; it needs at least the function values")
+    y_vals = np.asarray(y_train[0], dtype=float).ravel()
+    if len(y_vals) != n_points:
+        raise ValueError(
+            f"y_train[0] must hold the function value at every training point "
+            f"({n_points}), got {len(y_vals)}")
+    if n_order == 0:
+        if len(y_train) != 1:
+            raise ValueError("n_order=0 takes no derivatives; y_train must be [y]")
+        return y_vals, None
+    flat = utils.flatten_der_indices(
+        der_indices if der_indices is not None else utils.gen_OTI_indices(n_bases, n_order))
+    if len(y_train) != 1 + len(flat):
+        raise ValueError(
+            f"y_train needs 1 + {len(flat)} arrays: the function values, then one per "
+            f"derivative in der_indices; got {len(y_train)}")
+    locs = (derivative_locations if derivative_locations is not None
+            else [range(n_points)] * len(flat))
+    if len(locs) != len(flat):
+        raise ValueError(
+            f"derivative_locations needs one list per derivative in der_indices "
+            f"({len(flat)}), got {len(locs)}")
+    grads = np.full((n_points, len(flat)), np.nan)
+    for j, loc in enumerate(locs):
+        loc = np.asarray(list(loc), dtype=int)
+        vals = np.asarray(y_train[j + 1], dtype=float).ravel()
+        if len(vals) != len(loc):
+            raise ValueError(
+                f"y_train[{j + 1}] has {len(vals)} values but derivative_locations[{j}] "
+                f"lists {len(loc)} points")
+        if len(loc) and (loc.min() < 0 or loc.max() >= n_points):
+            raise ValueError(
+                f"derivative_locations[{j}] must hold distinct point indices in [0, {n_points})")
+        if not np.all(np.isfinite(vals)):
+            raise ValueError(
+                f"y_train[{j + 1}] has non-finite values; list only the points where "
+                f"that derivative is observed in derivative_locations[{j}]")
+        grads[loc, j] = vals
+    return y_vals, grads
+
+
 class sdegp:
     """
     Sliced Derivative-Enhanced Gaussian Process (SDEGP) regression model.
@@ -32,20 +90,18 @@ class sdegp:
     ----------
     x_train : ndarray of shape (n_samples, n_features)
         Input training points.
-    y_train : ndarray of shape (n_samples,) or (n_samples, 1)
-        Function values at training points.
-    grads : ndarray of shape (n_samples, n_der), or None for n_order=0
-        Derivative observations, one column per derivative in ``der_indices``
-        (flattened), in order. By default ``der_indices`` holds every
-        derivative up to ``n_order``, so for ``n_order=1`` this is the
-        (n_samples, n_features) gradient. Entries at points not listed in
-        ``derivative_locations`` are ignored (NaN is fine there). Unlike DEGP,
-        which takes a list with one array per derivative, SDEGP takes this
-        single padded array.
+    y_train : list of ndarray
+        Training observations in DEGP's list form: the function values at every
+        training point (shape (n_samples,) or (n_samples, 1)), then one array per
+        derivative in ``der_indices`` (flattened, in order) holding its values at
+        the points in the matching ``derivative_locations`` list (every point by
+        default). By default ``der_indices`` holds every derivative up to
+        ``n_order``, so for ``n_order=1`` this is
+        ``[y, df/dx1, ..., df/dxd]``.
     n_order : int
         Maximum derivative order (typically 1). ``n_order=0`` uses function
         values only (a plain GP trained on the sliced likelihood), as in DEGP;
-        pass ``grads=None``.
+        ``y_train = [y]``.
     m : int
         Number of groups (must be >= 3 for the built-in partitions).
     normalize : bool, default=True
@@ -73,7 +129,10 @@ class sdegp:
         - ``"slice"``: Cheng & Zimmermann's m slices along the coordinate with
           the largest sensitivity index, joined as a chain (2m - 3 submodels).
         - callable ``partition(x_train, grads, m)`` returning a list of index
-          groups, or ``(groups, edges)`` with the tree edges.
+          groups, or ``(groups, edges)`` with the tree edges. ``grads`` is the
+          derivative data as an (n_samples, n_der) array, one column per
+          derivative in ``der_indices``, with NaN where a derivative is not
+          observed.
     partition_seed : int, default=0
         Seed for the balanced k-means restarts (results are deterministic).
     der_indices : list, optional
@@ -99,7 +158,6 @@ class sdegp:
         self,
         x_train,
         y_train,
-        grads,
         n_order,
         m,
         normalize=True,
@@ -114,8 +172,9 @@ class sdegp:
     ):
         from jetgp.sdegp.sliced_partition import build_sliced_submodels
 
-        # Build submodel structures from raw data
-        y_vals = np.asarray(y_train).ravel()
+        # Build submodel structures from raw data (the partition works on a padded array)
+        y_vals, grads = _derivative_array(y_train, len(x_train), np.shape(x_train)[1], n_order,
+                                          der_indices, derivative_locations)
         (
             submodel_data,
             der_specs_list,

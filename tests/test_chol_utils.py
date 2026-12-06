@@ -78,12 +78,13 @@ def test_degp_nll_and_grad_unchanged(monkeypatch):
 def test_sdegp_weighted_nll_and_grad_unchanged(monkeypatch):
     import jetgp.sdegp.optimizer as opt_mod
     from jetgp.sdegp.sdegp import sdegp
+    from sdegp_lists import as_list
 
     rng = np.random.default_rng(1)
     X = rng.random((24, 2))
     y = np.sin(3 * X[:, 0]) + X[:, 1] ** 2
     g = np.column_stack([3 * np.cos(3 * X[:, 0]), 2 * X[:, 1]])
-    model = sdegp(X, y, g, n_order=1, m=4, kernel="SE", kernel_type="anisotropic")
+    model = sdegp(X, as_list(y, g), n_order=1, m=4, kernel="SE", kernel_type="anisotropic")
     x0 = np.array([0.5 * (lo + hi) for lo, hi in model.bounds])
     x0[-1] = model.bounds[-1][1]  # largest noise -> well-conditioned K
 

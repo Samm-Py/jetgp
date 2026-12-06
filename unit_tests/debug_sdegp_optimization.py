@@ -60,7 +60,7 @@ M = 5
 
 print("Building SDEGP model...")
 sdegp_model = sdegp(
-    X_train, y_train, grads,
+    X_train, [y_train] + [grads[:, k] for k in range(grads.shape[1])],
     n_order=1, m=M,
     kernel="SE", kernel_type="anisotropic",
 )

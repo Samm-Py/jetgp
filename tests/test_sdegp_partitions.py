@@ -117,10 +117,11 @@ def test_sdegp_default_partition_and_normalization():
     """Default is balanced k-means; output normalization counts each point once,
     even when distinct points share a function value."""
     from jetgp.sdegp.sdegp import sdegp
+    from sdegp_lists import as_list
     X, _, G = _data(N=24, d=2)
     y = np.round(np.sin(3 * X[:, 0]), 1)          # repeated values at distinct points
     assert len(np.unique(y)) < len(y)
-    model = sdegp(X, y, G, n_order=1, m=4, kernel="SE", kernel_type="anisotropic")
+    model = sdegp(X, as_list(y, G), n_order=1, m=4, kernel="SE", kernel_type="anisotropic")
     assert model.partition == "balanced_kmeans" and model.slice_dim is None
     deg = np.bincount(np.ravel(model.partition_edges), minlength=4)
     assert model.num_submodels == len(model.partition_edges) + int((deg > 1).sum())

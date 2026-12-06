@@ -16,6 +16,7 @@ warnings.filterwarnings("ignore")
 from jetgp.full_degp.degp import degp  # noqa: E402
 from jetgp.sdegp.optimizer import Optimizer  # noqa: E402
 from jetgp.sdegp.sdegp import sdegp  # noqa: E402
+from sdegp_lists import as_list  # noqa: E402
 
 N, D = 30, 3
 DER_INDICES = [[[[1, 1]], [[3, 1]]]]
@@ -46,7 +47,7 @@ def _point(model):
 @pytest.fixture(params=["balanced_kmeans", "slice"])
 def model(request):
     X, y, G, noise = _data()
-    return sdegp(X, y, G, n_order=1, m=5, normalize=False, partition=request.param,
+    return sdegp(X, as_list(y, G, LOCS), n_order=1, m=5, normalize=False, partition=request.param,
                  der_indices=DER_INDICES, derivative_locations=LOCS, sigma_data=noise)
 
 
@@ -91,7 +92,7 @@ def test_local_and_global_kernel_paths_agree_with_noise(model):
 @pytest.mark.parametrize("normalize", [False, True])
 def test_prediction_equals_direct_degp_with_noise(normalize):
     X, y, G, noise = _data()
-    model = sdegp(X, y, G, n_order=1, m=5, normalize=normalize, der_indices=DER_INDICES,
+    model = sdegp(X, as_list(y, G, LOCS), n_order=1, m=5, normalize=normalize, der_indices=DER_INDICES,
                   derivative_locations=LOCS, sigma_data=noise)
     # the reference DEGP gets each derivative in sorted point order (as SDEGP's prediction model
     # does, so the comparison is exact) with its noise reordered here, independently of SDEGP
@@ -118,7 +119,7 @@ def test_prediction_equals_direct_degp_with_noise(normalize):
 def test_noise_changes_the_likelihood():
     X, y, G, noise = _data()
     kw = dict(n_order=1, m=5, der_indices=DER_INDICES, derivative_locations=LOCS)
-    a, b = sdegp(X, y, G, **kw), sdegp(X, y, G, sigma_data=noise, **kw)
+    a, b = sdegp(X, as_list(y, G, LOCS), **kw), sdegp(X, as_list(y, G, LOCS), sigma_data=noise, **kw)
     x0 = _point(a)
     assert a.optimizer.nll_wrapper(x0) != b.optimizer.nll_wrapper(x0)
 
@@ -127,8 +128,8 @@ def test_units_invariance_with_noise():
     kw = dict(n_order=1, m=5, der_indices=DER_INDICES, derivative_locations=LOCS)
     X1, y1, G1, s1 = _data()
     X2, y2, G2, s2 = _data(c=10.0, a=3.0)
-    m1 = sdegp(X1, y1, G1, sigma_data=s1, **kw)
-    m2 = sdegp(X2, y2, G2, sigma_data=s2, **kw)
+    m1 = sdegp(X1, as_list(y1, G1, LOCS), sigma_data=s1, **kw)
+    m2 = sdegp(X2, as_list(y2, G2, LOCS), sigma_data=s2, **kw)
     x0 = _point(m1)
     for q1, q2 in zip(m1.submodel_noise_sq, m2.submodel_noise_sq):
         np.testing.assert_allclose(q1, q2, rtol=1e-12)
@@ -145,5 +146,5 @@ def test_invalid_noise_raises(bad, match):
         bad = noise.copy()
         bad[3] = -0.1
     with pytest.raises(ValueError, match=match):
-        sdegp(X, y, G, n_order=1, m=5, der_indices=DER_INDICES, derivative_locations=LOCS,
+        sdegp(X, as_list(y, G, LOCS), n_order=1, m=5, der_indices=DER_INDICES, derivative_locations=LOCS,
               sigma_data=bad)

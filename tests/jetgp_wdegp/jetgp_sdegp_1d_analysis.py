@@ -105,7 +105,7 @@ for m in M_VALUES:
         continue
 
     model = sdegp(
-        X_train, y_train, grads,
+        X_train, [y_train] + [grads[:, k] for k in range(grads.shape[1])],
         n_order=1, m=m,
         kernel=KERNEL,
         kernel_type=KERNEL_TYPE,

@@ -10,6 +10,7 @@ import pytest
 from jetgp.full_degp.structured import DegpStructuredGradient
 from jetgp.sdegp.optimizer import Optimizer
 from jetgp.sdegp.sdegp import sdegp
+from sdegp_lists import as_list  # noqa: E402
 
 warnings.filterwarnings("ignore")
 
@@ -27,7 +28,7 @@ def _grad(X, h=1e-6):
 def _model(kernel="SE", d=4, n=30, m=3):
     X = np.random.default_rng(7).uniform(-1, 1, (n, d))
     kw = dict(smoothness_parameter=2) if kernel == "Matern" else {}
-    model = sdegp(X, _f(X), _grad(X), n_order=1, m=m, kernel=kernel, kernel_type="anisotropic", **kw)
+    model = sdegp(X, as_list(_f(X), _grad(X)), n_order=1, m=m, kernel=kernel, kernel_type="anisotropic", **kw)
     lo, hi = np.array(model.bounds).T
     x0 = lo + np.random.default_rng(5).uniform(0.3, 0.7, len(lo)) * (hi - lo)
     x0[-2:] = 0.0, -1.0

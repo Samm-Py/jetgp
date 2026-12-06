@@ -469,9 +469,9 @@ def build_sliced_submodels(X_train, y_vals, grads, m, n_order=1,
     Returns
     -------
     submodel_data : list
-        Ready to pass as `y_train` to sdegp(...).
+        Training data of each submodel, in DEGP's list form.
     derivative_specs_list : list
-        Ready to pass as `der_indices` to sdegp(...).
+        ``der_indices`` of each submodel.
     derivative_locations_list : list
     function_locations_list : list of list[int]
         Per-submodel global point indices for the function-value block.
