@@ -25,7 +25,7 @@ Last updated 2026-12-06. History lives in git and the PR descriptions; this file
     and 1.34e-2 / 7.0 s (m = 40), WDEGP 2.49e-2 / 43 s (grouped 2.71e-2 / 29 s). SDEGP beats WDEGP
     on both at every n. Morris only.
 
-## Decisions (2026-12-05)
+## Decisions (2026-12-05 unless dated)
 
 - Prediction blocks of 256 MB (`utils.PREDICT_MEMORY_BYTES`); variance diagonals from small
   test–test sub-blocks (GDDEGP's per-point rays make the derivative prior variance differ by point).
@@ -33,12 +33,12 @@ Last updated 2026-12-06. History lives in git and the PR descriptions; this file
   SDEGP. The squared-distance speedup needs modules rebuilt from the current `cmod_writer`
   (`onumm{2,4,6,8,10,20}n2` rebuilt here; others fall back).
 - The Benchmarks page reports training time and NRMSE, not prediction times.
+- (2026-12-06) GPyTorch Morris n = 200 appears like the other cases, with a footnote: its posterior
+  mean was predicted in batches of 200 test points to fit in 12 GB (training and NRMSE unaffected).
 
 ## Open (in this order)
 
 1. **Benchmarks docs page**. Decide one at a time, then write it:
-   - how to show GPyTorch Morris n = 200 (proposed: like the other cases, with a note that its mean
-     was predicted in batches; training and NRMSE are unaffected);
    - how to state the BLAS libraries (proposed: name them and give same-machine numbers: PyTorch
      uses MKL, whose float64 matmul is 15–35% slower than OpenBLAS on this AMD CPU, Cholesky 25–30%
      faster; against the paper's Intel machine, GEKPLS runs 10–35% faster here, GPyTorch 30–45% slower);
