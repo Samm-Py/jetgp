@@ -29,7 +29,7 @@ N_TEST = 2000
 N_COMP = DIM
 EXTRA_POINTS = DIM  # N_DIM extra points per training point
 TESTS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(TESTS_DIR, 'data')
+DATA_DIR = os.environ.get('DATA_DIR', os.path.join(TESTS_DIR, 'data'))  # DATA_DIR=<folder> writes the results elsewhere
 
 
 def run_single(n_train, seed):
@@ -123,4 +123,5 @@ def main():
 
 
 if __name__ == "__main__":
+    import smt, numpy; print(f'  smt {smt.__version__}, numpy {numpy.__version__}', flush=True)
     main()

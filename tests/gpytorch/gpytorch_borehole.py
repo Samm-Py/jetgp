@@ -41,7 +41,7 @@ else:
     N_TRAINING_ITER = int(sys.argv[1]) if len(sys.argv) > 1 else 200
 
 TESTS_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.path.join(TESTS_DIR, 'data')
+DATA_DIR = os.environ.get('DATA_DIR', os.path.join(TESTS_DIR, 'data'))  # DATA_DIR=<folder> writes the results elsewhere
 
 
 class GPModelWithDerivatives(gpytorch.models.ExactGP):
@@ -183,6 +183,7 @@ def single():
 
 
 if __name__ == "__main__":
+    import gpytorch, numpy; print(f'  gpytorch {gpytorch.__version__}, numpy {numpy.__version__}', flush=True)
     if len(sys.argv) > 1 and sys.argv[1] == '--single':
         single()
     else:
