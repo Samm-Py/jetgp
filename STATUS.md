@@ -35,13 +35,16 @@ Last updated 2026-12-06. History lives in git and the PR descriptions; this file
 - The Benchmarks page reports training time and NRMSE, not prediction times.
 - (2026-12-06) GPyTorch Morris n = 200 appears like the other cases, with a footnote: its posterior
   mean was predicted in batches of 200 test points to fit in 12 GB (training and NRMSE unaffected).
+- (2026-12-06) The page's setup text, agreed: "All timings come from one laptop (AMD Ryzen 7 5800HS,
+  8 cores, 12 GB under WSL 2), run one case at a time. JetGP and GEKPLS (SMT 2.10.1) use NumPy with
+  OpenBLAS; GPyTorch 1.13 uses PyTorch 2.2.2 with Intel MKL. On this processor, MKL takes about
+  1.25× as long as OpenBLAS to multiply double-precision matrices and factors them 2–3× faster, so
+  part of a timing gap between libraries can come from the BLAS rather than the method." Measured
+  2026-12-06, N = 2100 / 4200, 3 runs: matmul ratio 1.23–1.29 (one 1.50), Cholesky 0.31–0.56.
 
 ## Open (in this order)
 
 1. **Benchmarks docs page**. Decide one at a time, then write it:
-   - how to state the BLAS libraries (proposed: name them and give same-machine numbers: PyTorch
-     uses MKL, whose float64 matmul is 15–35% slower than OpenBLAS on this AMD CPU, Cholesky 25–30%
-     faster; against the paper's Intel machine, GEKPLS runs 10–35% faster here, GPyTorch 30–45% slower);
    - the pinned Example 1 wording;
    - ask Sammie where the paper's WDEGP n = 100 / 200 numbers came from (July's
      `benchmark_ratios_wdegp.csv` has them, `results_wdegp_morris.json` only n = 20).
