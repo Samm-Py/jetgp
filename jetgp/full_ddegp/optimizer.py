@@ -1,3 +1,4 @@
+import weakref
 import numpy as np
 from scipy.linalg import cho_solve, cho_factor
 from jetgp.chol_utils import inv_minus_outer_from_cholesky
@@ -21,7 +22,9 @@ class Optimizer:
     """
 
     def __init__(self, model):
-        self.model = model
+        # Weak: the model owns its optimizer, so a strong reference would make a cycle that keeps
+        # a discarded model (and its large arrays) alive until the next full garbage collection.
+        self.model = weakref.proxy(model)
         self._kernel_plan = None
         self._deriv_buf = None
         self._deriv_buf_shape = None

@@ -1,3 +1,4 @@
+import weakref
 import numpy as np
 import numba
 from scipy.linalg import cho_solve, cho_factor, blas
@@ -140,7 +141,9 @@ class Optimizer:
     """
 
     def __init__(self, model):
-        self.model = model
+        # Weak: the model owns its optimizer, so a strong reference would make a cycle that keeps
+        # a discarded model (and its large arrays) alive until the next full garbage collection.
+        self.model = weakref.proxy(model)
         self._kernel_plan = None
         self._deriv_buf = None
         self._deriv_buf_shape = None
