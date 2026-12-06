@@ -249,6 +249,9 @@
 </details></li>
 </ul>
 <ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="benchmarks/index.html">Benchmarks</a></li>
+</ul>
+<ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="help_and_reference/index.html">Help &amp; Reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="help_and_reference/changelog.html">Changelog</a></li>
 </ul>
@@ -449,9 +452,11 @@ document.write(`
         <li><a href="api/weighted_degp.html#jetgp.wdegp.wdegp_utils.deriv_map">(in module jetgp.wdegp.wdegp_utils)</a>
 </li>
       </ul></li>
+      <li><a href="api/weighted_degp.html#jetgp.wdegp.wdegp_utils.determine_weights">determine_weights() (in module jetgp.wdegp.wdegp_utils)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/weighted_degp.html#jetgp.wdegp.wdegp_utils.determine_weights">determine_weights() (in module jetgp.wdegp.wdegp_utils)</a>
+      <li><a href="api/utilities_and_helpers.html#jetgp.utils.diag_block_size">diag_block_size() (in module jetgp.utils)</a>
 </li>
       <li><a href="api/utilities_and_helpers.html#jetgp.kernel_funcs.kernel_funcs.KernelFactory.differences_by_dim">differences_by_dim (jetgp.kernel_funcs.kernel_funcs.KernelFactory attribute)</a>
 </li>
@@ -476,6 +481,8 @@ document.write(`
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.ecl_acquisition">ecl_acquisition() (in module jetgp.utils)</a>
 </li>
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.ecl_batch_acquisition">ecl_batch_acquisition() (in module jetgp.utils)</a>
+</li>
+      <li><a href="api/utilities_and_helpers.html#jetgp.utils.explained_variance_fn">explained_variance_fn() (in module jetgp.utils)</a>
 </li>
       <li><a href="api/full_ddegp.html#jetgp.full_ddegp.ddegp_utils.extract_and_assign">extract_and_assign() (in module jetgp.full_ddegp.ddegp_utils)</a>
 
@@ -509,10 +516,10 @@ document.write(`
         <li><a href="api/weighted_degp.html#jetgp.wdegp.wdegp_utils.extract_cols_and_assign">(in module jetgp.wdegp.wdegp_utils)</a>
 </li>
       </ul></li>
-      <li><a href="api/full_gddegp.html#jetgp.full_gddegp.gddegp_utils.extract_cols_and_assign_transposed">extract_cols_and_assign_transposed() (in module jetgp.full_gddegp.gddegp_utils)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/full_gddegp.html#jetgp.full_gddegp.gddegp_utils.extract_cols_and_assign_transposed">extract_cols_and_assign_transposed() (in module jetgp.full_gddegp.gddegp_utils)</a>
+</li>
       <li><a href="api/full_gddegp.html#jetgp.full_gddegp.gddegp_utils.extract_cols_transposed">extract_cols_transposed() (in module jetgp.full_gddegp.gddegp_utils)</a>
 </li>
       <li><a href="api/full_ddegp.html#jetgp.full_ddegp.ddegp_utils.extract_rows">extract_rows() (in module jetgp.full_ddegp.ddegp_utils)</a>
@@ -847,6 +854,8 @@ document.write(`
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/utilities_and_helpers.html#jetgp.kernel_funcs.kernel_funcs.KernelFactory.n_order">n_order (jetgp.kernel_funcs.kernel_funcs.KernelFactory attribute)</a>
 </li>
+      <li><a href="api/utilities_and_helpers.html#jetgp.utils.n_oti_coefficients">n_oti_coefficients() (in module jetgp.utils)</a>
+</li>
       <li><a href="api/full_ddegp.html#jetgp.full_ddegp.optimizer.Optimizer.negative_log_marginal_likelihood">negative_log_marginal_likelihood() (jetgp.full_ddegp.optimizer.Optimizer method)</a>
 
       <ul>
@@ -961,8 +970,6 @@ document.write(`
         <li><a href="api/weighted_degp.html#jetgp.wdegp.wdegp_utils.precompute_kernel_plan">(in module jetgp.wdegp.wdegp_utils)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/full_ddegp.html#jetgp.full_ddegp.ddegp.ddegp.predict">predict() (jetgp.full_ddegp.ddegp.ddegp method)</a>
 
       <ul>
@@ -973,6 +980,12 @@ document.write(`
         <li><a href="api/weighted_degp.html#jetgp.wdegp.wdegp.wdegp.predict">(jetgp.wdegp.wdegp.wdegp method)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/utilities_and_helpers.html#jetgp.utils.predict_block_size">predict_block_size() (in module jetgp.utils)</a>
+</li>
+      <li><a href="api/utilities_and_helpers.html#jetgp.utils.predict_in_blocks">predict_in_blocks() (in module jetgp.utils)</a>
+</li>
       <li><a href="api/hyperparameter_optimizers.html#jetgp.hyperparameter_optimizers.pso.pso">pso() (in module jetgp.hyperparameter_optimizers.pso)</a>
 
       <ul>
@@ -1080,6 +1093,10 @@ document.write(`
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.transform_predictions">transform_predictions() (in module jetgp.utils)</a>
 </li>
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.transform_predictions_directional">transform_predictions_directional() (in module jetgp.utils)</a>
+</li>
+      <li><a href="api/utilities_and_helpers.html#jetgp.utils.transform_var">transform_var() (in module jetgp.utils)</a>
+</li>
+      <li><a href="api/utilities_and_helpers.html#jetgp.utils.transform_var_directional">transform_var_directional() (in module jetgp.utils)</a>
 </li>
       <li><a href="api/utilities_and_helpers.html#jetgp.kernel_funcs.kernel_funcs.KernelFactory.true_noise_std">true_noise_std (jetgp.kernel_funcs.kernel_funcs.KernelFactory attribute)</a>
 </li>

@@ -1,0 +1,1405 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Benchmarks &#8212; JetGP 0.0.1 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../_static/styles/bootstrap.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+
+  
+  <link href="../_static/vendor/fontawesome/6.5.2/css/all.min.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="../_static/vendor/fontawesome/6.5.2/webfonts/fa-solid-900.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../_static/vendor/fontawesome/6.5.2/webfonts/fa-brands-400.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../_static/vendor/fontawesome/6.5.2/webfonts/fa-regular-400.woff2" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
+    <link rel="stylesheet" type="text/css" href="../_static/jupyter-sphinx.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/thebelab.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+  
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
+  <script src="../_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+    <script src="../_static/documentation_options.js?v=e645c8fa"></script>
+    <script src="../_static/doctools.js?v=9a2dae69"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/thebelab-helper.js"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
+    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@^1.0.1/dist/embed-amd.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'benchmarks/index';</script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Help &amp; Reference" href="../help_and_reference/index.html" />
+    <link rel="prev" title="3D Example: GDDEGP on Hartmann3 Function with Multiple Directional Derivatives" href="../numerical_examples/DDEGP_index/GDDEGP_3d.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  </head>
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-primary-sidebar-checkbox"/>
+  <label class="overlay overlay-primary" for="pst-primary-sidebar-checkbox"></label>
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-secondary-sidebar-checkbox"/>
+  <label class="overlay overlay-secondary" for="pst-secondary-sidebar-checkbox"></label>
+  
+  <div class="search-button__wrapper">
+    <div class="search-button__overlay"></div>
+    <div class="search-button__search-container">
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         id="search-input"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form></div>
+  </div>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <div class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/JetGP_logo.png" class="logo__image only-light" alt=""/>
+    <script>document.write(`<img src="../_static/JetGP_logo.png" class="logo__image only-dark" alt=""/>`);</script>
+  
+  
+    <p class="title logo__title">0.0.1</p>
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+ <script>
+ document.write(`
+   <button class="btn search-button-field search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <span class="search-button__default-text">Search</span>
+    <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+   </button>
+ `);
+ </script></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="../index.html">
+                    JetGP
+                </a>
+            </li>
+        </ul>
+        <ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../theory/index.html">Theory Manual</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../theory/gaussian_processes.html">Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/derivative_screening.html">Derivative Screening</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/active_learning.html">Cost-Aware Active Learning with Directional Derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/mogp.html">Multi-output Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/observation_noise.html">Note on Observation Noise</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API Reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/full_degp.html">Full DEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/weighted_degp.html">Weighted DEGP (WDEGP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/full_ddegp.html">Full DDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/weighted_ddegp.html">Weighted DDEGP (WDDEGP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/utilities_and_helpers.html">Utilities and Helpers</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../getting_started/index.html">Getting Started with JetGP</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../getting_started/module_overview.html">JetGP Modules Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting_started/otilib_setup.html">otilib Setup</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting_started/Initializing_JetGP_Modules.html">Initializing JetGP Modules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting_started/hyperparameter_optimization.html">Hyperparameter Optimization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting_started/making_predictions.html">Making Predictions</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../JetGP_module_examples/index.html">JetGP Module Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/degp_getting_started.html">Derivative-Enhanced Gaussian Process (DEGP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/degp_kernel_comparison.html">1D DEGP Kernel Comparison</a></li>
+
+<li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/ddegp_getting_started.html">Directional Derivative-Enhanced Gaussian Process (DDEGP)</a></li>
+
+<li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/gddegp_getting_started.html">Generalized Directional Derivative-Enhanced Gaussian Process (GDDEGP)</a></li>
+
+
+<li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../JetGP_module_examples/active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/active_learning_branin_hoo.html">Cost-Aware Active Learning on the 2D Branin-Hoo Function</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/active_learning_cost_comparison.html">Budgeted Cost-Aware Policy Comparison</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/hypad_naive_vs_costaware.html">Naive Gradient-Enhanced Baseline vs. Cost-Aware Active Learning</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../numerical_examples/index.html">Numerical Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../numerical_examples/DEGP_index/index.html">DEGP Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../numerical_examples/DEGP_index/DEGP.html">1D Arbitrary Order Derivative-Enhanced Gaussian Process Numerical Example</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../numerical_examples/DEGP_index/DEGP_4d_sparse.html">High-Dimensional DEGP Tutorial: 4D Function Approximation with 2D Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../numerical_examples/DEGP_index/DEGP_chain.html">Cycling Spatial Derivative Strategy for DEGP</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../numerical_examples/WDEGP_index/index.html">WDEGP Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../numerical_examples/WDEGP_index/DEGP_2d_sparse_hybrid.html">Sparse Derivative-Enhanced GP Tutorial: 2D Example</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../numerical_examples/WDEGP_index/4d_WDEGP_sparse_ders.html">4D Derivative-Enhanced GP with KMeans Submodel Clustering</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../numerical_examples/DDEGP_index/index.html">DDEGP Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../numerical_examples/DDEGP_index/DDEGP_3d.html">DEGP Tutorial: 3D Function Approximation with 2D Slice Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../numerical_examples/DDEGP_index/GDDEGP_3d.html">3D Example: GDDEGP on Hartmann3 Function with Multiple Directional Derivatives</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+</ul>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active"><a class="current reference internal" href="#">Benchmarks</a></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../help_and_reference/index.html">Help &amp; Reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../help_and_reference/changelog.html">Changelog</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../coverage/coverage.html">Coverage Report</a></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+  </div>
+  
+  <div id="rtd-footer-container"></div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/Samm-Py/jetgp" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/Samm-Py/jetgp/blob/main/docs/source/benchmarks/index.rst?plain=1" target="_blank"
+   class="btn btn-sm btn-source-file-button dropdown-item"
+   title="Show source"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-code"></i>
+  </span>
+<span class="btn__text-container">Show source</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/benchmarks/index.rst" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.rst</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button" title="light/dark" aria-label="light/dark" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"></i>
+  </button>
+`);
+</script>
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm pst-navbar-icon search-button search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+  </button>
+`);
+</script>
+<button class="sidebar-toggle secondary-toggle btn btn-sm" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Benchmarks</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#setup">Setup</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#degp-against-gpytorch-and-gekpls">DEGP against GPyTorch and GEKPLS</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#active-subspace-10d">Active subspace (10D)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gddegp-on-morris">GDDEGP on Morris</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wdegp-on-morris">WDEGP on Morris</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sdegp-when-it-pays-off">SDEGP: when it pays off</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducing-these-results">Reproducing these results</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="benchmarks">
+<span id="id1"></span><h1>Benchmarks<a class="headerlink" href="#benchmarks" title="Link to this heading">#</a></h1>
+<p>This page measures how accurate JetGP’s models are and how long they take to train on the benchmark
+problems from the JetGP paper (<a class="reference external" href="https://doi.org/10.1016/j.softx.2026.102734">Roberts et al., SoftwareX, 2026</a>, Sections 4.2–4.5), rerun in December 2026. Each
+case reports two numbers, averaged over five training designs: the normalized root-mean-square error
+(NRMSE) on held-out test points, and the wall-clock time to train the model. DEGP is compared with
+two other gradient-enhanced Gaussian process implementations, GPyTorch and GEKPLS, on three test
+functions. The later sections compare JetGP’s other models in the same way: DDEGP on an
+active-subspace problem, GDDEGP and WDEGP on the Morris function, and, new here, SDEGP against DEGP
+and WDEGP. Every comparison is made at the same number of training points N, because in practice
+each point is usually an expensive simulation together with its derivatives. The timings differ from
+the paper’s, which came from another machine and an earlier version of JetGP.</p>
+<section id="setup">
+<h2>Setup<a class="headerlink" href="#setup" title="Link to this heading">#</a></h2>
+<p>All timings come from one laptop (AMD Ryzen 7 5800HS, 8 cores, 12 GB under WSL 2), run one case at
+a time. JetGP and GEKPLS (SMT 2.10.1) use NumPy with OpenBLAS; GPyTorch 1.13 uses PyTorch 2.2.2 with
+Intel MKL. On this processor, MKL takes about 1.25× as long as OpenBLAS to multiply double-precision
+matrices and factors them 2–3× faster, so part of a timing gap between libraries can come from the
+BLAS rather than the method.</p>
+<p>Each training set is a Latin hypercube design of N points, drawn with five different seeds, with the
+function value and its gradient at every point; the later sections note where a model uses fewer
+derivatives. The test set is a fixed Latin hypercube design of 2000 points. NRMSE is the
+root-mean-square error on the test set divided by the range of the test outputs, which makes it
+comparable between functions, and training time is the wall-clock time to fit the model. All JetGP
+models use an anisotropic squared-exponential kernel, with hyperparameters found by JADE (population
+10, 10 generations) followed by one L-BFGS-B refinement of the best candidate. GPyTorch uses its
+gradient kernel (RBFKernelGrad, one length scale per input), trained with Adam at PyTorch’s default
+learning rate of 0.001 and reported after 100, 200, 500 and 1000 iterations. GEKPLS (SMT) uses d
+partial-least-squares components and builds one extra point around each training point from its
+gradient; GEKPLS-ndim builds d extra points.</p>
+</section>
+<section id="degp-against-gpytorch-and-gekpls">
+<h2>DEGP against GPyTorch and GEKPLS<a class="headerlink" href="#degp-against-gpytorch-and-gekpls" title="Link to this heading">#</a></h2>
+<p>JetGP DEGP has the lowest error in all nine cases (Fig. 1) and usually trains second-fastest, behind
+plain GEKPLS, whose error on Morris barely improves with N. GEKPLS-ndim comes close in accuracy on
+the two smaller functions but is the slowest method on Morris at N ≥ 100. With default Adam settings,
+more GPyTorch iterations lower its error at a proportional cost in time; on Morris at N = 200, 1000
+iterations end with about 3× JetGP’s error after 23× its training time.</p>
+<figure class="align-default" id="id18">
+<a class="reference internal image-reference" href="../_images/fig1_degp_baselines.png"><img alt="NRMSE and training time against the number of training points for JetGP DEGP, GPyTorch and GEKPLS on the OTL circuit, Borehole and Morris functions." src="../_images/fig1_degp_baselines.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">NRMSE (top) and training time (bottom) against the number of training points N on the OTL
+circuit (6D), Borehole (8D) and Morris (20D) functions. Lines join the means over 5 seeds;
+faint marks are single seeds.</span><a class="headerlink" href="#id18" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
+<p>Mean NRMSE (training time) over 5 seeds.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-0">
+OTL circuit (6D)</label><div class="sd-tab-content docutils">
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head stub"><p>Method</p></th>
+<th class="head"><p>N = 6 (d)</p></th>
+<th class="head"><p>N = 30 (5d)</p></th>
+<th class="head"><p>N = 60 (10d)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><th class="stub"><p>JetGP DEGP</p></th>
+<td><p>1.06e-2 (0.32 s)</p></td>
+<td><p>1.17e-3 (0.39 s)</p></td>
+<td><p>2.70e-4 (0.76 s)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>GPyTorch (100)</p></th>
+<td><p>7.14e-2 (0.39 s)</p></td>
+<td><p>2.95e-2 (0.67 s)</p></td>
+<td><p>2.04e-2 (1.80 s)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>GPyTorch (200)</p></th>
+<td><p>6.59e-2 (0.83 s)</p></td>
+<td><p>2.61e-2 (1.44 s)</p></td>
+<td><p>1.81e-2 (3.73 s)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>GPyTorch (500)</p></th>
+<td><p>5.33e-2 (2.04 s)</p></td>
+<td><p>1.85e-2 (3.55 s)</p></td>
+<td><p>1.30e-2 (9.46 s)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>GPyTorch (1000)</p></th>
+<td><p>3.61e-2 (3.98 s)</p></td>
+<td><p>1.13e-2 (7.15 s)</p></td>
+<td><p>7.98e-3 (19.0 s)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>GEKPLS</p></th>
+<td><p>2.81e-2 (0.16 s)</p></td>
+<td><p>4.08e-3 (0.25 s)</p></td>
+<td><p>2.11e-3 (0.47 s)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>GEKPLS-ndim</p></th>
+<td><p>2.61e-2 (0.19 s)</p></td>
+<td><p>1.34e-3 (1.09 s)</p></td>
+<td><p>6.27e-4 (4.22 s)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-1">
+Borehole (8D)</label><div class="sd-tab-content docutils">
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head stub"><p>Method</p></th>
+<th class="head"><p>N = 8 (d)</p></th>
+<th class="head"><p>N = 40 (5d)</p></th>
+<th class="head"><p>N = 80 (10d)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><th class="stub"><p>JetGP DEGP</p></th>
+<td><p>6.51e-3 (0.35 s)</p></td>
+<td><p>5.37e-4 (0.59 s)</p></td>
+<td><p>3.32e-4 (2.13 s)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>GPyTorch (100)</p></th>
+<td><p>8.88e-2 (0.40 s)</p></td>
+<td><p>4.02e-2 (1.30 s)</p></td>
+<td><p>3.06e-2 (5.98 s)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>GPyTorch (200)</p></th>
+<td><p>8.31e-2 (0.80 s)</p></td>
+<td><p>3.47e-2 (2.83 s)</p></td>
+<td><p>2.63e-2 (12.3 s)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>GPyTorch (500)</p></th>
+<td><p>7.22e-2 (2.09 s)</p></td>
+<td><p>2.41e-2 (6.93 s)</p></td>
+<td><p>1.81e-2 (30.3 s)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>GPyTorch (1000)</p></th>
+<td><p>5.96e-2 (4.20 s)</p></td>
+<td><p>1.45e-2 (14.4 s)</p></td>
+<td><p>1.07e-2 (61.0 s)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>GEKPLS</p></th>
+<td><p>3.55e-2 (0.22 s)</p></td>
+<td><p>2.22e-3 (0.41 s)</p></td>
+<td><p>1.01e-3 (1.02 s)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>GEKPLS-ndim</p></th>
+<td><p>8.59e-3 (0.36 s)</p></td>
+<td><p>9.48e-4 (4.23 s)</p></td>
+<td><p>6.05e-4 (20.1 s)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<input id="sd-tab-item-2" name="sd-tab-set-0" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-2">
+Morris (20D)</label><div class="sd-tab-content docutils">
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head stub"><p>Method</p></th>
+<th class="head"><p>N = 20 (d)</p></th>
+<th class="head"><p>N = 100 (5d)</p></th>
+<th class="head"><p>N = 200 (10d)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><th class="stub"><p>JetGP DEGP</p></th>
+<td><p>4.94e-2 (0.73 s)</p></td>
+<td><p>1.59e-2 (18.8 s)</p></td>
+<td><p>9.61e-3 (101 s)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>GPyTorch (100)</p></th>
+<td><p>8.45e-2 (1.88 s)</p></td>
+<td><p>6.14e-2 (46.8 s)</p></td>
+<td><p>5.13e-2 (235 s) <a class="footnote-reference brackets" href="#batched" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>GPyTorch (200)</p></th>
+<td><p>8.02e-2 (3.69 s)</p></td>
+<td><p>5.58e-2 (92.1 s)</p></td>
+<td><p>4.62e-2 (463 s) <a class="footnote-reference brackets" href="#batched" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>GPyTorch (500)</p></th>
+<td><p>7.04e-2 (9.50 s)</p></td>
+<td><p>4.49e-2 (233 s)</p></td>
+<td><p>3.68e-2 (1166 s) <a class="footnote-reference brackets" href="#batched" id="id4" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>GPyTorch (1000)</p></th>
+<td><p>6.00e-2 (19.1 s)</p></td>
+<td><p>3.45e-2 (467 s)</p></td>
+<td><p>2.90e-2 (2334 s) <a class="footnote-reference brackets" href="#batched" id="id5" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>GEKPLS</p></th>
+<td><p>1.10e-1 (0.77 s)</p></td>
+<td><p>1.12e-1 (4.19 s)</p></td>
+<td><p>1.04e-1 (16.7 s)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>GEKPLS-ndim</p></th>
+<td><p>7.11e-2 (17.9 s)</p></td>
+<td><p>5.73e-2 (626 s)</p></td>
+<td><p>4.72e-2 (2908 s)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Ratios to JetGP DEGP</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">NRMSE ratio (training-time ratio): each method’s mean divided by JetGP DEGP’s;
+below 1 is better.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-3">
+OTL circuit (6D)</label><div class="sd-tab-content docutils">
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head stub"><p class="sd-card-text">Method</p></th>
+<th class="head"><p class="sd-card-text">N = 6 (d)</p></th>
+<th class="head"><p class="sd-card-text">N = 30 (5d)</p></th>
+<th class="head"><p class="sd-card-text">N = 60 (10d)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">GPyTorch (100)</p></th>
+<td><p class="sd-card-text">6.72 (1.22)</p></td>
+<td><p class="sd-card-text">25.26 (1.70)</p></td>
+<td><p class="sd-card-text">75.47 (2.36)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">GPyTorch (200)</p></th>
+<td><p class="sd-card-text">6.20 (2.61)</p></td>
+<td><p class="sd-card-text">22.32 (3.68)</p></td>
+<td><p class="sd-card-text">66.91 (4.89)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">GPyTorch (500)</p></th>
+<td><p class="sd-card-text">5.02 (6.41)</p></td>
+<td><p class="sd-card-text">15.79 (9.09)</p></td>
+<td><p class="sd-card-text">48.25 (12.40)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">GPyTorch (1000)</p></th>
+<td><p class="sd-card-text">3.39 (12.51)</p></td>
+<td><p class="sd-card-text">9.69 (18.30)</p></td>
+<td><p class="sd-card-text">29.50 (24.93)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">GEKPLS</p></th>
+<td><p class="sd-card-text">2.64 (0.49)</p></td>
+<td><p class="sd-card-text">3.49 (0.64)</p></td>
+<td><p class="sd-card-text">7.82 (0.62)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">GEKPLS-ndim</p></th>
+<td><p class="sd-card-text">2.45 (0.61)</p></td>
+<td><p class="sd-card-text">1.15 (2.79)</p></td>
+<td><p class="sd-card-text">2.32 (5.53)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<input id="sd-tab-item-4" name="sd-tab-set-1" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-4">
+Borehole (8D)</label><div class="sd-tab-content docutils">
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head stub"><p class="sd-card-text">Method</p></th>
+<th class="head"><p class="sd-card-text">N = 8 (d)</p></th>
+<th class="head"><p class="sd-card-text">N = 40 (5d)</p></th>
+<th class="head"><p class="sd-card-text">N = 80 (10d)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">GPyTorch (100)</p></th>
+<td><p class="sd-card-text">13.63 (1.15)</p></td>
+<td><p class="sd-card-text">74.88 (2.22)</p></td>
+<td><p class="sd-card-text">92.13 (2.81)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">GPyTorch (200)</p></th>
+<td><p class="sd-card-text">12.76 (2.28)</p></td>
+<td><p class="sd-card-text">64.60 (4.81)</p></td>
+<td><p class="sd-card-text">79.24 (5.79)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">GPyTorch (500)</p></th>
+<td><p class="sd-card-text">11.08 (5.97)</p></td>
+<td><p class="sd-card-text">44.79 (11.80)</p></td>
+<td><p class="sd-card-text">54.45 (14.22)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">GPyTorch (1000)</p></th>
+<td><p class="sd-card-text">9.16 (11.99)</p></td>
+<td><p class="sd-card-text">26.99 (24.50)</p></td>
+<td><p class="sd-card-text">32.08 (28.67)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">GEKPLS</p></th>
+<td><p class="sd-card-text">5.45 (0.62)</p></td>
+<td><p class="sd-card-text">4.14 (0.70)</p></td>
+<td><p class="sd-card-text">3.03 (0.48)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">GEKPLS-ndim</p></th>
+<td><p class="sd-card-text">1.32 (1.04)</p></td>
+<td><p class="sd-card-text">1.76 (7.19)</p></td>
+<td><p class="sd-card-text">1.82 (9.44)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<input id="sd-tab-item-5" name="sd-tab-set-1" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-5">
+Morris (20D)</label><div class="sd-tab-content docutils">
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head stub"><p class="sd-card-text">Method</p></th>
+<th class="head"><p class="sd-card-text">N = 20 (d)</p></th>
+<th class="head"><p class="sd-card-text">N = 100 (5d)</p></th>
+<th class="head"><p class="sd-card-text">N = 200 (10d)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">GPyTorch (100)</p></th>
+<td><p class="sd-card-text">1.71 (2.59)</p></td>
+<td><p class="sd-card-text">3.86 (2.49)</p></td>
+<td><p class="sd-card-text">5.33 (2.32) <a class="footnote-reference brackets" href="#batched" id="id6" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">GPyTorch (200)</p></th>
+<td><p class="sd-card-text">1.63 (5.08)</p></td>
+<td><p class="sd-card-text">3.51 (4.90)</p></td>
+<td><p class="sd-card-text">4.81 (4.56) <a class="footnote-reference brackets" href="#batched" id="id7" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">GPyTorch (500)</p></th>
+<td><p class="sd-card-text">1.43 (13.07)</p></td>
+<td><p class="sd-card-text">2.82 (12.36)</p></td>
+<td><p class="sd-card-text">3.83 (11.49) <a class="footnote-reference brackets" href="#batched" id="id8" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">GPyTorch (1000)</p></th>
+<td><p class="sd-card-text">1.22 (26.29)</p></td>
+<td><p class="sd-card-text">2.17 (24.80)</p></td>
+<td><p class="sd-card-text">3.01 (23.00) <a class="footnote-reference brackets" href="#batched" id="id9" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">GEKPLS</p></th>
+<td><p class="sd-card-text">2.23 (1.06)</p></td>
+<td><p class="sd-card-text">7.02 (0.22)</p></td>
+<td><p class="sd-card-text">10.84 (0.16)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">GEKPLS-ndim</p></th>
+<td><p class="sd-card-text">1.44 (24.66)</p></td>
+<td><p class="sd-card-text">3.60 (33.26)</p></td>
+<td><p class="sd-card-text">4.91 (28.66)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</details></section>
+<section id="active-subspace-10d">
+<h2>Active subspace (10D)<a class="headerlink" href="#active-subspace-10d" title="Link to this heading">#</a></h2>
+<p>The active-subspace function varies only along two known directions, and DDEGP uses just the
+derivatives along those two directions at each point, instead of all ten partial derivatives. That
+makes it the fastest to train at N ≥ 50, but less accurate: its error is the highest of all methods
+at N = 10 and 50, and about 1.7× DEGP’s at N = 50 and 100 (Fig. 2). DEGP is about as accurate as the
+best baselines, GEKPLS-ndim and GPyTorch at 1000 iterations, at a fraction of their training time.</p>
+<figure class="align-default" id="id19">
+<a class="reference internal image-reference" href="../_images/fig2_active_subspace.png"><img alt="NRMSE and training time against the number of training points on the 10D active subspace problem." src="../_images/fig2_active_subspace.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">NRMSE (left) and training time (right) on the active subspace problem (10D): JetGP DDEGP with
+two directions, JetGP DEGP with the full gradient, and the baselines.</span><a class="headerlink" href="#id19" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
+<p>Mean NRMSE (training time) over 5 seeds.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head stub"><p>Method</p></th>
+<th class="head"><p>N = 10 (d)</p></th>
+<th class="head"><p>N = 50 (5d)</p></th>
+<th class="head"><p>N = 100 (10d)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><th class="stub"><p>JetGP DDEGP (2 directions)</p></th>
+<td><p>1.87e-1 (0.32 s)</p></td>
+<td><p>1.42e-1 (0.45 s)</p></td>
+<td><p>1.01e-1 (0.74 s)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>JetGP DEGP</p></th>
+<td><p>1.58e-1 (0.34 s)</p></td>
+<td><p>8.31e-2 (0.91 s)</p></td>
+<td><p>5.95e-2 (3.10 s)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>GPyTorch (100)</p></th>
+<td><p>1.67e-1 (0.48 s)</p></td>
+<td><p>1.21e-1 (3.32 s)</p></td>
+<td><p>1.03e-1 (11.3 s)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>GPyTorch (200)</p></th>
+<td><p>1.65e-1 (0.94 s)</p></td>
+<td><p>1.14e-1 (6.67 s)</p></td>
+<td><p>9.45e-2 (22.8 s)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>GPyTorch (500)</p></th>
+<td><p>1.60e-1 (2.36 s)</p></td>
+<td><p>9.86e-2 (16.7 s)</p></td>
+<td><p>7.55e-2 (56.9 s)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>GPyTorch (1000)</p></th>
+<td><p>1.55e-1 (4.66 s)</p></td>
+<td><p>8.89e-2 (33.3 s)</p></td>
+<td><p>6.55e-2 (115 s)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>GEKPLS</p></th>
+<td><p>1.71e-1 (0.28 s)</p></td>
+<td><p>1.21e-1 (0.65 s)</p></td>
+<td><p>1.05e-1 (1.78 s)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>GEKPLS-ndim</p></th>
+<td><p>1.60e-1 (0.72 s)</p></td>
+<td><p>8.26e-2 (14.1 s)</p></td>
+<td><p>5.90e-2 (72.2 s)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Ratios to JetGP DDEGP (2 directions)</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">NRMSE ratio (training-time ratio): each method’s mean divided by JetGP DDEGP (2 directions)’s;
+below 1 is better.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head stub"><p class="sd-card-text">Method</p></th>
+<th class="head"><p class="sd-card-text">N = 10 (d)</p></th>
+<th class="head"><p class="sd-card-text">N = 50 (5d)</p></th>
+<th class="head"><p class="sd-card-text">N = 100 (10d)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">JetGP DEGP</p></th>
+<td><p class="sd-card-text">0.85 (1.08)</p></td>
+<td><p class="sd-card-text">0.58 (2.02)</p></td>
+<td><p class="sd-card-text">0.59 (4.19)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">GPyTorch (100)</p></th>
+<td><p class="sd-card-text">0.89 (1.51)</p></td>
+<td><p class="sd-card-text">0.85 (7.37)</p></td>
+<td><p class="sd-card-text">1.01 (15.32)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">GPyTorch (200)</p></th>
+<td><p class="sd-card-text">0.88 (2.97)</p></td>
+<td><p class="sd-card-text">0.80 (14.79)</p></td>
+<td><p class="sd-card-text">0.93 (30.78)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">GPyTorch (500)</p></th>
+<td><p class="sd-card-text">0.85 (7.47)</p></td>
+<td><p class="sd-card-text">0.69 (37.03)</p></td>
+<td><p class="sd-card-text">0.75 (76.91)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">GPyTorch (1000)</p></th>
+<td><p class="sd-card-text">0.83 (14.71)</p></td>
+<td><p class="sd-card-text">0.62 (73.88)</p></td>
+<td><p class="sd-card-text">0.65 (155.49)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">GEKPLS</p></th>
+<td><p class="sd-card-text">0.91 (0.89)</p></td>
+<td><p class="sd-card-text">0.85 (1.44)</p></td>
+<td><p class="sd-card-text">1.04 (2.41)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">GEKPLS-ndim</p></th>
+<td><p class="sd-card-text">0.85 (2.27)</p></td>
+<td><p class="sd-card-text">0.58 (31.17)</p></td>
+<td><p class="sd-card-text">0.58 (97.60)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</details></section>
+<section id="gddegp-on-morris">
+<h2>GDDEGP on Morris<a class="headerlink" href="#gddegp-on-morris" title="Link to this heading">#</a></h2>
+<p>GDDEGP uses q derivatives at each training point, along random directions that change from point to
+point, instead of all 20 partial derivatives. All three variants train faster than every other method
+at every N, and more directions lower the error once N ≥ 100 (Fig. 3). With three directions at
+N = 200, GDDEGP has about 3.4× DEGP’s error but trains about 23× faster; from N = 100 on, it is more
+accurate than GEKPLS, GEKPLS-ndim and GPyTorch at 100 iterations, though not GPyTorch at 1000.</p>
+<figure class="align-default" id="id20">
+<a class="reference internal image-reference" href="../_images/fig3_gddegp.png"><img alt="NRMSE and training time against the number of training points for GDDEGP with one to three directions per point on the Morris function." src="../_images/fig3_gddegp.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">NRMSE (left) and training time (right) on the Morris function (20D): GDDEGP with q = 1, 2, 3
+directional derivatives per training point, JetGP DEGP, and the baselines.</span><a class="headerlink" href="#id20" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
+<p>Mean NRMSE (training time) over 5 seeds.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head stub"><p>Method</p></th>
+<th class="head"><p>N = 20 (d)</p></th>
+<th class="head"><p>N = 100 (5d)</p></th>
+<th class="head"><p>N = 200 (10d)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><th class="stub"><p>GDDEGP (q = 1)</p></th>
+<td><p>9.67e-2 (0.33 s)</p></td>
+<td><p>5.57e-2 (0.52 s)</p></td>
+<td><p>4.21e-2 (1.29 s)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>GDDEGP (q = 2)</p></th>
+<td><p>9.65e-2 (0.36 s)</p></td>
+<td><p>4.80e-2 (0.79 s)</p></td>
+<td><p>3.55e-2 (2.42 s)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>GDDEGP (q = 3)</p></th>
+<td><p>9.05e-2 (0.39 s)</p></td>
+<td><p>4.23e-2 (1.25 s)</p></td>
+<td><p>3.24e-2 (4.47 s)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>JetGP DEGP</p></th>
+<td><p>4.94e-2 (0.73 s)</p></td>
+<td><p>1.59e-2 (18.8 s)</p></td>
+<td><p>9.61e-3 (101 s)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>GPyTorch (100)</p></th>
+<td><p>8.45e-2 (1.88 s)</p></td>
+<td><p>6.14e-2 (46.8 s)</p></td>
+<td><p>5.13e-2 (235 s) <a class="footnote-reference brackets" href="#batched" id="id10" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>GPyTorch (1000)</p></th>
+<td><p>6.00e-2 (19.1 s)</p></td>
+<td><p>3.45e-2 (467 s)</p></td>
+<td><p>2.90e-2 (2334 s) <a class="footnote-reference brackets" href="#batched" id="id11" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>GEKPLS</p></th>
+<td><p>1.10e-1 (0.77 s)</p></td>
+<td><p>1.12e-1 (4.19 s)</p></td>
+<td><p>1.04e-1 (16.7 s)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>GEKPLS-ndim</p></th>
+<td><p>7.11e-2 (17.9 s)</p></td>
+<td><p>5.73e-2 (626 s)</p></td>
+<td><p>4.72e-2 (2908 s)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Ratios to GDDEGP (q = 1)</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">NRMSE ratio (training-time ratio): each method’s mean divided by GDDEGP (q = 1)’s;
+below 1 is better.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head stub"><p class="sd-card-text">Method</p></th>
+<th class="head"><p class="sd-card-text">N = 20 (d)</p></th>
+<th class="head"><p class="sd-card-text">N = 100 (5d)</p></th>
+<th class="head"><p class="sd-card-text">N = 200 (10d)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">GDDEGP (q = 2)</p></th>
+<td><p class="sd-card-text">1.00 (1.08)</p></td>
+<td><p class="sd-card-text">0.86 (1.51)</p></td>
+<td><p class="sd-card-text">0.84 (1.87)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">GDDEGP (q = 3)</p></th>
+<td><p class="sd-card-text">0.94 (1.17)</p></td>
+<td><p class="sd-card-text">0.76 (2.40)</p></td>
+<td><p class="sd-card-text">0.77 (3.46)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">JetGP DEGP</p></th>
+<td><p class="sd-card-text">0.51 (2.18)</p></td>
+<td><p class="sd-card-text">0.29 (36.14)</p></td>
+<td><p class="sd-card-text">0.23 (78.43)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">GPyTorch (100)</p></th>
+<td><p class="sd-card-text">0.87 (5.64)</p></td>
+<td><p class="sd-card-text">1.10 (89.81)</p></td>
+<td><p class="sd-card-text">1.22 (182.00) <a class="footnote-reference brackets" href="#batched" id="id12" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">GPyTorch (1000)</p></th>
+<td><p class="sd-card-text">0.62 (57.32)</p></td>
+<td><p class="sd-card-text">0.62 (896.17)</p></td>
+<td><p class="sd-card-text">0.69 (1803.96) <a class="footnote-reference brackets" href="#batched" id="id13" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">GEKPLS</p></th>
+<td><p class="sd-card-text">1.14 (2.31)</p></td>
+<td><p class="sd-card-text">2.01 (8.05)</p></td>
+<td><p class="sd-card-text">2.48 (12.93)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">GEKPLS-ndim</p></th>
+<td><p class="sd-card-text">0.74 (53.76)</p></td>
+<td><p class="sd-card-text">1.03 (1201.85)</p></td>
+<td><p class="sd-card-text">1.12 (2247.70)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</details></section>
+<section id="wdegp-on-morris">
+<h2>WDEGP on Morris<a class="headerlink" href="#wdegp-on-morris" title="Link to this heading">#</a></h2>
+<p>WDEGP combines submodels that each see every function value but only part of the gradient data: one
+training point’s gradient per submodel in the standard version, or those of a small group of nearby
+points in the grouped version. It trains faster than DEGP at every N, but its error falls behind as N
+grows, to about 2.6× DEGP’s at N = 200; grouping saves a little more time for slightly higher error
+(Fig. 4). From N = 100 on, both versions are more accurate than every baseline, including GPyTorch at
+1000 iterations, in a small fraction of its training time.</p>
+<figure class="align-default" id="id21">
+<a class="reference internal image-reference" href="../_images/fig4_wdegp.png"><img alt="NRMSE and training time against the number of training points for standard and grouped WDEGP on the Morris function." src="../_images/fig4_wdegp.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">NRMSE (left) and training time (right) on the Morris function (20D): WDEGP with one submodel per
+training point (standard) and with grouped submodels, JetGP DEGP, and the baselines.</span><a class="headerlink" href="#id21" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
+<p>Mean NRMSE (training time) over 5 seeds.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head stub"><p>Method</p></th>
+<th class="head"><p>N = 20 (d)</p></th>
+<th class="head"><p>N = 100 (5d)</p></th>
+<th class="head"><p>N = 200 (10d)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><th class="stub"><p>WDEGP (standard)</p></th>
+<td><p>6.70e-2 (0.60 s)</p></td>
+<td><p>3.07e-2 (8.83 s)</p></td>
+<td><p>2.47e-2 (42.1 s)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>WDEGP (grouped)</p></th>
+<td><p>6.70e-2 (0.53 s)</p></td>
+<td><p>3.22e-2 (7.60 s)</p></td>
+<td><p>2.69e-2 (30.4 s)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>JetGP DEGP</p></th>
+<td><p>4.94e-2 (0.73 s)</p></td>
+<td><p>1.59e-2 (18.8 s)</p></td>
+<td><p>9.61e-3 (101 s)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>GPyTorch (100)</p></th>
+<td><p>8.45e-2 (1.88 s)</p></td>
+<td><p>6.14e-2 (46.8 s)</p></td>
+<td><p>5.13e-2 (235 s) <a class="footnote-reference brackets" href="#batched" id="id14" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>GPyTorch (1000)</p></th>
+<td><p>6.00e-2 (19.1 s)</p></td>
+<td><p>3.45e-2 (467 s)</p></td>
+<td><p>2.90e-2 (2334 s) <a class="footnote-reference brackets" href="#batched" id="id15" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>GEKPLS</p></th>
+<td><p>1.10e-1 (0.77 s)</p></td>
+<td><p>1.12e-1 (4.19 s)</p></td>
+<td><p>1.04e-1 (16.7 s)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>GEKPLS-ndim</p></th>
+<td><p>7.11e-2 (17.9 s)</p></td>
+<td><p>5.73e-2 (626 s)</p></td>
+<td><p>4.72e-2 (2908 s)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Ratios to WDEGP (standard)</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">NRMSE ratio (training-time ratio): each method’s mean divided by WDEGP (standard)’s;
+below 1 is better.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head stub"><p class="sd-card-text">Method</p></th>
+<th class="head"><p class="sd-card-text">N = 20 (d)</p></th>
+<th class="head"><p class="sd-card-text">N = 100 (5d)</p></th>
+<th class="head"><p class="sd-card-text">N = 200 (10d)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">WDEGP (grouped)</p></th>
+<td><p class="sd-card-text">1.00 (0.88)</p></td>
+<td><p class="sd-card-text">1.05 (0.86)</p></td>
+<td><p class="sd-card-text">1.09 (0.72)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">JetGP DEGP</p></th>
+<td><p class="sd-card-text">0.74 (1.22)</p></td>
+<td><p class="sd-card-text">0.52 (2.13)</p></td>
+<td><p class="sd-card-text">0.39 (2.41)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">GPyTorch (100)</p></th>
+<td><p class="sd-card-text">1.26 (3.15)</p></td>
+<td><p class="sd-card-text">2.00 (5.30)</p></td>
+<td><p class="sd-card-text">2.07 (5.59) <a class="footnote-reference brackets" href="#batched" id="id16" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">GPyTorch (1000)</p></th>
+<td><p class="sd-card-text">0.90 (31.96)</p></td>
+<td><p class="sd-card-text">1.12 (52.85)</p></td>
+<td><p class="sd-card-text">1.17 (55.39) <a class="footnote-reference brackets" href="#batched" id="id17" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">GEKPLS</p></th>
+<td><p class="sd-card-text">1.64 (1.29)</p></td>
+<td><p class="sd-card-text">3.64 (0.47)</p></td>
+<td><p class="sd-card-text">4.22 (0.40)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">GEKPLS-ndim</p></th>
+<td><p class="sd-card-text">1.06 (29.97)</p></td>
+<td><p class="sd-card-text">1.87 (70.88)</p></td>
+<td><p class="sd-card-text">1.91 (69.01)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</details></section>
+<section id="sdegp-when-it-pays-off">
+<h2>SDEGP: when it pays off<a class="headerlink" href="#sdegp-when-it-pays-off" title="Link to this heading">#</a></h2>
+<p>SDEGP uses all of DEGP’s data and predicts with the full DEGP model; it only approximates the
+likelihood used to fit the hyperparameters, by combining the likelihoods of small groups of nearby
+points. At the same N it is slightly less accurate than DEGP but trains much faster once N ≥ 100: at
+N = 200, with about 10 points per group, it has 1.27× DEGP’s error in about a ninth of the training
+time, and smaller groups save more time for a little more error (Fig. 5). It beats WDEGP on accuracy
+at every N and on time from N = 100 on, so on this test it pays off when fitting time, not the cost
+of collecting data, is what limits N; we have tested it only on Morris.</p>
+<figure class="align-default" id="id22">
+<a class="reference internal image-reference" href="../_images/fig5_sdegp.png"><img alt="NRMSE and training time against the number of training points for DEGP, SDEGP and WDEGP on the Morris function." src="../_images/fig5_sdegp.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">NRMSE (left) and training time (right) on the Morris function (20D): JetGP DEGP, SDEGP with
+about 10 and about 5 points per group, and WDEGP (standard and grouped).</span><a class="headerlink" href="#id22" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
+<p>Mean NRMSE (training time) over 5 seeds.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head stub"><p>Method</p></th>
+<th class="head"><p>N = 20 (d)</p></th>
+<th class="head"><p>N = 100 (5d)</p></th>
+<th class="head"><p>N = 200 (10d)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><th class="stub"><p>JetGP DEGP</p></th>
+<td><p>4.94e-2 (0.73 s)</p></td>
+<td><p>1.59e-2 (18.8 s)</p></td>
+<td><p>9.61e-3 (101 s)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>SDEGP (10 points per group)</p></th>
+<td><p>5.14e-2 (0.73 s)</p></td>
+<td><p>1.84e-2 (5.79 s)</p></td>
+<td><p>1.22e-2 (11.4 s)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>SDEGP (5 points per group)</p></th>
+<td><p>5.53e-2 (0.87 s)</p></td>
+<td><p>1.88e-2 (3.79 s)</p></td>
+<td><p>1.30e-2 (6.94 s)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p>WDEGP (standard)</p></th>
+<td><p>6.70e-2 (0.60 s)</p></td>
+<td><p>3.07e-2 (8.83 s)</p></td>
+<td><p>2.47e-2 (42.1 s)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p>WDEGP (grouped)</p></th>
+<td><p>6.70e-2 (0.53 s)</p></td>
+<td><p>3.22e-2 (7.60 s)</p></td>
+<td><p>2.69e-2 (30.4 s)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Ratios to JetGP DEGP</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">NRMSE ratio (training-time ratio): each method’s mean divided by JetGP DEGP’s;
+below 1 is better.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head stub"><p class="sd-card-text">Method</p></th>
+<th class="head"><p class="sd-card-text">N = 20 (d)</p></th>
+<th class="head"><p class="sd-card-text">N = 100 (5d)</p></th>
+<th class="head"><p class="sd-card-text">N = 200 (10d)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">SDEGP (10 points per group)</p></th>
+<td><p class="sd-card-text">1.04 (1.01)</p></td>
+<td><p class="sd-card-text">1.16 (0.31)</p></td>
+<td><p class="sd-card-text">1.27 (0.11)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">SDEGP (5 points per group)</p></th>
+<td><p class="sd-card-text">1.12 (1.19)</p></td>
+<td><p class="sd-card-text">1.18 (0.20)</p></td>
+<td><p class="sd-card-text">1.35 (0.07)</p></td>
+</tr>
+<tr class="row-even"><th class="stub"><p class="sd-card-text">WDEGP (standard)</p></th>
+<td><p class="sd-card-text">1.36 (0.82)</p></td>
+<td><p class="sd-card-text">1.93 (0.47)</p></td>
+<td><p class="sd-card-text">2.57 (0.42)</p></td>
+</tr>
+<tr class="row-odd"><th class="stub"><p class="sd-card-text">WDEGP (grouped)</p></th>
+<td><p class="sd-card-text">1.36 (0.73)</p></td>
+<td><p class="sd-card-text">2.02 (0.40)</p></td>
+<td><p class="sd-card-text">2.79 (0.30)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</details></section>
+<section id="reproducing-these-results">
+<h2>Reproducing these results<a class="headerlink" href="#reproducing-these-results" title="Link to this heading">#</a></h2>
+<p>The benchmark scripts are in the repository’s <a class="reference external" href="https://github.com/Samm-Py/jetgp/tree/main/tests">tests/</a>
+folder, one per method and test function (<code class="docutils literal notranslate"><span class="pre">tests/jetgp_degp/</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/gpytorch/</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/gek/</span></code>
+and so on), with a runner for each group in <code class="docutils literal notranslate"><span class="pre">tests/bash_scripts/</span></code>. Each run appends its result to
+<code class="docutils literal notranslate"><span class="pre">tests/data/</span></code>, whose README records the machine, package versions and dates of the runs on this
+page; GPyTorch and GEKPLS need their own environment (GPyTorch 1.13 with PyTorch 2.2.2, SMT 2.10.1).
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">tests/plots/plot_benchmarks_page.py</span></code> redraws this page’s figures and tables from those
+results. The results behind the paper, timed on a different machine, are kept at the tag
+<a class="reference external" href="https://github.com/Samm-Py/jetgp/tree/softwarex-2026-data/tests/data">softwarex-2026-data</a>.</p>
+<p class="rubric">Notes</p>
+<aside class="footnote-list brackets">
+<aside class="footnote brackets" id="batched" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></span>
+<span class="backrefs">(<a role="doc-backlink" href="#id2">1</a>,<a role="doc-backlink" href="#id3">2</a>,<a role="doc-backlink" href="#id4">3</a>,<a role="doc-backlink" href="#id5">4</a>,<a role="doc-backlink" href="#id6">5</a>,<a role="doc-backlink" href="#id7">6</a>,<a role="doc-backlink" href="#id8">7</a>,<a role="doc-backlink" href="#id9">8</a>,<a role="doc-backlink" href="#id10">9</a>,<a role="doc-backlink" href="#id11">10</a>,<a role="doc-backlink" href="#id12">11</a>,<a role="doc-backlink" href="#id13">12</a>,<a role="doc-backlink" href="#id14">13</a>,<a role="doc-backlink" href="#id15">14</a>,<a role="doc-backlink" href="#id16">15</a>,<a role="doc-backlink" href="#id17">16</a>)</span>
+<p>GPyTorch on Morris with N = 200: its posterior mean was predicted in batches of 200
+test points to fit in 12 GB. Training and NRMSE are unaffected.</p>
+</aside>
+</aside>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../numerical_examples/DDEGP_index/GDDEGP_3d.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">3D Example: GDDEGP on Hartmann3 Function with Multiple Directional Derivatives</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../help_and_reference/index.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Help &amp; Reference</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <div class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+  <div class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav class="bd-toc-nav page-toc">
+    <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#setup">Setup</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#degp-against-gpytorch-and-gekpls">DEGP against GPyTorch and GEKPLS</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#active-subspace-10d">Active subspace (10D)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gddegp-on-morris">GDDEGP on Morris</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wdegp-on-morris">WDEGP on Morris</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sdegp-when-it-pays-off">SDEGP: when it pays off</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducing-these-results">Reproducing these results</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Samuel Roberts
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2025, Samuel Roberts.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script src="../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b"></script>
+<script src="../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

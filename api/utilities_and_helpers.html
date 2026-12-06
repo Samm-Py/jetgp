@@ -250,6 +250,9 @@
 </details></li>
 </ul>
 <ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../benchmarks/index.html">Benchmarks</a></li>
+</ul>
+<ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../help_and_reference/index.html">Help &amp; Reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../help_and_reference/changelog.html">Changelog</a></li>
 </ul>
@@ -457,8 +460,10 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.check_gp_gradient"><code class="docutils literal notranslate"><span class="pre">check_gp_gradient()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.compare_OTI_indices"><code class="docutils literal notranslate"><span class="pre">compare_OTI_indices()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.convert_index_to_exponent_form"><code class="docutils literal notranslate"><span class="pre">convert_index_to_exponent_form()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.diag_block_size"><code class="docutils literal notranslate"><span class="pre">diag_block_size()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.ecl_acquisition"><code class="docutils literal notranslate"><span class="pre">ecl_acquisition()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.ecl_batch_acquisition"><code class="docutils literal notranslate"><span class="pre">ecl_batch_acquisition()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.explained_variance_fn"><code class="docutils literal notranslate"><span class="pre">explained_variance_fn()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.finite_difference_gradient"><code class="docutils literal notranslate"><span class="pre">finite_difference_gradient()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.flatten_der_indices"><code class="docutils literal notranslate"><span class="pre">flatten_der_indices()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.gen_OTI_indices"><code class="docutils literal notranslate"><span class="pre">gen_OTI_indices()</span></code></a></li>
@@ -479,6 +484,7 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.matern_from_sqdist"><code class="docutils literal notranslate"><span class="pre">matern_from_sqdist()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.matern_kernel_builder"><code class="docutils literal notranslate"><span class="pre">matern_kernel_builder()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.matern_kernel_grad_builder"><code class="docutils literal notranslate"><span class="pre">matern_kernel_grad_builder()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.n_oti_coefficients"><code class="docutils literal notranslate"><span class="pre">n_oti_coefficients()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.normalize_directions"><code class="docutils literal notranslate"><span class="pre">normalize_directions()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.normalize_directions_2"><code class="docutils literal notranslate"><span class="pre">normalize_directions_2()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.normalize_x_data_test"><code class="docutils literal notranslate"><span class="pre">normalize_x_data_test()</span></code></a></li>
@@ -486,6 +492,8 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.normalize_y_data"><code class="docutils literal notranslate"><span class="pre">normalize_y_data()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.normalize_y_data_directional"><code class="docutils literal notranslate"><span class="pre">normalize_y_data_directional()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.nrmse"><code class="docutils literal notranslate"><span class="pre">nrmse()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.predict_block_size"><code class="docutils literal notranslate"><span class="pre">predict_block_size()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.predict_in_blocks"><code class="docutils literal notranslate"><span class="pre">predict_in_blocks()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.pso"><code class="docutils literal notranslate"><span class="pre">pso()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.reshape_y_train"><code class="docutils literal notranslate"><span class="pre">reshape_y_train()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.robust_local_optimization"><code class="docutils literal notranslate"><span class="pre">robust_local_optimization()</span></code></a></li>
@@ -496,6 +504,8 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.transform_cov_directional"><code class="docutils literal notranslate"><span class="pre">transform_cov_directional()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.transform_predictions"><code class="docutils literal notranslate"><span class="pre">transform_predictions()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.transform_predictions_directional"><code class="docutils literal notranslate"><span class="pre">transform_predictions_directional()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.transform_var"><code class="docutils literal notranslate"><span class="pre">transform_var()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.transform_var_directional"><code class="docutils literal notranslate"><span class="pre">transform_var_directional()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.kernel_funcs.kernel_funcs.KernelFactory"><code class="docutils literal notranslate"><span class="pre">KernelFactory</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.kernel_funcs.kernel_funcs.KernelFactory.dim"><code class="docutils literal notranslate"><span class="pre">KernelFactory.dim</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.kernel_funcs.kernel_funcs.KernelFactory.normalize"><code class="docutils literal notranslate"><span class="pre">KernelFactory.normalize</span></code></a></li>
@@ -689,6 +699,14 @@ of each unique value in the original list.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="jetgp.utils.diag_block_size">
+<span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">diag_block_size</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_coef</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_arrays</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_outputs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">budget</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#diag_block_size"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.diag_block_size" title="Link to this definition">#</a></dt>
+<dd><p>Test points per sub-block when computing the diagonal of the test-test covariance.</p>
+<p>A sub-block of t points builds t x t OTI arrays (counted as in predict_block_size) and a
+real (n_outputs t) x (n_outputs t) covariance.</p>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="jetgp.utils.ecl_acquisition">
 <span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">ecl_acquisition</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mu_N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">var_N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#ecl_acquisition"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.ecl_acquisition" title="Link to this definition">#</a></dt>
 <dd><p>Entropy Contour Learning (ECL) acquisition function for gddegp models.</p>
@@ -769,6 +787,16 @@ the ECL criterion while maintaining diversity.</p>
 </pre></div>
 </div>
 </section>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="jetgp.utils.explained_variance_fn">
+<span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">explained_variance_fn</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">L</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">low</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#explained_variance_fn"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.explained_variance_fn" title="Link to this definition">#</a></dt>
+<dd><p>Callable <code class="docutils literal notranslate"><span class="pre">K_s</span> <span class="pre">-&gt;</span> <span class="pre">diag(K_s^T</span> <span class="pre">K^{-1}</span> <span class="pre">K_s)</span></code>, the variance explained by the training data.</p>
+<p>Uses the Cholesky factor <code class="docutils literal notranslate"><span class="pre">L</span></code> (<code class="docutils literal notranslate"><span class="pre">low</span></code> as returned by <code class="docutils literal notranslate"><span class="pre">cho_factor</span></code>); when the
+factorization failed, pass <code class="docutils literal notranslate"><span class="pre">L=None</span></code> and <code class="docutils literal notranslate"><span class="pre">K</span></code>, which is LU-factorized once. Solving
+with the LU factors is as accurate as <code class="docutils literal notranslate"><span class="pre">np.linalg.solve</span></code>; an explicit inverse is not
+when K is nearly singular.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1202,6 +1230,12 @@ points keep the closed form; coincident points take the series.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="jetgp.utils.n_oti_coefficients">
+<span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">n_oti_coefficients</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_bases</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#n_oti_coefficients"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.n_oti_coefficients" title="Link to this definition">#</a></dt>
+<dd><p>Coefficients per OTI number with <code class="docutils literal notranslate"><span class="pre">n_bases</span></code> imaginary bases, truncated at <code class="docutils literal notranslate"><span class="pre">order</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="jetgp.utils.normalize_directions">
 <span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">normalize_directions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sigmas_x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rays</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#normalize_directions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.normalize_directions" title="Link to this definition">#</a></dt>
 <dd><p>Normalize direction vectors (rays) based on input scaling.</p>
@@ -1352,8 +1386,10 @@ they are consistent with normalized input space.</p>
 - y_train[0] contains function values.
 - y_train[1:], if present, contain derivative values for each derivative component.</p>
 </dd>
-<dt>sigma_data<span class="classifier">float or None</span></dt><dd><p>Standard deviation of the observational noise (for function values).
-If provided, it will be normalized.</p>
+<dt>sigma_data<span class="classifier">array-like or None</span></dt><dd><p>Noise standard deviation of each observation, in the order of the stacked
+observations: function values, then each derivative at its locations.
+Each entry is scaled like its observation (1 / std_y for function values,
+the chain-rule factor for derivatives); the input is not modified.</p>
 </dd>
 <dt>der_indices<span class="classifier">list of lists</span></dt><dd><p>Multi-index derivative structures for each derivative component.</p>
 </dd>
@@ -1372,7 +1408,7 @@ If provided, it will be normalized.</p>
 </dd>
 <dt>mean_vec_x<span class="classifier">ndarray of shape (1, nvars)</span></dt><dd><p>Means of input variables.</p>
 </dd>
-<dt>noise_std_normalized<span class="classifier">float or None</span></dt><dd><p>Normalized observational noise standard deviation.</p>
+<dt>noise_std_normalized<span class="classifier">ndarray or None</span></dt><dd><p>Normalized noise standard deviation of each observation.</p>
 </dd>
 </dl>
 </section>
@@ -1471,6 +1507,69 @@ If provided, it will be normalized.</p>
 </pre></div>
 </div>
 </section>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="jetgp.utils.predict_block_size">
+<span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">predict_block_size</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_train</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_coef</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_arrays</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_obs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_outputs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">budget</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#predict_block_size"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.predict_block_size" title="Link to this definition">#</a></dt>
+<dd><p>Number of test points per prediction block.</p>
+<p>The OTI train-test arrays dominate the memory: <code class="docutils literal notranslate"><span class="pre">n_arrays</span></code> difference arrays (one per
+input dimension) plus about five for the kernel, its temporaries and its derivatives, each
+holding n_train numbers per test point with <code class="docutils literal notranslate"><span class="pre">n_coef</span></code> coefficients. The real
+cross-covariance (n_obs x n_outputs per test point) is counted twice, for K_s and the
+triangular solve.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_train</strong> (<em>int</em>) – Number of training points.</p></li>
+<li><p><strong>n_coef</strong> (<em>int</em>) – Coefficients per OTI number: comb(n_bases + order, order) for the module used.</p></li>
+<li><p><strong>n_arrays</strong> (<em>int</em>) – Number of difference arrays (input dimensions).</p></li>
+<li><p><strong>n_obs</strong> (<em>int</em>) – Number of training observations (function values and derivatives).</p></li>
+<li><p><strong>n_outputs</strong> (<em>int</em>) – Outputs predicted per test point (function value plus derivatives).</p></li>
+<li><p><strong>budget</strong> (<em>int</em><em>, </em><em>optional</em>) – Bytes per block; defaults to PREDICT_MEMORY_BYTES.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Test points per block, at least 1.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>int</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="jetgp.utils.predict_in_blocks">
+<span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">predict_in_blocks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_test</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">block</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cross_cov</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mean_of</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_outputs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">self_cov</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">explained</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale_var</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">diag_block</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#predict_in_blocks"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.predict_in_blocks" title="Link to this definition">#</a></dt>
+<dd><p>Posterior mean, and optionally variances, over test points in blocks.</p>
+<p>Memory stays bounded by the block size whatever the number of test points. Variances need
+only the diagonal of the test-test covariance, computed in sub-blocks of <code class="docutils literal notranslate"><span class="pre">diag_block</span></code>
+points, so the full n_test x n_test matrix is never built.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_test</strong> (<em>int</em>) – Number of test points.</p></li>
+<li><p><strong>block</strong> (<em>int</em>) – Test points per block (see predict_block_size).</p></li>
+<li><p><strong>cross_cov</strong> (<em>callable</em>) – <code class="docutils literal notranslate"><span class="pre">cross_cov(rows)</span></code> -&gt; K_s of shape (n_obs, num_outputs * n_rows) for the test points
+<code class="docutils literal notranslate"><span class="pre">rows</span></code> (a slice), outputs ordered output-major (all points for output 0, then 1, …).</p></li>
+<li><p><strong>mean_of</strong> (<em>callable</em>) – <code class="docutils literal notranslate"><span class="pre">mean_of(K_s,</span> <span class="pre">rows)</span></code> -&gt; posterior mean of shape (num_outputs, n_rows), original units.</p></li>
+<li><p><strong>num_outputs</strong> (<em>int</em>) – Outputs per test point (function value plus derivatives).</p></li>
+<li><p><strong>self_cov</strong> (<em>callable</em><em>, </em><em>optional</em>) – <code class="docutils literal notranslate"><span class="pre">self_cov(rows)</span></code> -&gt; prior covariance among the outputs at <code class="docutils literal notranslate"><span class="pre">rows</span></code>, a square matrix
+of size num_outputs * n_rows in the same ordering; only its diagonal is used. Pass it
+(with <code class="docutils literal notranslate"><span class="pre">explained</span></code> and <code class="docutils literal notranslate"><span class="pre">scale_var</span></code>) to compute variances.</p></li>
+<li><p><strong>explained</strong> (<em>callable</em><em>, </em><em>optional</em>) – <code class="docutils literal notranslate"><span class="pre">explained(K_s)</span></code> -&gt; variance explained by the data, shape (num_outputs * n_rows,).</p></li>
+<li><p><strong>scale_var</strong> (<em>callable</em><em>, </em><em>optional</em>) – <code class="docutils literal notranslate"><span class="pre">scale_var(var,</span> <span class="pre">rows)</span></code> -&gt; variances in original units, same shape.</p></li>
+<li><p><strong>diag_block</strong> (<em>int</em><em>, </em><em>optional</em>) – Test points per sub-block for the diagonal (see diag_block_size); defaults to block.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>mean</strong> (<em>ndarray of shape (num_outputs, n_test)</em>)</p></li>
+<li><p><strong>var</strong> (ndarray of shape (num_outputs, n_test), only if <code class="docutils literal notranslate"><span class="pre">self_cov</span></code> is given)</p></li>
+</ul>
+</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -1773,9 +1872,25 @@ so it applies only output scaling (sigma_y) to derivatives.</p>
 </section>
 </dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="jetgp.utils.transform_var">
+<span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">transform_var</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">var</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sigma_y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sigmas_x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">der_indices</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_test</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#transform_var"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.transform_var" title="Link to this definition">#</a></dt>
+<dd><p>Rescale predictive variances from normalized space to the original units.</p>
+<p><code class="docutils literal notranslate"><span class="pre">var</span></code> holds the function-value variances at the n_test points first, then one block of
+n_test per derivative in <code class="docutils literal notranslate"><span class="pre">der_indices</span></code>. Absolute values are taken first, as in
+<code class="docutils literal notranslate"><span class="pre">transform_cov</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="jetgp.utils.transform_var_directional">
+<span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">transform_var_directional</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">var</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sigma_y</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#transform_var_directional"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.transform_var_directional" title="Link to this definition">#</a></dt>
+<dd><p>Rescale predictive variances of function values and directional derivatives to the
+original units: every output scales by sigma_y**2 (as in <code class="docutils literal notranslate"><span class="pre">transform_cov_directional</span></code>).</p>
+</dd></dl>
+
 <dl class="py class" id="module-jetgp.kernel_funcs.kernel_funcs">
 <dt class="sig sig-object py" id="jetgp.kernel_funcs.kernel_funcs.KernelFactory">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">jetgp.kernel_funcs.kernel_funcs.</span></span><span class="sig-name descname"><span class="pre">KernelFactory</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dim</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">normalize</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">differences_by_dim</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_order</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">true_noise_std</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">smoothness_parameter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">oti_module</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sparse_diffs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/kernel_funcs/kernel_funcs.html#KernelFactory"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.kernel_funcs.kernel_funcs.KernelFactory" title="Link to this definition">#</a></dt>
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">jetgp.kernel_funcs.kernel_funcs.</span></span><span class="sig-name descname"><span class="pre">KernelFactory</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dim</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">normalize</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">differences_by_dim</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_order</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">true_noise_std</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">smoothness_parameter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">oti_module</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sparse_diffs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">difference_structure</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/kernel_funcs/kernel_funcs.html#KernelFactory"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.kernel_funcs.kernel_funcs.KernelFactory" title="Link to this definition">#</a></dt>
 <dd><p>Factory for generating different kernel functions (SE, RQ, SineExp, Matérn)
 in isotropic and anisotropic forms with caching for improved performance.</p>
 <dl class="py attribute">
@@ -2162,8 +2277,10 @@ Requires jetgp.cmod_writer and jetgp.build_static to be available.</p></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.check_gp_gradient"><code class="docutils literal notranslate"><span class="pre">check_gp_gradient()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.compare_OTI_indices"><code class="docutils literal notranslate"><span class="pre">compare_OTI_indices()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.convert_index_to_exponent_form"><code class="docutils literal notranslate"><span class="pre">convert_index_to_exponent_form()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.diag_block_size"><code class="docutils literal notranslate"><span class="pre">diag_block_size()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.ecl_acquisition"><code class="docutils literal notranslate"><span class="pre">ecl_acquisition()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.ecl_batch_acquisition"><code class="docutils literal notranslate"><span class="pre">ecl_batch_acquisition()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.explained_variance_fn"><code class="docutils literal notranslate"><span class="pre">explained_variance_fn()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.finite_difference_gradient"><code class="docutils literal notranslate"><span class="pre">finite_difference_gradient()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.flatten_der_indices"><code class="docutils literal notranslate"><span class="pre">flatten_der_indices()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.gen_OTI_indices"><code class="docutils literal notranslate"><span class="pre">gen_OTI_indices()</span></code></a></li>
@@ -2184,6 +2301,7 @@ Requires jetgp.cmod_writer and jetgp.build_static to be available.</p></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.matern_from_sqdist"><code class="docutils literal notranslate"><span class="pre">matern_from_sqdist()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.matern_kernel_builder"><code class="docutils literal notranslate"><span class="pre">matern_kernel_builder()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.matern_kernel_grad_builder"><code class="docutils literal notranslate"><span class="pre">matern_kernel_grad_builder()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.n_oti_coefficients"><code class="docutils literal notranslate"><span class="pre">n_oti_coefficients()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.normalize_directions"><code class="docutils literal notranslate"><span class="pre">normalize_directions()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.normalize_directions_2"><code class="docutils literal notranslate"><span class="pre">normalize_directions_2()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.normalize_x_data_test"><code class="docutils literal notranslate"><span class="pre">normalize_x_data_test()</span></code></a></li>
@@ -2191,6 +2309,8 @@ Requires jetgp.cmod_writer and jetgp.build_static to be available.</p></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.normalize_y_data"><code class="docutils literal notranslate"><span class="pre">normalize_y_data()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.normalize_y_data_directional"><code class="docutils literal notranslate"><span class="pre">normalize_y_data_directional()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.nrmse"><code class="docutils literal notranslate"><span class="pre">nrmse()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.predict_block_size"><code class="docutils literal notranslate"><span class="pre">predict_block_size()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.predict_in_blocks"><code class="docutils literal notranslate"><span class="pre">predict_in_blocks()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.pso"><code class="docutils literal notranslate"><span class="pre">pso()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.reshape_y_train"><code class="docutils literal notranslate"><span class="pre">reshape_y_train()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.robust_local_optimization"><code class="docutils literal notranslate"><span class="pre">robust_local_optimization()</span></code></a></li>
@@ -2201,6 +2321,8 @@ Requires jetgp.cmod_writer and jetgp.build_static to be available.</p></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.transform_cov_directional"><code class="docutils literal notranslate"><span class="pre">transform_cov_directional()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.transform_predictions"><code class="docutils literal notranslate"><span class="pre">transform_predictions()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.transform_predictions_directional"><code class="docutils literal notranslate"><span class="pre">transform_predictions_directional()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.transform_var"><code class="docutils literal notranslate"><span class="pre">transform_var()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.transform_var_directional"><code class="docutils literal notranslate"><span class="pre">transform_var_directional()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.kernel_funcs.kernel_funcs.KernelFactory"><code class="docutils literal notranslate"><span class="pre">KernelFactory</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.kernel_funcs.kernel_funcs.KernelFactory.dim"><code class="docutils literal notranslate"><span class="pre">KernelFactory.dim</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.kernel_funcs.kernel_funcs.KernelFactory.normalize"><code class="docutils literal notranslate"><span class="pre">KernelFactory.normalize</span></code></a></li>

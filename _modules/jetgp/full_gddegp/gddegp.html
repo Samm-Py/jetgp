@@ -249,6 +249,9 @@
 </details></li>
 </ul>
 <ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../../benchmarks/index.html">Benchmarks</a></li>
+</ul>
+<ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../help_and_reference/index.html">Help &amp; Reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../help_and_reference/changelog.html">Changelog</a></li>
 </ul>
@@ -380,6 +383,7 @@ document.write(`
 <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.kernel_funcs.kernel_funcs</span><span class="w"> </span><span class="kn">import</span> <span class="n">KernelFactory</span><span class="p">,</span> <span class="n">get_oti_module</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.full_gddegp.optimizer</span><span class="w"> </span><span class="kn">import</span> <span class="n">Optimizer</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.full_gddegp</span><span class="w"> </span><span class="kn">import</span> <span class="n">gddegp_utils</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.full_gddegp.structured</span><span class="w"> </span><span class="kn">import</span> <span class="n">TrainingStructure</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.linalg</span><span class="w"> </span><span class="kn">import</span> <span class="n">cho_solve</span><span class="p">,</span> <span class="n">cho_factor</span><span class="p">,</span> <span class="n">solve_triangular</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 
@@ -487,6 +491,12 @@ document.write(`
             <span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">,</span>
             <span class="n">n_order</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">oti</span><span class="p">,</span> <span class="n">return_deriv</span><span class="o">=</span><span class="kc">True</span>
         <span class="p">)</span>
+        <span class="c1"># Lets the kernel build the training squared distance from x_train and the rays</span>
+        <span class="c1"># directly (jetgp.full_gddegp.structured) instead of from the difference arrays.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">difference_structure</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">TrainingStructure</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">x_train</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">rays_list</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">,</span>
+                              <span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">n_order</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">rays_list</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">sigma_data</span> <span class="o">=</span> <span class="p">(</span>
             <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">y_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">y_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
@@ -505,7 +515,8 @@ document.write(`
             <span class="n">differences_by_dim</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">differences_by_dim</span><span class="p">,</span>
             <span class="n">smoothness_parameter</span><span class="o">=</span><span class="n">smoothness_parameter</span><span class="p">,</span>
             <span class="n">oti_module</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">oti</span><span class="p">,</span>
-            <span class="n">sparse_diffs</span><span class="o">=</span><span class="kc">False</span>
+            <span class="n">sparse_diffs</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="n">difference_structure</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">difference_structure</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">kernel_func</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">kernel_factory</span><span class="o">.</span><span class="n">create_kernel</span><span class="p">(</span>
             <span class="n">kernel_name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">kernel</span><span class="p">,</span>
@@ -564,6 +575,13 @@ document.write(`
 <span class="sd">            Predictive mean vector.</span>
 <span class="sd">        f_var : ndarray, optional</span>
 <span class="sd">            Predictive variance vector (only if calc_cov=True).</span>
+
+<span class="sd">        Notes</span>
+<span class="sd">        -----</span>
+<span class="sd">        Test points are processed in blocks sized by ``jetgp.utils.PREDICT_MEMORY_BYTES``</span>
+<span class="sd">        (256 MB by default), so memory does not grow with the number of test points, and</span>
+<span class="sd">        variances need only the diagonal of the test covariance, computed in small blocks.</span>
+<span class="sd">        ``return_full_cov=True`` needs every pair of test points at once and is not split.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
 
         <span class="n">n_predict</span> <span class="o">=</span> <span class="n">X_test</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
@@ -729,121 +747,130 @@ document.write(`
 
         <span class="c1"># Normalize test inputs and rays</span>
         <span class="n">rays_test</span> <span class="o">=</span> <span class="n">rays_predict</span>
-        
+        <span class="k">if</span> <span class="n">return_full_cov</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">calc_cov</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;return_full_cov=True requires calc_cov=True.&quot;</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">normalize</span><span class="p">:</span>
             <span class="n">X_test</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">normalize_x_data_test</span><span class="p">(</span><span class="n">X_test</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigmas_x</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">mus_x</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="ow">not</span> <span class="n">return_deriv</span><span class="p">:</span>
             <span class="n">rays_test</span> <span class="o">=</span> <span class="kc">None</span>
-            <span class="n">derivative_locations_test</span> <span class="o">=</span> <span class="kc">None</span>    
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">derivative_locations_test</span> <span class="o">=</span> <span class="p">[</span>
-                <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">X_test</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">common_derivs</span><span class="p">))]</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">normalize</span><span class="p">:</span>
-                <span class="n">rays_test</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">normalize_directions_2</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sigmas_x</span><span class="p">,</span> <span class="n">rays_test</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">normalize</span><span class="p">:</span>
+            <span class="n">rays_test</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">normalize_directions_2</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sigmas_x</span><span class="p">,</span> <span class="n">rays_test</span><span class="p">)</span>
 
-        <span class="c1"># Compute train-test differences</span>
-        <span class="n">diff_x_train_x_test</span> <span class="o">=</span> <span class="n">gddegp_utils</span><span class="o">.</span><span class="n">differences_by_dim_func</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">x_train</span><span class="p">,</span> <span class="n">X_test</span><span class="p">,</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">rays_list</span><span class="p">,</span> <span class="n">rays_test</span><span class="p">,</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">,</span> <span class="n">derivative_locations_test</span><span class="p">,</span>
-            <span class="n">predict_order</span><span class="p">,</span> <span class="n">predict_oti</span><span class="p">,</span> <span class="n">return_deriv</span><span class="o">=</span><span class="n">return_deriv</span>
-        <span class="p">)</span>
-
-        <span class="c1"># Compute train-test kernel</span>
-        <span class="n">phi_train_test</span> <span class="o">=</span> <span class="n">predict_kernel_func</span><span class="p">(</span><span class="n">diff_x_train_x_test</span><span class="p">,</span> <span class="n">length_scales</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">predict_order</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">return_deriv</span><span class="p">:</span>
-                <span class="n">phi_exp_train_test</span> <span class="o">=</span> <span class="n">phi_train_test</span><span class="o">.</span><span class="n">get_all_derivs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">predict_order</span><span class="p">)</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">phi_exp_train_test</span> <span class="o">=</span> <span class="n">phi_train_test</span><span class="o">.</span><span class="n">get_all_derivs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">,</span> <span class="n">predict_order</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">phi_exp_train_test</span> <span class="o">=</span> <span class="n">phi_train_test</span><span class="o">.</span><span class="n">real</span>
-            <span class="n">phi_exp_train_test</span> <span class="o">=</span> <span class="n">phi_exp_train_test</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:]</span>
-        <span class="n">K_s</span> <span class="o">=</span> <span class="n">gddegp_utils</span><span class="o">.</span><span class="n">rbf_kernel_predictions</span><span class="p">(</span>
-            <span class="n">phi_train_test</span><span class="p">,</span> <span class="n">phi_exp_train_test</span><span class="p">,</span> <span class="n">predict_order</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">,</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">,</span>
-            <span class="n">return_deriv</span><span class="o">=</span><span class="n">return_deriv</span><span class="p">,</span>
-            <span class="n">index</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">,</span>
-            <span class="n">common_derivs</span><span class="o">=</span><span class="n">common_derivs</span>
-        <span class="p">)</span>
-
-        <span class="c1"># Compute posterior mean</span>
-        <span class="n">f_mean</span> <span class="o">=</span> <span class="n">K_s</span> <span class="o">@</span> <span class="n">alpha</span>
-
-        <span class="c1"># Denormalize predictions</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">normalize</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">return_deriv</span><span class="p">:</span>
-                <span class="n">f_mean</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">transform_predictions_directional</span><span class="p">(</span>
-                    <span class="n">f_mean</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">mu_y</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma_y</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigmas_x</span><span class="p">,</span>
-                    <span class="n">common_derivs</span><span class="p">,</span> <span class="n">X_test</span><span class="p">)</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="n">f_mean</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mu_y</span> <span class="o">+</span> <span class="n">f_mean</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma_y</span>
-
-        <span class="c1"># Reshape predictions</span>
-        <span class="n">f_mean</span> <span class="o">=</span> <span class="n">f_mean</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
         <span class="n">n</span> <span class="o">=</span> <span class="n">X_test</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-        <span class="n">m</span> <span class="o">=</span> <span class="n">f_mean</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-        <span class="n">num_derivs</span> <span class="o">=</span> <span class="n">m</span> <span class="o">//</span> <span class="n">n</span>
-        <span class="n">reshaped_mean</span> <span class="o">=</span> <span class="n">f_mean</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">num_derivs</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+        <span class="n">num_derivs</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">common_derivs</span><span class="p">)</span>
 
-        <span class="k">if</span> <span class="n">return_full_cov</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">calc_cov</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;return_full_cov=True requires calc_cov=True.&quot;</span><span class="p">)</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">rays_at</span><span class="p">(</span><span class="n">rows</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">rays_test</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">[</span><span class="n">R</span><span class="p">[:,</span> <span class="n">rows</span><span class="p">]</span> <span class="k">for</span> <span class="n">R</span> <span class="ow">in</span> <span class="n">rays_test</span><span class="p">]</span>
 
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">calc_cov</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">reshaped_mean</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">locations_at</span><span class="p">(</span><span class="n">rows</span><span class="p">):</span>
+            <span class="n">n_rows</span> <span class="o">=</span> <span class="n">rows</span><span class="o">.</span><span class="n">stop</span> <span class="o">-</span> <span class="n">rows</span><span class="o">.</span><span class="n">start</span>
+            <span class="k">return</span> <span class="p">([</span><span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">n_rows</span><span class="p">))</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">common_derivs</span><span class="p">]</span>
+                    <span class="k">if</span> <span class="n">return_deriv</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
 
-        <span class="c1"># Compute test-test differences</span>
-        <span class="n">diff_x_test_x_test</span> <span class="o">=</span> <span class="n">gddegp_utils</span><span class="o">.</span><span class="n">differences_by_dim_func</span><span class="p">(</span>
-            <span class="n">X_test</span><span class="p">,</span> <span class="n">X_test</span><span class="p">,</span>
-            <span class="n">rays_test</span><span class="p">,</span> <span class="n">rays_test</span><span class="p">,</span>
-            <span class="n">derivative_locations_test</span><span class="p">,</span> <span class="n">derivative_locations_test</span><span class="p">,</span>
-            <span class="n">predict_order</span><span class="p">,</span> <span class="n">predict_oti</span><span class="p">,</span> <span class="n">return_deriv</span><span class="o">=</span><span class="n">return_deriv</span>
-        <span class="p">)</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">train_test_cov</span><span class="p">(</span><span class="n">rows</span><span class="p">):</span>
+<span class="w">            </span><span class="sd">&quot;&quot;&quot;Covariance (n_obs x outputs) between the training data and the outputs at rows.&quot;&quot;&quot;</span>
+            <span class="n">diff</span> <span class="o">=</span> <span class="n">gddegp_utils</span><span class="o">.</span><span class="n">differences_by_dim_func</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">x_train</span><span class="p">,</span> <span class="n">X_test</span><span class="p">[</span><span class="n">rows</span><span class="p">],</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">rays_list</span><span class="p">,</span> <span class="n">rays_at</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">,</span> <span class="n">locations_at</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span>
+                <span class="n">predict_order</span><span class="p">,</span> <span class="n">predict_oti</span><span class="p">,</span> <span class="n">return_deriv</span><span class="o">=</span><span class="n">return_deriv</span>
+            <span class="p">)</span>
+            <span class="n">phi</span> <span class="o">=</span> <span class="n">predict_kernel_func</span><span class="p">(</span><span class="n">diff</span><span class="p">,</span> <span class="n">length_scales</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">predict_order</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">phi_exp</span> <span class="o">=</span> <span class="n">phi</span><span class="o">.</span><span class="n">get_all_derivs</span><span class="p">(</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">predict_order</span> <span class="k">if</span> <span class="n">return_deriv</span> <span class="k">else</span> <span class="n">predict_order</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">phi_exp</span> <span class="o">=</span> <span class="n">phi</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:]</span>
+            <span class="k">return</span> <span class="n">gddegp_utils</span><span class="o">.</span><span class="n">rbf_kernel_predictions</span><span class="p">(</span>
+                <span class="n">phi</span><span class="p">,</span> <span class="n">phi_exp</span><span class="p">,</span> <span class="n">predict_order</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">,</span>
+                <span class="n">return_deriv</span><span class="o">=</span><span class="n">return_deriv</span><span class="p">,</span>
+                <span class="n">index</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">,</span>
+                <span class="n">common_derivs</span><span class="o">=</span><span class="n">common_derivs</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">T</span>
 
-        <span class="c1"># Compute test-test kernel</span>
-        <span class="n">phi_test_test</span> <span class="o">=</span> <span class="n">predict_kernel_func</span><span class="p">(</span><span class="n">diff_x_test_x_test</span><span class="p">,</span> <span class="n">length_scales</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">predict_order</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="n">phi_exp_test_test</span> <span class="o">=</span> <span class="n">phi_test_test</span><span class="o">.</span><span class="n">get_all_derivs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">predict_order</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">phi_exp_test_test</span> <span class="o">=</span> <span class="n">phi_test_test</span><span class="o">.</span><span class="n">real</span>
-            <span class="n">phi_exp_test_test</span> <span class="o">=</span> <span class="n">phi_exp_test_test</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:]</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">test_test_cov</span><span class="p">(</span><span class="n">rows</span><span class="p">):</span>
+<span class="w">            </span><span class="sd">&quot;&quot;&quot;Prior covariance among the outputs at rows.&quot;&quot;&quot;</span>
+            <span class="n">diff</span> <span class="o">=</span> <span class="n">gddegp_utils</span><span class="o">.</span><span class="n">differences_by_dim_func</span><span class="p">(</span>
+                <span class="n">X_test</span><span class="p">[</span><span class="n">rows</span><span class="p">],</span> <span class="n">X_test</span><span class="p">[</span><span class="n">rows</span><span class="p">],</span>
+                <span class="n">rays_at</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span> <span class="n">rays_at</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span>
+                <span class="n">locations_at</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span> <span class="n">locations_at</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span>
+                <span class="n">predict_order</span><span class="p">,</span> <span class="n">predict_oti</span><span class="p">,</span> <span class="n">return_deriv</span><span class="o">=</span><span class="n">return_deriv</span>
+            <span class="p">)</span>
+            <span class="n">phi</span> <span class="o">=</span> <span class="n">predict_kernel_func</span><span class="p">(</span><span class="n">diff</span><span class="p">,</span> <span class="n">length_scales</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">predict_order</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">phi_exp</span> <span class="o">=</span> <span class="n">phi</span><span class="o">.</span><span class="n">get_all_derivs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">predict_order</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">phi_exp</span> <span class="o">=</span> <span class="n">phi</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:]</span>
+            <span class="k">return</span> <span class="n">gddegp_utils</span><span class="o">.</span><span class="n">rbf_kernel_predictions</span><span class="p">(</span>
+                <span class="n">phi</span><span class="p">,</span> <span class="n">phi_exp</span><span class="p">,</span> <span class="n">predict_order</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">,</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">,</span>
+                <span class="n">return_deriv</span><span class="o">=</span><span class="n">return_deriv</span><span class="p">,</span>
+                <span class="n">index</span><span class="o">=</span><span class="n">locations_at</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span>
+                <span class="n">common_derivs</span><span class="o">=</span><span class="n">common_derivs</span><span class="p">,</span>
+                <span class="n">calc_cov</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="p">)</span>
 
-        <span class="n">K_ss</span> <span class="o">=</span> <span class="n">gddegp_utils</span><span class="o">.</span><span class="n">rbf_kernel_predictions</span><span class="p">(</span>
-            <span class="n">phi_test_test</span><span class="p">,</span> <span class="n">phi_exp_test_test</span><span class="p">,</span> <span class="n">predict_order</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">,</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">,</span>
-            <span class="n">return_deriv</span><span class="o">=</span><span class="n">return_deriv</span><span class="p">,</span>
-            <span class="n">index</span><span class="o">=</span><span class="n">derivative_locations_test</span><span class="p">,</span>
-            <span class="n">common_derivs</span><span class="o">=</span><span class="n">common_derivs</span><span class="p">,</span>
-            <span class="n">calc_cov</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-        <span class="p">)</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">mean_of</span><span class="p">(</span><span class="n">K_s_T</span><span class="p">,</span> <span class="n">rows</span><span class="p">):</span>
+            <span class="n">f_mean</span> <span class="o">=</span> <span class="n">K_s_T</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">alpha</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">normalize</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">return_deriv</span><span class="p">:</span>
+                    <span class="n">f_mean</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">transform_predictions_directional</span><span class="p">(</span>
+                        <span class="n">f_mean</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">mu_y</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma_y</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigmas_x</span><span class="p">,</span>
+                        <span class="n">common_derivs</span><span class="p">,</span> <span class="n">X_test</span><span class="p">[</span><span class="n">rows</span><span class="p">])</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">f_mean</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mu_y</span> <span class="o">+</span> <span class="n">f_mean</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma_y</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">f_mean</span><span class="p">,</span> <span class="p">(</span><span class="n">num_derivs</span><span class="p">,</span> <span class="n">rows</span><span class="o">.</span><span class="n">stop</span> <span class="o">-</span> <span class="n">rows</span><span class="o">.</span><span class="n">start</span><span class="p">))</span>
 
-        <span class="c1"># Compute predictive covariance</span>
-        <span class="k">if</span> <span class="n">cho_solve_failed</span><span class="p">:</span>
-            <span class="n">v_fallback</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">K</span><span class="p">,</span> <span class="n">K_s</span><span class="o">.</span><span class="n">T</span><span class="p">)</span>
-            <span class="n">f_cov</span> <span class="o">=</span> <span class="n">K_ss</span> <span class="o">-</span> <span class="n">K_s</span> <span class="o">@</span> <span class="n">v_fallback</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">v</span> <span class="o">=</span> <span class="n">solve_triangular</span><span class="p">(</span><span class="n">L</span><span class="p">,</span> <span class="n">K_s</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">lower</span><span class="o">=</span><span class="n">low</span><span class="p">)</span>
-            <span class="n">f_cov</span> <span class="o">=</span> <span class="n">K_ss</span> <span class="o">-</span> <span class="n">v</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">v</span>
+        <span class="k">if</span> <span class="n">return_full_cov</span><span class="p">:</span>
+            <span class="c1"># The full covariance needs every pair of test points at once.</span>
+            <span class="n">everything</span> <span class="o">=</span> <span class="nb">slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+            <span class="n">K_s</span> <span class="o">=</span> <span class="n">train_test_cov</span><span class="p">(</span><span class="n">everything</span><span class="p">)</span><span class="o">.</span><span class="n">T</span>
+            <span class="n">reshaped_mean</span> <span class="o">=</span> <span class="n">mean_of</span><span class="p">(</span><span class="n">K_s</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">everything</span><span class="p">)</span>
+            <span class="n">K_ss</span> <span class="o">=</span> <span class="n">test_test_cov</span><span class="p">(</span><span class="n">everything</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">cho_solve_failed</span><span class="p">:</span>
+                <span class="n">v_fallback</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">K</span><span class="p">,</span> <span class="n">K_s</span><span class="o">.</span><span class="n">T</span><span class="p">)</span>
+                <span class="n">f_cov</span> <span class="o">=</span> <span class="n">K_ss</span> <span class="o">-</span> <span class="n">K_s</span> <span class="o">@</span> <span class="n">v_fallback</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">v</span> <span class="o">=</span> <span class="n">solve_triangular</span><span class="p">(</span><span class="n">L</span><span class="p">,</span> <span class="n">K_s</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">lower</span><span class="o">=</span><span class="n">low</span><span class="p">)</span>
+                <span class="n">f_cov</span> <span class="o">=</span> <span class="n">K_ss</span> <span class="o">-</span> <span class="n">v</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">v</span>
 
-        <span class="c1"># Transform covariance</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">normalize</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">return_deriv</span><span class="p">:</span>
-                <span class="n">f_var</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">transform_cov_directional</span><span class="p">(</span>
-                    <span class="n">f_cov</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma_y</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigmas_x</span><span class="p">,</span>
-                    <span class="n">common_derivs</span><span class="p">,</span> <span class="n">X_test</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">normalize</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">return_deriv</span><span class="p">:</span>
+                    <span class="n">f_var</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">transform_cov_directional</span><span class="p">(</span>
+                        <span class="n">f_cov</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma_y</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigmas_x</span><span class="p">,</span>
+                        <span class="n">common_derivs</span><span class="p">,</span> <span class="n">X_test</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">f_var</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma_y</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">f_cov</span><span class="p">))</span>
                 <span class="n">f_cov_full</span> <span class="o">=</span> <span class="n">f_cov</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma_y</span><span class="o">**</span><span class="mi">2</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="n">f_var</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma_y</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">f_cov</span><span class="p">))</span>
-                <span class="n">f_cov_full</span> <span class="o">=</span> <span class="n">f_cov</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma_y</span><span class="o">**</span><span class="mi">2</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">f_var</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">f_cov</span><span class="p">))</span>
-            <span class="n">f_cov_full</span> <span class="o">=</span> <span class="n">f_cov</span>
+                <span class="n">f_var</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">f_cov</span><span class="p">))</span>
+                <span class="n">f_cov_full</span> <span class="o">=</span> <span class="n">f_cov</span>
+            <span class="k">return</span> <span class="n">reshaped_mean</span><span class="p">,</span> <span class="n">f_var</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">num_derivs</span><span class="p">,</span> <span class="n">n</span><span class="p">),</span> <span class="n">f_cov_full</span>
+        <span class="c1"># Test points in blocks, so memory stays within utils.PREDICT_MEMORY_BYTES</span>
+        <span class="c1"># whatever the number of test points. Variances use the diagonal of the test</span>
+        <span class="c1"># covariance only; it varies between test points when their rays differ.</span>
+        <span class="n">n_coef</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">n_oti_coefficients</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">predict_order</span><span class="p">)</span>
+        <span class="n">block</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">predict_block_size</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">x_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">n_coef</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">y_train</span><span class="p">),</span> <span class="n">num_derivs</span><span class="p">)</span>
+        <span class="n">variance_args</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">if</span> <span class="n">calc_cov</span><span class="p">:</span>
+            <span class="c1"># Directional derivatives: every output scales by sigma_y**2.</span>
+            <span class="k">def</span><span class="w"> </span><span class="nf">scale_var</span><span class="p">(</span><span class="n">f_var</span><span class="p">,</span> <span class="n">rows</span><span class="p">):</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">normalize</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma_y</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">f_var</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">f_var</span><span class="p">)</span>
 
-        <span class="n">reshaped_var</span> <span class="o">=</span> <span class="n">f_var</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">num_derivs</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">return_full_cov</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">reshaped_mean</span><span class="p">,</span> <span class="n">reshaped_var</span><span class="p">,</span> <span class="n">f_cov_full</span>
-        <span class="k">return</span> <span class="n">reshaped_mean</span><span class="p">,</span> <span class="n">reshaped_var</span></div>
+            <span class="n">variance_args</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
+                <span class="n">self_cov</span><span class="o">=</span><span class="n">test_test_cov</span><span class="p">,</span>
+                <span class="n">explained</span><span class="o">=</span><span class="p">(</span><span class="n">utils</span><span class="o">.</span><span class="n">explained_variance_fn</span><span class="p">(</span><span class="n">K</span><span class="o">=</span><span class="n">K</span><span class="p">)</span> <span class="k">if</span> <span class="n">cho_solve_failed</span>
+                           <span class="k">else</span> <span class="n">utils</span><span class="o">.</span><span class="n">explained_variance_fn</span><span class="p">(</span><span class="n">L</span><span class="p">,</span> <span class="n">low</span><span class="p">)),</span>
+                <span class="n">scale_var</span><span class="o">=</span><span class="n">scale_var</span><span class="p">,</span>
+                <span class="n">diag_block</span><span class="o">=</span><span class="n">utils</span><span class="o">.</span><span class="n">diag_block_size</span><span class="p">(</span><span class="n">n_coef</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span><span class="p">,</span> <span class="n">num_derivs</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">utils</span><span class="o">.</span><span class="n">predict_in_blocks</span><span class="p">(</span>
+            <span class="n">n</span><span class="p">,</span> <span class="n">block</span><span class="p">,</span> <span class="n">cross_cov</span><span class="o">=</span><span class="n">train_test_cov</span><span class="p">,</span> <span class="n">mean_of</span><span class="o">=</span><span class="n">mean_of</span><span class="p">,</span>
+            <span class="n">num_outputs</span><span class="o">=</span><span class="n">num_derivs</span><span class="p">,</span> <span class="o">**</span><span class="n">variance_args</span><span class="p">)</span></div>
 </div>
 
 </pre></div>

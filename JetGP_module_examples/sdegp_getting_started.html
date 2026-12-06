@@ -251,6 +251,9 @@
 </details></li>
 </ul>
 <ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../benchmarks/index.html">Benchmarks</a></li>
+</ul>
+<ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../help_and_reference/index.html">Help &amp; Reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../help_and_reference/changelog.html">Changelog</a></li>
 </ul>
@@ -478,6 +481,14 @@ document.write(`
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">Summary</a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#example-3-incomplete-derivative-data">Example 3: Incomplete Derivative Data</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">Overview</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-1-mark-which-derivatives-are-observed">Step 1: Mark which derivatives are observed</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-2-build-sdegp-and-degp-with-the-same-derivative-specification">Step 2: Build SDEGP and DEGP with the same derivative specification</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-3-optimize-and-compare-predictions">Step 3: Optimize and compare predictions</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">Summary</a></li>
+</ul>
+</li>
 </ul>
             </nav>
         </div>
@@ -501,7 +512,7 @@ document.write(`
 <p>where <span class="math notranslate nohighlight">\(E\)</span> is the set of links and <span class="math notranslate nohighlight">\(d_i\)</span> is the number of links at group <span class="math notranslate nohighlight">\(i\)</span>.</p>
 <p>By default (<code class="docutils literal notranslate"><span class="pre">partition=&quot;balanced_kmeans&quot;</span></code>), the groups come from k-means clustering with equal group sizes, after scaling each input by its derivative-based sensitivity (the root-mean-square of the derivative along that input), so groups are compact along the inputs where the function changes fastest. The tree links the groups whose centres are closest (a minimum spanning tree). With <code class="docutils literal notranslate"><span class="pre">partition=&quot;slice&quot;</span></code>, the groups are instead Cheng &amp; Zimmermann’s slices along the single most sensitive input, linked as a chain; the formula above then reduces to their 2-appendant likelihood with <span class="math notranslate nohighlight">\(2m - 3\)</span> submodels. Because each submodel involves only a subset of the training points, its Cholesky decomposition is smaller and faster.</p>
 <p><strong>Prediction</strong> is always exact: after optimizing hyperparameters with the sliced likelihood, a full DEGP model is built for inference.</p>
-<p>This tutorial demonstrates SDEGP on the 2D <strong>Branin-Hoo</strong> function, comparing it against standard DEGP for both first-order and second-order derivative models.</p>
+<p>This tutorial demonstrates SDEGP on the 2D <strong>Branin-Hoo</strong> function, comparing it against standard DEGP for first-order and second-order derivative models (Examples 1 and 2) and for derivatives observed at only some of the training points (Example 3).</p>
 <p>—</p>
 </section>
 <section id="example-1-first-order-sdegp-on-2d-branin-hoo">
@@ -734,7 +745,7 @@ DEGP model built.
 </div>
 </div>
 <p><strong>Explanation:</strong>
-The SDEGP constructor takes raw <code class="docutils literal notranslate"><span class="pre">(X,</span> <span class="pre">y,</span> <span class="pre">grads)</span></code>, partitions the points (balanced k-means unless you pass <code class="docutils literal notranslate"><span class="pre">partition=&quot;slice&quot;</span></code> or your own function), and builds the submodels internally. Compare this with the standard DEGP, which requires manually specifying <code class="docutils literal notranslate"><span class="pre">der_indices</span></code>, <code class="docutils literal notranslate"><span class="pre">derivative_locations</span></code>, and the structured <code class="docutils literal notranslate"><span class="pre">y_train</span></code> list.</p>
+The SDEGP constructor takes raw <code class="docutils literal notranslate"><span class="pre">(X,</span> <span class="pre">y,</span> <span class="pre">grads)</span></code>, partitions the points (balanced k-means unless you pass <code class="docutils literal notranslate"><span class="pre">partition=&quot;slice&quot;</span></code> or your own function), and builds the submodels internally. By default it assumes every derivative up to <code class="docutils literal notranslate"><span class="pre">n_order</span></code> at every training point, so unlike DEGP it needs no <code class="docutils literal notranslate"><span class="pre">der_indices</span></code>, <code class="docutils literal notranslate"><span class="pre">derivative_locations</span></code> or structured <code class="docutils literal notranslate"><span class="pre">y_train</span></code> list here. When only some derivatives are observed, SDEGP takes the same <code class="docutils literal notranslate"><span class="pre">der_indices</span></code> and <code class="docutils literal notranslate"><span class="pre">derivative_locations</span></code> as DEGP (Example 3).</p>
 <p>—</p>
 </section>
 <section id="step-6-visualize-covariance-matrices">
@@ -864,9 +875,9 @@ The full DEGP kernel matrix has size <span class="math notranslate nohighlight">
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>SDEGP optimized params: [-0.04589137 -0.92637607  1.30896921 -6.634332  ]  (0.55s)
-DEGP  optimized params: [ -0.09827541  -1.24919473   2.04508801 -10.98302403]   (0.14s)
-Speedup: 0.26x
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>SDEGP optimized params: [-0.04456075 -0.91884079  1.29664953 -5.65988865]  (0.58s)
+DEGP  optimized params: [ -0.11166775  -1.24003943   2.08221974 -10.98302403]   (0.14s)
+Speedup: 0.24x
 </pre></div>
 </div>
 </div>
@@ -958,8 +969,8 @@ Both models use the same optimizer settings for a fair comparison. On a problem 
 </div>
 <div class="cell_output docutils container">
 <img alt="../_images/sdegp_getting_started_7_0.png" src="../_images/sdegp_getting_started_7_0.png" />
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>DEGP  NRMSE: 0.000348
-SDEGP NRMSE: 0.002172
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>DEGP  NRMSE: 0.000688
+SDEGP NRMSE: 0.002396
 </pre></div>
 </div>
 </div>
@@ -1044,8 +1055,8 @@ Both models reproduce the function closely: the predictions are visually indisti
 </div>
 <div class="cell_output docutils container">
 <img alt="../_images/sdegp_getting_started_8_0.png" src="../_images/sdegp_getting_started_8_0.png" />
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>DEGP minimum   at (log10 theta1, log10 theta2) = (-0.113, -1.336)
-SDEGP minimum  at (log10 theta1, log10 theta2) = (-0.190, -1.310)
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>DEGP minimum   at (log10 theta1, log10 theta2) = (-0.138, -1.362)
+SDEGP minimum  at (log10 theta1, log10 theta2) = (-0.215, -1.310)
 Failed grid points (blank): 0
 </pre></div>
 </div>
@@ -1228,9 +1239,9 @@ The SDEGP constructor accepts all derivative observations stacked column-wise: f
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>SDEGP optimized: [-0.11556004 -1.30134045  2.23846826 -5.17182077]  (0.39s)
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>SDEGP optimized: [-0.11556004 -1.30134045  2.23846826 -5.17182077]  (0.41s)
 DEGP  optimized: [-0.05503746 -0.97611665  1.30569638 -6.36028415]   (0.16s)
-Speedup: 0.42x
+Speedup: 0.40x
 </pre></div>
 </div>
 </div>
@@ -1364,7 +1375,165 @@ With second-order data the two likelihoods agree much more closely than in Examp
 <li><p><strong>Prediction quality:</strong> SDEGP’s predictions are nearly as accurate as full DEGP’s, for both first- and second-order models</p></li>
 <li><p><strong>Computational savings:</strong> SDEGP pays off as problems grow: in this tutorial, with 15 points, it trains about 4 times more slowly than DEGP with first-order data and about 2 times more slowly with second-order data, while on a 20-dimensional problem with 100 points it trains three to five times faster, depending on <span class="math notranslate nohighlight">\(m\)</span></p></li>
 </ul>
-<p>The SDEGP API is intentionally simple: pass raw <code class="docutils literal notranslate"><span class="pre">(X,</span> <span class="pre">y,</span> <span class="pre">grads)</span></code> and the number of groups <code class="docutils literal notranslate"><span class="pre">m</span></code> (optionally <code class="docutils literal notranslate"><span class="pre">partition</span></code>), and the module handles partitioning, submodel construction, and exact prediction internally.</p>
+<p>—</p>
+</section>
+</section>
+<section id="example-3-incomplete-derivative-data">
+<h2>Example 3: Incomplete Derivative Data<a class="headerlink" href="#example-3-incomplete-derivative-data" title="Link to this heading">#</a></h2>
+<section id="id3">
+<h3>Overview<a class="headerlink" href="#id3" title="Link to this heading">#</a></h3>
+<p>Derivatives are not always available at every training point: an adjoint solver may provide only some of them, or a measurement may cover only part of the design space. SDEGP takes the same derivative specification as DEGP: <code class="docutils literal notranslate"><span class="pre">der_indices</span></code> lists which derivatives are observed, and <code class="docutils literal notranslate"><span class="pre">derivative_locations</span></code> lists the training points where each one is. Here we keep <span class="math notranslate nohighlight">\(\partial f/\partial x_1\)</span> at all 15 points of Example 1, but <span class="math notranslate nohighlight">\(\partial f/\partial x_2\)</span> only where <span class="math notranslate nohighlight">\(x_1 &lt; 2.5\)</span>.</p>
+</section>
+<section id="step-1-mark-which-derivatives-are-observed">
+<h3>Step 1: Mark which derivatives are observed<a class="headerlink" href="#step-1-mark-which-derivatives-are-observed" title="Link to this heading">#</a></h3>
+<div class="jupyter_cell jupyter_container docutils container">
+<div class="cell_input code_cell docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">der_indices_3</span> <span class="o">=</span> <span class="p">[[[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]],</span> <span class="p">[[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">]]]]</span>                  <span class="c1"># df/dx1, df/dx2</span>
+<span class="n">locs_dx1</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">N_TRAIN</span><span class="p">))</span>                         <span class="c1"># df/dx1 at every point</span>
+<span class="n">locs_dx2</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">N_TRAIN</span><span class="p">)</span> <span class="k">if</span> <span class="n">X_train</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mf">2.5</span><span class="p">]</span>  <span class="c1"># df/dx2 on the left only</span>
+<span class="n">derivative_locations_3</span> <span class="o">=</span> <span class="p">[</span><span class="n">locs_dx1</span><span class="p">,</span> <span class="n">locs_dx2</span><span class="p">]</span>
+
+<span class="c1"># SDEGP: one array, one column per derivative; entries at unlisted points are ignored</span>
+<span class="n">grads_3</span> <span class="o">=</span> <span class="n">grads</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="n">grads_3</span><span class="p">[[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">N_TRAIN</span><span class="p">)</span> <span class="k">if</span> <span class="n">i</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">locs_dx2</span><span class="p">],</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;df/dx1 observed at </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">locs_dx1</span><span class="p">)</span><span class="si">}</span><span class="s2"> points, df/dx2 at </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">locs_dx2</span><span class="p">)</span><span class="si">}</span><span class="s2"> points&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>df/dx1 observed at 15 points, df/dx2 at 7 points
+</pre></div>
+</div>
+</div>
+</div>
+<p><strong>Explanation:</strong>
+<code class="docutils literal notranslate"><span class="pre">der_indices</span></code> uses DEGP’s format: each derivative is a list of <code class="docutils literal notranslate"><span class="pre">[input,</span> <span class="pre">order]</span></code> pairs, so <code class="docutils literal notranslate"><span class="pre">[[1,</span> <span class="pre">1]]</span></code> is <span class="math notranslate nohighlight">\(\partial f/\partial x_1\)</span>. SDEGP keeps a single <code class="docutils literal notranslate"><span class="pre">grads</span></code> array with one column per derivative in <code class="docutils literal notranslate"><span class="pre">der_indices</span></code>; the values at points not listed in <code class="docutils literal notranslate"><span class="pre">derivative_locations</span></code> are ignored, so <code class="docutils literal notranslate"><span class="pre">NaN</span></code> is a natural filler. DEGP instead takes one array per derivative, holding only the observed values.</p>
+<p>—</p>
+</section>
+<section id="step-2-build-sdegp-and-degp-with-the-same-derivative-specification">
+<h3>Step 2: Build SDEGP and DEGP with the same derivative specification<a class="headerlink" href="#step-2-build-sdegp-and-degp-with-the-same-derivative-specification" title="Link to this heading">#</a></h3>
+<div class="jupyter_cell jupyter_container docutils container">
+<div class="cell_input code_cell docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">M3</span> <span class="o">=</span> <span class="mi">3</span>  <span class="c1"># groups of 5 points (see below)</span>
+
+<span class="n">sdegp_model_3</span> <span class="o">=</span> <span class="n">sdegp</span><span class="p">(</span>
+    <span class="n">X_train</span><span class="p">,</span> <span class="n">y_train_vals</span><span class="p">,</span> <span class="n">grads_3</span><span class="p">,</span>
+    <span class="n">n_order</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">m</span><span class="o">=</span><span class="n">M3</span><span class="p">,</span>
+    <span class="n">der_indices</span><span class="o">=</span><span class="n">der_indices_3</span><span class="p">,</span>
+    <span class="n">derivative_locations</span><span class="o">=</span><span class="n">derivative_locations_3</span><span class="p">,</span>
+    <span class="n">kernel</span><span class="o">=</span><span class="s2">&quot;SE&quot;</span><span class="p">,</span> <span class="n">kernel_type</span><span class="o">=</span><span class="s2">&quot;anisotropic&quot;</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">degp_model_3</span> <span class="o">=</span> <span class="n">degp</span><span class="p">(</span>
+    <span class="n">X_train</span><span class="p">,</span>
+    <span class="p">[</span><span class="n">y_train_vals</span><span class="p">,</span> <span class="n">g1</span><span class="p">,</span> <span class="n">g2</span><span class="p">[</span><span class="n">locs_dx2</span><span class="p">]],</span>
+    <span class="n">n_order</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="n">n_bases</span><span class="o">=</span><span class="n">DIM</span><span class="p">,</span>
+    <span class="n">der_indices</span><span class="o">=</span><span class="n">der_indices_3</span><span class="p">,</span>
+    <span class="n">derivative_locations</span><span class="o">=</span><span class="n">derivative_locations_3</span><span class="p">,</span>
+    <span class="n">normalize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">kernel</span><span class="o">=</span><span class="s2">&quot;SE&quot;</span><span class="p">,</span>
+    <span class="n">kernel_type</span><span class="o">=</span><span class="s2">&quot;anisotropic&quot;</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;SDEGP: </span><span class="si">{</span><span class="n">sdegp_model_3</span><span class="o">.</span><span class="n">num_submodels</span><span class="si">}</span><span class="s2"> submodels&quot;</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">sdegp_model_3</span><span class="o">.</span><span class="n">num_submodels</span><span class="p">):</span>
+    <span class="n">n_pts</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">sdegp_model_3</span><span class="o">.</span><span class="n">function_locations</span><span class="p">[</span><span class="n">k</span><span class="p">])</span>
+    <span class="n">n_dx2</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">sdegp_model_3</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">[</span><span class="n">k</span><span class="p">][</span><span class="mi">1</span><span class="p">])</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  submodel </span><span class="si">{</span><span class="n">k</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">n_pts</span><span class="si">}</span><span class="s2"> points, df/dx2 at </span><span class="si">{</span><span class="n">n_dx2</span><span class="si">}</span><span class="s2"> of them&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>SDEGP: 3 submodels
+  submodel 1: 10 points, df/dx2 at 7 of them
+  submodel 2: 10 points, df/dx2 at 2 of them
+  submodel 3: 5 points, df/dx2 at 2 of them
+</pre></div>
+</div>
+</div>
+</div>
+<p><strong>Explanation:</strong>
+Both models receive the same <code class="docutils literal notranslate"><span class="pre">der_indices</span></code> and <code class="docutils literal notranslate"><span class="pre">derivative_locations</span></code>. Each SDEGP submodel keeps, for each derivative, the observations at those of its points where that derivative was observed, so the submodels hold <span class="math notranslate nohighlight">\(\partial f/\partial x_2\)</span> at different fractions of their points.</p>
+<p>We use <span class="math notranslate nohighlight">\(m = 3\)</span> here rather than 5: with 15 points, <span class="math notranslate nohighlight">\(m = 5\)</span> leaves only 3 points per group, which makes the sliced likelihood a noisy guide to the hyperparameters. Across 10 other Branin designs with 15 points, with every derivative observed or with <span class="math notranslate nohighlight">\(\partial f/\partial x_2\)</span> on the left half only, SDEGP’s median error was under twice DEGP’s with <span class="math notranslate nohighlight">\(m = 3\)</span>, but two to five times DEGP’s with <span class="math notranslate nohighlight">\(m = 5\)</span>.</p>
+<p>The partition still ranks the inputs by their sensitivity <span class="math notranslate nohighlight">\(S_k\)</span>, now averaging each first derivative over the points where it was observed (here <span class="math notranslate nohighlight">\(S_2\)</span> comes from 7 points). An input with no first derivative at all counts as average importance (the mean of the known <span class="math notranslate nohighlight">\(S_k\)</span>), and <code class="docutils literal notranslate"><span class="pre">partition=&quot;slice&quot;</span></code> cuts along the most sensitive input that has first-order data. In tests on three benchmark functions with 100 points, with half of the first-derivative data removed in several patterns, these choices trained about as well as the true sensitivities: prediction errors within a few percent on average.</p>
+<p>—</p>
+</section>
+<section id="step-3-optimize-and-compare-predictions">
+<h3>Step 3: Optimize and compare predictions<a class="headerlink" href="#step-3-optimize-and-compare-predictions" title="Link to this heading">#</a></h3>
+<div class="jupyter_cell jupyter_container docutils container">
+<div class="cell_input code_cell docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params_sdegp_3</span> <span class="o">=</span> <span class="n">sdegp_model_3</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
+    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;jade&#39;</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">n_generations</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">params_degp_3</span> <span class="o">=</span> <span class="n">degp_model_3</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
+    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;jade&#39;</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">n_generations</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">y_pred_sdegp_3</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sdegp_model_3</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_test</span><span class="p">,</span> <span class="n">params_sdegp_3</span><span class="p">))</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">n_grid</span><span class="p">,</span> <span class="n">n_grid</span><span class="p">)</span>
+<span class="n">y_pred_degp_3</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">degp_model_3</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_test</span><span class="p">,</span> <span class="n">params_degp_3</span><span class="p">))</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">n_grid</span><span class="p">,</span> <span class="n">n_grid</span><span class="p">)</span>
+<span class="n">nrmse_sdegp_3</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">y_true</span> <span class="o">-</span> <span class="n">y_pred_sdegp_3</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span>
+<span class="n">nrmse_degp_3</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">y_true</span> <span class="o">-</span> <span class="n">y_pred_degp_3</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">y_true</span><span class="p">)</span>
+
+<span class="n">err_degp_3</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">y_true</span> <span class="o">-</span> <span class="n">y_pred_degp_3</span><span class="p">)</span>
+<span class="n">err_sdegp_3</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">y_true</span> <span class="o">-</span> <span class="n">y_pred_sdegp_3</span><span class="p">)</span>
+<span class="n">err_levels_3</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">err_degp_3</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="n">err_sdegp_3</span><span class="o">.</span><span class="n">max</span><span class="p">()),</span> <span class="mi">30</span><span class="p">)</span>
+<span class="n">has_dx2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">N_TRAIN</span><span class="p">),</span> <span class="n">locs_dx2</span><span class="p">)</span>
+<span class="n">pad</span> <span class="o">=</span> <span class="mf">0.04</span> <span class="o">*</span> <span class="p">(</span><span class="n">BOUNDS_HI</span> <span class="o">-</span> <span class="n">BOUNDS_LO</span><span class="p">)</span>  <span class="c1"># keep edge points whole</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.ticker</span><span class="w"> </span><span class="kn">import</span> <span class="n">MaxNLocator</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mf">5.5</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">err</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">nrmse</span> <span class="ow">in</span> <span class="p">[(</span><span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">err_degp_3</span><span class="p">,</span> <span class="s1">&#39;DEGP&#39;</span><span class="p">,</span> <span class="n">nrmse_degp_3</span><span class="p">),</span>
+                             <span class="p">(</span><span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">err_sdegp_3</span><span class="p">,</span> <span class="s1">&#39;SDEGP&#39;</span><span class="p">,</span> <span class="n">nrmse_sdegp_3</span><span class="p">)]:</span>
+    <span class="n">cs</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">contourf</span><span class="p">(</span><span class="n">X1_test</span><span class="p">,</span> <span class="n">X2_test</span><span class="p">,</span> <span class="n">err</span><span class="p">,</span> <span class="n">levels</span><span class="o">=</span><span class="n">err_levels_3</span><span class="p">,</span> <span class="n">cmap</span><span class="o">=</span><span class="s1">&#39;Reds&#39;</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="mf">2.5</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">&#39;#6b6b6b&#39;</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">&#39;--&#39;</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">X_train</span><span class="p">[</span><span class="n">has_dx2</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">X_train</span><span class="p">[</span><span class="n">has_dx2</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">s</span><span class="o">=</span><span class="mi">70</span><span class="p">,</span> <span class="n">c</span><span class="o">=</span><span class="s1">&#39;k&#39;</span><span class="p">,</span>
+               <span class="n">edgecolors</span><span class="o">=</span><span class="s1">&#39;white&#39;</span><span class="p">,</span> <span class="n">linewidths</span><span class="o">=</span><span class="mf">1.2</span><span class="p">,</span> <span class="n">zorder</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">X_train</span><span class="p">[</span><span class="o">~</span><span class="n">has_dx2</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">X_train</span><span class="p">[</span><span class="o">~</span><span class="n">has_dx2</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">s</span><span class="o">=</span><span class="mi">70</span><span class="p">,</span> <span class="n">facecolors</span><span class="o">=</span><span class="s1">&#39;white&#39;</span><span class="p">,</span>
+               <span class="n">edgecolors</span><span class="o">=</span><span class="s1">&#39;k&#39;</span><span class="p">,</span> <span class="n">linewidths</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">zorder</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_xlim</span><span class="p">(</span><span class="n">BOUNDS_LO</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">pad</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">BOUNDS_HI</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">pad</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_ylim</span><span class="p">(</span><span class="n">BOUNDS_LO</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">pad</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">BOUNDS_HI</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">pad</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1"> absolute error (NRMSE = </span><span class="si">{</span><span class="n">nrmse</span><span class="si">:</span><span class="s1">.4f</span><span class="si">}</span><span class="s1">)&#39;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="sa">r</span><span class="s1">&#39;$x_1$&#39;</span><span class="p">);</span> <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="sa">r</span><span class="s1">&#39;$x_2$&#39;</span><span class="p">)</span>
+    <span class="n">ticks</span> <span class="o">=</span> <span class="n">MaxNLocator</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span><span class="o">.</span><span class="n">tick_values</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">err_levels_3</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">cbar</span> <span class="o">=</span> <span class="n">fig</span><span class="o">.</span><span class="n">colorbar</span><span class="p">(</span><span class="n">cs</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">ticks</span><span class="o">=</span><span class="n">ticks</span><span class="p">[</span><span class="n">ticks</span> <span class="o">&lt;=</span> <span class="n">err_levels_3</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]],</span> <span class="nb">format</span><span class="o">=</span><span class="s1">&#39;</span><span class="si">%g</span><span class="s1">&#39;</span><span class="p">)</span>
+
+<span class="n">handles</span> <span class="o">=</span> <span class="p">[</span><span class="n">plt</span><span class="o">.</span><span class="n">Line2D</span><span class="p">([],</span> <span class="p">[],</span> <span class="n">marker</span><span class="o">=</span><span class="s1">&#39;o&#39;</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span> <span class="n">markersize</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">markerfacecolor</span><span class="o">=</span><span class="s1">&#39;k&#39;</span><span class="p">,</span>
+                      <span class="n">markeredgecolor</span><span class="o">=</span><span class="s1">&#39;white&#39;</span><span class="p">,</span>
+                      <span class="n">label</span><span class="o">=</span><span class="sa">r</span><span class="s1">&#39;$f$, $\partial f/\partial x_1$, $\partial f/\partial x_2$&#39;</span><span class="p">),</span>
+           <span class="n">plt</span><span class="o">.</span><span class="n">Line2D</span><span class="p">([],</span> <span class="p">[],</span> <span class="n">marker</span><span class="o">=</span><span class="s1">&#39;o&#39;</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span> <span class="n">markersize</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">markerfacecolor</span><span class="o">=</span><span class="s1">&#39;white&#39;</span><span class="p">,</span>
+                      <span class="n">markeredgecolor</span><span class="o">=</span><span class="s1">&#39;k&#39;</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">r</span><span class="s1">&#39;$f$, $\partial f/\partial x_1$ only&#39;</span><span class="p">),</span>
+           <span class="n">plt</span><span class="o">.</span><span class="n">Line2D</span><span class="p">([],</span> <span class="p">[],</span> <span class="n">color</span><span class="o">=</span><span class="s1">&#39;#6b6b6b&#39;</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">&#39;--&#39;</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">r</span><span class="s1">&#39;$x_1 = 2.5$&#39;</span><span class="p">)]</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">handles</span><span class="o">=</span><span class="n">handles</span><span class="p">,</span> <span class="n">loc</span><span class="o">=</span><span class="s1">&#39;lower center&#39;</span><span class="p">,</span> <span class="n">ncol</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">frameon</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">(</span><span class="n">rect</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.07</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;DEGP  NRMSE: </span><span class="si">{</span><span class="n">nrmse_degp_3</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;SDEGP NRMSE: </span><span class="si">{</span><span class="n">nrmse_sdegp_3</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../_images/sdegp_getting_started_17_0.png" src="../_images/sdegp_getting_started_17_0.png" />
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>DEGP  NRMSE: 0.001435
+SDEGP NRMSE: 0.003992
+</pre></div>
+</div>
+</div>
+</div>
+<p><strong>Explanation:</strong>
+Filled markers have both derivatives; open markers have only <span class="math notranslate nohighlight">\(\partial f/\partial x_1\)</span>. SDEGP’s error is about 30% larger than DEGP’s. Both models’ largest errors lie at the edges of the domain, far from the training points: along the right edge, where <span class="math notranslate nohighlight">\(\partial f/\partial x_2\)</span> is missing, and for SDEGP also in the top-left corner, as in Example 1.</p>
+<p>SDEGP also takes DEGP’s other options: <code class="docutils literal notranslate"><span class="pre">sigma_data</span></code> for known observation noise (one standard deviation per observation, in DEGP’s order: function values, then each derivative at its locations), <code class="docutils literal notranslate"><span class="pre">n_order=0</span></code> for function values only (pass <code class="docutils literal notranslate"><span class="pre">grads=None</span></code>), and <code class="docutils literal notranslate"><span class="pre">predict(...,</span> <span class="pre">return_full_cov=True)</span></code> for the full predictive covariance.</p>
+</section>
+<section id="id4">
+<h3>Summary<a class="headerlink" href="#id4" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>Same derivative specification as DEGP:</strong> <code class="docutils literal notranslate"><span class="pre">der_indices</span></code> and <code class="docutils literal notranslate"><span class="pre">derivative_locations</span></code>, with <code class="docutils literal notranslate"><span class="pre">grads</span></code> as one array whose unobserved entries are ignored</p></li>
+<li><p><strong>Partition:</strong> sensitivities come from the observed derivatives; an input with none counts as average importance</p></li>
+<li><p><strong>Group size matters:</strong> with few points, keep enough points per group (here <span class="math notranslate nohighlight">\(m = 3\)</span>, groups of 5)</p></li>
+</ul>
+<p>The SDEGP API is intentionally simple: pass raw <code class="docutils literal notranslate"><span class="pre">(X,</span> <span class="pre">y,</span> <span class="pre">grads)</span></code> and the number of groups <code class="docutils literal notranslate"><span class="pre">m</span></code> (optionally <code class="docutils literal notranslate"><span class="pre">partition</span></code>), and the module handles partitioning, submodel construction, and exact prediction internally. For incomplete derivative data, add <code class="docutils literal notranslate"><span class="pre">der_indices</span></code> and <code class="docutils literal notranslate"><span class="pre">derivative_locations</span></code> as in DEGP.</p>
 </section>
 </section>
 </section>
@@ -1437,6 +1606,14 @@ With second-order data the two likelihoods agree much more closely than in Examp
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-5-compare-second-order-predictions">Step 5: Compare second-order predictions</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-6-second-order-likelihood-surface">Step 6: Second-order likelihood surface</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">Summary</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#example-3-incomplete-derivative-data">Example 3: Incomplete Derivative Data</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">Overview</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-1-mark-which-derivatives-are-observed">Step 1: Mark which derivatives are observed</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-2-build-sdegp-and-degp-with-the-same-derivative-specification">Step 2: Build SDEGP and DEGP with the same derivative specification</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#step-3-optimize-and-compare-predictions">Step 3: Optimize and compare predictions</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">Summary</a></li>
 </ul>
 </li>
 </ul>

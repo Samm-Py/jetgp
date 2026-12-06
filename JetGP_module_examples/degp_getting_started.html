@@ -251,6 +251,9 @@
 </details></li>
 </ul>
 <ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../benchmarks/index.html">Benchmarks</a></li>
+</ul>
+<ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../help_and_reference/index.html">Help &amp; Reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../help_and_reference/changelog.html">Changelog</a></li>
 </ul>
@@ -699,7 +702,7 @@ derivative_locations: [[0, 1, 2]]
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [-0.79537443  0.7510649  -8.16923897]
+Optimized hyperparameters: [-0.79591582  0.75112776 -8.16923897]
 </pre></div>
 </div>
 </div>
@@ -728,8 +731,8 @@ Hyperparameters of the kernel (length scale, variance, noise, etc.) are optimize
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at training points: [7.61446461e-13 4.57633931e-12 9.74176295e-12]
-Absolute error (derivative) at training points: [7.55173701e-13 9.01723141e-13 2.44237963e-12]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at training points: [4.52282656e-12 1.67693637e-12 2.48279175e-12]
+Absolute error (derivative) at training points: [1.26565425e-14 1.28563826e-12 3.30957484e-13]
 </pre></div>
 </div>
 </div>
@@ -1165,7 +1168,7 @@ Here, (<code class="docutils literal notranslate"><span class="pre">n_bases=2</s
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [ -0.67302888  -0.73774831   0.68506532 -11.73930474]
+Optimized hyperparameters: [ -0.67634499  -0.73754977   0.68994364 -11.73930474]
 </pre></div>
 </div>
 </div>
@@ -1193,13 +1196,13 @@ Hyperparameter optimization for 2D problems may take longer due to increased dim
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Predictions at training points (function): [-3.13591375e-11  4.79425539e-01  8.41470985e-01  2.12521278e-10
-  4.20735493e-01  7.38460263e-01  4.13438173e-11  2.59034724e-01
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Predictions at training points (function): [ 1.74711912e-11  4.79425539e-01  8.41470985e-01 -5.60456126e-11
+  4.20735492e-01  7.38460263e-01  6.08759154e-11  2.59034724e-01
   4.54648713e-01]
 Predictions at training points (deriv x): [1.         0.87758256 0.54030231 0.87758256 0.77015115 0.47415988
  0.54030231 0.47415988 0.29192658]
-Predictions at training points (deriv y): [ 1.59479235e-11  4.31922927e-12 -8.97070695e-12 -1.99349043e-12
- -2.29848847e-01 -4.03422680e-01  2.45863820e-11 -4.03422680e-01
+Predictions at training points (deriv y): [ 6.64496811e-13 -1.66124203e-12  2.35896368e-11 -1.86059107e-11
+ -2.29848847e-01 -4.03422680e-01 -3.32248406e-13 -4.03422680e-01
  -7.08073418e-01]
 </pre></div>
 </div>
@@ -1224,15 +1227,15 @@ Predictions are split into function values and derivatives for each dimension.</
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at training points: [3.13591375e-11 4.36902181e-11 8.51281268e-11 2.12521278e-10
- 1.08810960e-10 4.44355663e-12 4.13438173e-11 1.44057488e-10
- 3.60140251e-11]
-Absolute error (deriv x) at training points: [2.27045049e-11 7.03648251e-11 2.41386910e-11 3.78875820e-11
- 3.67946784e-11 3.05486747e-11 9.91684512e-12 1.80921944e-12
- 3.22190608e-11]
-Absolute error (deriv y) at training points: [1.59479235e-11 4.31922927e-12 8.97070695e-12 1.99349043e-12
- 1.34003919e-12 1.32605038e-11 2.45863820e-11 3.29303251e-12
- 3.63520325e-12]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at training points: [1.74711912e-11 1.06627096e-10 9.06610342e-11 5.60456126e-11
+ 1.01430753e-10 2.51259014e-11 6.08759154e-11 2.23797758e-10
+ 6.85675405e-11]
+Absolute error (deriv x) at training points: [3.71573883e-11 4.05886436e-12 4.04188905e-11 2.81468182e-11
+ 3.50502960e-11 1.69265157e-11 4.92234031e-11 6.16502405e-11
+ 5.58267876e-11]
+Absolute error (deriv y) at training points: [6.64496811e-13 1.66124203e-12 2.35896368e-11 1.86059107e-11
+ 7.63067387e-12 2.62856403e-12 3.32248406e-13 8.66789973e-12
+ 4.29967173e-12]
 </pre></div>
 </div>
 </div>
