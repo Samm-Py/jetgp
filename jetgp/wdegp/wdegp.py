@@ -134,7 +134,13 @@ class wdegp:
         # Precompute differences
         self._precompute_differences()
         
-        # Set up kernel
+        # Set up kernel. For 'ddegp', the kernel builds the training squared distance from the
+        # inputs and the rays (jetgp.full_gddegp.structured, global rays), not the differences.
+        self.difference_structure = None
+        if self.submodel_type == 'ddegp' and self.n_order > 0:
+            from jetgp.full_gddegp.structured import TrainingStructure
+            self.difference_structure = TrainingStructure.for_global_rays(
+                self.x_train_normalized, self.rays)
         self.kernel_factory = KernelFactory(
             dim=self.dim,
             normalize=self.normalize,
@@ -142,7 +148,8 @@ class wdegp:
             differences_by_dim=self.differences_by_dim,
             smoothness_parameter=smoothness_parameter,
             oti_module=self.oti,
-            sparse_diffs=(self.submodel_type == 'degp')
+            sparse_diffs=(self.submodel_type == 'degp'),
+            difference_structure=self.difference_structure
         )
         self.kernel_func = self.kernel_factory.create_kernel(
             kernel_name=self.kernel,

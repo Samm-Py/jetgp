@@ -19,10 +19,17 @@ Last updated 2026-12-07. History lives in git and the PR descriptions; this file
 - **DDEGP structured gradient** (#36, merged): DDEGP is GDDEGP with one basis per ray, the same ray
   at every point, first point only, so `full_gddegp/structured.py` applies through `for_global_rays`
   (SE, RQ, Matern, any order). n = 200, 20D: NLL + gradient 2.4–3.3× faster; Morris N = 200, q = 2
-  training 3.69 → 1.77 s. It stored n × n × d differences (+0.31 GB at N = 1000, 20D; side agent's
-  catch): this PR (branch `perf/structure-memory`) accumulates them pair by pair instead (peak 3.30 →
-  2.99 GB, same speed). Then WDEGP and SDEGP `'ddegp'` (branch `perf/ddegp-structured-grad-submodels`,
-  WIP commit, checks passed; rebase after this PR).
+  training 3.69 → 1.77 s. #37 (merged) dropped its n × n × d arrays (+0.31 GB at N = 1000, 20D; side
+  agent's catch): peak 3.30 → 2.99 GB, same speed. This PR (branch
+  `perf/ddegp-structured-grad-submodels`): WDEGP and SDEGP `'ddegp'` use the structured gradient,
+  WDEGP also the structured squared distance (n = 200, 20D, inside the BLAS thread limit: NLL +
+  gradient 3.45× SE, 1.85× RQ, 1.77× Matern; SDEGP at 10 per group 1.15–1.17×).
+- **Structured squared distance on small kernels** (12-07): a fixed ~28 µs of Python setup per call,
+  so it is slower below ~50–60 points in 20D (80–100 in 10D, > 120 in 5D). Negligible for full
+  models (60–90 µs per NLL; Sammie: small sizes are fast anyway), but SDEGP pays it per block: +27%
+  NLL at 10–20-point blocks, 1.5× faster NLL at 50–100-point blocks. Timings before this were taken
+  outside the BLAS thread limit, where oversubscription dominates small kernels (see CLAUDE.md);
+  #36's per-call ratios too (its training-run gain, 3.69 → 1.77 s, was measured as training runs).
 - **README** (`docs/readme-sdegp`, local only): SDEGP in the module overview and comparison table.
   Pinned: merging WDEGP and SDEGP under one "For Large Training Sets" heading (open until Sammie
   comes back to it).
@@ -56,12 +63,14 @@ Last updated 2026-12-07. History lives in git and the PR descriptions; this file
   squared distance accumulated pair by pair, exact zeros at coincident points), before extending it
   to WDEGP. DEGP's `DegpStructuredGradient` keeps its arrays (small next to DEGP's K, which has
   n(1 + d) rows). The Faà di Bruno idea (Parked) stays its own study.
+- (12-07) Small kernels: no size rule (full models: overhead negligible). SDEGP's blocks keep the
+  fused squared distance (faster at the usual 5–10 points per group); revisit once PR 4 settles
+  group sizes.
 
 ## Open (in this order)
 
-1. **Unified SDEGP**: this PR (structure memory); then WDEGP and SDEGP `'ddegp'` through their
-   `_structured_for` hook (WIP branch above); PR 3 `'gddegp'` with the partition options;
-   PR 4 measure the partitions on Morris, pick the default, check it on Borehole or OTL circuit,
+1. **Unified SDEGP**: this PR (WDEGP and SDEGP `'ddegp'` structured); PR 3 `'gddegp'` with the
+   partition options; PR 4 measure the partitions on Morris, pick the default, check it on Borehole or OTL circuit,
    write it up.
 2. **Front-facing SDEGP docs**: the pinned README items (overview heading, an SDEGP quick start, the
    WDEGP Example 2/3 captions, the Markdown License heading, a Benchmarks link); the pinned Example 1
