@@ -67,13 +67,18 @@ Last updated 2026-12-07. History lives in git and the PR descriptions; this file
   group sizes.
 - (12-07) SDEGP `'gddegp'`: each block is a full GDDEGP model (GDDEGP's assembly, structured
   gradient and conventions unchanged), plain balanced k-means as for `'ddegp'`; PR 3 split into 3a
-  (this) and 3b (the corrected sensitivity estimate as a partition option).
+  (#39) and 3b (#40/#41, `partition_scaling`).
+- (12-07, PR 4) `'gddegp'` keeps `partition_scaling="auto"` (no scaling): even the true S_k beat no
+  scaling by only 2–8% on Morris 20D (median per-seed NRMSE ratio, N ≤ 500; 0.97–1.04 at N = 1000;
+  seed spread ~10%), and by −9% to +10% (no consistent sign) on Borehole where fits are well
+  conditioned. q = 2, 10 per group, 5 seeds, directions random / gradient + random / predicted +
+  random. `"projection"` stays the documented opt-in when the gradient direction is among the rays
+  (exact S_k; ~8% at N ≤ 500). Data: `tests/data/results_sdegp_partition_scaling_*.json`.
 
 ## Open (in this order)
 
-1. **Unified SDEGP**: #39 (3a, `'gddegp'`); this PR (3b, `partition_scaling`, stacked on #39);
-   PR 4 measure the partitions over direction strategies (Decisions, 12-06/12-07), pick the
-   default for `'gddegp'`, check it on Borehole or OTL circuit, write it up.
+1. **Unified SDEGP**: done with this PR (PR 4, the partition study: keep `"auto"`). Next for it:
+   exact prediction at large N (Smaller items), the SDEGP docs (2), active-learning directions (Parked).
 2. **Front-facing SDEGP docs**: the pinned README items (overview heading, an SDEGP quick start, the
    WDEGP Example 2/3 captions, the Markdown License heading, a Benchmarks link); the pinned Example 1
    wording on the SDEGP page; an SDEGP API reference page (none exists; `docs/source/api/`); then the
@@ -85,6 +90,9 @@ Last updated 2026-12-07. History lives in git and the PR descriptions; this file
    short runs stop at noise-dependent points (one DDEGP run, q = 3 at N = 200, had 2× q = 2's error).
    L-BFGS returns its random start unchanged when K fails Cholesky there (seen 12-07 with
    `normalize=False`, 40 points in 4D, every model including full DEGP): the penalty has no gradient.
+   Noise floor (12-07, PR 4): on Borehole with random directions at N ≥ 500, training drove the noise
+   to 1e-7 – 1e-10 (bound 1e-16), prediction's Cholesky failed (18 runs) and NRMSE grew with N even
+   without scaling (1.2e-3 → 7.4e-3, one run 0.32): a floor or jitter on the noise, own PR.
 
 Dropped 12-06: DEGP accepting a padded `grads=` array (one input form per model).
 
@@ -95,7 +103,8 @@ differences (~37 GB): training scales, exact prediction does not yet; reorganize
 prediction is slow at N = 200 (~30 s for 2000 points); SDEGP prediction takes ~2× DEGP's; rebuild
 further static modules when a model needs the setter; WDEGP with `n_order = 0` and several submodels
 returns a standard deviation as its second output; full DDEGP cannot predict with `n_order=0`
-(`get_active_bases` on a real matrix); the docs build's ~300 warnings; Matérn
+(`get_active_bases` on a real matrix); DEGP with `n_order=0` and `derivative_locations=None`
+crashes in training (needs `[]`); the docs build's ~300 warnings; Matérn
 `smoothness_parameter` must be an integer; `rays_list` vs `rays_array` naming; auto-compile could use
 the env's own `cmake` and clean up after a failed compile (12-07: three failed compiles left
 sources in otilib and reset its CMake cache; see CLAUDE.md).
@@ -119,6 +128,11 @@ sources in otilib and reset its CMake cache; see CLAUDE.md).
   one-variable jet of κ (no 2q-basis OTI numbers for GDDEGP). Open: repeated indices, assembly.
   (12-07, Sammie: its own study.) It would drop the OTI differences themselves: ~1 GB for DDEGP and
   ~3 GB for GDDEGP at N = 1000, q = 2, 20D (model footprints 1.5 and 3.3 GB).
+- **Sequential active-learning directions** (12-07, from PR 4): a one-shot choice (top eigenvectors
+  of each point's posterior gradient covariance under a function-values GP) picks nearly the same
+  coordinates everywhere (Morris N = 1000: 97–99% on inputs 2, 4, 6; 22% of |g|² per point vs 10% for
+  random, but nothing on the other 17) and predicts worse than random directions. Real active
+  learning must update the posterior between points (greedy, closed-form SE derivative covariances).
 - **Input rotation by the gradient covariance**, **pyoti's virtual-memory reservation**,
   **streaming SDEGP**, **GPU support** (see git history of this file).
 
