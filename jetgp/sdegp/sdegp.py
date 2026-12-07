@@ -838,6 +838,9 @@ class _SubmodelView:
         self.submodel_type = model.submodel_type
         self.bounds = model.bounds
         self.x_train = model.x_train[points]
+        # Inputs and rays as the block's differences were built (normalized if the model is)
+        self.x_train_normalized = model.x_train_normalized[points]
+        self.rays_normalized = model.rays_normalized
         self.der_indices = [model.der_indices[i]]
         self.flattened_der_indices = [model.flattened_der_indices[i]]
         self.powers = [model.powers[i]]
