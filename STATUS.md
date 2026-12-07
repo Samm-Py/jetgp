@@ -13,7 +13,7 @@ Last updated 2026-12-07. History lives in git and the PR descriptions; this file
   #32 list-only `y_train`, #33 memory fix-up, #35 `'ddegp'`, #36 DDEGP structured gradient (Morris
   N = 200, q = 2: training 3.69 → 1.77 s), #37 the structure without n × n × d arrays (N = 1000:
   3.30 → 2.99 GB), #38 WDEGP/SDEGP `'ddegp'` structured (WDEGP NLL + gradient 1.8–3.5×).
-  This PR (`feat/sdegp-gddegp`, PR 3a): `'gddegp'` with `rays_list` as in GDDEGP; each block is a
+  PR 3a (#39, `feat/sdegp-gddegp`): `'gddegp'` with `rays_list` as in GDDEGP; each block is a
   full GDDEGP model on globally normalized data (`normalize=False`), summed with the block weights;
   plain balanced k-means; prediction a full GDDEGP. Morris 20D, q = 2 random directions per point,
   10 per group, 3 seeds, vs full GDDEGP: training 1.12× faster at N = 200, 3.1× at N = 500; NRMSE
@@ -43,11 +43,17 @@ Last updated 2026-12-07. History lives in git and the PR descriptions; this file
   engine later (WDEGP combines submodel predictions, SDEGP submodel likelihoods). `y_train` is
   list-only, as in DEGP (an array raises a `TypeError` showing the list form); the switch is named
   `submodel_type`, as in WDEGP.
-- (12-06) Partition sensitivities for directional data: choose the default by measuring SGDDEGP
-  accuracy (plain k-means vs the corrected estimate vs an oracle), then check it on a held-out
-  function. The correction for random directions, E[p_k²] = (A+B) g_k² + B|g|² with
-  B = q(d−q)/(d(d−1)(d+2)), A+B = q/d − dB, is verified by Monte Carlo (within 0.8%), but it leaves
-  the ranking unchanged and is noisy at N ≤ 1000.
+- (12-06, revised 12-07) Partition sensitivities for directional data: `partition_scaling` =
+  `"auto"` (none for directional data), `"none"`, `"projection"` (least-squares gradient per point:
+  exact where the rays span the gradient, e.g. the gradient direction among them; a lower bound
+  otherwise), `"random_directions"` (projection corrected for random rays: E[(Pg)_k²] = (A+B) g_k² +
+  B|g|², B = q(d−q)/(d(d−1)(d+2)), A+B = q/d − dB; Monte Carlo within 0.9%; it keeps the ranking
+  but undoes the flattening, max/min 2.2 vs 33,000). Sammie, 12-07: GDDEGP's real use is chosen
+  directions (gradient direction plus a few others, or active learning), not random ones; there
+  the correction is wrong (gradient direction included: S = 14.5, 0, 0, 0 vs true 4.6, 0.51, 0.046,
+  0.005, which "projection" gets exactly). So PR 4 measures none / projection / corrected / oracle
+  over direction strategies (random; gradient direction + random; an active-learning-style
+  choice), then checks the default on a held-out function.
 - (12-07) SDEGP `'ddegp'` partitions with plain balanced k-means (no sensitivity scaling: derivatives
   along q < d global rays identify only RᵀCR, not the coordinate S_k); `'slice'` raises. Alternatives
   (least-squares gradient, exact when the rays span ℝᵈ) are measured in PR 4 with the GDDEGP options,
@@ -65,9 +71,9 @@ Last updated 2026-12-07. History lives in git and the PR descriptions; this file
 
 ## Open (in this order)
 
-1. **Unified SDEGP**: this PR (3a, `'gddegp'`); 3b the corrected sensitivity estimate as a
-   partition option; PR 4 measure plain vs corrected vs oracle on Morris, pick the default, check
-   it on Borehole or OTL circuit, write it up.
+1. **Unified SDEGP**: #39 (3a, `'gddegp'`); this PR (3b, `partition_scaling`, stacked on #39);
+   PR 4 measure the partitions over direction strategies (Decisions, 12-06/12-07), pick the
+   default for `'gddegp'`, check it on Borehole or OTL circuit, write it up.
 2. **Front-facing SDEGP docs**: the pinned README items (overview heading, an SDEGP quick start, the
    WDEGP Example 2/3 captions, the Markdown License heading, a Benchmarks link); the pinned Example 1
    wording on the SDEGP page; an SDEGP API reference page (none exists; `docs/source/api/`); then the
@@ -99,7 +105,11 @@ sources in otilib and reset its CMake cache; see CLAUDE.md).
 - **Why DDEGP trails DEGP on the active subspace** (12-06, untested): the gradient lies in
   span{w1, w2}, yet DDEGP has ~1.7× DEGP's error at N = 50/100. Hypothesis: the full gradient also
   says the function is flat in the other 8 directions. Test: DDEGP with w1, w2 plus 8 orthogonal
-  directions carrying zero derivatives; it should match DEGP.
+  directions carrying zero derivatives; it should match DEGP. Sammie's practical version (12-07):
+  w1, w2 plus one or two random directions in W⊥ per point (a GDDEGP setup), so the GP sees the
+  flatness without DEGP's cost. Note: with axis-aligned kernels an oblique W⊥ cannot go into the
+  length scales, so the zeros act as data constraints near the points; combine with input
+  rotation to make the flatness carry. Compare DEGP, DDEGP, DDEGP + all of W⊥, GDDEGP + 1-2 random.
 - **Accuracy follows the observation count** (12-06, one seed): GDDEGP at N = 1000, q = 3 (4000
   observations) 9.37e-3 vs DEGP at N = 200 (4200) 9.61e-3; at ~2000 observations 1.7–1.8e-2 vs
   1.59e-2. If it holds, the choice depends on what a directional derivative costs against a gradient.

@@ -37,7 +37,8 @@ import jetgp.utils as utils
 PARTITIONS = ("balanced_kmeans", "slice")
 
 
-def partition_indices(X_train, grads, m, der_indices=None, derivative_locations=None):
+def partition_indices(X_train, grads, m, der_indices=None, derivative_locations=None,
+                      sensitivity=None):
     """
     Partition training sample indices into m balanced slices along the
     coordinate with the largest derivative-based sensitivity index
@@ -59,6 +60,8 @@ def partition_indices(X_train, grads, m, der_indices=None, derivative_locations=
               block exists).
     der_indices, derivative_locations : optional
         As in ``sdegp``.
+    sensitivity : ndarray (d,), optional
+        S_k to use instead of computing them from ``grads``.
 
     Returns
     -------
@@ -73,7 +76,8 @@ def partition_indices(X_train, grads, m, der_indices=None, derivative_locations=
     if N < m:
         raise ValueError(f"N={N} must be >= m={m}")
 
-    S = _sensitivity(X_train, grads, der_indices, derivative_locations)
+    S = (_sensitivity(X_train, grads, der_indices, derivative_locations)
+         if sensitivity is None else np.asarray(sensitivity, dtype=float))
     if np.isnan(S).all():
         warnings.warn("No first-order derivatives to rank the inputs: slicing along x1; "
                       "the balanced_kmeans partition does not need them.")
@@ -121,6 +125,65 @@ def _sensitivity(X_train, grads, der_indices=None, derivative_locations=None):
         rows = slice(None) if derivative_locations is None else derivative_locations[j]
         S[k] = np.mean(grads[rows, j] ** 2)
     return S
+
+
+def directional_sensitivity(rays_by_point, grads, der_indices, correction=False):
+    """
+    Sensitivity indices S_k = mean(df/dx_k ** 2) from first-order directional derivatives.
+
+    At each point the gradient is reconstructed by least squares from the directional
+    derivatives observed there, g_hat = R (R^T R)^+ p (rays R, values p = R^T g): the projection
+    P g of the gradient onto the span of that point's rays. S_k is the mean of g_hat_k ** 2 over
+    the points with at least one such derivative. It is exact where the rays span the gradient
+    (e.g. the gradient direction is one of them, or the rays span the inputs) and a lower bound
+    otherwise (|P g| <= |g|).
+
+    With ``correction=True`` each point's estimate is corrected for rays drawn independently and
+    uniformly at random (a random q-dimensional span): E[(P g)_k^2] = (A + B) g_k^2 + B |g|^2
+    with B = q (d - q) / (d (d - 1) (d + 2)), A + B = q / d - d B, and E|P g|^2 = (q / d) |g|^2,
+    so (g_hat_k^2 - B (d / q) |g_hat|^2) / (A + B) is unbiased for g_k^2. Without the correction
+    such rays keep the ranking but flatten the contrast (the B |g|^2 floor). Only valid for
+    random rays: for chosen ones (gradient direction, active learning) it distorts S_k.
+
+    Parameters
+    ----------
+    rays_by_point : list of ndarray (N, d)
+        For each direction (basis b + 1 of der_indices), its ray at each point; NaN where none.
+    grads : ndarray (N, n_der)
+        Derivative values, one column per entry of der_indices (flattened); NaN where unobserved.
+    der_indices : list
+        Derivative multi-indices grouped as in DEGP; only first-order entries [[b, 1]] are used.
+    correction : bool, default=False
+
+    Returns
+    -------
+    S : ndarray (d,)
+        Non-negative (negative corrected means, from noise, are set to 0); NaN if no point has
+        first-order directional data.
+    """
+    N, d = rays_by_point[0].shape if rays_by_point else (np.shape(grads)[0], 0)
+    first = [(j, idx[0][0] - 1) for j, idx in enumerate(utils.flatten_der_indices(der_indices))
+             if len(idx) == 1 and idx[0][1] == 1 and idx[0][0] - 1 < len(rays_by_point)]
+    total, count = np.zeros(d), 0
+    for i in range(N):
+        cols = [(rays_by_point[b][i], grads[i, j]) for j, b in first
+                if np.isfinite(grads[i, j]) and np.all(np.isfinite(rays_by_point[b][i]))]
+        if not cols:
+            continue
+        R = np.column_stack([r for r, _ in cols])
+        p = np.array([v for _, v in cols])
+        g = np.linalg.lstsq(R.T, p, rcond=None)[0]       # min-norm solution of R^T g = p
+        s = g * g
+        if correction:
+            q = np.linalg.matrix_rank(R)
+            if q < d:
+                B = q * (d - q) / (d * (d - 1) * (d + 2))
+                s = (s - B * (d / q) * s.sum()) / (q / d - d * B)
+        total += s
+        count += 1
+    if count == 0:
+        return np.full(d, np.nan)
+    return np.maximum(total / count, 0.0)
 
 
 def _scaling(S):
@@ -442,7 +505,8 @@ def build_tree_submodels(X_train, y_vals, grads, groups, edges, n_order=1,
 
 def build_sliced_submodels(X_train, y_vals, grads, m, n_order=1,
                            partition="balanced_kmeans", partition_seed=0,
-                           der_indices=None, derivative_locations=None, n_directions=None):
+                           der_indices=None, derivative_locations=None, n_directions=None,
+                           sensitivity=None):
     """
     Partition the training points and build the submodel specs for SDEGP.
 
@@ -480,7 +544,11 @@ def build_sliced_submodels(X_train, y_vals, grads, m, n_order=1,
         ``grads`` holds directional derivatives. These do not give the coordinate
         sensitivities (unless the rays span the inputs), so ``"balanced_kmeans"``
         and the tree for a callable without edges use unscaled coordinates, and
-        ``"slice"`` (which needs the most sensitive coordinate) is not available.
+        ``"slice"`` (which needs the most sensitive coordinate) is not available, unless
+        ``sensitivity`` is given.
+    sensitivity : ndarray (d,), optional
+        S_k to use for every partition instead of those computed from coordinate
+        derivatives (NaN where unknown; all NaN means no scaling, and no ``"slice"``).
 
     Returns
     -------
@@ -504,10 +572,14 @@ def build_sliced_submodels(X_train, y_vals, grads, m, n_order=1,
     der_indices, derivative_locations, grads = validate_derivatives(
         X_train, grads, n_order, der_indices, derivative_locations, n_bases=n_directions)
     custom = dict(der_indices=der_indices, derivative_locations=derivative_locations)
-    # Directional data: coordinate sensitivities unknown, no scaling (decided 2026-12-07;
-    # alternatives to be measured with the GDDEGP partitions).
-    directional = n_directions is not None
-    S_rays = np.full(X_train.shape[1], np.nan) if directional else None
+    # Sensitivities: given, or unknown for directional data (no scaling, decided 2026-12-07),
+    # or None: computed from the coordinate derivatives by each partition.
+    if sensitivity is not None:
+        S_given = np.asarray(sensitivity, dtype=float)
+    elif n_directions is not None:
+        S_given = np.full(X_train.shape[1], np.nan)
+    else:
+        S_given = None
     slice_dim = None
     if callable(partition):
         result = partition(X_train, grads, m)
@@ -517,20 +589,22 @@ def build_sliced_submodels(X_train, y_vals, grads, m, n_order=1,
             groups, edges = result, None
         groups = [sorted(int(i) for i in g) for g in groups]
         if edges is None:
-            S = S_rays if directional else _sensitivity(X_train, grads, **custom)
+            S = S_given if S_given is not None else _sensitivity(X_train, grads, **custom)
             Z = np.asarray(X_train, dtype=float) * np.sqrt(_scaling(S))
             edges = _mst_edges(Z, groups)
         edges = [tuple(sorted((int(i), int(j)))) for i, j in edges]
     elif partition == "slice":
-        if directional:
+        if S_given is not None and np.isnan(S_given).all():
             raise ValueError(
-                "partition='slice' cuts along the most sensitive coordinate, which directional "
-                "derivatives along rays do not identify; use 'balanced_kmeans' or a callable")
-        groups, slice_dim = partition_indices(X_train, grads, m, **custom)
+                "partition='slice' cuts along the most sensitive coordinate, and there are no "
+                "coordinate sensitivities (directional derivatives without an estimate, or "
+                "partition_scaling='none'); use 'balanced_kmeans', a callable, or for directional "
+                "data partition_scaling='projection'")
+        groups, slice_dim = partition_indices(X_train, grads, m, sensitivity=S_given, **custom)
         edges = [(i, i + 1) for i in range(m - 1)]
     elif partition == "balanced_kmeans":
         groups, edges = balanced_kmeans_indices(X_train, grads, m, seed=partition_seed,
-                                                sensitivity=S_rays, **custom)
+                                                sensitivity=S_given, **custom)
     else:
         raise ValueError(
             f"partition must be one of {PARTITIONS} or a callable, got {partition!r}")
