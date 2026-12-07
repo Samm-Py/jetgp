@@ -160,13 +160,12 @@ class Optimizer:
         """Set up the correct utils module based on submodel_type."""
         submodel_type = getattr(self.model, 'submodel_type', 'degp')
 
-        if submodel_type == 'degp':
+        if submodel_type in ('degp', 'ddegp'):
+            # One assembly for both: it depends only on the OTI bases and derivative indices
+            # (coordinates or rays alike), and sdegp_utils handles each block's
+            # function_locations, which wddegp_utils does not.
             from jetgp.sdegp import sdegp_utils
             self.utils = sdegp_utils
-            self._uses_signs = True
-        elif submodel_type == 'ddegp':
-            from jetgp.full_ddegp import wddegp_utils
-            self.utils = wddegp_utils
             self._uses_signs = True
         elif submodel_type == 'gddegp':
             from jetgp.full_gddegp import wgddegp_utils

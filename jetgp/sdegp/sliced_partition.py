@@ -185,7 +185,7 @@ def _default_restarts(N):
 
 
 def balanced_kmeans_indices(X_train, grads, m, seed=0, n_init=None, max_iter=100,
-                            der_indices=None, derivative_locations=None):
+                            der_indices=None, derivative_locations=None, sensitivity=None):
     """
     Partition training points into m equal-size groups by balanced k-means in
     sensitivity-scaled coordinates, and join the groups by a minimum spanning
@@ -223,6 +223,9 @@ def balanced_kmeans_indices(X_train, grads, m, seed=0, n_init=None, max_iter=100
     der_indices, derivative_locations : optional
         As in ``sdegp``. A coordinate without first-order data is scaled by
         the mean of the known S_k (see ``_scaling``).
+    sensitivity : ndarray (d,), optional
+        S_k to use instead of computing them from ``grads`` (NaN where unknown;
+        all NaN means no scaling).
 
     Returns
     -------
@@ -238,7 +241,8 @@ def balanced_kmeans_indices(X_train, grads, m, seed=0, n_init=None, max_iter=100
         raise ValueError(f"N={N} must be >= m={m}")
     if n_init is None:
         n_init = _default_restarts(N)
-    S = _sensitivity(X_train, grads, der_indices, derivative_locations)
+    S = (_sensitivity(X_train, grads, der_indices, derivative_locations)
+         if sensitivity is None else np.asarray(sensitivity, dtype=float))
     Z = np.asarray(X_train, dtype=float) * np.sqrt(_scaling(S))
     slot_owner = np.repeat(np.arange(m), balanced_sizes(N, m))
 
@@ -289,7 +293,8 @@ def _validate_partition(groups, edges, N):
         parent[ri] = rj
 
 
-def validate_derivatives(X_train, grads, n_order, der_indices=None, derivative_locations=None):
+def validate_derivatives(X_train, grads, n_order, der_indices=None, derivative_locations=None,
+                         n_bases=None):
     """
     Check the derivative specification of an SDEGP and return it normalized.
 
@@ -303,9 +308,12 @@ def validate_derivatives(X_train, grads, n_order, der_indices=None, derivative_l
     der_indices : list, optional
         Derivative multi-indices grouped as in DEGP, e.g. ``[[[[1, 1]], [[2, 1]]]]``
         for df/dx1 and df/dx2. Default: every derivative up to ``n_order``
-        (``gen_OTI_indices(d, n_order)``).
+        (``gen_OTI_indices(n_bases, n_order)``).
     derivative_locations : list of list[int], optional
         Training points where each derivative is observed. Default: all points.
+    n_bases : int, optional
+        Number of directions the multi-indices refer to: the d coordinates (default) or,
+        for directional derivatives along global rays, the number of rays.
 
     Returns
     -------
@@ -313,7 +321,8 @@ def validate_derivatives(X_train, grads, n_order, der_indices=None, derivative_l
     derivative_locations : list of sorted list[int], or None for all points
     grads : ndarray (N, n_der)
     """
-    N, D = X_train.shape
+    N = X_train.shape[0]
+    D = X_train.shape[1] if n_bases is None else int(n_bases)
     if n_order == 0:
         # function values only (a plain GP), as DEGP with n_order=0
         if der_indices is not None and len(utils.flatten_der_indices(der_indices)) > 0:
@@ -433,7 +442,7 @@ def build_tree_submodels(X_train, y_vals, grads, groups, edges, n_order=1,
 
 def build_sliced_submodels(X_train, y_vals, grads, m, n_order=1,
                            partition="balanced_kmeans", partition_seed=0,
-                           der_indices=None, derivative_locations=None):
+                           der_indices=None, derivative_locations=None, rays=None):
     """
     Partition the training points and build the submodel specs for SDEGP.
 
@@ -465,6 +474,12 @@ def build_sliced_submodels(X_train, y_vals, grads, m, n_order=1,
         Derivative multi-indices, grouped as in DEGP. Default: all up to n_order.
     derivative_locations : list of list[int], optional
         Training points where each derivative is observed. Default: all points.
+    rays : ndarray (d, n_rays), optional
+        Global directions of a DDEGP: ``der_indices`` then refer to the rays, and
+        ``grads`` holds directional derivatives. These give the coordinate
+        sensitivities only when the rays span the inputs, so ``"balanced_kmeans"``
+        and the tree for a callable without edges use unscaled coordinates, and
+        ``"slice"`` (which needs the most sensitive coordinate) is not available.
 
     Returns
     -------
@@ -486,8 +501,12 @@ def build_sliced_submodels(X_train, y_vals, grads, m, n_order=1,
     """
     N = X_train.shape[0]
     der_indices, derivative_locations, grads = validate_derivatives(
-        X_train, grads, n_order, der_indices, derivative_locations)
+        X_train, grads, n_order, der_indices, derivative_locations,
+        n_bases=None if rays is None else np.shape(rays)[1])
     custom = dict(der_indices=der_indices, derivative_locations=derivative_locations)
+    # Directional data along global rays: coordinate sensitivities unknown, no scaling
+    # (decided 2026-12-07; alternatives to be measured with the GDDEGP partitions).
+    S_rays = None if rays is None else np.full(X_train.shape[1], np.nan)
     slice_dim = None
     if callable(partition):
         result = partition(X_train, grads, m)
@@ -497,16 +516,20 @@ def build_sliced_submodels(X_train, y_vals, grads, m, n_order=1,
             groups, edges = result, None
         groups = [sorted(int(i) for i in g) for g in groups]
         if edges is None:
-            S = _sensitivity(X_train, grads, **custom)
+            S = _sensitivity(X_train, grads, **custom) if rays is None else S_rays
             Z = np.asarray(X_train, dtype=float) * np.sqrt(_scaling(S))
             edges = _mst_edges(Z, groups)
         edges = [tuple(sorted((int(i), int(j)))) for i, j in edges]
     elif partition == "slice":
+        if rays is not None:
+            raise ValueError(
+                "partition='slice' cuts along the most sensitive coordinate, which directional "
+                "derivatives along rays do not identify; use 'balanced_kmeans' or a callable")
         groups, slice_dim = partition_indices(X_train, grads, m, **custom)
         edges = [(i, i + 1) for i in range(m - 1)]
     elif partition == "balanced_kmeans":
         groups, edges = balanced_kmeans_indices(X_train, grads, m, seed=partition_seed,
-                                                **custom)
+                                                sensitivity=S_rays, **custom)
     else:
         raise ValueError(
             f"partition must be one of {PARTITIONS} or a callable, got {partition!r}")
