@@ -87,6 +87,59 @@ def _check_rays(submodel_type, rays, rays_list, dim):
     return None, None
 
 
+def _rays_by_point(rays_list, n_points, n_flat, derivative_locations):
+    """
+    rays_list in GDDEGP's form (rays_list[i] at the points of derivative_locations[i], in that
+    order) as one (n_points, d) array per entry, NaN where derivative i is unobserved.
+    """
+    if len(rays_list) > n_flat:
+        raise ValueError(f"rays_list has {len(rays_list)} entries but der_indices only "
+                         f"{n_flat} derivatives")
+    locs = derivative_locations if derivative_locations is not None else [range(n_points)] * n_flat
+    out = []
+    for i, r in enumerate(rays_list):
+        loc = np.asarray(list(locs[i]), dtype=int)
+        if r.shape[1] != len(loc):
+            raise ValueError(f"rays_list[{i}] has {r.shape[1]} columns but derivative_locations[{i}] "
+                             f"lists {len(loc)} points")
+        R = np.full((n_points, r.shape[0]), np.nan)
+        R[loc] = r.T
+        out.append(R)
+    return out
+
+
+PARTITION_SCALINGS = ("auto", "none", "projection", "random_directions")
+
+
+def _partition_sensitivity(scaling, submodel_type, grads, der_indices, rays, rays_by_point, n_points,
+                           dim):
+    """
+    S_k for the partition from partition_scaling, or None for "auto" (coordinate derivatives
+    for 'degp', no scaling for directional data). See sliced_partition.directional_sensitivity.
+    """
+    if scaling not in PARTITION_SCALINGS:
+        raise ValueError(f"partition_scaling must be one of {PARTITION_SCALINGS}, got {scaling!r}")
+    if scaling == "auto":
+        return None
+    if scaling == "none":
+        return np.full(dim, np.nan)
+    if submodel_type == "degp":
+        raise ValueError(
+            f"partition_scaling={scaling!r} is for directional derivatives (submodel_type='ddegp' "
+            f"or 'gddegp'); 'degp' ranks the inputs by its coordinate derivatives ('auto')")
+    if scaling == "random_directions" and submodel_type != "gddegp":
+        raise ValueError(
+            "partition_scaling='random_directions' assumes rays drawn independently at random at "
+            "each point (submodel_type='gddegp'); for global rays use 'projection'")
+    if grads is None:          # no derivatives (n_order=0)
+        return np.full(dim, np.nan)
+    from jetgp.sdegp.sliced_partition import directional_sensitivity
+    if submodel_type == "ddegp":
+        rays_by_point = [np.tile(rays[:, b], (n_points, 1)) for b in range(rays.shape[1])]
+    return directional_sensitivity(rays_by_point, grads, der_indices,
+                                   correction=(scaling == "random_directions"))
+
+
 def _derivative_array(y_train, n_points, n_bases, n_order, der_indices, derivative_locations):
     """
     Function values and the padded derivative array from DEGP's list form.
@@ -209,6 +262,20 @@ class sdegp:
           observed.
     partition_seed : int, default=0
         Seed for the balanced k-means restarts (results are deterministic).
+    partition_scaling : {"auto", "none", "projection", "random_directions"}, default="auto"
+        Sensitivities S_k that scale the coordinates for balanced k-means (and choose
+        the ``"slice"`` coordinate); the values used are kept in ``partition_sensitivity``:
+
+        - ``"auto"``: from the coordinate derivatives for ``'degp'``; no scaling for
+          ``'ddegp'`` and ``'gddegp'``.
+        - ``"none"``: no scaling, for any ``submodel_type`` (no ``"slice"``).
+        - ``"projection"`` (``'ddegp'``, ``'gddegp'``): from the least-squares
+          gradient at each point, given its directional derivatives. Exact where a
+          point's rays span its gradient (e.g. the gradient direction is one of them,
+          or the rays span the inputs); a lower bound otherwise.
+        - ``"random_directions"`` (``'gddegp'``): ``"projection"`` corrected for rays
+          drawn independently and uniformly at random at each point. Wrong for rays
+          chosen otherwise (gradient direction, active learning).
     der_indices : list, optional
         Derivative multi-indices, grouped as in DEGP: e.g.
         ``[[[[1, 1]], [[3, 1]]], [[[1, 2]]]]`` for df/dx1, df/dx3 and
@@ -245,8 +312,8 @@ class sdegp:
     every training point.
 
     With ``submodel_type='ddegp'`` or ``'gddegp'``, derivatives along rays do not
-    identify the S_k (unless the rays span the inputs), so balanced k-means and
-    the tree for a callable without edges use unscaled coordinates.
+    identify the S_k in general, so by default balanced k-means and the tree for a
+    callable without edges use unscaled coordinates (see ``partition_scaling``).
 
     With ``'gddegp'`` each block is a full GDDEGP model on its points
     (``block_models``), built from the data normalized by the global statistics.
@@ -270,6 +337,7 @@ class sdegp:
         submodel_type="degp",
         rays=None,
         rays_list=None,
+        partition_scaling="auto",
     ):
         from jetgp.sdegp.sliced_partition import build_sliced_submodels
 
@@ -289,6 +357,13 @@ class sdegp:
         # Build submodel structures from raw data (the partition works on a padded array)
         y_vals, grads = _derivative_array(y_train, len(x_train), n_bases, n_order,
                                           der_indices, derivative_locations)
+        der_all = (der_indices if der_indices is not None or n_order == 0
+                   else utils.gen_OTI_indices(n_bases, n_order))
+        rays_by_point = (_rays_by_point(rays_list, len(x_train), len(utils.flatten_der_indices(der_all)),
+                                        derivative_locations)
+                         if submodel_type == 'gddegp' else None)
+        sensitivity = _partition_sensitivity(partition_scaling, submodel_type, grads, der_all, rays,
+                                             rays_by_point, len(x_train), np.shape(x_train)[1])
         (
             submodel_data,
             der_specs_list,
@@ -302,12 +377,15 @@ class sdegp:
                                    partition=partition, partition_seed=partition_seed,
                                    der_indices=der_indices,
                                    derivative_locations=derivative_locations,
-                                   n_directions=None if submodel_type == 'degp' else n_bases)
+                                   n_directions=None if submodel_type == 'degp' else n_bases,
+                                   sensitivity=sensitivity)
 
         # Store partition metadata (slices holds the groups for every partition)
         self.m = m
         self.partition = partition
         self.partition_seed = partition_seed
+        self.partition_scaling = partition_scaling
+        self.partition_sensitivity = sensitivity  # S_k the partition used; None for "auto"
         self.slices = slices
         self.slice_dim = slice_dim
         self.partition_edges = partition_edges
@@ -327,8 +405,7 @@ class sdegp:
         self.rays = rays
         self.rays_list = rays_list
         # 'gddegp': each rays_list entry as an (N, d) array by point (NaN where unobserved)
-        self._rays_by_point = (self._rays_by_point_from(rays_list, len(x_train), derivative_locations)
-                               if submodel_type == 'gddegp' else None)
+        self._rays_by_point = rays_by_point
         self.normalize = normalize
         self.kernel = kernel
         self.kernel_type = kernel_type
@@ -667,27 +744,6 @@ class sdegp:
                 kernel_plan=self._make_kernel_plan(gp_utils, i, range(len(S)), der_local),
             ))
         return views
-
-    def _rays_by_point_from(self, rays_list, n_points, derivative_locations):
-        """
-        rays_list in GDDEGP's form (rays_list[i] at the points of derivative_locations[i], in
-        that order) as one (n_points, d) array per entry, NaN where derivative i is unobserved.
-        """
-        n_flat = len(utils.flatten_der_indices(self.der_indices[0]))
-        if len(rays_list) > n_flat:
-            raise ValueError(f"rays_list has {len(rays_list)} entries but der_indices only "
-                             f"{n_flat} derivatives")
-        locs = derivative_locations if derivative_locations is not None else [range(n_points)] * n_flat
-        out = []
-        for i, r in enumerate(rays_list):
-            loc = np.asarray(list(locs[i]), dtype=int)
-            if r.shape[1] != len(loc):
-                raise ValueError(f"rays_list[{i}] has {r.shape[1]} columns but derivative_locations[{i}] "
-                                 f"lists {len(loc)} points")
-            R = np.full((n_points, r.shape[0]), np.nan)
-            R[loc] = r.T
-            out.append(R)
-        return out
 
     def _build_block_models(self):
         """
