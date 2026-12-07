@@ -27,6 +27,9 @@ and T does not depend on k. Each length scale's term then reduces to sums over (
 products of input differences and ray components: matrix products, for all k at once. This
 replaces one OTI product and one OTI contraction per input dimension (measured 2026-12-05: Morris
 20D, n = 200, three directions: 114 ms -> 6 ms per gradient).
+
+DDEGP is the special case with one basis per ray, the same ray at every point and on the first
+point only: diff_k(i, j) = (x_ik - x_jk) + sum_p r_kp e_{p+1} (``for_global_rays``).
 """
 import itertools
 from collections import Counter
@@ -66,6 +69,12 @@ def _ray_components(x_train, rays_list, derivative_locations, n_bases):
     return eps
 
 
+def _global_ray_components(n, rays, n_bases):
+    """eps[a] for DDEGP: ray a's (normalized) components at every point, first point only."""
+    R = np.asarray(rays, dtype=np.float64)
+    return [(np.broadcast_to(R[:, a], (n, R.shape[0])), 'i') for a in range(n_bases)]
+
+
 class TrainingStructure:
     """
     Structure of GDDEGP's training differences, to build sum_k w_k diff_k**2 directly.
@@ -77,7 +86,7 @@ class TrainingStructure:
     2026-12-05 (Morris 20D, n = 200, three directions): 26 -> 8 ms per squared distance.
     """
 
-    def __init__(self, x_train, rays_list, derivative_locations, n_bases):
+    def __init__(self, x_train, rays_list, derivative_locations, n_bases, eps=None):
         self.X = np.ascontiguousarray(x_train, dtype=np.float64)
         # Input differences, exactly zero where points coincide: the real and first-order
         # parts are built from them, not from |x_i|^2 + |x_j|^2 - 2 x_i.x_j, whose rounding
@@ -85,7 +94,8 @@ class TrainingStructure:
         self.delta = np.ascontiguousarray(self.X[:, None, :] - self.X[None, :, :])
         self.delta_sq = self.delta * self.delta
         self.n_bases = n_bases
-        self.eps = _ray_components(self.X, rays_list, derivative_locations, n_bases)
+        self.eps = (eps if eps is not None
+                    else _ray_components(self.X, rays_list, derivative_locations, n_bases))
         multis = [()] + [(a,) for a in range(n_bases)]
         multis += list(itertools.combinations_with_replacement(range(n_bases), 2))
         self.multis = multis
@@ -97,6 +107,13 @@ class TrainingStructure:
                 self.factors[k] = 2.0      # derivative of e_a**2 is 2
         nz = [a for a in range(n_bases) if np.any(self.eps[a][0])]
         self.active = set(nz)
+
+    @classmethod
+    def for_global_rays(cls, x_train, rays):
+        """DDEGP's structure: one basis per column of ``rays`` (normalized like x_train)."""
+        n_bases = np.shape(rays)[1]
+        return cls(x_train, None, None, n_bases,
+                   eps=_global_ray_components(len(x_train), rays, n_bases))
 
     def sqdist_derivs(self, w):
         """Derivative arrays (orders 0-2, get_all_derivs order) of sum_k w_k diff_k**2."""
@@ -150,13 +167,14 @@ class StructuredGradient:
         Order of the derivative arrays (2 * n_order).
     """
 
-    def __init__(self, x_train, rays_list, derivative_locations, n_bases, deriv_order):
+    def __init__(self, x_train, rays_list, derivative_locations, n_bases, deriv_order, eps=None):
         self.X = np.ascontiguousarray(x_train, dtype=np.float64)
         self.n_bases = n_bases
         self.deriv_order = deriv_order
         # eps[a]: ray component carried by basis a, (n, d), and the point it belongs to
         # ('i' = first point of the pair, 'j' = second); the second point enters with a minus.
-        self.eps = _ray_components(self.X, rays_list, derivative_locations, n_bases)
+        self.eps = (eps if eps is not None
+                    else _ray_components(self.X, rays_list, derivative_locations, n_bases))
         # Leibniz table for T_beta, |beta| <= 2.
         multis = [()]
         for order in range(1, deriv_order + 1):
@@ -170,6 +188,12 @@ class StructuredGradient:
                 if len(alpha) <= deriv_order:
                     pairs.append((kb, self.slot[g], self.slot[alpha], float(_binom(alpha, b))))
         self.pairs = pairs
+
+    @classmethod
+    def for_global_rays(cls, x_train, rays, n_bases, deriv_order):
+        """DDEGP's structure: basis a carries column a of ``rays`` (normalized like x_train)."""
+        return cls(x_train, None, None, n_bases, deriv_order,
+                   eps=_global_ray_components(len(x_train), rays, n_bases))
 
     def terms(self, W_proj, base_exp):
         """

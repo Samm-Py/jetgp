@@ -13,12 +13,14 @@ Last updated 2026-12-07. History lives in git and the PR descriptions; this file
   `'ddegp'`, `'gddegp'`). Scaling check (Morris 20D, seed 1000, `Research/jetgp_sdegp_unified/`):
   full GDDEGP at N = 1000 takes 34 / 96 / 206 s for q = 1 / 2 / 3 and peaks at 3.3 / 5.2 / 7.9 GB,
   so 12 GB is reached around N ≈ 1200–1500. Merged: PR 1 list-only `y_train` (#32), the memory
-  fix-up (#33: lazy global differences, optimizers hold their model weakly).
-  PR 2 (branch `feat/sdegp-ddegp`): `submodel_type='ddegp'` with global `rays` (d, q). Blocks use
-  `sdegp_utils` with DDEGP's ray differences (the optimizer's old `wddegp_utils` branch could not
-  handle per-block `function_locations`); prediction is a full DDEGP (DEGP when `n_order=0`). DEGP
-  path bit-identical on 10 setups. Morris 20D, q = 2, 10 points per group, 3 seeds: vs full DDEGP,
-  training 2.1× faster at N = 200 and 5.0× at N = 500, NRMSE 10% and 28% higher (every seed).
+  fix-up (#33: lazy global differences, optimizers hold their model weakly), PR 2
+  `submodel_type='ddegp'` with global `rays` (#35; Morris 20D, q = 2, 10 points per group, 3 seeds:
+  vs full DDEGP, training 2.1× faster at N = 200 and 5.0× at N = 500, NRMSE 10% and 28% higher).
+- **DDEGP structured gradient** (branch `perf/ddegp-structured-grad`, this PR: full DDEGP):
+  DDEGP is GDDEGP with one basis per ray, the same ray at every point, first point only, so
+  `full_gddegp/structured.py` applies through `for_global_rays` (gradient in `nll_and_grad` and the
+  training squared distance; SE, RQ, Matern, any order). n = 200, 20D, 3 alternating runs: NLL +
+  gradient 3.2–3.3× faster for SE (q = 1–3), 2.4× RQ, 2.7× Matern. Next PR: WDEGP and SDEGP `'ddegp'`.
 - **README** (`docs/readme-sdegp`, local only): SDEGP in the module overview and comparison table.
   Pinned: merging WDEGP and SDEGP under one "For Large Training Sets" heading (open until Sammie
   comes back to it).
@@ -28,7 +30,8 @@ Last updated 2026-12-07. History lives in git and the PR descriptions; this file
 
 - (12-05) Prediction blocks of 256 MB; variance diagonals from test–test sub-blocks. Structured
   gradients: any order for GDDEGP, first order for DEGP, WDEGP and SDEGP; the squared-distance
-  speedup needs modules rebuilt from the current `cmod_writer` (`onumm{2,4,6,8,10,20}n2` here).
+  speedup needs modules rebuilt from the current `cmod_writer` (`onumm{1,2,3,4,6,8,10,20}n2` here;
+  1 and 3 on 12-07 for DDEGP).
 - (12-06) Benchmarks page conventions: compare at the same N (each point is an expensive simulation);
   training time and NRMSE, means over 5 seeds; absolute tables with the ratios in dropdowns; short
   text, one headline number per section; GPyTorch reported as run (Adam's default learning rate,
@@ -50,15 +53,10 @@ Last updated 2026-12-07. History lives in git and the PR descriptions; this file
 
 ## Open (in this order)
 
-1. **Unified SDEGP**: PR 2 `'ddegp'` (this branch); then a perf PR: DDEGP's structured gradient
-   (below); PR 3 `'gddegp'` with the partition options; PR 4 measure the partitions on Morris, pick
-   the default, check it on Borehole or OTL circuit, write it up.
-   **DDEGP structured gradient** (12-07, agreed): DDEGP is GDDEGP with one basis per ray, the same ray
-   at every point, first point only (GDDEGP with tiled rays matches DDEGP's NLL and gradient to
-   1e-14), so `full_gddegp/structured.py` (gradient and squared distance) applies with another
-   ray-component table. Full DDEGP spends ~80% of NLL + gradient on the length-scale gradient
-   (n = 200, 20D: 22 / 83 ms for q = 1 / 3; GDDEGP with the same rays 11 / 45 ms). Covers full DDEGP,
-   WDEGP and SDEGP `'ddegp'`; measure on all three.
+1. **Unified SDEGP**: the DDEGP structured gradient (this PR: full DDEGP; next: WDEGP and SDEGP
+   `'ddegp'` through their `_structured_for` hook); PR 3 `'gddegp'` with the partition options;
+   PR 4 measure the partitions on Morris, pick the default, check it on Borehole or OTL circuit,
+   write it up.
 2. **Front-facing SDEGP docs**: the pinned README items (overview heading, an SDEGP quick start, the
    WDEGP Example 2/3 captions, the Markdown License heading, a Benchmarks link); the pinned Example 1
    wording on the SDEGP page; an SDEGP API reference page (none exists; `docs/source/api/`); then the
@@ -81,7 +79,9 @@ prediction is slow at N = 200 (~30 s for 2000 points); SDEGP prediction takes ~2
 further static modules when a model needs the setter; WDEGP with `n_order = 0` and several submodels
 returns a standard deviation as its second output; full DDEGP cannot predict with `n_order=0`
 (`get_active_bases` on a real matrix); the docs build's ~300 warnings; Matérn
-`smoothness_parameter` must be an integer; `rays_list` vs `rays_array` naming.
+`smoothness_parameter` must be an integer; `rays_list` vs `rays_array` naming; auto-compile could use
+the env's own `cmake` and clean up after a failed compile (12-07: three failed compiles left
+sources in otilib and reset its CMake cache; see CLAUDE.md).
 
 ## Parked
 
