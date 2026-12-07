@@ -313,7 +313,7 @@ def validate_derivatives(X_train, grads, n_order, der_indices=None, derivative_l
         Training points where each derivative is observed. Default: all points.
     n_bases : int, optional
         Number of directions the multi-indices refer to: the d coordinates (default) or,
-        for directional derivatives along global rays, the number of rays.
+        for directional derivatives, the number of ray directions.
 
     Returns
     -------
@@ -442,7 +442,7 @@ def build_tree_submodels(X_train, y_vals, grads, groups, edges, n_order=1,
 
 def build_sliced_submodels(X_train, y_vals, grads, m, n_order=1,
                            partition="balanced_kmeans", partition_seed=0,
-                           der_indices=None, derivative_locations=None, rays=None):
+                           der_indices=None, derivative_locations=None, n_directions=None):
     """
     Partition the training points and build the submodel specs for SDEGP.
 
@@ -474,10 +474,11 @@ def build_sliced_submodels(X_train, y_vals, grads, m, n_order=1,
         Derivative multi-indices, grouped as in DEGP. Default: all up to n_order.
     derivative_locations : list of list[int], optional
         Training points where each derivative is observed. Default: all points.
-    rays : ndarray (d, n_rays), optional
-        Global directions of a DDEGP: ``der_indices`` then refer to the rays, and
-        ``grads`` holds directional derivatives. These give the coordinate
-        sensitivities only when the rays span the inputs, so ``"balanced_kmeans"``
+    n_directions : int, optional
+        For directional derivatives (SDEGP ``'ddegp'``: global rays; ``'gddegp'``:
+        rays per point): the number of directions ``der_indices`` refer to, and
+        ``grads`` holds directional derivatives. These do not give the coordinate
+        sensitivities (unless the rays span the inputs), so ``"balanced_kmeans"``
         and the tree for a callable without edges use unscaled coordinates, and
         ``"slice"`` (which needs the most sensitive coordinate) is not available.
 
@@ -501,12 +502,12 @@ def build_sliced_submodels(X_train, y_vals, grads, m, n_order=1,
     """
     N = X_train.shape[0]
     der_indices, derivative_locations, grads = validate_derivatives(
-        X_train, grads, n_order, der_indices, derivative_locations,
-        n_bases=None if rays is None else np.shape(rays)[1])
+        X_train, grads, n_order, der_indices, derivative_locations, n_bases=n_directions)
     custom = dict(der_indices=der_indices, derivative_locations=derivative_locations)
-    # Directional data along global rays: coordinate sensitivities unknown, no scaling
-    # (decided 2026-12-07; alternatives to be measured with the GDDEGP partitions).
-    S_rays = None if rays is None else np.full(X_train.shape[1], np.nan)
+    # Directional data: coordinate sensitivities unknown, no scaling (decided 2026-12-07;
+    # alternatives to be measured with the GDDEGP partitions).
+    directional = n_directions is not None
+    S_rays = np.full(X_train.shape[1], np.nan) if directional else None
     slice_dim = None
     if callable(partition):
         result = partition(X_train, grads, m)
@@ -516,12 +517,12 @@ def build_sliced_submodels(X_train, y_vals, grads, m, n_order=1,
             groups, edges = result, None
         groups = [sorted(int(i) for i in g) for g in groups]
         if edges is None:
-            S = _sensitivity(X_train, grads, **custom) if rays is None else S_rays
+            S = S_rays if directional else _sensitivity(X_train, grads, **custom)
             Z = np.asarray(X_train, dtype=float) * np.sqrt(_scaling(S))
             edges = _mst_edges(Z, groups)
         edges = [tuple(sorted((int(i), int(j)))) for i, j in edges]
     elif partition == "slice":
-        if rays is not None:
+        if directional:
             raise ValueError(
                 "partition='slice' cuts along the most sensitive coordinate, which directional "
                 "derivatives along rays do not identify; use 'balanced_kmeans' or a callable")

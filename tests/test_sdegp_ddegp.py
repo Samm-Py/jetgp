@@ -219,7 +219,7 @@ def test_default_der_indices_count_rays():
     (dict(submodel_type="ddegp", rays=np.ones(D)), "shape"),
     (dict(submodel_type="ddegp", rays=np.full((D, Q), np.nan)), "finite"),
     (dict(rays=np.ones((D, Q))), "only used with submodel_type='ddegp'"),
-    (dict(submodel_type="gddegp"), "must be 'degp' or 'ddegp'"),
+    (dict(submodel_type="xdegp"), "must be one of"),
     (dict(submodel_type="ddegp", rays=np.ones((D, Q)), partition="slice"), "slice"),
     (dict(submodel_type="ddegp", rays=np.ones((D, Q)), der_indices=[[[[3, 1]]]]), "Invalid derivative"),
 ])

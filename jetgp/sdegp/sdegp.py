@@ -10,8 +10,9 @@ log-likelihoods: +1 for each pair of joined groups, -(deg - 1) for each group
 
 The partition is chosen with ``partition``: balanced k-means (default), the
 paper's coordinate slicing, or a user callable; see ``sliced_partition.py``.
-The blocks hold coordinate derivatives (``submodel_type='degp'``, default) or
-directional derivatives along global rays (``'ddegp'``).
+The blocks hold coordinate derivatives (``submodel_type='degp'``, default),
+directional derivatives along global rays (``'ddegp'``), or along rays that differ
+from point to point (``'gddegp'``).
 """
 
 import numpy as np
@@ -44,24 +45,46 @@ class _DifferenceRange:
         return self._max
 
 
-def _check_rays(submodel_type, rays, dim):
-    """Check submodel_type and rays; return rays as a float (d, n_rays) array, None for 'degp'."""
-    if submodel_type == "degp":
-        if rays is not None:
-            raise ValueError("rays is only used with submodel_type='ddegp'")
-        return None
-    if submodel_type != "ddegp":
-        raise ValueError(f"submodel_type must be 'degp' or 'ddegp', got {submodel_type!r}")
-    if rays is None:
-        raise ValueError(
-            "submodel_type='ddegp' needs rays: an array of shape (d, n_rays), one direction "
-            "per column")
-    rays = np.asarray(rays, dtype=float)
-    if rays.ndim != 2 or rays.shape[0] != dim or rays.shape[1] < 1:
-        raise ValueError(f"rays must have shape (d, n_rays) = ({dim}, n_rays), got {rays.shape}")
-    if not np.all(np.isfinite(rays)):
-        raise ValueError("rays must be finite")
-    return rays
+def _check_rays(submodel_type, rays, rays_list, dim):
+    """
+    Check submodel_type, rays ('ddegp') and rays_list ('gddegp'); return (rays, rays_list) as
+    float arrays, None where unused.
+    """
+    valid = ("degp", "ddegp", "gddegp")
+    if submodel_type not in valid:
+        raise ValueError(f"submodel_type must be one of {valid}, got {submodel_type!r}")
+    if rays is not None and submodel_type != "ddegp":
+        raise ValueError("rays is only used with submodel_type='ddegp'")
+    if rays_list is not None and submodel_type != "gddegp":
+        raise ValueError("rays_list is only used with submodel_type='gddegp'")
+    if submodel_type == "ddegp":
+        if rays is None:
+            raise ValueError(
+                "submodel_type='ddegp' needs rays: an array of shape (d, n_rays), one direction "
+                "per column")
+        rays = np.asarray(rays, dtype=float)
+        if rays.ndim != 2 or rays.shape[0] != dim or rays.shape[1] < 1:
+            raise ValueError(f"rays must have shape (d, n_rays) = ({dim}, n_rays), got {rays.shape}")
+        if not np.all(np.isfinite(rays)):
+            raise ValueError("rays must be finite")
+        return rays, None
+    if submodel_type == "gddegp":
+        if rays_list is None or not isinstance(rays_list, (list, tuple)) or len(rays_list) == 0:
+            raise ValueError(
+                "submodel_type='gddegp' needs rays_list, as in GDDEGP: rays_list[i] of shape "
+                "(d, len(derivative_locations[i])) holds the direction of derivative i at each "
+                "of its points, in the order of derivative_locations[i]")
+        out = []
+        for i, r in enumerate(rays_list):
+            r = np.asarray(r, dtype=float)
+            if r.ndim != 2 or r.shape[0] != dim:
+                raise ValueError(f"rays_list[{i}] must have shape (d, n_points) = ({dim}, ...), "
+                                 f"got {r.shape}")
+            if not np.all(np.isfinite(r)):
+                raise ValueError(f"rays_list[{i}] must be finite")
+            out.append(r)
+        return None, out
+    return None, None
 
 
 def _derivative_array(y_train, n_points, n_bases, n_order, der_indices, derivative_locations):
@@ -130,8 +153,8 @@ class sdegp:
     Cheng & Zimmermann (2024). Training points are partitioned into *m*
     groups joined by a tree; hyperparameters are trained on a signed sum of
     block log-likelihoods (+1 for each pair of joined groups, -(deg - 1) for
-    each group). Prediction always uses the full model (DEGP, or DDEGP for
-    ``submodel_type='ddegp'``).
+    each group). Prediction always uses the full model (DEGP, DDEGP for
+    ``submodel_type='ddegp'``, or GDDEGP for ``'gddegp'``).
 
     Parameters
     ----------
@@ -145,7 +168,9 @@ class sdegp:
         default). By default ``der_indices`` holds every derivative up to
         ``n_order``, so for ``n_order=1`` this is
         ``[y, df/dx1, ..., df/dxd]``; with ``submodel_type='ddegp'`` it is
-        ``[y, D_r1 f, ..., D_rq f]``, the derivatives along the columns of ``rays``.
+        ``[y, D_r1 f, ..., D_rq f]``, the derivatives along the columns of ``rays``;
+        with ``'gddegp'``, entry i + 1 holds each point's derivative along its own
+        ray in ``rays_list[i]``.
     n_order : int
         Maximum derivative order (typically 1). ``n_order=0`` uses function
         values only (a plain GP trained on the sliced likelihood), as in DEGP;
@@ -176,7 +201,7 @@ class sdegp:
           correction block per group of degree >= 2.
         - ``"slice"``: Cheng & Zimmermann's m slices along the coordinate with
           the largest sensitivity index, joined as a chain (2m - 3 submodels).
-          Not available for ``submodel_type='ddegp'`` (see Notes).
+          Not available for ``submodel_type='ddegp'`` or ``'gddegp'`` (see Notes).
         - callable ``partition(x_train, grads, m)`` returning a list of index
           groups, or ``(groups, edges)`` with the tree edges. ``grads`` is the
           derivative data as an (n_samples, n_der) array, one column per
@@ -189,18 +214,26 @@ class sdegp:
         ``[[[[1, 1]], [[3, 1]]], [[[1, 2]]]]`` for df/dx1, df/dx3 and
         d2f/dx1^2. With ``submodel_type='ddegp'`` the indices refer to the
         columns of ``rays``, as in DDEGP: ``[[1, 1]]`` is the derivative along
-        the first ray. Default: every derivative up to ``n_order``
-        (``utils.gen_OTI_indices(n, n_order)``, n = n_features, or n_rays
-        for ``'ddegp'``).
+        the first ray; with ``'gddegp'`` to the entries of ``rays_list``, as in
+        GDDEGP. Default: every derivative up to ``n_order``
+        (``utils.gen_OTI_indices(n, n_order)``, n = n_features, n_rays for
+        ``'ddegp'``, or len(rays_list) for ``'gddegp'``).
     derivative_locations : list of list of int, optional
         For each derivative in ``der_indices``, the training points where it
         is observed, as in DEGP. Default: all points.
-    submodel_type : {"degp", "ddegp"}, default="degp"
+    submodel_type : {"degp", "ddegp", "gddegp"}, default="degp"
         Derivative data of the blocks: ``"degp"`` coordinate derivatives,
-        ``"ddegp"`` directional derivatives along global rays, as in DDEGP.
+        ``"ddegp"`` directional derivatives along global rays, as in DDEGP,
+        ``"gddegp"`` along rays given per point, as in GDDEGP (needs
+        ``n_order >= 1``).
     rays : ndarray of shape (n_features, n_rays), optional
         Directions of the derivatives for ``submodel_type='ddegp'`` (one per
         column, in input units), shared by every training point.
+    rays_list : list of ndarray, optional
+        Directions for ``submodel_type='gddegp'``, as in GDDEGP:
+        ``rays_list[i]`` has shape (n_features, len(derivative_locations[i]))
+        and holds the ray of derivative i at each of its points, in the order
+        of ``derivative_locations[i]`` (input units).
 
     Notes
     -----
@@ -211,9 +244,12 @@ class sdegp:
     coordinate that has first-order data. Function values are needed at
     every training point.
 
-    With ``submodel_type='ddegp'``, derivatives along rays that do not span the
-    inputs do not identify the S_k, so balanced k-means and the tree for a
-    callable without edges use unscaled coordinates.
+    With ``submodel_type='ddegp'`` or ``'gddegp'``, derivatives along rays do not
+    identify the S_k (unless the rays span the inputs), so balanced k-means and
+    the tree for a callable without edges use unscaled coordinates.
+
+    With ``'gddegp'`` each block is a full GDDEGP model on its points
+    (``block_models``), built from the data normalized by the global statistics.
     """
 
     def __init__(
@@ -233,12 +269,22 @@ class sdegp:
         derivative_locations=None,
         submodel_type="degp",
         rays=None,
+        rays_list=None,
     ):
         from jetgp.sdegp.sliced_partition import build_sliced_submodels
 
-        rays = _check_rays(submodel_type, rays, np.shape(x_train)[1])
-        # OTI bases: one per coordinate, or one per ray for directional derivatives
-        n_bases = np.shape(x_train)[1] if rays is None else rays.shape[1]
+        rays, rays_list = _check_rays(submodel_type, rays, rays_list, np.shape(x_train)[1])
+        if submodel_type == 'gddegp' and n_order == 0:
+            raise ValueError("submodel_type='gddegp' needs derivatives (n_order >= 1); for "
+                             "function values only use submodel_type='degp'")
+        # Directions the derivative indices refer to: the coordinates, the rays ('ddegp'), or
+        # the entries of rays_list ('gddegp', one ray per point each)
+        if submodel_type == 'ddegp':
+            n_bases = rays.shape[1]
+        elif submodel_type == 'gddegp':
+            n_bases = len(rays_list)
+        else:
+            n_bases = np.shape(x_train)[1]
 
         # Build submodel structures from raw data (the partition works on a padded array)
         y_vals, grads = _derivative_array(y_train, len(x_train), n_bases, n_order,
@@ -256,7 +302,7 @@ class sdegp:
                                    partition=partition, partition_seed=partition_seed,
                                    der_indices=der_indices,
                                    derivative_locations=derivative_locations,
-                                   rays=rays)
+                                   n_directions=None if submodel_type == 'degp' else n_bases)
 
         # Store partition metadata (slices holds the groups for every partition)
         self.m = m
@@ -279,13 +325,18 @@ class sdegp:
         self.submodel_weights = weights
         self.submodel_type = submodel_type
         self.rays = rays
-        self.rays_list = None
+        self.rays_list = rays_list
+        # 'gddegp': each rays_list entry as an (N, d) array by point (NaN where unobserved)
+        self._rays_by_point = (self._rays_by_point_from(rays_list, len(x_train), derivative_locations)
+                               if submodel_type == 'gddegp' else None)
         self.normalize = normalize
         self.kernel = kernel
         self.kernel_type = kernel_type
         self.smoothness_parameter = smoothness_parameter
 
-        self.oti = get_oti_module(self.n_bases, n_order)
+        # 'gddegp' blocks are GDDEGP models: two OTI bases per derivative, as GDDEGP sizes them
+        self.oti = (get_oti_module(2 * len(utils.flatten_der_indices(der_specs_list[0])), n_order)
+                    if submodel_type == 'gddegp' else get_oti_module(self.n_bases, n_order))
 
         self.num_points = len(x_train)
         self.dim = x_train.shape[1]
@@ -319,6 +370,7 @@ class sdegp:
             self.y_train_normalized = [utils.reshape_y_train(submodel) for submodel in self.y_train]
             self.x_train_normalized = x_train
             self.rays_normalized = rays
+            self._rays_by_point_normalized = self._rays_by_point
         self.submodel_noise_sq = self._submodel_noise_sq()
             
         # Precompute differences
@@ -344,6 +396,8 @@ class sdegp:
 
         # Per-submodel kernels on local points (see _SubmodelView); None -> global path
         self.submodel_views = self._build_submodel_views()
+        # 'gddegp': each block is a full GDDEGP model on its points (None otherwise)
+        self.block_models = self._build_block_models()
         
         # Set up optimizer
         from jetgp.sdegp.optimizer import Optimizer
@@ -354,7 +408,7 @@ class sdegp:
 
     def _validate_config(self):
         """Validate the configuration parameters."""
-        pass  # submodel_type and rays checked by _check_rays; partition by build_sliced_submodels
+        pass  # submodel_type and rays by _check_rays; partition by build_sliced_submodels
 
     def _setup_derivative_locations(self):
         """Set up derivative_locations with defaults.
@@ -417,6 +471,8 @@ class sdegp:
         # Rays in normalized inputs, as in DDEGP: D_r f / sigma_y = D_{r / sigma_x} f_normalized
         self.rays_normalized = (None if self.rays is None
                                 else utils.normalize_directions(self.sigmas_x, self.rays))
+        self._rays_by_point_normalized = (None if self._rays_by_point is None
+                                          else [R / self.sigmas_x for R in self._rays_by_point])
 
         # Output normalization from the function value at each training point,
         # counted once although a point appears in several submodels.
@@ -521,6 +577,10 @@ class sdegp:
         Training differences of x with itself, one OTI array per input: e_k along input k
         for 'degp', the ray components sum_p r_pk e_p for 'ddegp' (as DDEGP builds them).
         """
+        if self.submodel_type == 'gddegp':
+            raise NotImplementedError(
+                "SDEGP 'gddegp' trains on per-block GDDEGP models (block_models); it has no "
+                "global difference arrays")
         if self.submodel_type == 'ddegp':
             from jetgp.full_ddegp import ddegp_utils
             return ddegp_utils.differences_by_dim_func(x, x, self.rays_normalized,
@@ -536,6 +596,8 @@ class sdegp:
         across every nll/nll_and_grad call.
         """
         self.kernel_plans = None
+        if self.submodel_type == 'gddegp':
+            return  # its blocks are GDDEGP models with their own plans (see _build_block_models)
         gp_utils = self._get_utils_module()
         if gp_utils is None or not hasattr(gp_utils, 'precompute_kernel_plan'):
             return
@@ -605,6 +667,64 @@ class sdegp:
                 kernel_plan=self._make_kernel_plan(gp_utils, i, range(len(S)), der_local),
             ))
         return views
+
+    def _rays_by_point_from(self, rays_list, n_points, derivative_locations):
+        """
+        rays_list in GDDEGP's form (rays_list[i] at the points of derivative_locations[i], in
+        that order) as one (n_points, d) array per entry, NaN where derivative i is unobserved.
+        """
+        n_flat = len(utils.flatten_der_indices(self.der_indices[0]))
+        if len(rays_list) > n_flat:
+            raise ValueError(f"rays_list has {len(rays_list)} entries but der_indices only "
+                             f"{n_flat} derivatives")
+        locs = derivative_locations if derivative_locations is not None else [range(n_points)] * n_flat
+        out = []
+        for i, r in enumerate(rays_list):
+            loc = np.asarray(list(locs[i]), dtype=int)
+            if r.shape[1] != len(loc):
+                raise ValueError(f"rays_list[{i}] has {r.shape[1]} columns but derivative_locations[{i}] "
+                                 f"lists {len(loc)} points")
+            R = np.full((n_points, r.shape[0]), np.nan)
+            R[loc] = r.T
+            out.append(R)
+        return out
+
+    def _build_block_models(self):
+        """
+        For 'gddegp': one GDDEGP model per block, on its points with the data normalized by the
+        global statistics (normalize=False), so its NLL is the block's term of the sliced
+        likelihood; the optimizer sums them with the block weights. None otherwise.
+
+        GDDEGP's kernel only differs from a normalized model's in its hyperparameter bounds, which
+        the blocks do not use (SDEGP's own bounds are). A derivative a block does not observe
+        keeps an empty location list, so every block uses the same OTI bases.
+        """
+        if self.submodel_type != 'gddegp':
+            return None
+        from jetgp.full_gddegp.gddegp import gddegp
+        x = self.x_train_normalized
+        blocks = []
+        for i in range(self.num_submodels):
+            S = [int(g) for g in self.function_locations[i]]
+            local = {g: k for k, g in enumerate(S)}
+            locs = [[int(g) for g in loc] for loc in self.derivative_locations[i]]
+            y = np.asarray(self.y_train_normalized[i], dtype=float).ravel()
+            sizes = [len(S)] + [len(loc) for loc in locs]
+            parts = np.split(y, np.cumsum(sizes)[:-1])
+            rays = [self._rays_by_point_normalized[j][locs[j]].T
+                    for j in range(len(self._rays_by_point_normalized))]
+            noise = (None if self.submodel_noise_sq is None
+                     else np.sqrt(self.submodel_noise_sq[i]))
+            block = gddegp(
+                x[S], [p.reshape(-1, 1) for p in parts], self.n_order, rays, self.der_indices[i],
+                derivative_locations=[[local[g] for g in loc] for loc in locs], normalize=False,
+                sigma_data=noise, kernel=self.kernel, kernel_type=self.kernel_type,
+                smoothness_parameter=self.smoothness_parameter)
+            # Fused squared distance, as for the other SDEGP blocks (decided 2026-12-07): the
+            # structured one costs a fixed ~28 us per call, more than it saves on 10-20 points
+            block.kernel_factory.difference_structure = None
+            blocks.append(block)
+        return blocks
 
     def _get_utils_module(self):
         """
@@ -709,6 +829,24 @@ class sdegp:
                 [self._noise_by_point[:, 0]]
                 + [self._noise_by_point[locs, j + 1] for j, locs in enumerate(full_locs)])
 
+        if self.submodel_type == 'gddegp':
+            from jetgp.full_gddegp.gddegp import gddegp
+            # each rays_list entry at the (sorted) points of its derivative, as full_locs lists them
+            rays = [self._rays_by_point[j][full_locs[j]].T for j in range(len(self._rays_by_point))]
+            return gddegp(
+                self.x_train_input,
+                y_train_full,
+                self.n_order,
+                rays,
+                self.der_indices[0],
+                derivative_locations=full_locs,
+                normalize=self.normalize,
+                sigma_data=sigma_full,
+                kernel=self.kernel,
+                kernel_type=self.kernel_type,
+                smoothness_parameter=smoothness_param,
+            )
+
         if self._predicts_with_ddegp():
             from jetgp.full_ddegp.ddegp import ddegp
             return ddegp(
@@ -762,14 +900,16 @@ class sdegp:
         return_deriv=False,
         derivs_to_predict=None,
         return_full_cov=False,
+        rays_predict=None,
     ):
         """
         Compute posterior predictive mean and (optionally) covariance at test points.
 
         SDEGP uses a sliced likelihood for fast *training* (hyperparameter
         optimization), but prediction is always exact: a full DEGP model (DDEGP
-        for ``submodel_type='ddegp'``) is built over the union of all submodel
-        observations and queried with the SDEGP-optimized hyperparameters.
+        for ``submodel_type='ddegp'``, GDDEGP for ``'gddegp'``) is built over the
+        union of all submodel observations and queried with the SDEGP-optimized
+        hyperparameters.
 
         Parameters
         ----------
@@ -791,6 +931,10 @@ class sdegp:
             covariance matrix instead of the variances, as in DEGP. Not
             available for ``submodel_type='ddegp'`` (DDEGP has no full
             covariance output).
+        rays_predict : list of ndarray, optional
+            For ``submodel_type='gddegp'`` with ``return_deriv=True``: the
+            directions of the predicted derivatives at the test points, as in
+            GDDEGP's ``predict``.
 
         Returns
         -------
@@ -799,6 +943,15 @@ class sdegp:
         y_var : ndarray, optional
             Predictive variances (only if calc_cov=True).
         """
+        if rays_predict is not None and self.submodel_type != 'gddegp':
+            raise ValueError("rays_predict is only used with submodel_type='gddegp'")
+        if self.submodel_type == 'gddegp':
+            if self._full_predict_model is None:
+                self._full_predict_model = self._build_full_predict_model()
+            return self._full_predict_model.predict(
+                X_test, length_scales, rays_predict=rays_predict, calc_cov=calc_cov,
+                return_deriv=return_deriv, derivs_to_predict=derivs_to_predict,
+                return_full_cov=return_full_cov)
         if self._predicts_with_ddegp():
             if return_full_cov:
                 raise ValueError(

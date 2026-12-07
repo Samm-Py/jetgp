@@ -64,11 +64,18 @@ class Optimizer:
         # Optimizer on its local kernel and this one only sums their weighted results.
         views = getattr(self.model, 'submodel_views', None)
         self._inner = [Optimizer(v) for v in views] if views else None
+        # 'gddegp': each block is a full GDDEGP model whose NLL is weighted here (views carry
+        # their weight in their own W)
+        self._inner_weights = None
+        blocks = getattr(self.model, 'block_models', None)
+        if blocks:
+            self._inner = [b.optimizer for b in blocks]
+            self._inner_weights = np.asarray(self.model.submodel_weights, dtype=np.float64)
 
     def _sum_over_submodels(self, x0, what):
         """Sum per-submodel results ('value', 'grad' or 'both'); any failure -> penalty."""
         nll, grad = 0.0, np.zeros(len(x0))
-        for opt in self._inner:
+        for k, opt in enumerate(self._inner):
             if what == 'value':
                 v = opt.nll_wrapper(x0)
             elif what == 'grad':
@@ -78,6 +85,10 @@ class Optimizer:
             if opt._failed:
                 return {'value': 1e6, 'grad': np.zeros(len(x0)),
                         'both': (1e6, np.zeros(len(x0)))}[what]
+            if self._inner_weights is not None:
+                w = self._inner_weights[k]
+                v = None if what == 'grad' else w * v
+                g = None if what == 'value' else w * np.asarray(g)
             if what != 'grad':
                 nll += v
             if what != 'value':
