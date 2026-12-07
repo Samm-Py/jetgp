@@ -35,6 +35,7 @@ import itertools
 from collections import Counter
 from math import comb
 
+import numba
 import numpy as np
 import pyoti.core as coti
 
@@ -75,24 +76,59 @@ def _global_ray_components(n, rays, n_bases):
     return [(np.broadcast_to(R[:, a], (n, R.shape[0])), 'i') for a in range(n_bases)]
 
 
+@numba.njit(cache=True)
+def _sqdist_orders_01(XT, w, EwT, second_point, slots1, out):
+    """
+    Orders 0 and 1 of sum_k w_k diff_k**2, accumulated pair by pair (no n x n x d arrays):
+    out[0, i, j] = sum_k w_k d_ijk**2 and out[slots1[b], i, j] = sum_k d_ijk EwT[b, k, p], with
+    d_ijk = x_ik - x_jk and p = j if second_point[b] else i. Exactly zero where points coincide.
+    """
+    d, n = XT.shape
+    nb = EwT.shape[0]
+    dk = np.empty(n)
+    for i in range(n):
+        row0 = out[0, i]
+        for k in range(d):
+            xik = XT[k, i]
+            wk = w[k]
+            xk = XT[k]
+            # plain loops over j, so they vectorize
+            for j in range(n):
+                dk[j] = xik - xk[j]
+            for j in range(n):
+                row0[j] += wk * dk[j] * dk[j]
+            for b in range(nb):
+                row = out[slots1[b], i]
+                if second_point[b]:
+                    e = EwT[b, k]
+                    for j in range(n):
+                        row[j] += dk[j] * e[j]
+                else:
+                    c = EwT[b, k, i]
+                    for j in range(n):
+                        row[j] += dk[j] * c
+
+
 class TrainingStructure:
     """
     Structure of GDDEGP's training differences, to build sum_k w_k diff_k**2 directly.
 
     The squared distance has nonzero derivatives up to second order only (see the module
     docstring), each a weighted sum over k of products of input differences and ray
-    components: matrix products. ``write_sqdist`` stores them in an OTI array of the module
-    (``n_bases`` bases) through ``set_all_derivs_fast``, zeroing higher orders. Measured
-    2026-12-05 (Morris 20D, n = 200, three directions): 26 -> 8 ms per squared distance.
+    components. ``write_sqdist`` stores them in an OTI array of the module (``n_bases`` bases)
+    through ``set_all_derivs_fast``, zeroing higher orders. Measured 2026-12-05 (Morris 20D,
+    n = 200, three directions): 26 -> 8 ms per squared distance.
+
+    Orders 0 and 1 are accumulated pair by pair from the input differences x_ik - x_jk
+    (``_sqdist_orders_01``), so they are exactly zero where points coincide (rounding residue
+    there breaks kernels with a square root, Matern) and only x_train and the ray components
+    are stored. Until 2026-12-07 the differences and their squares were stored as n x n x d
+    arrays: 320 MB at n = 1000 in 20D.
     """
 
     def __init__(self, x_train, rays_list, derivative_locations, n_bases, eps=None):
         self.X = np.ascontiguousarray(x_train, dtype=np.float64)
-        # Input differences, exactly zero where points coincide: the real and first-order
-        # parts are built from them, not from |x_i|^2 + |x_j|^2 - 2 x_i.x_j, whose rounding
-        # leaves ~1e-16 at coincident points and breaks kernels with a square root (Matern).
-        self.delta = np.ascontiguousarray(self.X[:, None, :] - self.X[None, :, :])
-        self.delta_sq = self.delta * self.delta
+        self.XT = np.ascontiguousarray(self.X.T)
         self.n_bases = n_bases
         self.eps = (eps if eps is not None
                     else _ray_components(self.X, rays_list, derivative_locations, n_bases))
@@ -100,7 +136,7 @@ class TrainingStructure:
         multis += list(itertools.combinations_with_replacement(range(n_bases), 2))
         self.multis = multis
         self.slots = [_slot(m, n_bases) for m in multis]
-        assert sorted(self.slots) == list(range(len(multis)))
+        assert sorted(self.slots) == list(range(len(multis))) and self.slots[0] == 0
         self.factors = np.ones(len(multis))
         for m, k in zip(multis, self.slots):
             if len(m) == 2 and m[0] == m[1]:
@@ -117,30 +153,33 @@ class TrainingStructure:
 
     def sqdist_derivs(self, w):
         """Derivative arrays (orders 0-2, get_all_derivs order) of sum_k w_k diff_k**2."""
-        n = self.X.shape[0]
+        n, d = self.X.shape
+        w = np.ascontiguousarray(w, dtype=np.float64)
         out = np.zeros((len(self.multis), n, n))
+        # Orders 0 and 1: sum_k w_k delta**2 and 2 sum_k w_k delta eps_a, where eps_a is carried
+        # by the first point of the pair (Ew at i) or the second (at j; eps already negated).
+        first = [(k, m[0]) for m, k in zip(self.multis, self.slots)
+                 if len(m) == 1 and m[0] in self.active]
+        EwT = np.empty((len(first), d, n))
+        second_point = np.zeros(len(first), dtype=np.bool_)
+        for b, (_, a) in enumerate(first):
+            E, side = self.eps[a]
+            EwT[b] = (2 * (E * w)).T
+            second_point[b] = side == 'j'
+        slots1 = np.array([k for k, _ in first], dtype=np.int64)
+        _sqdist_orders_01(self.XT, w, EwT, second_point, slots1, out)
+        # Order 2: 2 sum_k w_k eps_a eps_b (no input differences)
         for m, k in zip(self.multis, self.slots):
-            if len(m) == 0:                     # sum_k w_k delta**2
-                out[k] = self.delta_sq @ w
+            if len(m) < 2 or any(a not in self.active for a in m):
                 continue
-            if any(a not in self.active for a in m):
-                continue
-            if len(m) == 1:                     # 2 sum_k w_k delta eps_a
-                E, side = self.eps[m[0]]
-                Ew = 2 * (E * w)
-                # sum_k delta_ijk Ew_ik for the first point; for the second, delta_ijk =
-                # -delta_jik turns sum_k delta_ijk Ew_jk into the same product, transposed.
-                prod = np.matmul(self.delta, Ew[:, :, None])[:, :, 0]
-                out[k] = prod if side == 'i' else -prod.T
-            else:                               # 2 sum_k w_k eps_a eps_b
-                (Ea, sa), (Eb, sb) = self.eps[m[0]], self.eps[m[1]]
-                if sa == sb == 'i':
-                    out[k] = 2 * np.einsum('ik,ik->i', Ea * w, Eb)[:, None]
-                elif sa == sb == 'j':
-                    out[k] = 2 * np.einsum('jk,jk->j', Ea * w, Eb)[None, :]
-                else:
-                    Ei, Ej = (Ea, Eb) if sa == 'i' else (Eb, Ea)
-                    out[k] = 2 * (Ei * w) @ Ej.T
+            (Ea, sa), (Eb, sb) = self.eps[m[0]], self.eps[m[1]]
+            if sa == sb == 'i':
+                out[k] = 2 * np.einsum('ik,ik->i', Ea * w, Eb)[:, None]
+            elif sa == sb == 'j':
+                out[k] = 2 * np.einsum('jk,jk->j', Ea * w, Eb)[None, :]
+            else:
+                Ei, Ej = (Ea, Eb) if sa == 'i' else (Eb, Ea)
+                out[k] = 2 * (Ei * w) @ Ej.T
         return out
 
     def write_sqdist(self, w, sqdist):
