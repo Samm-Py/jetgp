@@ -60,6 +60,9 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
 - Timing: the development laptop varies ~20% run to run; use ≥ 3 seeds, run cases sequentially, and
   run nothing else meanwhile. Long runs import JetGP from the working copy: don't switch branches
   while they run (inspect other branches with `git show <branch>:<path>` or a worktree).
+  Time optimizer methods (`nll_wrapper`, `nll_and_grad`) inside `jetgp.threads.limit_blas_threads()`,
+  as training does: outside it, BLAS thread oversubscription dominates small kernels (DDEGP, d = 5,
+  n = 30: 28 ms vs 0.7 ms).
 - `predict` memory: OTI test–train arrays scale with n_test · n_train · d · n_coef. Every model
   splits test points into blocks itself (`utils.PREDICT_MEMORY_BYTES` = 256 MB;
   `utils.predict_in_blocks`, WDEGP's weighted mode has its own loop); variances use only the
