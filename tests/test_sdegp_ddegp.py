@@ -88,7 +88,10 @@ def test_nll_and_gradient_equal_weighted_ddegp_blocks(kernel, kernel_type, nu):
     kw = dict(kernel=kernel, kernel_type=kernel_type, smoothness_parameter=nu)
     model = sdegp(X, as_list(y, G, LOCS), n_order=1, m=5, normalize=False, submodel_type="ddegp",
                   rays=R, der_indices=FIRST, derivative_locations=LOCS, **kw)
-    x0 = _point(model)
+    # Well-conditioned point: full DDEGP builds its squared distance and length-scale terms
+    # from the structure of the differences, the blocks with the fused OTI loop; at noise 1e-3
+    # these unnormalized blocks turn that rounding into up to 1e-9 in the NLL.
+    x0 = _point(model, log10_noise=-1.0)
     nll, grad = model.optimizer.nll_and_grad(x0)
     ref_nll, ref_grad = _block_sum(model, X, y, G, R, x0, FIRST, **kw)
     assert nll == pytest.approx(ref_nll, rel=1e-10)

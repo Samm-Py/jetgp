@@ -8,7 +8,13 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
 ## Environment
 
 - Conda env `jetgp` (`environment.yml`, Python 3.9). pyoti comes from a built otilib checkout;
-  missing static modules (`onumm{bases}n{2*order}`) are auto-compiled on first use.
+  missing static modules (`onumm{bases}n{2*order}`) are auto-compiled on first use. otilib needs
+  CMake ≥ 3.20: the env's (`envs/jetgp/bin/cmake`, 4.3) must come first on PATH, since
+  `/usr/bin/cmake` is 3.16. A failed compile falls back to `pyoti.sparse` but leaves generated
+  sources and `static.h`/`static.pxi`/`static.c` entries in otilib and resets its CMake cache.
+  Launch sessions from the activated env (check `which cmake python` first). To see whether a
+  module exists, use `importlib.util.find_spec('pyoti.static.onumm2n2')`: `get_oti_module`
+  compiles missing ones.
 - `jetgp/cmod_writer.py` generates the static modules. After changing it, rebuild the modules in
   use with `jetgp.kernel_funcs.kernel_funcs._compile_oti_module(n_bases, 2 * n_order)` (~30 s
   each; back up the `.so` files in otilib's `build/pyoti/static` first). Code using a new module

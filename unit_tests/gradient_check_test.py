@@ -222,6 +222,11 @@ class TestDDEGPGradient(unittest.TestCase):
                 model = self._make_model(kernel, ktype)
                 opt = model.optimizer
                 x0 = self._x0_for(model)
+                # Well-conditioned point: nll_and_grad's structured length-scale terms and
+                # nll_grad's per-dimension loop round differently, and the three rays in 2D make
+                # K nearly singular at noise 1e-3 (cond 3e7, differences up to 1.3e-10; at
+                # noise 1e-1, cond 3e3 and 1e-14).
+                x0[-1] = -1.0
                 _check_grad_matches_nll_grad(self, opt, x0,
                                               tag=f"DDEGP/{kernel}/{ktype}")
 
