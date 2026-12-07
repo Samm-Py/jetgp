@@ -16,11 +16,13 @@ Last updated 2026-12-07. History lives in git and the PR descriptions; this file
   fix-up (#33: lazy global differences, optimizers hold their model weakly), PR 2
   `submodel_type='ddegp'` with global `rays` (#35; Morris 20D, q = 2, 10 points per group, 3 seeds:
   vs full DDEGP, training 2.1× faster at N = 200 and 5.0× at N = 500, NRMSE 10% and 28% higher).
-- **DDEGP structured gradient** (branch `perf/ddegp-structured-grad`, this PR: full DDEGP):
-  DDEGP is GDDEGP with one basis per ray, the same ray at every point, first point only, so
-  `full_gddegp/structured.py` applies through `for_global_rays` (gradient in `nll_and_grad` and the
-  training squared distance; SE, RQ, Matern, any order). n = 200, 20D, 3 alternating runs: NLL +
-  gradient 3.2–3.3× faster for SE (q = 1–3), 2.4× RQ, 2.7× Matern. Next PR: WDEGP and SDEGP `'ddegp'`.
+- **DDEGP structured gradient** (#36, merged): DDEGP is GDDEGP with one basis per ray, the same ray
+  at every point, first point only, so `full_gddegp/structured.py` applies through `for_global_rays`
+  (SE, RQ, Matern, any order). n = 200, 20D: NLL + gradient 2.4–3.3× faster; Morris N = 200, q = 2
+  training 3.69 → 1.77 s. It stored n × n × d differences (+0.31 GB at N = 1000, 20D; side agent's
+  catch): this PR (branch `perf/structure-memory`) accumulates them pair by pair instead (peak 3.30 →
+  2.99 GB, same speed). Then WDEGP and SDEGP `'ddegp'` (branch `perf/ddegp-structured-grad-submodels`,
+  WIP commit, checks passed; rebase after this PR).
 - **README** (`docs/readme-sdegp`, local only): SDEGP in the module overview and comparison table.
   Pinned: merging WDEGP and SDEGP under one "For Large Training Sets" heading (open until Sammie
   comes back to it).
@@ -50,11 +52,15 @@ Last updated 2026-12-07. History lives in git and the PR descriptions; this file
   along q < d global rays identify only RᵀCR, not the coordinate S_k); `'slice'` raises. Alternatives
   (least-squares gradient, exact when the rays span ℝᵈ) are measured in PR 4 with the GDDEGP options,
   including a q ≥ d case.
+- (12-07) Structure memory: `TrainingStructure` keeps no n × n × d arrays (orders 0 and 1 of the
+  squared distance accumulated pair by pair, exact zeros at coincident points), before extending it
+  to WDEGP. DEGP's `DegpStructuredGradient` keeps its arrays (small next to DEGP's K, which has
+  n(1 + d) rows). The Faà di Bruno idea (Parked) stays its own study.
 
 ## Open (in this order)
 
-1. **Unified SDEGP**: the DDEGP structured gradient (this PR: full DDEGP; next: WDEGP and SDEGP
-   `'ddegp'` through their `_structured_for` hook); PR 3 `'gddegp'` with the partition options;
+1. **Unified SDEGP**: this PR (structure memory); then WDEGP and SDEGP `'ddegp'` through their
+   `_structured_for` hook (WIP branch above); PR 3 `'gddegp'` with the partition options;
    PR 4 measure the partitions on Morris, pick the default, check it on Borehole or OTL circuit,
    write it up.
 2. **Front-facing SDEGP docs**: the pinned README items (overview heading, an SDEGP quick start, the
@@ -96,6 +102,8 @@ sources in otilib and reset its CMake cache; see CLAUDE.md).
 - **Kernel derivatives from s through singleton/pair partitions** (12-05, untested): s is quadratic
   in the OTI perturbations, so Faà di Bruno keeps only blocks of size 1 and 2; K would need only a
   one-variable jet of κ (no 2q-basis OTI numbers for GDDEGP). Open: repeated indices, assembly.
+  (12-07, Sammie: its own study.) It would drop the OTI differences themselves: ~1 GB for DDEGP and
+  ~3 GB for GDDEGP at N = 1000, q = 2, 20D (model footprints 1.5 and 3.3 GB).
 - **Input rotation by the gradient covariance**, **pyoti's virtual-memory reservation**,
   **streaming SDEGP**, **GPU support** (see git history of this file).
 

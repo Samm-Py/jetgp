@@ -133,3 +133,43 @@ def test_coincident_points_exact(kernel):
     phi_f = m.kernel_func(list(m.differences_by_dim), x0[:-1]).get_all_derivs(m.n_bases, 2)
     assert np.all(np.isfinite(phi_s))
     np.testing.assert_allclose(phi_s, phi_f, rtol=1e-10, atol=1e-12 * np.max(np.abs(phi_f)))
+
+
+def _structures(n=60, d=5):
+    """A per-point (GDDEGP) and a global-ray (DDEGP) TrainingStructure on data with a duplicated point."""
+    from jetgp.full_gddegp.structured import TrainingStructure
+    rng = np.random.default_rng(8)
+    X = rng.standard_normal((n, d))
+    X[11] = X[4]
+    R = rng.standard_normal((d, 2))
+    per_point = TrainingStructure(X, [rng.standard_normal((d, n)) for _ in range(2)], [list(range(n))] * 2, 4)
+    return X, {"per-point": per_point, "global": TrainingStructure.for_global_rays(X, R)}
+
+
+def test_training_structure_stores_no_pairwise_arrays():
+    """Only O(n d) arrays are kept (2026-12-07: the n x n x d differences took 320 MB at n = 1000, 20D)."""
+    X, structures = _structures()
+    n = len(X)
+    for ts in structures.values():
+        sizes = [a.size for a in vars(ts).values() if isinstance(a, np.ndarray)]
+        sizes += [E.size for E, _ in ts.eps if E.base is None]
+        assert max(sizes) < n * n
+
+
+def test_orders_0_and_1_match_the_pairwise_formula_and_vanish_at_duplicates():
+    X, structures = _structures()
+    w = np.random.default_rng(9).uniform(0.2, 3.0, X.shape[1])
+    delta = X[:, None, :] - X[None, :, :]
+    for name, ts in structures.items():
+        D = ts.sqdist_derivs(w)
+        np.testing.assert_allclose(D[0], (delta * delta) @ w, rtol=1e-14, atol=1e-14)
+        for m, k in zip(ts.multis, ts.slots):
+            if len(m) != 1 or m[0] not in ts.active:
+                continue
+            E, side = ts.eps[m[0]]
+            prod = np.matmul(delta, (2 * (E * w))[:, :, None])[:, :, 0]
+            np.testing.assert_allclose(D[k], prod if side == 'i' else -prod.T, rtol=1e-13,
+                                       atol=1e-14 * np.abs(prod).max(), err_msg=name)
+        first = [k for m, k in zip(ts.multis, ts.slots) if len(m) == 1 and m[0] in ts.active]
+        for k in [0] + first:
+            assert np.all(np.diag(D[k]) == 0.0) and D[k][4, 11] == 0.0 and D[k][11, 4] == 0.0, name
