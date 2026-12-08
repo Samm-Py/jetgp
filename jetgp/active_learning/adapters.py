@@ -1,19 +1,26 @@
 """
 Adapters: posterior covariances of observations from a JetGP model.
 
-``PredictAdapter`` is the reference adapter for the DEGP family (DEGP, and SDEGP with
-``submodel_type='degp'`` through its full prediction model). It asks the model's own
-``predict(..., return_full_cov=True)`` for the joint posterior covariance of values and partial
-derivatives at a set of points, and combines rows linearly for directional derivatives. It is
-exact and supports any derivative order the model can predict (``predict`` raises its OTI order
-as needed), but slow: every call predicts every requested derivative at every point in it.
-Faster adapters will follow per model; this one is the reference they are tested against.
+The reference adapters ask the model's own ``predict(..., return_full_cov=True)`` for the joint
+posterior covariance of values and partial derivatives at a set of points, and combine rows
+linearly for directional derivatives. They are exact and support any derivative order the model
+can predict (``predict`` raises its OTI order as needed), but slow: every call predicts every
+requested derivative at every point in it. Faster adapters will follow per model; these are the
+references they are tested against.
+
+- ``PredictAdapter``: the DEGP family (DEGP, and SDEGP with ``submodel_type='degp'`` through its
+  full prediction model), which predicts partial derivatives directly.
+- ``GDDEGPAdapter``: GDDEGP (and SDEGP with ``submodel_type='gddegp'``), which predicts
+  directional derivatives along a ray given at each test point. It gets every order-k partial
+  from one ray slot by polarization: each point is repeated once per direction of a unisolvent
+  set, and the partials are solved from the directional derivatives.
 """
 import math
 
 import numpy as np
 
 import jetgp.utils as utils
+from jetgp.active_learning.directions import direction_coefficients, order_alphas
 from jetgp.active_learning.observations import spec_from_alpha
 
 # Noise standard deviation (log10, normalized units) that makes the training data irrelevant:
@@ -25,18 +32,21 @@ _PRIOR_LOG10_NOISE = 8.0
 def adapter_for(model, params):
     """The adapter for ``model``; raises NotImplementedError for models not supported yet."""
     from jetgp.full_degp.degp import degp
+    from jetgp.full_gddegp.gddegp import gddegp
     from jetgp.sdegp.sdegp import sdegp
 
     if isinstance(model, degp):
         return PredictAdapter(model, params)
-    if isinstance(model, sdegp) and model.submodel_type == 'degp':
+    if isinstance(model, gddegp):
+        return GDDEGPAdapter(model, params)
+    if isinstance(model, sdegp) and model.submodel_type in ('degp', 'gddegp'):
         if model._full_predict_model is None:
             model._full_predict_model = model._build_full_predict_model()
-        return PredictAdapter(model._full_predict_model, params)
+        return adapter_for(model._full_predict_model, params)
     raise NotImplementedError(
         f"jetgp.active_learning does not support {type(model).__module__}."
-        f"{type(model).__name__} yet (supported: DEGP, and SDEGP with submodel_type='degp'). "
-        "GDDEGP, DDEGP and WDEGP adapters are planned.")
+        f"{type(model).__name__} yet (supported: DEGP, GDDEGP, and SDEGP with "
+        "submodel_type='degp' or 'gddegp'). DDEGP and WDEGP adapters are planned.")
 
 
 class PredictAdapter:
@@ -58,12 +68,17 @@ class PredictAdapter:
         self._prior_params[-1] = _PRIOR_LOG10_NOISE
 
     # ------------------------------------------------------------------ predict calls
-    def _joint(self, points, alphas, prior=False):
+    def copies(self, alphas):
+        """Test points a predict call spends on each point whose partials ``alphas`` are needed."""
+        return 1
+
+    def _joint(self, points, alphas, prior=False, n_value_only=0):
         """
         Joint covariance (posterior, or prior) of [f, d^alpha f for alpha in alphas] at points.
 
         Returns a matrix ordered output-major: row o * n + p is output o (0 = f, 1 + i =
-        alphas[i]) at points[p], in original units.
+        alphas[i]) at points[p], in original units. Only f is needed at the first
+        ``n_value_only`` points: adapters may leave their derivative rows zero.
         """
         params = self._prior_params if prior else self.params
         if alphas:
@@ -108,7 +123,7 @@ class PredictAdapter:
         inverse = np.ravel(inverse)
         ia, ib = inverse[:len(a)], inverse[len(a):]
         alphas = self._alphas(a.functionals + b.functionals)
-        half = max(1, self.points_per_call(alphas) // 2)
+        half = max(1, self.points_per_call(alphas) // (2 * self.copies(alphas)))
         blocks = np.array_split(np.arange(len(P)), math.ceil(len(P) / half))
         block_of = np.empty(len(P), dtype=int)
         for i, blk in enumerate(blocks):
@@ -135,7 +150,7 @@ class PredictAdapter:
         P, inverse = np.unique(a.points, axis=0, return_inverse=True)
         inverse = np.ravel(inverse)
         alphas = self._alphas(a.functionals)
-        size = self.points_per_call(alphas)
+        size = max(1, self.points_per_call(alphas) // self.copies(alphas))
         out = np.empty(len(a))
         for start in range(0, len(P), size):
             pts = np.arange(start, min(start + size, len(P)))
@@ -178,19 +193,21 @@ class PredictAdapter:
             while stop < len(obs_groups):
                 g = obs_groups[stop]
                 new_pts = pts_set | {tuple(x) for x in g.points}
-                new_alphas = alphas | set(self._alphas(g.functionals))
-                if stop > start and len(new_pts) > self.points_per_call(sorted(new_alphas)) // 2:
+                new_alphas = sorted(alphas | set(self._alphas(g.functionals)))
+                slots = len(new_pts) * self.copies(new_alphas)
+                if stop > start and slots > self.points_per_call(new_alphas) // 2:
                     break
+                new_alphas = set(new_alphas)
                 pts_set, alphas, stop = new_pts, new_alphas, stop + 1
             alphas = sorted(alphas)
             group = obs_groups[start:stop]
             P = np.array(sorted(pts_set))
             local = {tuple(x): k for k, x in enumerate(P)}
-            ref_block = max(1, self.points_per_call(alphas) - len(P))
+            ref_block = max(1, self.points_per_call(alphas) - len(P) * self.copies(alphas))
             blocks = []
             for r0 in range(0, len(X), ref_block):
                 R = X[r0:r0 + ref_block]
-                C = self._joint(np.vstack([R, P]), alphas)
+                C = self._joint(np.vstack([R, P]), alphas, n_value_only=len(R))
                 n_all = len(R) + len(P)
                 Wr = self._weights([{(0,) * self.d: 1.0}] * len(R), range(len(R)), alphas, n_all)
                 Wz = [self._weights(g.functionals, [len(R) + local[tuple(x)] for x in g.points],
@@ -226,3 +243,107 @@ class PredictAdapter:
                 total += coef ** 2 * scale ** 2
             out[r] = nugget * total
         return out
+
+
+class GDDEGPAdapter(PredictAdapter):
+    """
+    Posterior covariances through GDDEGP's ``predict(..., return_full_cov=True)``.
+
+    GDDEGP predicts directional derivatives D_u^k f along a ray u given at each test point. The
+    adapter gets every order-k partial from one ray slot by polarization: each point is repeated
+    once per direction u_c of the simplex lattice ``{beta : |beta| = K}`` (normalized; K the highest
+    order needed), and since
+
+        D_u^k f = sum_alpha k!/alpha! u^alpha d^alpha f,
+
+    the partials of every order k <= K follow from the D_{u_c}^k f by a linear solve (exact for
+    k = K, least squares for k < K: the lattice is unisolvent for forms of degree K, hence for
+    lower degrees). The directions are taken in the model's scaled inputs (each input divided by
+    its spread), where the solve is well conditioned (condition number below 70 up to d = 8,
+    K = 4). A point therefore costs C(d + K - 1, K) test points: d at first order.
+
+    The model needs at least one ray slot (``n_bases >= 2``) to score derivatives. A model
+    trained on values only has none unless built with ``n_bases=2``.
+
+    Noise of new observations: as for every model (``Posterior.noise``), each partial's noise
+    combined like the observation. That is GDDEGP's own noise at first order and along the
+    coordinate axes; an off-axis directional derivative of order >= 2 gets up to twice GDDEGP's
+    own (give ``noise=`` for the exact value).
+
+    Parameters
+    ----------
+    model : jetgp.full_gddegp.gddegp.gddegp
+    params : ndarray
+        The model's log10 hyperparameters (as passed to ``predict``).
+    """
+
+    def __init__(self, model, params):
+        super().__init__(model, params)
+        self.d = model.dim
+        self._lattice = {}
+
+    def directions(self, K):
+        """Unit lattice directions ``{beta / |beta| : |beta| = K}`` in scaled inputs, (m, d)."""
+        if K not in self._lattice:
+            U = np.array(order_alphas(self.d, K), dtype=float)
+            self._lattice[K] = U / np.linalg.norm(U, axis=1, keepdims=True)
+        return self._lattice[K]
+
+    def copies(self, alphas):
+        order = max([sum(a) for a in alphas] + [0])
+        return math.comb(self.d + order - 1, order) if order else 1
+
+    def points_per_call(self, alphas):
+        """Test points (copies included) per predict call within utils.PREDICT_MEMORY_BYTES."""
+        orders = {sum(a) for a in alphas}
+        predict_order = max(orders | {self.model.n_order})
+        n_coef = utils.n_oti_coefficients(self.model.n_bases, 2 * predict_order)
+        n_out = 1 + len(orders)
+        t_square = utils.diag_block_size(n_coef, self.d, n_out)
+        n_train = self.model.x_train.shape[0]
+        per_point = 8 * (n_train * n_coef * (self.d + 5) + 2 * np.size(self.model.y_train) * n_out)
+        t_train = utils.PREDICT_MEMORY_BYTES // per_point
+        return int(max(2, min(t_square, t_train)))
+
+    def _joint(self, points, alphas, prior=False, n_value_only=0):
+        params = self._prior_params if prior else self.params
+        n = len(points)
+        if not alphas:
+            out = self.model.predict(points, params, calc_cov=True, return_full_cov=True)
+            return np.asarray(out[2])
+        if self.model.n_bases < 2:
+            raise ValueError(
+                "this GDDEGP has no ray slot for derivative predictions (n_bases = "
+                f"{self.model.n_bases}); build it with n_bases=2 to score derivatives")
+        orders = sorted({sum(a) for a in alphas})
+        U = self.directions(orders[-1])
+        m = len(U)
+        sigma = self.input_scales()
+        # Test points: one copy of each value-only point, m copies of the others.
+        n_copies = np.where(np.arange(n) < n_value_only, 1, m)
+        first = np.concatenate([[0], np.cumsum(n_copies)[:-1]])
+        N = int(n_copies.sum())
+        X = np.repeat(points, n_copies, axis=0)
+        copy = np.concatenate([np.arange(c) for c in n_copies])
+        rays = (U[copy] * sigma).T                    # ray of each test point, original units
+        out = self.model.predict(X, params, rays_predict=[rays], calc_cov=True,
+                                 return_deriv=True, derivs_to_predict=[[[1, k]] for k in orders],
+                                 return_full_cov=True)
+        C = np.asarray(out[2])
+        # W maps the predicted [f, D_u^k f for k in orders] (output-major over the N test
+        # points) onto [f, d^alpha f for alpha in alphas] (output-major over the n points).
+        W = np.zeros(((1 + len(alphas)) * n, (1 + len(orders)) * N))
+        W[np.arange(n), first] = 1.0
+        derived = np.arange(n_value_only, n)
+        for j, k in enumerate(orders):
+            order_k = order_alphas(self.d, k)
+            T = np.linalg.pinv(direction_coefficients(U, order_k, k))    # scaled partials
+            row_of = {a: i for i, a in enumerate(order_k)}
+            for i, alpha in enumerate(alphas):
+                if sum(alpha) != k:
+                    continue
+                coef = T[row_of[alpha]] / float(np.prod(sigma ** np.asarray(alpha)))
+                for p in derived:
+                    W[(1 + i) * n + p,
+                      (1 + j) * N + first[p]:(1 + j) * N + first[p] + m] = coef
+        return W @ C @ W.T

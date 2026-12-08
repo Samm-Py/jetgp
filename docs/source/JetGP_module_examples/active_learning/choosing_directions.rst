@@ -20,9 +20,10 @@ and ``allowed=`` restricts the choice to a finite set of directions (for example
 axes). Theory: :doc:`/theory/variance_acquisition`; the previous example,
 :doc:`scoring_mse_imse`, introduces observations and IMSE.
 
-This page uses a DEGP, which trains on partial derivatives: it can *score* any directional
-derivative, and ``allowed=np.eye(d)`` gives the choices it can train on. Training on directional
-derivatives along any direction needs a GDDEGP, whose adapter comes in a later release.
+Steps 1-5 use a DEGP, which trains on partial derivatives: it can *score* any directional
+derivative, and ``allowed=np.eye(d)`` gives the choices it can train on. Step 6 does the same
+with a GDDEGP, which trains on a directional derivative along any ray, and trains on the chosen
+direction.
 
 ---
 
@@ -192,6 +193,45 @@ derivative a new value would. A loop repeats this after each new observation.
 
 ---
 
+Step 6: Training on the chosen direction (GDDEGP)
+-------------------------------------------------
+A GDDEGP observes a directional derivative along a ray given at each point, so the chosen
+direction can be added to its training data. Built from the same data (the gradients as two
+coordinate-axis rays), it is the same model as the DEGP above and picks the same direction with
+the same gain. Rebuilt with :math:`D_{\mathbf{v}} f(\mathbf{x})` along that direction and the same
+hyperparameters, its integrated variance drops by exactly that gain.
+
+.. jupyter-execute::
+
+   from jetgp.full_gddegp.gddegp import gddegp
+
+   def gddegp_model(extra=None):
+       """The data as a GDDEGP: the gradients as two coordinate-axis rays. extra = (i, v)
+       adds the directional derivative along v at training point i (ray type 1 there)."""
+       locs = [list(with_grad), list(with_grad)]
+       rays = [np.tile([[1.0], [0.0]], (1, len(with_grad))),
+               np.tile([[0.0], [1.0]], (1, len(with_grad)))]
+       ys = [f(X_train).reshape(-1, 1), G[with_grad, :1], G[with_grad, 1:]]
+       if extra is not None:
+           i, u = extra
+           locs[0] = locs[0] + [i]
+           rays[0] = np.hstack([rays[0], u[:, None]])
+           ys[1] = np.vstack([ys[1], grad(X_train[[i]]) @ u[:, None]])
+       return gddegp(X_train, ys, 1, rays, [[[[1, 1]], [[2, 1]]]], derivative_locations=locs,
+                     normalize=True, kernel="SE", kernel_type="anisotropic")
+
+   v_d, gain_d = ref.best_direction(x)                    # the DEGP's choice (Step 2)
+   ref_g = Posterior(gddegp_model(), params).reference(ref.X_ref)
+   v_g, gain_g = ref_g.best_direction(x)
+   print("DEGP:  ", np.round(v_d, 3), " gain", f"{gain_d:.4e}")
+   print("GDDEGP:", np.round(v_g, 3), " gain", f"{gain_g:.4e}")
+
+   trained = Posterior(gddegp_model((3, v_g)), params).reference(ref.X_ref)
+   print("trained on D_v f(x): integrated variance", f"{ref_g.imse():.4e}", "->",
+         f"{trained.imse():.4e}", " drop", f"{ref_g.imse() - trained.imse():.4e}")
+
+---
+
 Summary
 -------
 - ``ref.best_direction(x, order=1, given=None, allowed=None, noise=None)`` returns the unit
@@ -200,3 +240,4 @@ Summary
 - ``post.best_direction`` / ``post.best_directions`` do the same for the MSE criterion.
 - First order: closed form. Higher orders: numerical on the unit sphere. ``allowed``: the best
   of a finite set.
+- A DEGP trains on the coordinate axes; a GDDEGP trains on the chosen direction itself.
