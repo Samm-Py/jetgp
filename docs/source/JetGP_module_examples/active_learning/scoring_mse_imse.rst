@@ -225,5 +225,6 @@ Summary
 - ``post.reference(X_ref, weights)`` gives the IMSE criterion: ``imse`` and
   ``imse_reduction`` / ``imse_reductions`` for any bundles.
 - Supported models so far: DEGP and GDDEGP, and SDEGP with ``submodel_type='degp'`` or
-  ``'gddegp'``. Choosing directions: :doc:`choosing_directions`. Costs and actions, greedy
-  selection and batches follow in later releases.
+  ``'gddegp'``. Choosing directions, and actions with costs (``Action``,
+  ``Reference.best_action``): :doc:`choosing_directions`. Greedy selection and batches follow in
+  later releases.

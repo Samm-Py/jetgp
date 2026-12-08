@@ -78,14 +78,29 @@ def condition(C_rZ, S_ZZ, noise_Z, n_given):
     return C_rZ[:, g:] - C_rZ[:, :g] @ Y, S_ZZ[g:, g:] - S_gp.T @ Y
 
 
-def _generalized_top(A, B):
-    """Top generalized eigenpair of (A, B), B symmetric positive definite (jittered if not)."""
-    try:
-        w, V = eigh(A, B)
-    except np.linalg.LinAlgError:
-        jitter = 1e-12 * max(np.trace(B) / len(B), 1e-300)
-        w, V = eigh(A, B + jitter * np.eye(len(B)))
-    return V[:, -1]
+def _generalized_top(A, B, floor=0.0):
+    """
+    Top generalized eigenvector of (A, B), B symmetric positive semidefinite: the maximizer of
+    a^T A a / a^T B a over the directions where a^T B a > floor, as a unit vector.
+
+    Below the floor a derivative is known (posterior variance plus noise negligible against its
+    prior variance); its true gain is of the order of its noise, and A there is round-off, so the
+    ratio would only amplify round-off. B can then be singular or, from round-off, slightly
+    indefinite (a training point whose gradient is in the data). With no direction above the
+    floor, any unit vector is returned.
+    """
+    B = (B + B.T) / 2
+    w, U = eigh(B)
+    keep = w > max(floor, max(w.max(), 0.0) * 1e-12)
+    if not np.any(keep):
+        v = np.zeros(len(B))
+        v[0] = 1.0
+        return v
+    T = U[:, keep] / np.sqrt(w[keep])                       # B-whitening of its range
+    Ar = T.T @ A @ T
+    _, Y = eigh((Ar + Ar.T) / 2)
+    v = T @ Y[:, -1]
+    return v / np.linalg.norm(v)
 
 
 def best_direction(score_terms, order, alphas, allowed=None, numerical=False,
@@ -115,13 +130,15 @@ def best_direction(score_terms, order, alphas, allowed=None, numerical=False,
     """
     num, den = score_terms["num"], score_terms["den"]
     const, scale = score_terms.get("den_const", 0.0), score_terms.get("scale", 1.0)
+    floor = score_terms.get("floor", 0.0)
     d = len(alphas[0])
 
     def score(V):
         a = direction_coefficients(V, alphas, order)
         top = np.einsum('im,mn,in->i', a, num, a)
         bottom = np.einsum('im,mn,in->i', a, den, a) + const
-        return top / bottom / scale
+        known = bottom <= floor * np.einsum('im,im->i', a, a)    # nothing measurable to gain
+        return np.where(known, 0.0, top / np.where(known, 1.0, bottom)) / scale
 
     if allowed is not None:
         allowed = np.atleast_2d(np.asarray(allowed, dtype=float))
@@ -133,11 +150,12 @@ def best_direction(score_terms, order, alphas, allowed=None, numerical=False,
 
     if order == 1 and not numerical:
         if const:
-            v = _generalized_top(num, den + const * np.eye(d))
+            v = _generalized_top(num, den + const * np.eye(d), floor)
         else:
-            v = _generalized_top(num, den)
+            v = _generalized_top(num, den, floor)
         v = v / np.linalg.norm(v)
-        return v, float(score(v[None])[0])
+        gain = float(score(v[None])[0])
+        return v, gain if np.isfinite(gain) else 0.0        # 0 / 0: nothing left to gain
 
     # Numerical: multistart BFGS on the sphere (v = u / |u|), from the coordinate axes and
     # random directions.

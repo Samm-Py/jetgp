@@ -28,7 +28,16 @@ Posterior and reference points
     :members: cov, prior_cov, var, noise, mse, best_direction, best_directions, reference
 
 .. autoclass:: jetgp.active_learning.Reference
-    :members: imse, imse_reduction, imse_reductions, best_direction, best_directions
+    :members: imse, imse_reduction, imse_reductions, best_direction, best_directions,
+              best_action
+
+Actions and costs
+-----------------
+
+.. autoclass:: jetgp.active_learning.Action
+    :members: best_directional
+
+.. autoclass:: jetgp.active_learning.ActionResult
 
 Directions
 ----------
