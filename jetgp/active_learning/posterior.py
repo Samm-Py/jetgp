@@ -39,8 +39,8 @@ class Posterior:
     Parameters
     ----------
     model : JetGP model
-        Supported: DEGP, and SDEGP with ``submodel_type='degp'`` (through its full prediction
-        model). Other models raise NotImplementedError.
+        Supported: DEGP and GDDEGP, and SDEGP with ``submodel_type='degp'`` or ``'gddegp'``
+        (through its full prediction model). Other models raise NotImplementedError.
     params : ndarray
         The model's log10 hyperparameters, as passed to ``predict`` (for example
         ``model.optimize_hyperparameters(...)``'s result).
@@ -83,7 +83,11 @@ class Posterior:
     def noise(self, a):
         """
         Noise variance of each observation in ``a`` (original units): its own ``noise`` if
-        given, else the model's noise hyperparameter scaled like the observation.
+        given, else the model's noise hyperparameter scaled like the observation: each partial
+        derivative's noise (as DEGP observes it), combined like the observation. For GDDEGP this
+        is the model's own noise at first order and along coordinate axes; an off-axis
+        directional derivative of order k >= 2 gets up to twice GDDEGP's own noise
+        (``sigma_y^2 * 10^(2 params[-1]) * |v / sigma_x|^(2k)``): give ``noise=`` for that value.
         """
         return self._adapter.noise(a)
 

@@ -62,6 +62,16 @@ Covariances between derivatives of order up to :math:`k` need kernel derivatives
 :math:`\binom{d + 2k}{2k}`: 21, 66 and 231 for first-order observations in :math:`d = 5, 10,
 20`; 126, 1001 and 10,626 for second-order ones.
 
+GDDEGP predicts directional derivatives along a ray given at each test point. To get every
+partial of order :math:`k \le K` at a point from one ray slot, JetGP repeats the point once per
+direction :math:`\mathbf{u}_c` of the lattice :math:`\{\boldsymbol\beta : |\boldsymbol\beta| = K\}`
+(normalized, in the model's scaled inputs) and solves
+:math:`D_{\mathbf{u}_c}^k f = \sum_{|\boldsymbol\alpha| = k} \tfrac{k!}{\boldsymbol\alpha!}
+\mathbf{u}_c^{\boldsymbol\alpha} \partial^{\boldsymbol\alpha} f` for the partials (polarization;
+the lattice is unisolvent for forms of degree :math:`K`, so the solve is exact, and well
+conditioned: condition number below 70 up to :math:`d = 8`, :math:`K = 4`). A point costs
+:math:`\binom{d + K - 1}{K}` prediction points, :math:`d` at first order.
+
 MSE criterion
 -------------
 The MSE criterion scores an observation by its posterior variance. ``Posterior.mse`` reports
@@ -192,11 +202,18 @@ tests, against the IMSE reduction of the returned direction and dense scans of d
 
 Noise of new observations
 -------------------------
-By default a new observation has the model's own noise: the noise hyperparameter, which lives
-in the model's normalized units, scaled to original units like the observation (by
-:math:`\sigma_y^2` for a value and :math:`\sigma_y^2 / \prod_j \sigma_{x_j}^{2\alpha_j}` for
-:math:`\partial^{\boldsymbol\alpha} f`). A known measurement noise variance can be given per
-observation instead (``noise=`` in the ``Observations`` constructors, original units).
+By default a new observation gets the model's noise hyperparameter, which lives in the model's
+normalized units, scaled to original units like the observation: each partial derivative's noise
+as DEGP observes it (:math:`\sigma_y^2` for a value,
+:math:`\sigma_y^2 / \prod_j \sigma_{x_j}^{2\alpha_j}` for :math:`\partial^{\boldsymbol\alpha} f`),
+combined like the observation (:math:`\mathbf{a}^\top N \mathbf{a}` for a directional
+derivative). One convention serves every model. It is the model's own noise for DEGP, and for
+GDDEGP at first order and along the coordinate axes. GDDEGP observes a directional derivative of
+order :math:`k \ge 2` along an off-axis direction :math:`\mathbf{v}` with noise
+:math:`\sigma_y^2 \sigma_n^2 \|\mathbf{v} / \boldsymbol\sigma_x\|^{2k}`, up to half the default;
+the default slightly lowers such scores (IMSE reductions 0.2% low at noise standard deviation 0.1,
+7e-5 at 0.01, in a 2D test). A known measurement noise variance can be given per observation
+instead (``noise=`` in the ``Observations`` constructors, original units).
 
 Units and hyperparameters
 -------------------------

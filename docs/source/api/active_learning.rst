@@ -6,7 +6,7 @@ order and directional derivatives, alone or in bundles. Theory: :doc:`/theory/va
 examples: :doc:`/JetGP_module_examples/active_learning/scoring_mse_imse`,
 :doc:`/JetGP_module_examples/active_learning/choosing_directions`.
 
-Supported models: DEGP, and SDEGP with ``submodel_type='degp'``.
+Supported models: DEGP and GDDEGP, and SDEGP with ``submodel_type='degp'`` or ``'gddegp'``.
 
 .. automodule:: jetgp.active_learning
 
@@ -39,4 +39,4 @@ Adapters
 --------
 
 .. automodule:: jetgp.active_learning.adapters
-    :members: PredictAdapter, adapter_for
+    :members: PredictAdapter, GDDEGPAdapter, adapter_for

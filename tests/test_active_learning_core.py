@@ -13,8 +13,8 @@ import pytest
 
 import jetgp.utils as utils
 from jetgp.active_learning import Observations, Posterior
+from jetgp.full_ddegp.ddegp import ddegp
 from jetgp.full_degp.degp import degp
-from jetgp.full_gddegp.gddegp import gddegp
 from jetgp.sdegp.sdegp import sdegp
 
 from sdegp_lists import as_list
@@ -270,8 +270,8 @@ def test_sdegp_degp_uses_its_full_model():
 
 def test_unsupported_model():
     X, rng = _data()
-    rays = np.full((D, N), 1 / np.sqrt(2))
+    rays = np.full((D, 1), 1 / np.sqrt(2))
     y = [_f(X).reshape(-1, 1), rng.normal(size=(N, 1))]
-    m = gddegp(X, y, 1, [rays], [[[[1, 1]]]], derivative_locations=[list(range(N))])
-    with pytest.raises(NotImplementedError, match="GDDEGP"):
+    m = ddegp(X, y, 1, [[[[1, 1]]]], rays, derivative_locations=[list(range(N))])
+    with pytest.raises(NotImplementedError, match="DDEGP"):
         Posterior(m, np.zeros(len(m.bounds)))

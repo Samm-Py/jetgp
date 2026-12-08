@@ -202,5 +202,6 @@ Summary
   criterion (``mse``).
 - ``post.reference(X_ref, weights)`` gives the IMSE criterion: ``imse`` and
   ``imse_reduction`` / ``imse_reductions`` for any bundles.
-- Supported models so far: DEGP, and SDEGP with ``submodel_type='degp'``. Choosing directions
-  in closed form, costs and actions, greedy selection and batches follow in later releases.
+- Supported models so far: DEGP and GDDEGP, and SDEGP with ``submodel_type='degp'`` or
+  ``'gddegp'``. Choosing directions: :doc:`choosing_directions`. Costs and actions, greedy
+  selection and batches follow in later releases.
