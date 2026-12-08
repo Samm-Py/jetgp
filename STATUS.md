@@ -1,6 +1,6 @@
 # JetGP status
 
-Last updated 2026-12-08 (afternoon). History lives in git, the PR descriptions and earlier versions
+Last updated 2026-12-08 (end of the long session). History lives in git, the PR descriptions and earlier versions
 of this file; this file is where things stand now.
 
 ## Where we are
@@ -8,8 +8,10 @@ of this file; this file is where things stand now.
 - **Active learning, `jetgp.active_learning`** (machinery, not a loop): observations of any order,
   posterior covariances, MSE / IMSE, best directions (#46, #47); GDDEGP adapter by polarization and
   SDEGP `'gddegp'` (#54); bundle constructors `jet`, `main_terms` (#56); `Action` and
-  `Reference.best_action` over candidates (#57) and over a box (Sobol screening + L-BFGS-B, #58,
-  open). Design record: `/root/Research/jetgp_active_learning/README.md`.
+  `Reference.best_action` over candidates (#57) and over a box (Sobol screening + L-BFGS-B, #58);
+  `Posterior.condition` for batches and lookahead (#60); `Reference.select_greedy` (#61, open).
+  Only `add` is missing for a complete suite. Design record:
+  `/root/Research/jetgp_active_learning/README.md`.
 - **Noise and weighting fixes (12-08)**, found while building the GDDEGP adapter: directional
   derivatives' noise now scales like the derivative in GDDEGP, DDEGP, SDEGP, WDEGP (#49, #50; before,
   DEGP and GDDEGP on the same data differed by 31-83% in variance); WDEGP uses `sigma_data` (#52;
@@ -38,13 +40,17 @@ of this file; this file is where things stand now.
   posterior variance is below 1e-10 of the prior score 0 (fixed a LinAlgError at known-gradient
   points).
 - (12-08) Stacked PRs are off in this repo (no auto-retarget; pairs merge within seconds).
+- (12-08) AL PR 4: `post.condition(obs)` returns a new conditioned Posterior (chains; original
+  unchanged); `select_greedy` stops at `fraction` (0.99, settable) of the bundle's reduction, or `k`,
+  or `min_gain`; closure off by default.
 
 ## Open (in this order)
 
-1. **AL PR 4**, split: (4a) `condition` (rank-k updates: batches, lookahead); (4b) `select_greedy`
-   (components to train on; optional closure rule, `allowed` hook); (4c) `add` (rebuild +
-   converted hyperparameters, per kernel). For GDDEGP, k directions at one point need k ray types
-   (OTI cost grows: 231 vs 15 coefficients at 10 types, order 1): design the storage in 4c.
+1. **AL PR 4c: `add`** (next, in a fresh session; Sammie wants the suite finished): 4c-i the DEGP
+   family (rebuild + converted hyperparameters, per kernel), then 4c-ii GDDEGP (several directions
+   at one point: a point's k-th direction as ray type k). Plan, API agreed in principle and six
+   open decisions: "PR 4c plan" in the design record. Measure the derivative-noise caveat of the
+   conversion first.
 2. **AL fast adapters**, one model per PR, tested against the reference adapters (refining a
    best-direction action costs ~45 ms per evaluation now). Then refresh the older AL example pages.
 3. **DEGP prediction without the n x n differences** (study `/root/Research/jetgp_sdegp_predict_scaling/`).

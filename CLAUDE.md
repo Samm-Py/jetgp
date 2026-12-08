@@ -45,6 +45,9 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
   restore them with `git checkout -- <paths>` unless updating them on purpose.
 - Publishing: copy `docs/build/html/` into the `gh-pages` branch through a worktree, commit
   "Rebuild documentation", and ask before pushing.
+- Docstrings: put formulas with `|x|` (norms, multi-index orders) in double backticks; RST reads
+  `|r_t|` as a substitution reference and the API build warns. After a build, check warnings for every
+  changed page and docstring (incremental builds re-emit a page's old warnings only when it changes).
 
 ## Conventions
 
