@@ -1,0 +1,15 @@
+"""
+Active-learning machinery for JetGP models: MSE and IMSE scores for any observations.
+
+Observations are values, partial derivatives of any order and directional derivatives, alone or
+combined into bundles (``Observations``). ``Posterior`` gives their posterior covariances and
+the MSE criterion; ``Posterior.reference`` gives the IMSE criterion over reference points. The
+package provides scores, not a loop: which observations to consider, what they cost and when to
+retrain the hyperparameters stay with the caller.
+
+Supported models: DEGP, and SDEGP with ``submodel_type='degp'``.
+"""
+from jetgp.active_learning.observations import Observations
+from jetgp.active_learning.posterior import Posterior, Reference
+
+__all__ = ["Observations", "Posterior", "Reference"]

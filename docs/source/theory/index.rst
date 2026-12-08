@@ -14,6 +14,7 @@ Gaussian Processes
    weighted_gp
    directional_degp
    active_learning
+   variance_acquisition
    mogp
    gemogp
    observation_noise
