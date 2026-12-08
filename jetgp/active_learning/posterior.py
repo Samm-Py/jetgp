@@ -315,6 +315,47 @@ class Reference:
             out[i] = _quadratic_form_sum(cross[i], S, self.weights)
         return out
 
+    def select_greedy(self, candidates, fraction=0.99, k=None, min_gain=None, closure=False,
+                      allowed=None):
+        """
+        Choose which of the candidate observations to train on, one at a time by IMSE.
+
+        Each pick is the candidate whose IMSE reduction, after the picks so far, is largest;
+        picking stops when the picks reach ``fraction`` of the whole bundle's reduction, after
+        ``k`` picks, or when the best remaining gain is below ``min_gain`` (whichever comes
+        first). One joint covariance of the candidates is computed and updated by rank one per
+        pick (a pivoted Cholesky factorization with an IMSE pivot rule).
+
+        Parameters
+        ----------
+        candidates : Observations
+            For example what tool runs returned: ``Observations.value(X) +
+            Observations.gradient(X) + Observations.hessian(X)``. Components are picked singly.
+        fraction : float, default 0.99
+            Stop once the picks reach this share of the bundle's IMSE reduction.
+        k : int, optional
+            Stop after this many picks.
+        min_gain : float, optional
+            Stop when the best remaining pick would add less than this.
+        closure : bool, default False
+            Pick a partial derivative only after its lower-order parents at the same point
+            (alpha - e_j), as in dimension-adaptive sparse grids. Only parents that are offered and
+            not yet picked hold it back: a parent in the training data, or not among the
+            candidates, does not.
+        allowed : callable, optional
+            ``allowed(selected, candidate) -> bool`` (both Observations; ``candidate`` of length
+            1): any further rule on what may be picked next.
+
+        Returns
+        -------
+        Selection
+            ``indices`` and ``observations`` (in the order picked), ``gains`` (each pick's added
+            reduction), ``cumulative``, ``total`` (the whole bundle's reduction), ``fraction``
+            and ``stopped_by``.
+        """
+        from jetgp.active_learning.selection import select_greedy
+        return select_greedy(self, candidates, fraction, k, min_gain, closure, allowed)
+
     def best_action(self, actions, candidates=None, objective=None, bounds=None, n_screen=256,
                     n_refine=3, seed=0):
         """
