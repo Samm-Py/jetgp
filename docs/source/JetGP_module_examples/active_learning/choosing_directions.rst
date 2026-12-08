@@ -1,0 +1,202 @@
+Choosing Directional Derivatives
+================================
+
+Overview
+--------
+A directional derivative :math:`D_{\mathbf{v}} f(\mathbf{x})` can be evaluated along any
+direction :math:`\mathbf{v}`, and the direction matters: in the example below, the best
+direction at a point is worth more than twice the worst. ``best_direction`` picks it:
+
+- **IMSE** (``Reference.best_direction``): the direction whose derivative most reduces the
+  integrated posterior variance of :math:`f`. At first order this is a closed form, the top
+  generalized eigenvector of two :math:`d \times d` matrices; higher orders are maximized
+  numerically on the unit sphere.
+- **MSE** (``Posterior.best_direction``): the direction of largest posterior variance of the
+  derivative, the top eigenvector of the posterior gradient covariance in the model's scaled
+  inputs (so the choice does not depend on the inputs' units).
+
+``given=`` conditions on observations made first (for example a new value at the same point),
+and ``allowed=`` restricts the choice to a finite set of directions (for example the coordinate
+axes). Theory: :doc:`/theory/variance_acquisition`; the previous example,
+:doc:`scoring_mse_imse`, introduces observations and IMSE.
+
+This page uses a DEGP, which trains on partial derivatives: it can *score* any directional
+derivative, and ``allowed=np.eye(d)`` gives the choices it can train on. Training on directional
+derivatives along any direction needs a GDDEGP, whose adapter comes in a later release.
+
+---
+
+Step 1: A model with gradients at half the points
+-------------------------------------------------
+
+.. jupyter-execute::
+
+   import numpy as np
+   import matplotlib.pyplot as plt
+   from scipy.stats import qmc
+   from jetgp.full_degp.degp import degp
+   from jetgp.active_learning import Observations, Posterior
+
+   def f(X):
+       return np.sin(4 * X[:, 0]) * np.cos(3 * X[:, 1]) + 0.5 * X[:, 0]
+
+   def grad(X):
+       return np.c_[4 * np.cos(4 * X[:, 0]) * np.cos(3 * X[:, 1]) + 0.5,
+                    -3 * np.sin(4 * X[:, 0]) * np.sin(3 * X[:, 1])]
+
+   X_train = qmc.Sobol(d=2, scramble=True, seed=0).random(8)
+   with_grad, value_only = [0, 2, 4, 6], [1, 3, 5, 7]
+   G = grad(X_train)
+   y_train = [f(X_train).reshape(-1, 1), G[with_grad, :1], G[with_grad, 1:]]
+
+   model = degp(X_train, y_train, n_order=1, n_bases=2, der_indices=[[[[1, 1]], [[2, 1]]]],
+                derivative_locations=[with_grad, with_grad], normalize=True,
+                kernel="SE", kernel_type="anisotropic")
+   params = model.optimize_hyperparameters(optimizer='pso', pop_size=100, n_generations=15,
+                                           local_opt_every=15, debug=False)
+
+   post = Posterior(model, params)
+   ref = post.reference(qmc.Sobol(d=2, scramble=True, seed=1).random(256))
+
+---
+
+Step 2: The best direction at one point
+---------------------------------------
+At a point that has only a value, ``best_direction`` returns the unit direction and its IMSE
+reduction (the *gain*). The gain is exactly the ``imse_reduction`` of that directional
+derivative. The MSE direction, and the best coordinate axis, give less:
+
+.. jupyter-execute::
+
+   x = X_train[[3]]                                       # a value-only point
+   v, gain = ref.best_direction(x)
+   print("IMSE direction:", np.round(v, 3), " gain:", f"{gain:.4e}")
+   print("same, via imse_reduction:", f"{ref.imse_reduction(Observations.directional(x, v[None])):.4e}")
+
+   v_mse, _ = post.best_direction(x)
+   print("MSE direction: ", np.round(v_mse, 3), " IMSE gain:",
+         f"{ref.imse_reduction(Observations.directional(x, v_mse[None])):.4e}")
+
+   v_axis, gain_axis = ref.best_direction(x, allowed=np.eye(2))
+   print("best coordinate axis:", v_axis, " gain:", f"{gain_axis:.4e}")
+
+   theta = np.linspace(0, np.pi, 181)
+   U = np.c_[np.cos(theta), np.sin(theta)]
+   scan = ref.imse_reductions([Observations.directional(x, u[None]) for u in U])
+   print("over 181 directions: best", f"{scan.max():.4e}", " worst", f"{scan.min():.4e}")
+
+---
+
+Step 3: Directions at every value-only point, and a new value with its best direction
+--------------------------------------------------------------------------------------
+``best_directions`` scores many points at once. ``given`` takes a function of the point; here
+it adds a value at the same point, so the gain is what the directional derivative adds on top
+of that new value.
+
+.. jupyter-execute::
+
+   Xv = X_train[value_only]
+   V_imse, gain_imse = ref.best_directions(Xv)
+   V_mse, _ = post.best_directions(Xv)
+
+   g = np.linspace(0, 1, 25)
+   G1, G2 = np.meshgrid(g, g)
+   C = np.c_[G1.ravel(), G2.ravel()]
+   value_gain = ref.imse_reductions([Observations.value(c[None]) for c in C])
+   V_new, extra_gain = ref.best_directions(C, given=lambda x: Observations.value(x))
+   total = value_gain + extra_gain                         # value + its best derivative
+
+.. jupyter-execute::
+
+   fig, axs = plt.subplots(1, 2, figsize=(11, 5.6), constrained_layout=True)
+   ax = axs[0]
+   ax.plot(X_train[with_grad, 0], X_train[with_grad, 1], "w^", ms=8, mec="k",
+           label="value + gradient")
+   ax.plot(Xv[:, 0], Xv[:, 1], "wo", ms=8, mec="k", label="value only")
+   s = 0.12
+   for p, v1, v2 in zip(Xv, V_imse, V_mse):
+       ax.plot([p[0] - s * v1[0], p[0] + s * v1[0]], [p[1] - s * v1[1], p[1] + s * v1[1]],
+               "r-", lw=2.5)
+       ax.plot([p[0] - s * v2[0], p[0] + s * v2[0]], [p[1] - s * v2[1], p[1] + s * v2[1]],
+               "b--", lw=1.8)
+   ax.plot([], [], "r-", lw=2.5, label="best IMSE direction")
+   ax.plot([], [], "b--", lw=1.8, label="best MSE direction")
+   ax.set_xlim(-0.1, 1.1)
+   ax.set_ylim(-0.1, 1.1)
+   ax.set_aspect("equal")
+   ax.set_title("A directional derivative at each value-only point", fontsize=10)
+   ax.set_xlabel("$x_1$")
+   ax.set_ylabel("$x_2$")
+   ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=2, fontsize=8)
+
+   ax = axs[1]
+   cs = ax.contourf(G1, G2, total.reshape(G1.shape), levels=20, cmap="viridis")
+   every_other = ((np.arange(25)[:, None] % 2 == 0) & (np.arange(25)[None, :] % 2 == 0)).ravel()
+   for c, v in zip(C[every_other], V_new[every_other]):
+       ax.plot([c[0] - 0.03 * v[0], c[0] + 0.03 * v[0]], [c[1] - 0.03 * v[1], c[1] + 0.03 * v[1]],
+               "w-", lw=1.2)
+   ax.plot(X_train[:, 0], X_train[:, 1], "k^", ms=6, label="training points")
+   i = np.argmax(total)
+   ax.plot(C[i, 0], C[i, 1], "r*", ms=14, mec="k", label="best candidate")
+   ax.set_xlim(0, 1)
+   ax.set_ylim(0, 1)
+   ax.set_aspect("equal")
+   ax.set_title("New value + its best directional derivative: IMSE reduction", fontsize=10)
+   ax.set_xlabel("$x_1$")
+   ax.set_ylabel("$x_2$")
+   ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=2, fontsize=8)
+   fig.colorbar(cs, ax=ax, shrink=0.9)
+   plt.show()
+
+**Left:** at the value-only points, the IMSE direction (red) and the MSE direction (blue)
+differ, by up to 77 degrees here. The MSE direction is where the derivative is most
+uncertain; the IMSE direction is where knowing it tells most about :math:`f` over the domain.
+**Right:** the IMSE reduction of a new value together with its best directional derivative,
+with that direction drawn at every other grid point.
+
+---
+
+Step 4: Higher order
+--------------------
+A second-order directional derivative :math:`D_{\mathbf{v}}^2 f` is a quadratic form in
+:math:`\mathbf{v}`, so there is no eigenvector answer; ``best_direction`` maximizes numerically
+on the unit sphere, from the coordinate axes and random starts.
+
+.. jupyter-execute::
+
+   v2, gain2 = ref.best_direction(x, order=2)
+   print("best second-order direction:", np.round(v2, 3), " gain:", f"{gain2:.4e}")
+   print("check:", f"{ref.imse_reduction(Observations.directional(x, v2[None], order=2)):.4e}")
+
+---
+
+Step 5: Comparing options with your own costs
+---------------------------------------------
+The package gives scores; the choice is yours. For example, with three kinds of action, a new
+value, a directional derivative at an existing point, or both at a new point, and illustrative
+costs:
+
+.. jupyter-execute::
+
+   cost_value, cost_derivative = 1.0, 0.4
+   options = {
+       "new value": (value_gain.max(), cost_value),
+       "derivative at a value-only point": (gain_imse.max(), cost_derivative),
+       "new value + its best derivative": (total.max(), cost_value + cost_derivative),
+   }
+   for name, (gain_o, cost) in options.items():
+       print(f"{name:34s} gain {gain_o:.3e}   cost {cost:.1f}   gain per cost {gain_o / cost:.3e}")
+
+With these costs the cheap derivative at an existing point wins per unit cost; with a costlier
+derivative a new value would. A loop repeats this after each new observation.
+
+---
+
+Summary
+-------
+- ``ref.best_direction(x, order=1, given=None, allowed=None, noise=None)`` returns the unit
+  direction with the largest IMSE reduction and that reduction; ``ref.best_directions(X, ...)``
+  does many points, with ``given`` a function of the point.
+- ``post.best_direction`` / ``post.best_directions`` do the same for the MSE criterion.
+- First order: closed form. Higher orders: numerical on the unit sphere. ``allowed``: the best
+  of a finite set.

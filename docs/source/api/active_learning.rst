@@ -3,7 +3,8 @@ Active Learning
 
 MSE and IMSE scores for any observations of a trained model: values, partial derivatives of any
 order and directional derivatives, alone or in bundles. Theory: :doc:`/theory/variance_acquisition`;
-example: :doc:`/JetGP_module_examples/active_learning/scoring_mse_imse`.
+examples: :doc:`/JetGP_module_examples/active_learning/scoring_mse_imse`,
+:doc:`/JetGP_module_examples/active_learning/choosing_directions`.
 
 Supported models: DEGP, and SDEGP with ``submodel_type='degp'``.
 
@@ -23,10 +24,16 @@ Posterior and reference points
 ------------------------------
 
 .. autoclass:: jetgp.active_learning.Posterior
-    :members: cov, prior_cov, var, noise, mse, reference
+    :members: cov, prior_cov, var, noise, mse, best_direction, best_directions, reference
 
 .. autoclass:: jetgp.active_learning.Reference
-    :members: imse, imse_reduction, imse_reductions
+    :members: imse, imse_reduction, imse_reductions, best_direction, best_directions
+
+Directions
+----------
+
+.. automodule:: jetgp.active_learning.directions
+    :members: order_alphas, direction_coefficients, condition, best_direction
 
 Adapters
 --------
