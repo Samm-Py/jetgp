@@ -14,7 +14,8 @@ Observations
 ------------
 
 .. autoclass:: jetgp.active_learning.Observations
-    :members: value, partial, gradient, hessian, directional, components, d, orders
+    :members: value, partial, gradient, hessian, directional, jet, main_terms, components, d,
+              orders
 
 .. autofunction:: jetgp.active_learning.observations.alpha_from_spec
 

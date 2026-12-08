@@ -68,6 +68,17 @@ Each observation is a linear functional of :math:`f` at one point. Points are ar
    print(Observations.partial(x, [[1, 1], [2, 1]]))          # d2f/dx1dx2, JetGP's spec form
    print(Observations.directional(x, np.array([[0.6, 0.8]]), order=2))
 
+What one run of an automatic-differentiation tool returns is a bundle too. ``jet`` holds every
+mixed directional derivative up to an order along m directions at each point (directions of
+shape ``(n, m, d)``); ``main_terms`` holds the pure partials along each input, without cross
+terms. Neither includes the value: add ``Observations.value`` at a new point.
+
+.. jupyter-execute::
+
+   V = np.array([[[1.0, 0.0], [0.6, 0.8]]])                   # two directions at x
+   print(Observations.jet(x, V, 2))
+   print(Observations.main_terms(x, 2))
+
 ---
 
 Step 3: Posterior covariances
@@ -165,6 +176,17 @@ added to the value and gradient:
    for label, component in zip(h.labels, h.components()):
        print(f"  + {label:10s}", f"{ref.imse_reduction(base + component):.4e}")
 
+The same point as an AD tool would evaluate it at second order: the full jet along the axes
+(with the cross term) against the main terms alone:
+
+.. jupyter-execute::
+
+   axes = np.broadcast_to(np.eye(2), (1, 2, 2))
+   jet = Observations.value(best) + Observations.jet(best, axes, 2)
+   main = Observations.value(best) + Observations.main_terms(best, 2)
+   print("value + jet, order 2:       ", f"{ref.imse_reduction(jet):.4e}")
+   print("value + main terms, order 2:", f"{ref.imse_reduction(main):.4e}")
+
 ---
 
 Step 6: A weighted IMSE
@@ -196,8 +218,8 @@ lower right (unweighted, Step 4) to the upper left, where the density is:
 
 Summary
 -------
-- ``Observations`` builds values, partial derivatives (any order), gradients, Hessians and
-  directional derivatives; ``+`` makes bundles.
+- ``Observations`` builds values, partial derivatives (any order), gradients, Hessians,
+  directional derivatives, jets and main terms; ``+`` makes bundles.
 - ``Posterior(model, params)`` gives posterior covariances (``cov``, ``var``) and the MSE
   criterion (``mse``).
 - ``post.reference(X_ref, weights)`` gives the IMSE criterion: ``imse`` and

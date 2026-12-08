@@ -70,6 +70,32 @@ def _points(X, name="X"):
     return X
 
 
+def _multi_index(dims, m):
+    """Multi-index over m slots from a sorted tuple of slot numbers (with repeats)."""
+    a = [0] * m
+    for i in dims:
+        a[i] += 1
+    return tuple(a)
+
+
+def _times_linear(poly, v):
+    """poly * (v . xi), for a polynomial in xi stored as {multi-index: coefficient}."""
+    out = {}
+    for alpha, c in poly.items():
+        for j, vj in enumerate(v):
+            if vj == 0.0:
+                continue
+            beta = alpha[:j] + (alpha[j] + 1,) + alpha[j + 1:]
+            out[beta] = out.get(beta, 0.0) + c * vj
+    return out
+
+
+def _jet_label(a):
+    """'D_v1 D_v2^2 f' for the powers a over the directions."""
+    parts = [f"D_v{i + 1}" + (f"^{p}" if p > 1 else "") for i, p in enumerate(a) if p]
+    return " ".join(parts) + " f"
+
+
 class Observations:
     """
     A list of observations of f, each a linear functional of f at one point.
@@ -209,6 +235,110 @@ class Observations:
         n = len(functionals)
         noise = np.full(n, np.nan if noise is None else float(noise))
         return cls(X, functionals, [label] * n, noise)
+
+    @classmethod
+    def jet(cls, X, V, order, noise=None):
+        """
+        Every mixed directional derivative up to ``order`` along the m directions at each point:
+        what one multi-direction automatic-differentiation (OTI) evaluation returns, without the
+        value (add ``Observations.value(X)`` at new points).
+
+        For each multi-index a over the m directions with ``1 <= |a| <= order``, the observation
+        ``D_{v_1}^{a_1} ... D_{v_m}^{a_m} f(x)``. As a combination of partials, its coefficient on
+        ``d^alpha f`` is the coefficient of ``xi^alpha`` in ``prod_i (v_i . xi)^{a_i}``; one
+        direction gives ``directional`` for orders 1..order, and the d coordinate axes give every
+        partial up to ``order``.
+
+        Parameters
+        ----------
+        X : ndarray of shape (n, d)
+            Points, in original input units.
+        V : ndarray of shape (n, m, d)
+            The m directions at each point (rows used as given; for the same directions at every
+            point, ``np.broadcast_to(V0, (n, m, d))``).
+        order : int
+            Highest total order, at least 1.
+        noise : float, optional
+            Noise variance of each observation in original units; by default the model's.
+
+        Returns
+        -------
+        Observations
+            C(m + order, order) - 1 observations per point, point by point; at each point by
+            total order, then over the directions as ``combinations_with_replacement`` orders
+            them. Labels like "D_v1 D_v2^2 f".
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> x = np.array([[0.2, 0.4]])
+        >>> V = np.array([[[1.0, 0.0], [0.6, 0.8]]])
+        >>> Observations.jet(x, V, 2).labels
+        ['D_v1 f', 'D_v2 f', 'D_v1^2 f', 'D_v1 D_v2 f', 'D_v2^2 f']
+        """
+        X = _points(X)
+        V = np.asarray(V, dtype=float)
+        n, d = X.shape
+        if V.ndim != 3 or V.shape[0] != n or V.shape[2] != d:
+            raise ValueError(f"V must have shape (n, m, d) = ({n}, m, {d}): the m directions at "
+                             f"each point; got shape {V.shape}")
+        if order < 1:
+            raise ValueError("order must be at least 1")
+        m = V.shape[1]
+        powers = [_multi_index(dims, m) for k in range(1, order + 1)
+                  for dims in combinations_with_replacement(range(m), k)]
+        labels = [_jet_label(a) for a in powers]
+        points, functionals = [], []
+        for x, Vx in zip(X, V):
+            for a in powers:
+                poly = {(0,) * d: 1.0}
+                for i, p in enumerate(a):
+                    for _ in range(p):
+                        poly = _times_linear(poly, Vx[i])
+                points.append(x)
+                functionals.append(poly)
+        n_obs = len(functionals)
+        return cls(np.reshape(points, (n_obs, d)), functionals, labels * n,
+                   np.full(n_obs, np.nan if noise is None else float(noise)))
+
+    @classmethod
+    def main_terms(cls, X, order, inputs=None, noise=None):
+        """
+        The pure partial derivatives d^a f / dx_j^a, a = 1..order, for each listed input, without
+        cross terms: what separate one-input evaluations (or a main-terms OTI truncation) return,
+        without the value. One input gives a ``jet`` along that axis.
+
+        Parameters
+        ----------
+        X : ndarray of shape (n, d)
+        order : int
+            Highest order, at least 1.
+        inputs : list of int, optional
+            Inputs, numbered from 1 as in JetGP derivative specs; all by default.
+        noise : float, optional
+
+        Returns
+        -------
+        Observations
+            ``order * len(inputs)`` observations per point, point by point; at each point order by
+            order (as JetGP groups derivative indices), then input by input.
+
+        Examples
+        --------
+        >>> import numpy as np
+        >>> Observations.main_terms(np.array([[0.2, 0.4]]), 2).labels
+        ['df/dx1', 'df/dx2', 'd2f/dx1^2', 'd2f/dx2^2']
+        """
+        d = _points(X).shape[1]
+        if order < 1:
+            raise ValueError("order must be at least 1")
+        inputs = list(range(1, d + 1)) if inputs is None else [int(j) for j in inputs]
+        for j in inputs:
+            if not 1 <= j <= d:
+                raise ValueError(f"input {j} is outside 1..{d}")
+        alphas = [tuple(k if i == j - 1 else 0 for i in range(d))
+                  for k in range(1, order + 1) for j in inputs]
+        return cls._build(X, lambda x: [({a: 1.0}, _partial_label(a)) for a in alphas], noise)
 
     # ----------------------------------------------------------------- list behaviour
     @property
