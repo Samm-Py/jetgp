@@ -201,7 +201,8 @@ class gddegp:
         -----
         Test points are processed in blocks sized by ``jetgp.utils.PREDICT_MEMORY_BYTES``
         (256 MB by default), so memory does not grow with the number of test points, and
-        variances need only the diagonal of the test covariance, computed in small blocks.
+        variances need only the diagonal of the test covariance: computed once when every
+        test point has the same rays (or none), else in small blocks.
         """
         n_predict = X_test.shape[0]
 
@@ -415,7 +416,7 @@ class gddegp:
             return np.reshape(f_mean, (num_derivs, rows.stop - rows.start))
         # Test points in blocks, so memory stays within utils.PREDICT_MEMORY_BYTES
         # whatever the number of test points. Variances use the diagonal of the test
-        # covariance only; it varies between test points when their rays differ.
+        # covariance only: the same at every test point unless their rays differ.
         n_coef = utils.n_oti_coefficients(self.n_bases, 2 * predict_order)
         block = utils.predict_block_size(
             self.x_train.shape[0], n_coef, self.dim, np.size(self.y_train), num_derivs)
@@ -432,7 +433,8 @@ class gddegp:
                 explained=(utils.explained_variance_fn(K=K) if cho_solve_failed
                            else utils.explained_variance_fn(L, low)),
                 scale_var=scale_var,
-                diag_block=utils.diag_block_size(n_coef, self.dim, num_derivs))
+                diag_block=utils.diag_block_size(n_coef, self.dim, num_derivs),
+                constant_prior=utils.rays_same_at_every_point(rays_test))
         return utils.predict_in_blocks(
             n, block, cross_cov=train_test_cov, mean_of=mean_of,
             num_outputs=num_derivs, **variance_args)

@@ -191,7 +191,8 @@ class ddegp:
         -----
         Test points are processed in blocks sized by ``jetgp.utils.PREDICT_MEMORY_BYTES``
         (256 MB by default), so memory does not grow with the number of test points, and
-        variances need only the diagonal of the test covariance, computed in small blocks.
+        variances need only the prior variance of each output, the same at every test
+        point (the kernels see only differences of inputs), computed once.
         """
         length_scales = params[:-1]
         sigma_n = params[-1]
@@ -360,8 +361,7 @@ class ddegp:
                 self_cov=test_test_cov,
                 explained=(utils.explained_variance_fn(K=K) if cho_solve_failed
                            else utils.explained_variance_fn(L, low)),
-                scale_var=scale_var,
-                diag_block=utils.diag_block_size(n_coef, self.dim, num_derivs))
+                scale_var=scale_var, constant_prior=True)
         return utils.predict_in_blocks(
             n, block, cross_cov=train_test_cov, mean_of=mean_of,
             num_outputs=num_derivs, **variance_args)

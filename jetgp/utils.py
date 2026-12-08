@@ -471,14 +471,27 @@ def explained_variance_fn(L=None, low=True, K=None):
     return explained
 
 
+def rays_same_at_every_point(rays):
+    """
+    Whether prediction rays give every test point the same outputs.
+
+    True when ``rays`` is None (no directional outputs) or every array in it (shape
+    (d, n_test), one column per test point) repeats one column. Then the prior variances are
+    the same at every test point (``predict_in_blocks(..., constant_prior=True)``).
+    """
+    return rays is None or all(
+        np.array_equal(R, np.broadcast_to(R[:, :1], R.shape)) for R in map(np.asarray, rays))
+
+
 def predict_in_blocks(n_test, block, cross_cov, mean_of, num_outputs, self_cov=None,
-                      explained=None, scale_var=None, diag_block=None):
+                      explained=None, scale_var=None, diag_block=None, constant_prior=False):
     """
     Posterior mean, and optionally variances, over test points in blocks.
 
     Memory stays bounded by the block size whatever the number of test points. Variances need
-    only the diagonal of the test-test covariance, computed in sub-blocks of ``diag_block``
-    points, so the full n_test x n_test matrix is never built.
+    only the diagonal of the test-test covariance (the prior variances). With
+    ``constant_prior`` it is computed at one test point and reused at every other; otherwise
+    in sub-blocks of ``diag_block`` points. The full n_test x n_test matrix is never built.
 
     Parameters
     ----------
@@ -503,6 +516,11 @@ def predict_in_blocks(n_test, block, cross_cov, mean_of, num_outputs, self_cov=N
         ``scale_var(var, rows)`` -> variances in original units, same shape.
     diag_block : int, optional
         Test points per sub-block for the diagonal (see diag_block_size); defaults to block.
+    constant_prior : bool, default=False
+        The prior variance of each output is the same at every test point, so compute it at
+        one point. True for every JetGP kernel (they see only differences of inputs) unless
+        the outputs differ between test points, as GDDEGP's per-point rays can: see
+        rays_same_at_every_point.
 
     Returns
     -------
@@ -511,6 +529,7 @@ def predict_in_blocks(n_test, block, cross_cov, mean_of, num_outputs, self_cov=N
     """
     diag_block = block if diag_block is None else diag_block
     means, variances = [], []
+    prior_at_one_point = None
     for start in range(0, n_test, block):
         rows = slice(start, min(start + block, n_test))
         n_rows = rows.stop - rows.start
@@ -518,11 +537,16 @@ def predict_in_blocks(n_test, block, cross_cov, mean_of, num_outputs, self_cov=N
         means.append(mean_of(K_s, rows))
         if self_cov is None:
             continue
-        prior = []
-        for s in range(rows.start, rows.stop, diag_block):
-            sub = slice(s, min(s + diag_block, rows.stop))
-            prior.append(np.diag(self_cov(sub)).reshape(num_outputs, sub.stop - sub.start))
-        prior = np.concatenate(prior, axis=1).ravel()
+        if constant_prior:
+            if prior_at_one_point is None:
+                prior_at_one_point = np.diag(self_cov(slice(rows.start, rows.start + 1)))
+            prior = np.repeat(prior_at_one_point, n_rows)  # output-major, like K_s
+        else:
+            prior = []
+            for s in range(rows.start, rows.stop, diag_block):
+                sub = slice(s, min(s + diag_block, rows.stop))
+                prior.append(np.diag(self_cov(sub)).reshape(num_outputs, sub.stop - sub.start))
+            prior = np.concatenate(prior, axis=1).ravel()
         var = scale_var(prior - explained(K_s), rows)
         variances.append(np.reshape(var, (num_outputs, n_rows)))
     mean = np.concatenate(means, axis=1)
