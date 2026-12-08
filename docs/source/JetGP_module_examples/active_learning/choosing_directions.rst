@@ -20,8 +20,8 @@ and ``allowed=`` restricts the choice to a finite set of directions (for example
 axes). Theory: :doc:`/theory/variance_acquisition`; the previous example,
 :doc:`scoring_mse_imse`, introduces observations and IMSE.
 
-Steps 1-5 use a DEGP, which trains on partial derivatives: it can *score* any directional
-derivative, and ``allowed=np.eye(d)`` gives the choices it can train on. Step 6 does the same
+Steps 1-6 use a DEGP, which trains on partial derivatives: it can *score* any directional
+derivative, and ``allowed=np.eye(d)`` gives the choices it can train on. Step 7 does the same
 with a GDDEGP, which trains on a directional derivative along any ray, and trains on the chosen
 direction.
 
@@ -225,7 +225,33 @@ even depend on round-off): ``n_screen`` and ``n_refine`` trade time for coverage
 
 ---
 
-Step 6: Training on the chosen direction (GDDEGP)
+Step 6: Batches, and several directions at one point
+----------------------------------------------------
+``post.condition(obs)`` is the posterior as if ``obs`` were observed too: a rank-k update of every
+covariance, with no values needed (the hyperparameters stay fixed). Picking, conditioning and
+picking again builds a batch, and the gains fall as it fills. At one point, the best direction
+after the first is the best direction of the conditioned posterior; without noise, past :math:`d`
+directions at a point nothing is left to gain.
+
+.. jupyter-execute::
+
+   p, batch = post, []
+   for _ in range(3):                                      # a greedy batch of three
+       best = p.reference(ref.X_ref).best_action(actions[:2], C).best
+       batch.append((best["action"], np.round(best["x"][0], 3), best["gain"]))
+       p = p.condition(best["bundle"])
+   for name, point, gain_b in batch:
+       print(f"{name:32s} at {point}   gain {gain_b:.3e}")
+
+   v1, g1 = ref.best_direction(x)                          # two directions at x
+   after = post.condition(Observations.directional(x, v1[None])).reference(ref.X_ref)
+   v2, g2 = after.best_direction(x)
+   print("at x: first", np.round(v1, 3), f"gain {g1:.3e};  then", np.round(v2, 3),
+         f"gain {g2:.3e};  |cos| {abs(v1 @ v2):.3f}")
+
+---
+
+Step 7: Training on the chosen direction (GDDEGP)
 -------------------------------------------------
 A GDDEGP observes a directional derivative along a ray given at each point, so the chosen
 direction can be added to its training data. Built from the same data (the gradients as two
@@ -272,6 +298,8 @@ Summary
 - ``post.best_direction`` / ``post.best_directions`` do the same for the MSE criterion.
 - First order: closed form. Higher orders: numerical on the unit sphere. ``allowed``: the best
   of a finite set.
+- ``post.condition(obs)``: the posterior as if ``obs`` were observed (batches, lookahead,
+  several directions at one point).
 - A DEGP trains on the coordinate axes; a GDDEGP trains on the chosen direction itself.
 - ``Action`` and ``ref.best_action(actions, candidates, objective)``: actions with costs, scored
   over their candidates; the best and the full table.

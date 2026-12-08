@@ -129,7 +129,11 @@ class Observations:
     """
 
     def __init__(self, points, functionals, labels, noise):
-        self.points = np.asarray(points, dtype=float).reshape(len(functionals), -1)
+        points = np.asarray(points, dtype=float)
+        if len(functionals) == 0:                    # an empty list keeps its (0, d) shape
+            self.points = points.reshape(0, points.shape[-1] if points.ndim == 2 else 0)
+        else:
+            self.points = points.reshape(len(functionals), -1)
         self.functionals = [dict(f) for f in functionals]
         self.labels = list(labels)
         self.noise = np.asarray(noise, dtype=float).reshape(len(functionals))

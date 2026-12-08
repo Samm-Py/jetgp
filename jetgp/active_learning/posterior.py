@@ -65,6 +65,42 @@ class Posterior:
         self._adapter = adapter_for(model, self.params)
         self._mse_scale = {}
 
+    def condition(self, obs):
+        """
+        The posterior as if ``obs`` were observed too (a new ``Posterior``; this one is unchanged).
+
+        A rank-k update of every covariance, Cov(a, b) - Cov(a, z) (Cov(z, z) + N)^-1 Cov(z, b),
+        with the observations' noise N (their own ``noise``, else the model's). Hyperparameters
+        stay fixed, so no values are needed: scores of a next observation after ``obs``, for
+        batches (pick, condition, pick again) and lookahead. Conditioning again extends the list:
+        ``post.condition(z1).condition(z2)`` equals ``post.condition(z1 + z2)``. The prior, and
+        so the MSE scale, is unchanged.
+
+        Examples
+        --------
+        >>> post2 = post.condition(Observations.directional(x, v1[None]))  # doctest: +SKIP
+        >>> v2, gain2 = post2.reference(X_ref).best_direction(x)            # doctest: +SKIP
+        """
+        from jetgp.active_learning.adapters import ConditionedAdapter
+        if not isinstance(obs, Observations):
+            raise TypeError("condition takes Observations")
+        if len(obs) == 0:
+            return self
+        base, Z = self._adapter, obs
+        if isinstance(base, ConditionedAdapter):
+            base, Z = base.base, base.Z + obs
+        new = object.__new__(Posterior)
+        new.model, new.params = self.model, self.params
+        new._adapter = ConditionedAdapter(base, Z)
+        new._mse_scale = self._mse_scale                     # prior quantities: shared
+        return new
+
+    @property
+    def conditioned_on(self):
+        """The observations this posterior is conditioned on beyond the training data, or None."""
+        from jetgp.active_learning.adapters import ConditionedAdapter
+        return self._adapter.Z if isinstance(self._adapter, ConditionedAdapter) else None
+
     def cov(self, a, b=None):
         """
         Posterior covariance between observation lists ``a`` and ``b`` (``b`` defaults to
