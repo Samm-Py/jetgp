@@ -66,7 +66,7 @@ class wdegp:
     The noise hyperparameter (last entry of ``params``) is the noise of a value, and of a
     derivative along unit directions in the model's inputs (divided by their training spread
     when ``normalize=True``). For 'ddegp' and 'gddegp', an observation of order a_t along rays
-    r_t, as stored, gets noise sigma_n^2 * prod_t |r_t|^(2 a_t) (``submodel_noise_scale``), so
+    r_t, as stored, gets noise ``sigma_n^2 * prod_t |r_t|^(2 a_t)`` (``submodel_noise_scale``), so
     the model does not depend on the units of the inputs and equals 'degp' on coordinate-axis
     rays.
     """
