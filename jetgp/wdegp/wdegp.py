@@ -60,6 +60,15 @@ class wdegp:
         Whether kernel is 'anisotropic' or 'isotropic'.
     smoothness_parameter : float, optional
         Smoothness parameter for Matern kernel.
+
+    Notes
+    -----
+    The noise hyperparameter (last entry of ``params``) is the noise of a value, and of a
+    derivative along unit directions in the model's inputs (divided by their training spread
+    when ``normalize=True``). For 'ddegp' and 'gddegp', an observation of order a_t along rays
+    r_t, as stored, gets noise ``sigma_n^2 * prod_t |r_t|^(2 a_t)`` (``submodel_noise_scale``), so
+    the model does not depend on the units of the inputs and equals 'degp' on coordinate-axis
+    rays.
     """
 
     def __init__(
@@ -130,7 +139,13 @@ class wdegp:
         else:
             self.y_train_normalized = [utils.reshape_y_train(submodel) for submodel in y_train]
             self.x_train_normalized = x_train
-            
+
+        # Noise hyperparameter: the noise of a value, and of a derivative along unit directions
+        # in the model's inputs (as GDDEGP / DDEGP): a derivative along rays r_t of orders a_t
+        # gets sigma_n^2 * prod_t |r_t|^(2 a_t), rays as stored (divided by sigmas_x when
+        # normalize=True).
+        self.submodel_noise_scale = self._submodel_noise_scale()
+
         # Precompute differences
         self._precompute_differences()
         
@@ -215,6 +230,40 @@ class wdegp:
                                 f"rays_list[{sm_idx}][{dir_idx}] has {r.shape[1]} columns but "
                                 f"derivative_locations[{sm_idx}][{dir_idx}] expects {expected_size} points"
                             )
+
+    def _submodel_noise_scale(self):
+        """
+        Factor on the noise hyperparameter for each observation of each submodel, in the
+        submodel's order (all function values, then each derivative at its locations): 1 for
+        values; prod_t |r_t|^(2 a_t) for a derivative of order a_t along ray t. 'ddegp': the
+        global rays; 'gddegp': the submodel's ray of type t at the point (rays_list[k][t - 1] at
+        the point's position in derivative_locations[k][t - 1]; 1 where the point has none).
+        None for 'degp' (partials: factor 1) and n_order = 0.
+        """
+        if self.submodel_type == 'degp' or self.n_order == 0:
+            return None
+        out = []
+        for k in range(self.num_submodels):
+            specs, locs_k = self.flattened_der_indices[k], self.derivative_locations[k]
+            if self.submodel_type == 'ddegp':
+                lengths = np.linalg.norm(np.asarray(self.rays, dtype=float), axis=0)
+                ray_length = [dict.fromkeys(range(self.num_points), float(lengths[t]))
+                              for t in range(len(lengths))]
+            else:
+                ray_length = []
+                for t, rays in enumerate(self.rays_list[k]):
+                    lengths = np.linalg.norm(np.asarray(rays, dtype=float), axis=0)
+                    ray_length.append({int(p): float(lengths[j])
+                                       for j, p in enumerate(locs_k[t])})
+            parts = [np.ones(self.num_points)]
+            for spec, locs in zip(specs, locs_k):
+                scale = np.ones(len(locs))
+                for t, order in spec:
+                    lengths = ray_length[t - 1] if t - 1 < len(ray_length) else {}
+                    scale *= np.array([lengths.get(int(p), 1.0) for p in locs]) ** (2 * order)
+                parts.append(scale)
+            out.append(np.concatenate(parts))
+        return out
 
     def _count_derivatives_for_submodel(self, submodel_idx):
         """Count the number of derivative types for a submodel."""
@@ -855,7 +904,8 @@ class wdegp:
                 self.flattened_der_indices[i], self.powers[i],
                 index=self.derivative_locations[i]
             )
-            K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2
+            K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2 * (
+                1.0 if self.submodel_noise_scale is None else self.submodel_noise_scale[i])
             try:
                 L, low = cho_factor(K, lower=True)
                 alphas.append(cho_solve((L, low), self.y_train_normalized[i]))

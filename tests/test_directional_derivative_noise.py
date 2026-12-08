@@ -1,4 +1,4 @@
-"""Noise on directional derivatives scales like the derivative (GDDEGP, DDEGP, SDEGP; 2026-12-08).
+"""Noise on directional derivatives scales like the derivative (GDDEGP, DDEGP, SDEGP, WDEGP; 2026-12-08).
 
 The noise hyperparameter is the noise of a value, and of a derivative along unit directions in
 the model's inputs (scaled by the training spread when normalize=True): a derivative along
@@ -17,6 +17,7 @@ from jetgp.full_degp.degp import degp
 from jetgp.full_gddegp.gddegp import gddegp
 from jetgp.sdegp.sdegp import sdegp
 from jetgp.threads import limit_blas_threads
+from jetgp.wdegp.wdegp import wdegp
 
 warnings.filterwarnings("ignore")
 
@@ -200,3 +201,74 @@ def test_sdegp_ddegp_noise_gradient_and_full_model():
         value, grad = model.optimizer.nll_and_grad(p)
     np.testing.assert_allclose(grad[-1], fd, rtol=1e-6)
     np.testing.assert_allclose(_grad(model, p), grad, rtol=1e-9, atol=1e-9)
+
+
+# ------------------------------------------------------------------ WDEGP directional variants
+def _wdegp_twins(submodel_type, der, seed=7):
+    rng = np.random.default_rng(seed)
+    n = 12
+    X = rng.uniform(0, 1, (n, D)) * np.array([5.0, 0.2])
+    groups = [list(range(0, n, 2)), list(range(1, n, 2))]
+    n_der = sum(len(o) for o in der)
+    G = rng.normal(size=(n, n_der))
+    y = [[_f(X)[:, None]] + [G[g, j:j + 1] for j in range(n_der)] for g in groups]
+    kw = dict(derivative_locations=[[g] * n_der for g in groups], normalize=True, kernel="SE",
+              kernel_type="anisotropic")
+    m_degp = wdegp(X, y, len(der), D, [der] * 2, submodel_type="degp", **kw)
+    if submodel_type == "ddegp":
+        kw["rays"] = np.eye(D)
+    else:
+        kw["rays_list"] = [[np.tile(np.eye(D)[:, [j]], (1, len(g))) for j in range(D)]
+                           for g in groups]
+    m_dir = wdegp(X, y, len(der), D, [der] * 2, submodel_type=submodel_type, **kw)
+    return rng, m_degp, m_dir
+
+
+@pytest.mark.parametrize("submodel_type", ["ddegp", "gddegp"])
+@pytest.mark.parametrize("der", [FIRST, MIXED], ids=["first", "mixed-second"])
+def test_wdegp_directional_matches_degp(submodel_type, der):
+    rng, m_degp, m_dir = _wdegp_twins(submodel_type, der)
+    p = np.array([0.1, -0.2, 0.0, -2.0])
+    q = p + np.array([0.2, 0.1, -0.1, 0.3])
+    Xt = rng.uniform(0, 1, (20, D)) * np.array([5.0, 0.2])
+    mu_a, var_a = m_degp.predict(Xt, p, calc_cov=True)
+    mu_b, var_b = m_dir.predict(Xt, p, calc_cov=True)
+    np.testing.assert_allclose(var_b, var_a, rtol=1e-9)
+    np.testing.assert_allclose(mu_b, mu_a, rtol=1e-9, atol=1e-10)
+    np.testing.assert_allclose(_grad(m_dir, p), _grad(m_degp, p), rtol=1e-8, atol=1e-8)
+    np.testing.assert_allclose(_nll(m_dir, p) - _nll(m_dir, q), _nll(m_degp, p) - _nll(m_degp, q),
+                               rtol=1e-9)
+
+
+def test_wdegp_factors_and_noise_gradient():
+    """Unit rays without normalization: factors 1; 'degp': none; noise gradient vs finite
+    differences with non-trivial factors (normalize=True, mixed second order)."""
+    rng = np.random.default_rng(9)
+    n = 10
+    X = rng.uniform(0, 1, (n, D)) * np.array([3.0, 0.3])
+    groups = [list(range(0, n, 2)), list(range(1, n, 2))]
+    r1, r2 = _unit_cols(rng.normal(size=(D, n))), _unit_cols(rng.normal(size=(D, n)))
+    y = [[_f(X)[:, None]] + [rng.normal(size=(len(g), 1)) for _ in range(3)] for g in groups]
+    kw = dict(derivative_locations=[[g] * 3 for g in groups], submodel_type="gddegp",
+              rays_list=[[r1[:, g], r2[:, g]] for g in groups], kernel="SE",
+              kernel_type="anisotropic")
+    plain = wdegp(X, y, 2, D, [MIXED] * 2, normalize=False, **kw)
+    for scale in plain.submodel_noise_scale:
+        np.testing.assert_allclose(scale, 1.0, rtol=1e-14)
+    m = wdegp(X, y, 2, D, [MIXED] * 2, normalize=True, **kw)
+    assert max(np.ptp(s) for s in m.submodel_noise_scale) > 1.0
+    assert all(len(s) == len(yk) for s, yk in zip(m.submodel_noise_scale, m.y_train_normalized))
+    p = np.array([0.1, -0.2, 0.0, -1.0])
+    h = 1e-4
+    e = np.zeros_like(p)
+    e[-1] = h
+    fd = (_nll(m, p + e) - _nll(m, p - e)) / (2 * h)
+    np.testing.assert_allclose(_grad(m, p)[-1], fd, rtol=1e-6)
+    with limit_blas_threads():
+        value, grad = m.optimizer.nll_and_grad(p)
+    np.testing.assert_allclose(grad, _grad(m, p), rtol=1e-9, atol=1e-9)
+    G = rng.normal(size=(n, 2))
+    m_degp = wdegp(X, [[_f(X)[:, None]] + [G[g, j:j + 1] for j in range(2)] for g in groups], 1, D,
+                   [FIRST] * 2, derivative_locations=[[g, g] for g in groups], kernel="SE",
+                   kernel_type="anisotropic")
+    assert m_degp.submodel_noise_scale is None

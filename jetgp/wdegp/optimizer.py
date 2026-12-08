@@ -59,6 +59,11 @@ class Optimizer:
         self._structured = None
         self._W_proj_shape = None
 
+    def _noise_scale(self, i):
+        """Factor on the noise hyperparameter for each observation of submodel i (1: none)."""
+        scales = getattr(self.model, 'submodel_noise_scale', None)
+        return 1.0 if scales is None else scales[i]
+
     def _get_deriv_buf(self, phi, n_bases, order):
         if self._deriv_buf_ndir is None:
             from math import comb
@@ -269,7 +274,7 @@ class Optimizer:
                     self.model.powers[i], index=index[i]
                 )
 
-            K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2
+            K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2 * self._noise_scale(i)
 
             try:
                 L, low = cho_factor(K, lower=True)
@@ -397,7 +402,7 @@ class Optimizer:
                     self.model.flattened_der_indices[i],
                     self.model.powers[i], index=index[i]
                 )
-            K.flat[::K.shape[0] + 1] += sigma_n_sq
+            K.flat[::K.shape[0] + 1] += sigma_n_sq * self._noise_scale(i)
             try:
                 L, low  = cho_factor(K, lower=True)
                 alpha_v = cho_solve((L, low), y_train_sub)
@@ -480,7 +485,8 @@ class Optimizer:
                 return 0.5 * total
 
         grad[-2] = _gc(oti.mul(2.0 * ln10, phi))
-        grad[-1] = ln10 * sigma_n_sq * sum(np.trace(W) for W in W_list)
+        grad[-1] = ln10 * sigma_n_sq * sum(np.sum(np.diagonal(W) * self._noise_scale(i))
+                                           for i, W in enumerate(W_list))
 
         if kernel == 'SE':
             if kernel_type == 'anisotropic':
@@ -735,7 +741,7 @@ class Optimizer:
                     self.model.flattened_der_indices[i],
                     self.model.powers[i], index=index[i]
                 )
-            K.flat[::K.shape[0] + 1] += sigma_n_sq
+            K.flat[::K.shape[0] + 1] += sigma_n_sq * self._noise_scale(i)
 
             try:
                 L, low  = cho_factor(K, lower=True)
@@ -831,7 +837,8 @@ class Optimizer:
                 return 0.5 * total
 
         grad[-2] = _gc(oti.mul(2.0 * ln10, phi))
-        grad[-1] = ln10 * sigma_n_sq * sum(np.trace(W) for W in W_list)
+        grad[-1] = ln10 * sigma_n_sq * sum(np.sum(np.diagonal(W) * self._noise_scale(i))
+                                           for i, W in enumerate(W_list))
 
         if kernel == 'SE':
             if kernel_type == 'anisotropic':
