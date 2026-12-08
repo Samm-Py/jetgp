@@ -59,6 +59,12 @@ class Optimizer:
         self._structured = None
         self._W_proj_shape = None
 
+    def _add_known_noise(self, K, i):
+        """Add submodel i's known observation noise variances (sigma_data) to K's diagonal."""
+        noise_sq = getattr(self.model, 'submodel_noise_sq', None)
+        if noise_sq is not None:
+            K.flat[::K.shape[0] + 1] += noise_sq[i]
+
     def _noise_scale(self, i):
         """Factor on the noise hyperparameter for each observation of submodel i (1: none)."""
         scales = getattr(self.model, 'submodel_noise_scale', None)
@@ -275,6 +281,7 @@ class Optimizer:
                 )
 
             K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2 * self._noise_scale(i)
+            self._add_known_noise(K, i)
 
             try:
                 L, low = cho_factor(K, lower=True)
@@ -403,6 +410,7 @@ class Optimizer:
                     self.model.powers[i], index=index[i]
                 )
             K.flat[::K.shape[0] + 1] += sigma_n_sq * self._noise_scale(i)
+            self._add_known_noise(K, i)
             try:
                 L, low  = cho_factor(K, lower=True)
                 alpha_v = cho_solve((L, low), y_train_sub)
@@ -742,6 +750,7 @@ class Optimizer:
                     self.model.powers[i], index=index[i]
                 )
             K.flat[::K.shape[0] + 1] += sigma_n_sq * self._noise_scale(i)
+            self._add_known_noise(K, i)
 
             try:
                 L, low  = cho_factor(K, lower=True)

@@ -53,7 +53,10 @@ class wdegp:
     normalize : bool, default=True
         If True, normalizes the input and output data.
     sigma_data : float or ndarray, optional
-        Known observation noise or covariance matrix.
+        Known observation noise: standard deviations in original units, one per training
+        observation as y_train lists them (for each submodel its function values, then each
+        derivative at its derivative_locations), or a scalar for all. Each submodel adds its
+        block to its own covariance.
     kernel : str, default='SE'
         Type of kernel to use: 'SE', 'RQ', 'Matern', or 'SineExp'.
     kernel_type : str, default='anisotropic'
@@ -127,11 +130,9 @@ class wdegp:
         # Precompute kernel plans (purely structural — no hyperparameters)
         self._precompute_kernel_plans()
 
-        # Handle sigma_data
-        if sigma_data is None:
-            sigma_data = np.zeros(self._compute_total_constraints())
-        self.sigma_data = np.diag(sigma_data)
-        self.sigma_data_sq_diag = np.asarray(sigma_data) ** 2
+        # Known observation noise: standard deviations in original units, one per row of y_train
+        # (each submodel's function values, then its derivatives, as y_train lists them)
+        self.sigma_data = self._check_sigma_data(sigma_data)
 
         # Normalize if requested
         if normalize:
@@ -145,6 +146,8 @@ class wdegp:
         # gets sigma_n^2 * prod_t |r_t|^(2 a_t), rays as stored (divided by sigmas_x when
         # normalize=True).
         self.submodel_noise_scale = self._submodel_noise_scale()
+        # Known noise variance of each submodel observation, in normalized units (None: none)
+        self.submodel_noise_sq = self._submodel_noise_sq()
 
         # Precompute differences
         self._precompute_differences()
@@ -230,6 +233,55 @@ class wdegp:
                                 f"rays_list[{sm_idx}][{dir_idx}] has {r.shape[1]} columns but "
                                 f"derivative_locations[{sm_idx}][{dir_idx}] expects {expected_size} points"
                             )
+
+    def _check_sigma_data(self, sigma_data):
+        """sigma_data as a vector of standard deviations, one per row of y_train (a scalar is
+        the same for every row); None without known noise."""
+        if sigma_data is None:
+            return None
+        total = self._compute_total_constraints()
+        noise = np.asarray(sigma_data, dtype=float)
+        if noise.ndim == 0:
+            noise = np.full(total, float(noise))
+        noise = noise.ravel()
+        if noise.size != total:
+            raise ValueError(
+                f"sigma_data needs one noise standard deviation per training observation, as "
+                f"y_train lists them ({total}: for each submodel its {self.num_points} function "
+                f"values, then each derivative at its derivative_locations), or a scalar; got "
+                f"{noise.size}")
+        if not np.all(np.isfinite(noise)) or np.any(noise < 0):
+            raise ValueError("sigma_data must be finite and non-negative")
+        return noise
+
+    def _submodel_noise_sq(self):
+        """
+        Known noise variance of each observation of each submodel, in the submodel's order and
+        in normalized units when normalize=True: values / sigma_y; 'degp' partials by the
+        chain rule (prod sigma_x^p / sigma_y); directional derivatives / sigma_y (the
+        normalized rays carry the input scaling). None without sigma_data.
+        """
+        if self.sigma_data is None:
+            return None
+        out, start = [], 0
+        for k in range(self.num_submodels):
+            locs_k = self.derivative_locations[k]
+            sizes = [self.num_points] + [len(locs) for locs in locs_k]
+            noise = self.sigma_data[start:start + sum(sizes)].copy()
+            start += sum(sizes)
+            if self.normalize:
+                sigma_y = float(np.ravel(self.sigma_y)[0])
+                sigmas_x = np.ravel(self.sigmas_x)
+                factors = [1.0 / sigma_y]
+                for spec in self.flattened_der_indices[k]:
+                    factor = 1.0 / sigma_y
+                    if self.submodel_type == 'degp':
+                        for dim, power in spec:
+                            factor *= sigmas_x[dim - 1] ** power
+                    factors.append(factor)
+                noise *= np.repeat(factors, sizes)
+            out.append(noise ** 2)
+        return out
 
     def _submodel_noise_scale(self):
         """
@@ -906,6 +958,8 @@ class wdegp:
             )
             K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2 * (
                 1.0 if self.submodel_noise_scale is None else self.submodel_noise_scale[i])
+            if self.submodel_noise_sq is not None:
+                K.flat[::K.shape[0] + 1] += self.submodel_noise_sq[i]  # known noise (sigma_data)
             try:
                 L, low = cho_factor(K, lower=True)
                 alphas.append(cho_solve((L, low), self.y_train_normalized[i]))
