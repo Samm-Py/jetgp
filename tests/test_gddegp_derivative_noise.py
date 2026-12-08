@@ -1,0 +1,150 @@
+"""GDDEGP's noise on directional derivatives scales like the derivative (fix of 2026-12-08).
+
+The noise hyperparameter is the noise of a value, and of a derivative along unit directions in
+the model's inputs (scaled by the training spread when normalize=True): a derivative along
+rays r_t of orders a_t has noise sigma_n^2 * prod_t |r_t|^(2 a_t). Before, every row got
+sigma_n^2 whatever its rays, so GDDEGP on coordinate-axis rays disagreed with DEGP on the same
+data (variances by 31-83% at noise std 1e-2 to 1e-1) and its posterior changed with the units
+of the inputs (variances by 3-8x).
+"""
+import warnings
+
+import numpy as np
+import pytest
+
+from jetgp.full_degp.degp import degp
+from jetgp.full_gddegp.gddegp import gddegp
+from jetgp.sdegp.sdegp import sdegp
+from jetgp.threads import limit_blas_threads
+
+warnings.filterwarnings("ignore")
+
+N = 10
+D = 2
+
+
+def _f(X):
+    return np.sin(3 * X[:, 0]) + np.cos(2 * X[:, 1])
+
+
+def _unit_cols(R):
+    return R / np.linalg.norm(R, axis=0, keepdims=True)
+
+
+def _nll(m, p):
+    with limit_blas_threads():
+        return m.optimizer.nll_wrapper(p)
+
+
+def _grad(m, p):
+    with limit_blas_threads():
+        return m.optimizer.nll_grad(p)
+
+
+FIRST = [[[[1, 1]], [[2, 1]]]]
+MIXED = [[[[1, 1]], [[2, 1]]], [[[1, 1], [2, 1]]]]
+
+
+@pytest.mark.parametrize("der", [FIRST, MIXED], ids=["first", "mixed-second"])
+@pytest.mark.parametrize("log_noise", [-2.0, -1.0])
+def test_matches_degp_on_coordinate_rays(der, log_noise):
+    """Same data, same hyperparameters: same posterior and NLL up to a constant."""
+    rng = np.random.default_rng(0)
+    X = rng.uniform(0, 1, (N, D)) * np.array([5.0, 0.2])       # input spreads differ
+    n_der = sum(len(o) for o in der)
+    y = [_f(X)[:, None]] + [rng.normal(size=(N, 1)) for _ in range(n_der)]
+    locs = [list(range(N))] * n_der
+    axes = [np.tile(np.eye(D)[:, [j]], (1, N)) for j in range(D)]
+    kw = dict(derivative_locations=locs, normalize=True, kernel="SE", kernel_type="anisotropic")
+    m_degp = degp(X, y, len(der), D, der, **kw)
+    m_gddegp = gddegp(X, y, len(der), axes, der, **kw)
+    p = np.array([0.1, -0.2, 0.0, log_noise])
+    q = p + np.array([0.2, 0.1, -0.1, 0.3])
+    Xt = rng.uniform(0, 1, (20, D)) * np.array([5.0, 0.2])
+    mu_a, var_a = m_degp.predict(Xt, p, calc_cov=True)
+    mu_b, var_b = m_gddegp.predict(Xt, p, calc_cov=True)
+    np.testing.assert_allclose(var_b, var_a, rtol=1e-9)
+    np.testing.assert_allclose(mu_b, mu_a, rtol=1e-9, atol=1e-10)
+    np.testing.assert_allclose(_grad(m_gddegp, p), _grad(m_degp, p), rtol=1e-8, atol=1e-8)
+    # The data are normalized differently (partials by sigma_x / sigma_y, directional ones by
+    # 1 / sigma_y): the NLLs differ by a constant log-Jacobian.
+    np.testing.assert_allclose(_nll(m_gddegp, p) - _nll(m_gddegp, q),
+                               _nll(m_degp, p) - _nll(m_degp, q), rtol=1e-9)
+
+
+@pytest.mark.parametrize("log_noise", [-2.0, -1.0])
+def test_input_units_do_not_change_the_model(log_noise):
+    """Inputs x * s with the same physical rays (unit in the new units) give the same model."""
+    rng = np.random.default_rng(1)
+    X = rng.uniform(0, 1, (N, D))
+    R = _unit_cols(rng.normal(size=(D, N)))
+    G = rng.normal(size=(N, 1))                       # D_v f along the unit rays R
+    s = np.array([100.0, 0.01])
+    c = np.linalg.norm(s[:, None] * R, axis=0)        # length of each ray in the new units
+    kw = dict(derivative_locations=[list(range(N))], normalize=True, kernel="SE",
+              kernel_type="anisotropic")
+    m1 = gddegp(X, [_f(X)[:, None], G], 1, [R], [[[[1, 1]]]], **kw)
+    m2 = gddegp(X * s, [_f(X)[:, None], G / c[:, None]], 1, [s[:, None] * R / c],
+                [[[[1, 1]]]], **kw)
+    p = np.array([0.1, -0.2, 0.0, log_noise])
+    q = p + np.array([0.0, 0.0, 0.0, 0.1])
+    Xt = rng.uniform(0, 1, (20, D))
+    mu1, var1 = m1.predict(Xt, p, calc_cov=True)
+    mu2, var2 = m2.predict(Xt * s, p, calc_cov=True)
+    np.testing.assert_allclose(var2, var1, rtol=1e-9)
+    np.testing.assert_allclose(mu2, mu1, rtol=1e-9, atol=1e-10)
+    np.testing.assert_allclose(_grad(m2, p), _grad(m1, p), rtol=1e-7, atol=1e-7)
+    np.testing.assert_allclose(_nll(m2, p) - _nll(m2, q), _nll(m1, p) - _nll(m1, q), rtol=1e-9)
+
+
+def test_unit_rays_without_normalization_unchanged():
+    """normalize=False with unit rays: every factor is 1 to round-off (the model is as before)."""
+    rng = np.random.default_rng(2)
+    X = rng.uniform(0, 1, (N, D))
+    R1, R2 = _unit_cols(rng.normal(size=(D, N))), _unit_cols(rng.normal(size=(D, N)))
+    y = [_f(X)[:, None]] + [rng.normal(size=(N, 1)) for _ in range(3)]
+    m = gddegp(X, y, 2, [R1, R2], MIXED, derivative_locations=[list(range(N))] * 3,
+               normalize=False, kernel="SE", kernel_type="anisotropic")
+    np.testing.assert_allclose(m.noise_scale, np.ones(4 * N), rtol=1e-14)
+    m2 = gddegp(X, y, 2, [2 * R1, R2], MIXED, derivative_locations=[list(range(N))] * 3,
+                normalize=False, kernel="SE", kernel_type="anisotropic")
+    np.testing.assert_allclose(m2.noise_scale, np.r_[np.ones(N), 4 * np.ones(N), np.ones(N),
+                                                     4 * np.ones(N)])
+
+
+def test_noise_gradient_matches_finite_differences():
+    rng = np.random.default_rng(3)
+    X = rng.uniform(0, 1, (8, D)) * np.array([3.0, 0.3])
+    R1, R2 = _unit_cols(rng.normal(size=(D, 8))), _unit_cols(rng.normal(size=(D, 8)))
+    y = [_f(X)[:, None]] + [rng.normal(size=(8, 1)) for _ in range(3)]
+    m = gddegp(X, y, 2, [R1, R2], MIXED, derivative_locations=[list(range(8))] * 3,
+               normalize=True, kernel="SE", kernel_type="anisotropic")
+    assert np.ptp(m.noise_scale) > 1.0
+    p = np.array([0.1, -0.2, 0.0, -1.5])
+    h = 1e-5
+    e = np.zeros_like(p)
+    e[-1] = h
+    fd = (_nll(m, p + e) - _nll(m, p - e)) / (2 * h)
+    np.testing.assert_allclose(_grad(m, p)[-1], fd, rtol=1e-6)
+    with limit_blas_threads():
+        value, grad = m.optimizer.nll_and_grad(p)
+    np.testing.assert_allclose(value, _nll(m, p), rtol=1e-12)
+    np.testing.assert_allclose(grad, _grad(m, p), rtol=1e-9, atol=1e-9)
+
+
+def test_sdegp_gddegp_trains_and_predicts_with_the_same_noise():
+    """SDEGP 'gddegp' blocks (normalize=False, normalized rays) and its full prediction model
+    (normalize=True) give each derivative the same factor."""
+    rng = np.random.default_rng(4)
+    n = 16
+    X = rng.uniform(0, 1, (n, D)) * np.array([4.0, 0.5])
+    R = _unit_cols(rng.normal(size=(D, n)))
+    model = sdegp(X, [_f(X)[:, None], rng.normal(size=(n, 1))], n_order=1, m=4,
+                  submodel_type='gddegp', rays_list=[R], normalize=True)
+    expected = np.sum((R / np.ravel(model.sigmas_x)[:, None]) ** 2, axis=0)   # |r(p)|^2
+    for block, S, locs in zip(model.block_models, model.function_locations,
+                              model.derivative_locations):
+        np.testing.assert_allclose(block.noise_scale[len(S):], expected[locs[0]], rtol=1e-12)
+    full = model._build_full_predict_model()
+    np.testing.assert_allclose(full.noise_scale[n:], expected[full.derivative_locations[0]],
+                               rtol=1e-12)

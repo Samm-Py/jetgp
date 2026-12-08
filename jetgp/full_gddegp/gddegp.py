@@ -117,6 +117,13 @@ class gddegp:
                               self.n_bases)
             if n_order > 0 and self.rays_list else None)
 
+        # Noise hyperparameter: the noise of a value, and of a derivative along unit
+        # directions in the model's inputs (scaled by the training spread when normalize=True).
+        # A derivative along rays r_t of orders a_t has noise sigma_n^2 * prod_t |r_t|^(2 a_t),
+        # so it scales like the derivative: as DEGP's coordinate partials, and independent of
+        # the input units.
+        self.noise_scale = self._derivative_noise_scale()
+
         self.sigma_data = (
             np.zeros((self.y_train.shape[0], self.y_train.shape[0]))
             if sigma_data is None else np.diag(sigma_data)
@@ -143,6 +150,32 @@ class gddegp:
         )
         self.bounds = self.kernel_factory.bounds
         self.optimizer = Optimizer(self)
+
+    def _derivative_noise_scale(self):
+        """
+        Factor on the noise hyperparameter for each training observation, in the order of
+        y_train: 1 for values; prod_t |r_t(p)|^(2 a_t) for a derivative of order a_t along ray
+        type t (rays as the model stores them: divided by sigmas_x when normalize=True).
+
+        The ray of type t at point p is rays_list[t - 1] at p's position in
+        derivative_locations[t - 1] (as the OTI tagging reads it). A point without that ray
+        keeps the factor 1.
+        """
+        n = self.x_train.shape[0]
+        parts = [np.ones(n)]
+        if self.n_order > 0 and self.flattened_der_indices:
+            norms = []
+            for t, rays in enumerate(self.rays_list):
+                locs = self.derivative_locations[t]
+                lengths = np.linalg.norm(np.asarray(rays, dtype=float), axis=0)
+                norms.append({int(p): float(lengths[j]) for j, p in enumerate(locs)})
+            for spec, locs in zip(self.flattened_der_indices, self.derivative_locations):
+                scale = np.ones(len(locs))
+                for t, order in spec:
+                    lengths = norms[t - 1] if t - 1 < len(norms) else {}
+                    scale *= np.array([lengths.get(int(p), 1.0) for p in locs]) ** (2 * order)
+                parts.append(scale)
+        return np.concatenate(parts)
 
     @blas_limited
     def optimize_hyperparameters(self, *args, **kwargs):
@@ -347,7 +380,7 @@ class gddegp:
                 self.flattened_der_indices,
                 index=self.derivative_locations
             )
-            K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2
+            K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2 * self.noise_scale
             K += self.sigma_data ** 2
             self.K_train = K
             # Solve linear system

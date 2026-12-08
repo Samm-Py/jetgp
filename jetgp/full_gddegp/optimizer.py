@@ -195,7 +195,7 @@ class Optimizer:
             deriv_order = 2 * self.model.n_order
             phi_exp = self._expand_derivs(phi, n_bases, deriv_order)
         K = self._build_K(phi_exp, phi, n_bases)
-        K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2
+        K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2 * self.model.noise_scale
         K.flat[::K.shape[0] + 1] += self.model.sigma_data_sq_diag
 
         try:
@@ -261,7 +261,7 @@ class Optimizer:
             phi_exp = self._expand_derivs(phi, n_bases, deriv_order)
 
         K = self._build_K(phi_exp, phi, n_bases)
-        K.flat[::K.shape[0] + 1] += sigma_n_sq
+        K.flat[::K.shape[0] + 1] += sigma_n_sq * self.model.noise_scale
         K += self.model.sigma_data ** 2
 
         try:
@@ -324,7 +324,7 @@ class Optimizer:
                 return 0.5 * np.vdot(W, dK)
 
         grad[-2] = _gc(oti.mul(2.0 * ln10, phi))
-        grad[-1] = ln10 * sigma_n_sq * np.trace(W)
+        grad[-1] = ln10 * sigma_n_sq * np.dot(np.diagonal(W), self.model.noise_scale)
 
         if kernel == 'SE':
             if kernel_type == 'anisotropic':
@@ -520,7 +520,7 @@ class Optimizer:
             phi_exp = self._expand_derivs(phi, n_bases, deriv_order)
 
         K = self._build_K(phi_exp, phi, n_bases)
-        K.flat[::K.shape[0] + 1] += sigma_n_sq
+        K.flat[::K.shape[0] + 1] += sigma_n_sq * self.model.noise_scale
         K += self.model.sigma_data ** 2
 
         try:
@@ -616,7 +616,7 @@ class Optimizer:
                 return 0.5 * np.vdot(W, dK)
 
         grad[-2] = _gc(oti.mul(2.0 * ln10, phi))
-        grad[-1] = ln10 * sigma_n_sq * np.trace(W)
+        grad[-1] = ln10 * sigma_n_sq * np.dot(np.diagonal(W), self.model.noise_scale)
 
         if kernel == 'SE' and G_struct is not None:
             if kernel_type == 'anisotropic':
