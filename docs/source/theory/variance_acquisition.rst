@@ -225,6 +225,24 @@ noise, a first-order direction beyond :math:`d` independent ones gains nothing, 
 determine the gradient; with noise, repeating a direction counts as a replicate and still gains a
 little.
 
+Conditioning: batches and lookahead
+-----------------------------------
+For fixed hyperparameters the posterior after further observations :math:`\mathbf{z}` (noise
+:math:`N`) is again Gaussian, with every covariance updated by a rank-:math:`k` term,
+
+.. math::
+
+   \mathrm{Cov}_{n+z}(a, b) = \mathrm{Cov}_n(a, b)
+   - \mathrm{Cov}_n(a, \mathbf{z}) \left(\mathrm{Cov}_n(\mathbf{z}, \mathbf{z}) + N\right)^{-1}
+     \mathrm{Cov}_n(\mathbf{z}, b),
+
+and no observed values are needed. ``Posterior.condition`` returns this posterior, so any score of
+a next observation can be taken as if :math:`\mathbf{z}` were already made: a batch is picked
+greedily (pick, condition, pick again), a lookahead compares branches from the same posterior, and
+several directional derivatives at one point follow one another. Conditioning again extends
+:math:`\mathbf{z}`; the prior, and with it the MSE scale, is unchanged. It agrees with a model
+rebuilt with :math:`\mathbf{z}` in its training data (same hyperparameters) to round-off.
+
 Noise of new observations
 -------------------------
 By default a new observation gets the model's noise hyperparameter, which lives in the model's

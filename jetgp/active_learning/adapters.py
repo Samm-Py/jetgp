@@ -347,3 +347,67 @@ class GDDEGPAdapter(PredictAdapter):
                     W[(1 + i) * n + p,
                       (1 + j) * N + first[p]:(1 + j) * N + first[p] + m] = coef
         return W @ C @ W.T
+
+
+class ConditionedAdapter:
+    """
+    The posterior of another adapter after observations ``Z`` (with their noise), by a rank-k
+    update of every covariance:
+
+        Cov_Z(a, b) = Cov(a, b) - Cov(a, Z) (Cov(Z, Z) + N_Z)^-1 Cov(Z, b).
+
+    Hyperparameters stay fixed, so no observed values are needed. The prior is unchanged.
+    ``Posterior.condition`` builds it; conditioning again extends ``Z`` (no nesting).
+    """
+
+    def __init__(self, base, Z):
+        from jetgp.active_learning.directions import _solve
+        self.base = base
+        self.Z = Z
+        self.d = base.d
+        S = base.cov(Z, Z) + np.diag(base.noise(Z))
+        self._solve = lambda B: _solve(S, B)
+
+    def _correction(self, Ca, Cb):
+        """Ca (Z, Z)^-1 Cb^T for Ca = Cov(a, Z), Cb = Cov(b, Z)."""
+        return Ca @ self._solve(Cb.T)
+
+    def cov(self, a, b, prior=False):
+        if prior:
+            return self.base.cov(a, b, prior=True)
+        both = a + b
+        C = self.base.cov(both, self.Z)
+        return self.base.cov(a, b) - self._correction(C[:len(a)], C[len(a):])
+
+    def var(self, a, prior=False):
+        if prior:
+            return self.base.var(a, prior=True)
+        C = self.base.cov(a, self.Z)
+        return self.base.var(a) - np.einsum('ij,ji->i', C, self._solve(C.T))
+
+    def value_variance(self, X):
+        from jetgp.active_learning.observations import Observations
+        C = self.base.cov(Observations.value(X), self.Z)
+        return self.base.value_variance(X) - np.einsum('ij,ji->i', C, self._solve(C.T))
+
+    def cross_values(self, X, obs_groups):
+        from jetgp.active_learning.observations import Observations
+        cross, within = self.base.cross_values(X, obs_groups)
+        Cf = self.base.cov(Observations.value(X), self.Z)          # Cov(f(X), Z)
+        everything = obs_groups[0]
+        for g in obs_groups[1:]:
+            everything = everything + g
+        Cg_all = self.base.cov(everything, self.Z)                   # Cov(candidates, Z), at once
+        start = 0
+        for i, g in enumerate(obs_groups):
+            Cg = Cg_all[start:start + len(g)]
+            start += len(g)
+            cross[i] = cross[i] - self._correction(Cf, Cg)
+            within[i] = within[i] - self._correction(Cg, Cg)
+        return cross, within
+
+    def noise(self, a):
+        return self.base.noise(a)
+
+    def input_scales(self):
+        return self.base.input_scales()
