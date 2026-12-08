@@ -35,7 +35,15 @@ multinomial theorem, into every multi-index of order :math:`k`:
 A *bundle* is a list of such observations, for example what one run of an automatic
 differentiation tool returns. The GP needs no particular structure in a bundle: any subset of
 partial derivatives can be observed (an order-:math:`k` evaluation along one direction returns
-the lower orders too, but which of them to train on is a separate choice).
+the lower orders too, but which of them to train on is a separate choice). ``Observations.jet``
+builds what a multi-direction evaluation returns: along directions
+:math:`\mathbf{v}_1, \dots, \mathbf{v}_m`, every
+:math:`D_{\mathbf{v}_1}^{a_1} \cdots D_{\mathbf{v}_m}^{a_m} f` with
+:math:`1 \le |\mathbf{a}| \le k`, whose coefficient on :math:`\partial^{\boldsymbol\alpha} f` is
+that of :math:`\boldsymbol\xi^{\boldsymbol\alpha}` in :math:`\prod_i (\mathbf{v}_i \cdot
+\boldsymbol\xi)^{a_i}`. ``Observations.main_terms`` builds the pure partials
+:math:`\partial^a f / \partial x_j^a` along each input, without cross terms. Neither includes the
+value, which a new point adds explicitly.
 
 Posterior covariance
 --------------------

@@ -2,7 +2,8 @@
 Active-learning machinery for JetGP models: MSE and IMSE scores for any observations.
 
 Observations are values, partial derivatives of any order and directional derivatives, alone or
-combined into bundles (``Observations``). ``Posterior`` gives their posterior covariances and
+combined into bundles (``Observations``), including what one automatic-differentiation run
+returns (``Observations.jet``, ``Observations.main_terms``). ``Posterior`` gives their posterior covariances and
 the MSE criterion; ``Posterior.reference`` gives the IMSE criterion over reference points. Both
 choose the best direction for a directional derivative (``best_direction``: a closed form at
 first order, a numerical search at higher orders, or the best of a finite set). The
