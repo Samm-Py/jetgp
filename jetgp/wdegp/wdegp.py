@@ -123,6 +123,7 @@ class wdegp:
         
         # Set up derivative_locations defaults
         self._setup_derivative_locations()
+        self._check_derivative_locations_disjoint()
         
         # Process derivative indices
         self._setup_derivative_indices()
@@ -316,6 +317,32 @@ class wdegp:
                 parts.append(scale)
             out.append(np.concatenate(parts))
         return out
+
+    def _check_derivative_locations_disjoint(self):
+        """
+        A training point's derivatives belong to at most one submodel. The prediction weights
+        give each submodel the interpolation weights of its derivative points, so a point in two
+        submodels would count twice (and 'gddegp' would add its ray twice). Points without
+        derivatives are fine: their weight is shared by all submodels (see predict).
+        """
+        if self.n_order == 0 or self.num_submodels < 2:
+            return
+        owner = {}
+        shared = {}
+        for k, locs_k in enumerate(self.derivative_locations):
+            for pt in sorted({int(p) for locs in locs_k for p in locs}):
+                if pt in owner:
+                    shared.setdefault(pt, [owner[pt]]).append(k)
+                else:
+                    owner[pt] = k
+        if shared:
+            examples = ", ".join(f"point {p} in submodels {ks}"
+                                 for p, ks in list(shared.items())[:5])
+            more = f" (and {len(shared) - 5} more points)" if len(shared) > 5 else ""
+            raise ValueError(
+                f"derivative_locations overlap across submodels: {examples}{more}. Each "
+                f"training point's derivatives must belong to one submodel (points without "
+                f"derivatives are fine).")
 
     def _count_derivatives_for_submodel(self, submodel_idx):
         """Count the number of derivative types for a submodel."""
@@ -969,13 +996,17 @@ class wdegp:
                 print('Warning: Cholesky decomposition failed, using standard solve.')
                 explained.append(utils.explained_variance_fn(K=K) if calc_cov else None)
 
-        # Training points whose weights add up to each submodel's weight.
+        # Training points whose weights add up to each submodel's weight: its derivative points.
+        # Points without derivatives (in every submodel only through their value) share their
+        # weight equally, so the submodel weights still sum to one.
         weight_points = []
         for i in submodels:
             unique_indices = set()
             for subindex in self.derivative_locations[i]:
                 unique_indices.update(subindex)
             weight_points.append(sorted(unique_indices))
+        owned = set().union(*weight_points)
+        shared_points = [j for j in range(self.num_points) if j not in owned]
 
         n_outputs = 1 + len(common_derivs)
         directional = self.submodel_type in ('gddegp', 'ddegp')
@@ -1090,6 +1121,8 @@ class wdegp:
                     weight = np.zeros(weights_matrix.shape[0])
                     for idx in weight_points[k]:
                         weight += weights_matrix[:, idx]
+                    if shared_points:
+                        weight += weights_matrix[:, shared_points].sum(axis=1) / len(submodels)
                     sub_vals.append(mean_k)
                     sub_stds.append(std_k)
                     y_val += mean_k * weight
