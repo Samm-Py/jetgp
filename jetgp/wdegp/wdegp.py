@@ -48,7 +48,9 @@ class wdegp:
         All submodels share these rays.
     rays_list : list of list of ndarray, optional
         For 'gddegp' mode: point-wise rays organized by submodel.
-        rays_list[submodel_idx][dir_idx] has shape (d, n_points_with_dir).
+        rays_list[submodel_idx][dir_idx] has shape (d, n_points_with_dir). As in GDDEGP, ray
+        type t of a submodel is placed at that submodel's derivative_locations[t - 1]: every
+        derivative along it must be listed at a subset of those points (else ValueError).
         Example: rays_list[0] = [rays_dir1_sm1, rays_dir2_sm1] for submodel 1.
     normalize : bool, default=True
         If True, normalizes the input and output data.
@@ -127,6 +129,11 @@ class wdegp:
         
         # Process derivative indices
         self._setup_derivative_indices()
+        if self.submodel_type == 'gddegp' and self.n_order > 0:
+            from jetgp.full_gddegp.gddegp import check_ray_locations
+            for k in range(self.num_submodels):
+                check_ray_locations(self.flattened_der_indices[k], self.derivative_locations[k],
+                                    len(self.rays_list[k]), where=f"submodel {k}: ")
 
         # Precompute kernel plans (purely structural — no hyperparameters)
         self._precompute_kernel_plans()
