@@ -219,6 +219,16 @@ of its bundle against the current data, the *gain* :math:`g`, and combines it wi
 :math:`g - \lambda c`). It returns the best and every score; when to stop, what to retrain and
 how to batch stay in the user's loop.
 
+An action can be made at a finite set of candidates (a pool, the training points) or anywhere in a
+box. In a box, ``best_action`` scores a scrambled Sobol set (256 points by default), refines the
+best three with L-BFGS-B (finite differences, in the box's unit coordinates so the search does not
+depend on input units, with the objective scaled by the best screened score) and keeps the best of
+both. Gain landscapes can have several near-equal peaks, and best-direction gains have kinks where
+the best direction switches, so the result is the best local peak found. In tests, refinement from
+64 screened points found the peak of a smooth 2D landscape (beyond a 101 x 101 grid's best), beat
+4096 screened points in 5D by 2-5%, and on a rugged 2D landscape (four peaks within 1%) reached a
+peak within 1% of the best.
+
 Several directional derivatives at one point are fine. Once one is observed, the next best
 direction moves to where information remains (not necessarily orthogonal to the first). Without
 noise, a first-order direction beyond :math:`d` independent ones gains nothing, since they
