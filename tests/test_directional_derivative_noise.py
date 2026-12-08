@@ -1,4 +1,4 @@
-"""GDDEGP's noise on directional derivatives scales like the derivative (fix of 2026-12-08).
+"""Noise on directional derivatives scales like the derivative (GDDEGP, DDEGP, SDEGP; 2026-12-08).
 
 The noise hyperparameter is the noise of a value, and of a derivative along unit directions in
 the model's inputs (scaled by the training spread when normalize=True): a derivative along
@@ -12,6 +12,7 @@ import warnings
 import numpy as np
 import pytest
 
+from jetgp.full_ddegp.ddegp import ddegp
 from jetgp.full_degp.degp import degp
 from jetgp.full_gddegp.gddegp import gddegp
 from jetgp.sdegp.sdegp import sdegp
@@ -45,9 +46,10 @@ FIRST = [[[[1, 1]], [[2, 1]]]]
 MIXED = [[[[1, 1]], [[2, 1]]], [[[1, 1], [2, 1]]]]
 
 
+@pytest.mark.parametrize("model", ["gddegp", "ddegp"])
 @pytest.mark.parametrize("der", [FIRST, MIXED], ids=["first", "mixed-second"])
 @pytest.mark.parametrize("log_noise", [-2.0, -1.0])
-def test_matches_degp_on_coordinate_rays(der, log_noise):
+def test_matches_degp_on_coordinate_rays(model, der, log_noise):
     """Same data, same hyperparameters: same posterior and NLL up to a constant."""
     rng = np.random.default_rng(0)
     X = rng.uniform(0, 1, (N, D)) * np.array([5.0, 0.2])       # input spreads differ
@@ -57,7 +59,10 @@ def test_matches_degp_on_coordinate_rays(der, log_noise):
     axes = [np.tile(np.eye(D)[:, [j]], (1, N)) for j in range(D)]
     kw = dict(derivative_locations=locs, normalize=True, kernel="SE", kernel_type="anisotropic")
     m_degp = degp(X, y, len(der), D, der, **kw)
-    m_gddegp = gddegp(X, y, len(der), axes, der, **kw)
+    if model == "gddegp":
+        m_gddegp = gddegp(X, y, len(der), axes, der, **kw)
+    else:
+        m_gddegp = ddegp(X, y, len(der), der, np.eye(D), **kw)
     p = np.array([0.1, -0.2, 0.0, log_noise])
     q = p + np.array([0.2, 0.1, -0.1, 0.3])
     Xt = rng.uniform(0, 1, (20, D)) * np.array([5.0, 0.2])
@@ -148,3 +153,50 @@ def test_sdegp_gddegp_trains_and_predicts_with_the_same_noise():
     full = model._build_full_predict_model()
     np.testing.assert_allclose(full.noise_scale[n:], expected[full.derivative_locations[0]],
                                rtol=1e-12)
+
+
+def test_ddegp_input_units_do_not_change_the_model():
+    """DDEGP: inputs x * s with the same physical global ray (unit in the new units)."""
+    rng = np.random.default_rng(5)
+    X = rng.uniform(0, 1, (N, D))
+    r = _unit_cols(rng.normal(size=(D, 1)))
+    G = rng.normal(size=(N, 1))
+    s = np.array([100.0, 0.01])
+    c = float(np.linalg.norm(s[:, None] * r))
+    kw = dict(derivative_locations=[list(range(N))], normalize=True, kernel="SE",
+              kernel_type="anisotropic")
+    m1 = ddegp(X, [_f(X)[:, None], G], 1, [[[[1, 1]]]], r, **kw)
+    m2 = ddegp(X * s, [_f(X)[:, None], G / c], 1, [[[[1, 1]]]], s[:, None] * r / c, **kw)
+    p = np.array([0.1, -0.2, 0.0, -1.5])
+    Xt = rng.uniform(0, 1, (20, D))
+    mu1, var1 = m1.predict(Xt, p, calc_cov=True)
+    mu2, var2 = m2.predict(Xt * s, p, calc_cov=True)
+    np.testing.assert_allclose(var2, var1, rtol=1e-9)
+    np.testing.assert_allclose(mu2, mu1, rtol=1e-9, atol=1e-10)
+    np.testing.assert_allclose(_grad(m2, p), _grad(m1, p), rtol=1e-7, atol=1e-7)
+
+
+def test_sdegp_ddegp_noise_gradient_and_full_model():
+    """SDEGP 'ddegp': noise gradient vs finite differences (views and global paths), and the
+    submodels give each derivative the factor of the full DDEGP used for prediction."""
+    rng = np.random.default_rng(6)
+    n = 16
+    X = rng.uniform(0, 1, (n, D)) * np.array([4.0, 0.5])
+    r = _unit_cols(rng.normal(size=(D, 1)))
+    model = sdegp(X, [_f(X)[:, None], rng.normal(size=(n, 1))], n_order=1, m=4,
+                  submodel_type='ddegp', rays=r, normalize=True)
+    factor = float(np.sum((r[:, 0] / np.ravel(model.sigmas_x)) ** 2))
+    for scale, S in zip(model.submodel_noise_scale, model.function_locations):
+        np.testing.assert_allclose(scale[:len(S)], 1.0)
+        np.testing.assert_allclose(scale[len(S):], factor, rtol=1e-12)
+    full = model._build_full_predict_model()
+    np.testing.assert_allclose(full.noise_scale[n:], factor, rtol=1e-12)
+    p = np.array([0.0, 0.0, 0.0, -1.5])      # well conditioned (the bounds' midpoint is not)
+    h = 1e-4
+    e = np.zeros_like(p)
+    e[-1] = h
+    fd = (_nll(model, p + e) - _nll(model, p - e)) / (2 * h)
+    with limit_blas_threads():
+        value, grad = model.optimizer.nll_and_grad(p)
+    np.testing.assert_allclose(grad[-1], fd, rtol=1e-6)
+    np.testing.assert_allclose(_grad(model, p), grad, rtol=1e-9, atol=1e-9)

@@ -45,6 +45,14 @@ class gddegp:
         Kernel anisotropy ('anisotropic' or 'isotropic').
     smoothness_parameter : float, optional
         Smoothness parameter for Matern kernel.
+
+    Notes
+    -----
+    The noise hyperparameter (last entry of ``params``) is the noise of a value, and of a
+    derivative along unit directions in the model's inputs (divided by their training spread
+    when ``normalize=True``). An observation of order a_t along rays r_t, as stored, gets noise
+    sigma_n^2 * prod_t |r_t|^(2 a_t) (``noise_scale``), so the model does not depend on the
+    units of the inputs and equals a DEGP on coordinate-axis rays.
     """
 
     def __init__(self, x_train, y_train, n_order, rays_list, der_indices,

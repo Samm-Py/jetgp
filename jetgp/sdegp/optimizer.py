@@ -72,6 +72,11 @@ class Optimizer:
             self._inner = [b.optimizer for b in blocks]
             self._inner_weights = np.asarray(self.model.submodel_weights, dtype=np.float64)
 
+    def _noise_scale(self, i):
+        """Factor on the noise hyperparameter for each observation of submodel i (1: none)."""
+        scales = getattr(self.model, 'submodel_noise_scale', None)
+        return 1.0 if scales is None else scales[i]
+
     def _sum_over_submodels(self, x0, what):
         """Sum per-submodel results ('value', 'grad' or 'both'); any failure -> penalty."""
         nll, grad = 0.0, np.zeros(len(x0))
@@ -308,7 +313,7 @@ class Optimizer:
                     function_locations=self.model.function_locations[i],
                 )
 
-            K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2
+            K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2 * self._noise_scale(i)
             noise_sq = getattr(self.model, 'submodel_noise_sq', None)
             if noise_sq is not None:
                 K.flat[::K.shape[0] + 1] += noise_sq[i]  # known observation noise
@@ -459,7 +464,7 @@ class Optimizer:
                     self.model.powers[i], index=index[i],
                     function_locations=self.model.function_locations[i],
                 )
-            K.flat[::K.shape[0] + 1] += sigma_n_sq
+            K.flat[::K.shape[0] + 1] += sigma_n_sq * self._noise_scale(i)
             noise_sq = getattr(self.model, 'submodel_noise_sq', None)
             if noise_sq is not None:
                 K.flat[::K.shape[0] + 1] += noise_sq[i]  # known observation noise
@@ -548,7 +553,8 @@ class Optimizer:
                 return 0.5 * total
 
         grad[-2] = _gc(oti.mul(2.0 * ln10, phi))
-        grad[-1] = ln10 * sigma_n_sq * sum(np.trace(W) for W in W_list)
+        grad[-1] = ln10 * sigma_n_sq * sum(np.sum(np.diagonal(W) * self._noise_scale(i))
+                                           for i, W in enumerate(W_list))
 
         if kernel == 'SE':
             if kernel_type == 'anisotropic':
@@ -809,7 +815,7 @@ class Optimizer:
                     self.model.powers[i], index=index[i],
                     function_locations=self.model.function_locations[i],
                 )
-            K.flat[::K.shape[0] + 1] += sigma_n_sq
+            K.flat[::K.shape[0] + 1] += sigma_n_sq * self._noise_scale(i)
             noise_sq = getattr(self.model, 'submodel_noise_sq', None)
             if noise_sq is not None:
                 K.flat[::K.shape[0] + 1] += noise_sq[i]  # known observation noise
@@ -921,7 +927,8 @@ class Optimizer:
                 return 0.5 * total
 
         grad[-2] = _gc(oti.mul(2.0 * ln10, phi))
-        grad[-1] = ln10 * sigma_n_sq * sum(np.trace(W) for W in W_list)
+        grad[-1] = ln10 * sigma_n_sq * sum(np.sum(np.diagonal(W) * self._noise_scale(i))
+                                           for i, W in enumerate(W_list))
 
         if kernel == 'SE':
             if kernel_type == 'anisotropic':
