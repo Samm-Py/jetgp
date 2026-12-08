@@ -1,64 +1,64 @@
 # JetGP status
 
-Last updated 2026-12-07 (end of the evening session). History lives in git, the PR descriptions and
-earlier versions of this file; this file is where things stand now.
+Last updated 2026-12-08 (afternoon). History lives in git, the PR descriptions and earlier versions
+of this file; this file is where things stand now.
 
 ## Where we are
 
-- **Active-learning package `jetgp.active_learning`** (started 12-07, for the group's IMSE work and
-  Kanran's cost-aware loop): machinery, not a loop. #46 (merged): `Observations` (values, partials
-  of any order, gradients, Hessians, directional derivatives, bundles), `Posterior` (cov, mse),
-  `Reference` (imse, imse_reduction(s)), reference adapter for DEGP and SDEGP `'degp'`.
-  #47 (merged): `best_direction(s)` (IMSE closed form at first order, numerical at higher
-  orders, `allowed`, `given`) and MSE without units (scaled inputs; changes #46's `mse`). Design
-  decisions, checks and scripts: `/root/Research/jetgp_active_learning/README.md`.
-- **Predictive variance** (#44, merged): prior variances at one test point, 3-9x faster variances
-  (all models; GDDEGP with differing per-point rays keeps the sub-blocks). #45 removed the stale
-  `acquisition_funcs.py` (4 models).
-- Docs: AL theory page, two executed AL examples and an API page are in `main`; the site was
-  last published 12-06 (none of 12-07's work is on it yet).
+- **Active learning, `jetgp.active_learning`** (machinery, not a loop): observations of any order,
+  posterior covariances, MSE / IMSE, best directions (#46, #47); GDDEGP adapter by polarization and
+  SDEGP `'gddegp'` (#54); bundle constructors `jet`, `main_terms` (#56); `Action` and
+  `Reference.best_action` over candidates (#57) and over a box (Sobol screening + L-BFGS-B, #58,
+  open). Design record: `/root/Research/jetgp_active_learning/README.md`.
+- **Noise and weighting fixes (12-08)**, found while building the GDDEGP adapter: directional
+  derivatives' noise now scales like the derivative in GDDEGP, DDEGP, SDEGP, WDEGP (#49, #50; before,
+  DEGP and GDDEGP on the same data differed by 31-83% in variance); WDEGP uses `sigma_data` (#52;
+  it was ignored); WDEGP refuses overlapping derivative locations and weights points without
+  derivatives correctly (#53; with two or more submodels they had test RMSE ~100 vs 0.002); the
+  GDDEGP family refuses derivatives listed where their ray is not placed (#55; silently wrong
+  before). Records: `/root/Research/jetgp_directional_noise/`, `jetgp_wdegp_overlap/`,
+  `jetgp_gddegp_ray_locations/`.
+- Docs: none of 12-07/08 is on the published site yet (last published 12-06).
 
-## Decisions (recent; older ones in git history of this file)
+## Decisions (recent; older ones in git history of this file and the design records)
 
-- (12-07) AL engine: model-agnostic engine + per-model adapters; no loop or option set
-  hard-coded; MSE and IMSE; continuous or pool candidates (pool points list what is stored and
-  its cost); bundles are the unit of action (closed by construction, as AD computes them), the
-  training subset need not be closed (optional admissibility rule later); any derivative order;
-  IMSE is the default for comparing observation types (MSE's cross-type ranking is a convention).
-- (12-07) MSE: group's rho at first order, in the model's scaled inputs, Bombieri-Weyl norm at
-  order >= 2 (Sammie: unitless). Per-direction relative variance rejected (chases inactive inputs).
-- (12-07) `add` (PR 4) must convert hyperparameters to the new normalization: same log10 values
-  after adding points change the model 20% (5 + 1 points) to 224% (5 + 5); conversion exact.
-- (12-07) Docs in every AL PR; sparse variants (`*_sparse`) are experimental: out of scope.
-- (12-07) AL work goes before DEGP prediction memory (nobody waiting on the latter).
+- (12-08) Noise hyperparameter = noise of a value and of a unit-direction derivative in the model's
+  inputs; a derivative along rays r_t of orders a_t gets sigma_n^2 prod |r_t|^(2 a_t).
+- (12-08) AL noise: one convention for every adapter (each partial's noise, combined like the
+  observation): exact for GDDEGP at first order and along axes; off-axis order >= 2 up to 2x
+  GDDEGP's own (0.2% on IMSE at noise std 0.1); documented, `noise=` for exact.
+- (12-08) WDEGP: a point's derivatives in at most one submodel; points without derivatives allowed,
+  their kriging weight shared equally by the submodels. `sigma_data` mirrors `y_train`.
+- (12-08) AL PR 3: bundles return derivatives only (values added explicitly); `jet` directions per
+  point (n, m, d); `main_terms(X, order, inputs)`; `Action(name, template, cost, candidates |
+  bounds)`, `best_action(..., objective=gain/cost)` returns the best and the full table; box search
+  = 256 Sobol + L-BFGS-B from the top 3 (Powell rejected: jumps basins).
+- (12-08) Several directional derivatives at one point are fine (the next direction moves to where
+  information remains; past d independent ones the gain is 0 without noise). Directions whose
+  posterior variance is below 1e-10 of the prior score 0 (fixed a LinAlgError at known-gradient
+  points).
+- (12-08) Stacked PRs are off in this repo (no auto-retarget; pairs merge within seconds).
 
 ## Open (in this order)
 
-1. **AL PR 2b: GDDEGP adapter.** Per-point rays give every partial from one prediction slot:
-   repeat x with a different ray at each copy (polarization). Then SDEGP `'gddegp'`.
-2. **AL PR 3: actions and costs**: bundle constructors (`main_terms`, `jet`, `gradient`),
-   `Action(template, cost)` (number, callable cost(x), per-pool-point costs), `best_action` over
-   bounds or pools (vectorized in blocks; pool as reference set).
-3. **AL PR 4**: `condition` (rank-k updates: batches, lookahead), `select_greedy` (components to
-   train on; greedy IMSE reached 99% of f+grad+Hessian with 20 of 90 observations in 2D; optional
-   closure rule, `allowed` hook), `add` (rebuild + converted hyperparameters, per kernel).
-4. **AL fast adapters**, one model per PR, tested against the reference adapter (DEGP, GDDEGP,
-   SDEGP, DDEGP; WDEGP weighted mode is not one GP: decide then). Then refresh
-   `theory/active_learning.rst` and the three older AL example pages.
-5. **DEGP prediction without the n x n differences** (was first): row-block K build, SDEGP's exact
-   prediction to N ~ 1500 in 20D (study: `/root/Research/jetgp_sdegp_predict_scaling/`).
-6. **Noise floor** (own PR): training drives the noise to 1e-10 - 1e-16 (also in both AL examples).
-7. **A better optimizer** (JADE start dependence; L-BFGS stuck when K fails Cholesky).
-8. **Front-facing docs**: SDEGP API page, 12-06/07 features, README items (pinned), republish.
-9. **Observation Noise page** (all models), `sigma_data` units-invariance test (#16).
+1. **AL PR 4**, split: (4a) `condition` (rank-k updates: batches, lookahead); (4b) `select_greedy`
+   (components to train on; optional closure rule, `allowed` hook); (4c) `add` (rebuild +
+   converted hyperparameters, per kernel). For GDDEGP, k directions at one point need k ray types
+   (OTI cost grows: 231 vs 15 coefficients at 10 types, order 1): design the storage in 4c.
+2. **AL fast adapters**, one model per PR, tested against the reference adapters (refining a
+   best-direction action costs ~45 ms per evaluation now). Then refresh the older AL example pages.
+3. **DEGP prediction without the n x n differences** (study `/root/Research/jetgp_sdegp_predict_scaling/`).
+4. **Noise floor** (training drives the noise to its lower bound, 1e-10 - 1e-16).
+5. **A better optimizer** (JADE start dependence; L-BFGS stuck when K fails Cholesky).
+6. **Front-facing docs**: republish the site (12-07/08 work), SDEGP API page, README items (pinned).
+7. **Observation Noise page** (all models), `sigma_data` units-invariance test (#16).
 
 ## Waiting on someone
 
-- **Kanran (via Sammie's team)**: poor hyperparameter updates in their BAL loop. Questions: model and
-  kernel, `normalize`, optimizer and budget, re-optimized from scratch or warm-started, N and d,
-  "Cholesky decomposition failed" warnings. New suspect (12-07): with `normalize=True`, warm-starting
-  from the previous round's hyperparameters after rebuilding starts from a model whose real scales
-  moved (20% to 2x in early rounds). Items 6 and 7 are also suspects. Sammie to reply (Claude can draft).
+- **Kanran (via Sammie's team)**: poor hyperparameter updates in their BAL loop (questions in git
+  history of this file: model, kernel, `normalize`, optimizer, warm starts, N and d). New suspects
+  12-08: if they use GDDEGP / DDEGP / WDEGP with `normalize=True` and non-negligible noise (#49,
+  #50), WDEGP `sigma_data` (#52), or WDEGP with points without derivatives (#53).
 
 ## Pinned
 
@@ -67,23 +67,26 @@ earlier versions of this file; this file is where things stand now.
 
 ## Smaller items
 
-Lower-order OTI modules for value-only predictions (order n, not 2n: 231 -> 21 coefficients at
-d = 20); GDDEGP prior diagonal with differing per-point rays (0.17 s path); WDEGP prediction slow;
-SDEGP prediction ~2x DEGP's; WDEGP `n_order=0` with several submodels returns a standard deviation;
-DDEGP cannot predict with `n_order=0`; DEGP `n_order=0` with `derivative_locations=None` crashes in
-training; auto-compile should use the env's `cmake` and clean up after a failure; Matern
-`smoothness_parameter` must be an integer; `rays_list` vs `rays_array` naming; reorganize `tests/`
-and the top-level `active_learning/` scripts; untrack `docs/source/coverage/` and stale
-`jupyter_execute/` files; three sparse getting-started pages in no toctree; ~300 docs warnings.
+Lower-order OTI modules for value-only predictions; GDDEGP prior diagonal with differing per-point
+rays (0.17 s path); WDEGP prediction slow; SDEGP prediction ~2x DEGP's; WDEGP `n_order=0` with
+several submodels returns a standard deviation; DDEGP cannot predict with `n_order=0`; DEGP
+`n_order=0` with `derivative_locations=None` crashes in training; DDEGP `normalize=False` training can
+end on the 1e6 failure penalty (seen 12-08); `wdegp_utils.determine_weights` solves K without a
+nugget (large weights of both signs); auto-compile should use the env's `cmake` and clean up after a
+failure; Matern `smoothness_parameter` must be an integer; `rays_list` vs `rays_array` naming;
+reorganize `tests/` and the top-level `active_learning/` scripts; untrack `docs/source/coverage/` and
+stale `jupyter_execute/` files; three sparse getting-started pages in no toctree; ~300 docs warnings
+(the getting-started pages' broken references show when they are rebuilt); the old-checkout backup
+bundle (400 MB, `/root/Research/old_jetgp_checkout_backup/`) can go once its WDEGP stash is checked.
 
 ## Parked
 
-- **Forsythe's conjecture resolved** (ticker, 12-06; Colbrook-Stepaniants-Townsend): restarted
-  Krylov behaviour, relevant if prediction moves to an iterative solver (item 5's fallback).
-- **Backward elimination** for `select_greedy` (drop components already in the training set).
-- **Active subspace** (12-06): DDEGP + all of W-perp, Sammie's GDDEGP version, input rotation.
-- **Sequential active-learning directions** (12-07): one-shot max-variance directions cluster; the
-  IMSE direction (#47) may fix it (untested).
-- **Faa di Bruno through singleton/pair partitions** (own study); **accuracy follows the observation
-  count**; **higher-order structured gradients**; **input rotation by the gradient covariance**;
-  **pyoti's virtual-memory reservation**; **streaming SDEGP**; **GPU support**.
+- **Ray placement decoupled from derivative entries** (GDDEGP API: e.g. second derivatives without
+  first derivatives at the same points; #55 refuses such input for now).
+- **Forsythe's conjecture resolved** (relevant if prediction moves to an iterative solver).
+- **Backward elimination** for `select_greedy`; **active subspace** (DDEGP + W-perp, input rotation);
+  **Faa di Bruno through singleton/pair partitions**; **accuracy follows the observation count**;
+  **higher-order structured gradients**; **pyoti's virtual-memory reservation**; **streaming
+  SDEGP**; **GPU support**.
+- **Reading the l^2 invariant-subspace paper** (free time, not project work): notes in the corner's
+  `open_threads.md`.
