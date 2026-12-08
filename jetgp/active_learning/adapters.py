@@ -146,6 +146,17 @@ class PredictAdapter:
             out[rows] = np.einsum('ij,jk,ik->i', W, C, W)
         return out
 
+    def input_scales(self):
+        """
+        Spread of each input in the training data: the model's sigmas_x when it normalizes,
+        else the standard deviation of its training inputs (1 where an input is constant).
+        Lengths measured in these units do not change when an input's units change.
+        """
+        if getattr(self.model, 'normalize', False):
+            return np.ravel(self.model.sigmas_x).astype(float)
+        s = np.std(np.asarray(self.model.x_train, dtype=float), axis=0)
+        return np.where(s > 0, s, 1.0)
+
     def value_variance(self, X):
         """Posterior variance of f at the points X (predict's fast diagonal path)."""
         return np.ravel(self.model.predict(X, self.params, calc_cov=True)[1])

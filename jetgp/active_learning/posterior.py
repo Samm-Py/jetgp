@@ -10,9 +10,12 @@ covariance N) is
 
 and IMSE averages it over reference points r with weights w.
 """
+import math
+
 import numpy as np
 from scipy.linalg import cho_factor, cho_solve, eigh
 
+from jetgp.active_learning import directions as _dirs
 from jetgp.active_learning.adapters import adapter_for
 from jetgp.active_learning.observations import Observations, _points
 
@@ -88,31 +91,112 @@ class Posterior:
         """
         Relative posterior variance of each observation in ``a`` (the MSE criterion).
 
-        Values: Var_n(f(x)) / Var_0(f), the fraction of the prior variance left. Derivatives of
-        order k: Var_n(z) / lambda_max(Cov_0 of all order-k partial derivatives at a point),
-        the normalization of the group's active-learning code (rho); for first order the
-        largest prior variance of any directional derivative. These are unit-free, but ranking
-        values against derivatives with them is a convention, not a measure of information:
-        use IMSE (``reference(...).imse_reduction``) to compare observation types.
+        Values: Var_n(f(x)) / Var_0(f), the fraction of the prior variance left.
+        Derivatives are measured in the model's scaled inputs (each input divided by its spread
+        in the training data, ``sigmas_x``), so the score does not depend on the units of the
+        inputs or of the output. For an order-k derivative z = sum_alpha c_alpha d^alpha f with
+        coefficients c~ in scaled inputs,
+
+            MSE(z) = Var_n(z) / (||c~||^2 * s_k),   ||c~||^2 = sum_alpha c~_alpha^2 alpha!/k!,
+
+        where ||.|| is the Bombieri-Weyl norm (a unit-direction derivative D_v^k f has norm 1,
+        so the length of v does not matter) and s_k is the largest prior variance per unit norm
+        of any order-k derivative. At first order this is the group's rho = v^T H v /
+        lambda_max(H_0), in scaled inputs.
+
+        Ranking values against derivatives with these scores is a convention, not a measure of
+        information: use IMSE (``reference(...).imse_reduction``) to compare observation types.
         """
         var = self.var(a)
-        scale = np.array([self._order_scale(k) for k in a.orders])
-        return var / scale
+        sigma = self._adapter.input_scales()
+        out = np.empty(len(a))
+        for r, (functional, k) in enumerate(zip(a.functionals, a.orders)):
+            norm2 = sum((c / _scaled(alpha, sigma)) ** 2 * _weyl(alpha)
+                        for alpha, c in functional.items())
+            out[r] = var[r] / (norm2 * self._order_scale(k))
+        return out
+
+    def best_direction(self, x, order=1, given=None, allowed=None):
+        """
+        Direction of the order-k directional derivative at x with the largest MSE score.
+
+        Maximizes the MSE score of D_v^k f(x) (conditioned on ``given``) over directions v,
+        measured in the model's scaled inputs as in ``mse``, so the answer does not depend on
+        the units of the inputs. At first order it is the top eigenvector of the posterior
+        gradient covariance in scaled inputs; higher orders are maximized numerically on the
+        unit sphere. The returned v is a unit vector in original units, and
+        ``mse(Observations.directional(x, v[None], order))`` equals the returned score.
+
+        Parameters
+        ----------
+        x : ndarray of shape (1, d)
+            The point.
+        order : int, default=1
+        given : Observations, optional
+            Observations assumed made first (for example ``Observations.value(x)``); the
+            variance is conditioned on them.
+        allowed : ndarray of shape (m, d), optional
+            Score only these directions (rows used as given) and return the best.
+
+        Returns
+        -------
+        v : ndarray of shape (d,)
+            Unit direction (or the chosen row of ``allowed``).
+        score : float
+            Its MSE score.
+        """
+        V, scores = self.best_directions(x, order, None if given is None else (lambda _: given),
+                                         allowed)
+        return V[0], float(scores[0])
+
+    def best_directions(self, X, order=1, given=None, allowed=None):
+        """
+        ``best_direction`` at every point of X (n, d). ``given`` is None or a callable
+        ``given(x) -> Observations`` for the point x (shape (1, d)). Returns (V, scores).
+        """
+        X = _points(X)
+        alphas = _dirs.order_alphas(X.shape[1], order)
+        scale = self._order_scale(order)
+        sigma = self._adapter.input_scales()
+        # Partials in scaled inputs: d~^alpha f = prod(sigma^alpha) d^alpha f.
+        D = np.diag([_scaled(a, sigma) for a in alphas])
+        allowed_scaled = None
+        if allowed is not None:
+            allowed = np.atleast_2d(np.asarray(allowed, dtype=float))
+            allowed_scaled = allowed / sigma
+            allowed_scaled /= np.linalg.norm(allowed_scaled, axis=1, keepdims=True)
+        V, scores = np.empty_like(X), np.empty(len(X))
+        for i, x in enumerate(X):
+            G = None if given is None else given(x[None])
+            P = _dirs.partials_at(x[None], alphas)
+            Z = P if G is None else G + P
+            n_given = 0 if G is None else len(G)
+            _, H = _dirs.condition(np.zeros((0, len(Z))), self.cov(Z), self.noise(Z), n_given)
+            H = D @ H @ D
+            v, scores[i] = _dirs.best_direction(
+                {"num": H, "den": np.zeros_like(H), "den_const": 1.0, "scale": scale},
+                order, alphas, allowed_scaled)
+            if allowed is not None:
+                V[i] = allowed[int(np.argmin(np.linalg.norm(allowed_scaled - v, axis=1)))]
+            else:
+                u = sigma * v                    # back to original inputs
+                V[i] = u / np.linalg.norm(u)
+        return V, scores
 
     def _order_scale(self, k):
+        """s_k: largest prior variance per unit Bombieri-Weyl norm of an order-k derivative,
+        in scaled inputs (s_0 = prior variance of f)."""
         if k not in self._mse_scale:
             d = self._adapter.d
             x = np.zeros((1, d))
             if k == 0:
-                obs = Observations.value(x)
+                self._mse_scale[k] = float(self.prior_cov(Observations.value(x))[0, 0])
             else:
-                obs = None
-                for dims in _multisets(d, k):
-                    spec = [[j + 1, dims.count(j)] for j in sorted(set(dims))]
-                    o = Observations.partial(x, spec)
-                    obs = o if obs is None else obs + o
-            C = self.prior_cov(obs)
-            self._mse_scale[k] = float(np.linalg.eigvalsh(C)[-1])
+                alphas = _dirs.order_alphas(d, k)
+                D = np.diag([_scaled(a, self._adapter.input_scales()) for a in alphas])
+                H0 = D @ self.prior_cov(_dirs.partials_at(x, alphas)) @ D
+                W = np.diag([_weyl(a) for a in alphas])
+                self._mse_scale[k] = float(eigh(H0, W, eigvals_only=True)[-1])
         return self._mse_scale[k]
 
     def reference(self, X_ref, weights=None):
@@ -132,9 +216,16 @@ class Posterior:
         return Reference(self, X_ref, weights)
 
 
-def _multisets(d, k):
-    from itertools import combinations_with_replacement
-    return [list(c) for c in combinations_with_replacement(range(d), k)]
+def _scaled(alpha, sigma):
+    """prod_j sigma_j^alpha_j. In scaled inputs x~ = x / sigma, d~^alpha f = this * d^alpha f,
+    so a coefficient c on d^alpha f is c / this on d~^alpha f."""
+    return float(np.prod(np.asarray(sigma, dtype=float) ** np.asarray(alpha)))
+
+
+def _weyl(alpha):
+    """Bombieri-Weyl weight alpha!/k! of the multi-index alpha (k = |alpha|)."""
+    k = sum(alpha)
+    return math.prod(math.factorial(p) for p in alpha) / math.factorial(k)
 
 
 class Reference:
@@ -183,3 +274,76 @@ class Reference:
             S = within[i] + np.diag(adapter.noise(obs))
             out[i] = _quadratic_form_sum(cross[i], S, self.weights)
         return out
+
+    def best_direction(self, x, order=1, given=None, allowed=None, noise=None):
+        """
+        Direction of the order-k directional derivative at x with the largest IMSE reduction.
+
+        The reduction from observing D_v^k f(x) after the current data and ``given`` is
+        a^T A a / (a^T H a + noise), with a = a(v) the expansion of D_v^k f into order-k
+        partials, A = sum_r w_r g(r) g(r)^T, g(r) = Cov_n(f(r), partials | given) and
+        H = Cov_n(partials | given). At first order a = v, the default noise is v^T N v and the
+        maximizer is the top generalized eigenvector of (A, H + N), a closed form; higher
+        orders are maximized numerically on the unit sphere. With the default noise the choice
+        does not depend on the units of the inputs.
+
+        Parameters
+        ----------
+        x : ndarray of shape (1, d)
+            The point (a new point, or an existing training point).
+        order : int, default=1
+        given : Observations, optional
+            Observations assumed made first, for example ``Observations.value(x)`` to choose
+            the direction to go with a new value. The returned gain is the extra reduction of
+            the directional derivative on top of them.
+        allowed : ndarray of shape (m, d), optional
+            Score only these directions (rows used as given) and return the best: for example
+            the coordinate axes, or directions a tool can evaluate.
+        noise : float, optional
+            Noise variance of the directional derivative in original units. By default the
+            model's: the noise of each partial derivative combined like the derivative.
+
+        Returns
+        -------
+        v : ndarray of shape (d,)
+            Unit direction (or the chosen row of ``allowed``).
+        gain : float
+            Its IMSE reduction (after the current data and ``given``).
+
+        Examples
+        --------
+        >>> v, gain = ref.best_direction(x)                                  # doctest: +SKIP
+        >>> v, gain = ref.best_direction(x, given=Observations.value(x))     # doctest: +SKIP
+        >>> total = ref.imse_reduction(Observations.value(x)) + gain         # doctest: +SKIP
+        """
+        V, gains = self.best_directions(x, order, None if given is None else (lambda _: given),
+                                        allowed, noise)
+        return V[0], float(gains[0])
+
+    def best_directions(self, X, order=1, given=None, allowed=None, noise=None):
+        """
+        ``best_direction`` at every point of X (n, d), batched. ``given`` is None or a
+        callable ``given(x) -> Observations`` for the point x (shape (1, d)), for example
+        ``lambda x: Observations.value(x)``. Returns (V, gains).
+        """
+        X = _points(X, "X")
+        adapter = self.posterior._adapter
+        alphas = _dirs.order_alphas(X.shape[1], order)
+        bundles, n_given = [], []
+        for x in X:
+            G = None if given is None else given(x[None])
+            P = _dirs.partials_at(x[None], alphas)
+            bundles.append(P if G is None else G + P)
+            n_given.append(0 if G is None else len(G))
+        cross, within = adapter.cross_values(self.X_ref, bundles)
+        V, gains = np.empty_like(X), np.empty(len(X))
+        for i, Z in enumerate(bundles):
+            noise_Z = adapter.noise(Z)
+            g, H = _dirs.condition(cross[i], within[i], noise_Z, n_given[i])
+            A = g.T @ (self.weights[:, None] * g)
+            if noise is None:
+                terms = {"num": A, "den": H + np.diag(noise_Z[n_given[i]:])}
+            else:
+                terms = {"num": A, "den": H, "den_const": float(noise)}
+            V[i], gains[i] = _dirs.best_direction(terms, order, alphas, allowed)
+        return V, gains

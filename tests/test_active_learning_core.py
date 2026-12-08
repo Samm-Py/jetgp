@@ -192,7 +192,9 @@ def test_cov_matches_predict_and_directional_is_linear():
 
 def test_prior_and_mse_closed_form():
     """SE, normalize=False: prior Var f = sigma_f^2, Var(df/dxj) = sigma_f^2 ell_j^2 (JetGP's ell
-    multiplies differences), so MSE's first-order scale is sigma_f^2 max ell_j^2."""
+    multiplies differences). MSE works in inputs scaled by their spread s_j (here the training
+    inputs' standard deviation): its first-order scale is sigma_f^2 max(ell_j^2 s_j^2), and
+    MSE(df/dxj) = Var(df/dxj) s_j^2 / that."""
     X, rng, m = _base()
     p = np.array([0.5, 0.3, 0.2, -2.0])
     post = Posterior(m, p)
@@ -201,8 +203,10 @@ def test_prior_and_mse_closed_form():
     np.testing.assert_allclose(post.prior_cov(Observations.value(x)), [[sf2]], rtol=1e-10)
     np.testing.assert_allclose(post.prior_cov(Observations.gradient(x)), np.diag(sf2 * ell ** 2),
                                rtol=1e-10, atol=1e-12 * sf2)
+    s = np.std(X, axis=0)
+    scale1 = sf2 * np.max(ell ** 2 * s ** 2)
     z = Observations.value(x) + Observations.gradient(x)
-    expected = post.var(z) / np.array([sf2, sf2 * ell.max() ** 2, sf2 * ell.max() ** 2])
+    expected = post.var(z) * np.r_[1.0, s ** 2] / np.r_[sf2, scale1, scale1]
     np.testing.assert_allclose(post.mse(z), expected, rtol=1e-10)
 
 

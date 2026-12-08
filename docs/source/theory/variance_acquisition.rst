@@ -64,20 +64,37 @@ Covariances between derivatives of order up to :math:`k` need kernel derivatives
 
 MSE criterion
 -------------
-The MSE criterion scores an observation by its posterior variance. To compare observations of
-different kinds, ``Posterior.mse`` reports it relative to a prior scale:
+The MSE criterion scores an observation by its posterior variance. ``Posterior.mse`` reports
+it relative to a prior scale, so that it does not depend on the units of the output or of the
+inputs. For a value, :math:`\mathrm{MSE}(f(\mathbf{x})) = \mathrm{Var}_n(f(\mathbf{x})) /
+\mathrm{Var}_0(f)`. Derivatives are measured in the model's *scaled inputs*
+:math:`\tilde x_j = x_j / \sigma_j`, with :math:`\sigma_j` the spread of input :math:`j` in the
+training data (the model's ``sigmas_x``). A change of an input's units changes its spread by the
+same factor, so scores in scaled inputs do not change. An order-:math:`k` derivative
+:math:`z = \sum_{\boldsymbol\alpha} c_{\boldsymbol\alpha} \partial^{\boldsymbol\alpha} f` has
+coefficients :math:`\tilde c_{\boldsymbol\alpha} = c_{\boldsymbol\alpha} /
+\boldsymbol\sigma^{\boldsymbol\alpha}` on the scaled partials, and
 
 .. math::
 
-   \mathrm{MSE}(z) = \frac{\mathrm{Var}_n(z)}{s_k},
+   \mathrm{MSE}(z) = \frac{\mathrm{Var}_n(z)}{\|\tilde{\mathbf{c}}\|^2\, s_k},
    \qquad
-   s_0 = \mathrm{Var}_0(f), \quad
-   s_k = \lambda_{\max}\!\left(\mathrm{Cov}_0\big(\partial^{\boldsymbol\alpha} f(\mathbf{x})
-   : |\boldsymbol\alpha| = k\big)\right),
+   \|\tilde{\mathbf{c}}\|^2 = \sum_{|\boldsymbol\alpha| = k}
+   \tilde c_{\boldsymbol\alpha}^2\, \frac{\boldsymbol\alpha!}{k!},
 
-for a value (:math:`k = 0`) or an order-:math:`k` derivative. For first order, :math:`s_1` is
-the largest prior variance of any unit directional derivative. The prior is the same at every
-point for JetGP's kernels, which see only differences of inputs.
+where :math:`\|\cdot\|` is the Bombieri–Weyl norm: a directional derivative
+:math:`D_{\mathbf{v}}^k f` along a unit vector (in scaled inputs) has norm one, so the length of
+:math:`\mathbf{v}` does not matter. :math:`s_k` is the largest prior variance per unit norm of
+any order-:math:`k` derivative (a generalized eigenvalue). At first order this is
+:math:`\mathbf{v}^\top H \mathbf{v} / \lambda_{\max}(H_0)` for a unit :math:`\mathbf{v}`, the
+normalization of the group's earlier active-learning code, now in scaled inputs. The prior is
+the same at every point for JetGP's kernels, which see only differences of inputs.
+
+Scaling by each input's own prior derivative variance instead (or, equivalently, measuring
+inputs in units of the kernel's length scales) would also remove the units, but it rewards
+directions along inputs that barely matter: their prior derivative variance is tiny, so the
+relative variance stays near one. In the synthetic tests below it did worse than random
+directions with an inactive input.
 
 The ranking of values against derivatives under MSE is a convention, not a measure of
 information: a value's variance and a derivative's variance are different quantities. In
@@ -118,6 +135,60 @@ holds for any bundle: values, gradients, Hessian entries, directional derivative
 or several points at once. It equals the drop in IMSE of the model retrained on the data plus
 :math:`\mathbf{z}` with the same hyperparameters (checked in JetGP's tests against such models,
 to about :math:`10^{-14}`).
+
+Choosing a direction
+--------------------
+A directional derivative of order :math:`k` along a unit vector :math:`\mathbf{v}` is a linear
+combination of the order-:math:`k` partial derivatives :math:`\mathbf{p}`,
+:math:`D_{\mathbf{v}}^k f = \mathbf{a}(\mathbf{v})^\top \mathbf{p}` with
+:math:`a_{\boldsymbol\alpha}(\mathbf{v}) = \tfrac{k!}{\boldsymbol\alpha!}\mathbf{v}^{\boldsymbol\alpha}`.
+With :math:`\mathbf{g}(\mathbf{r}) = \mathrm{Cov}_n(f(\mathbf{r}), \mathbf{p})`,
+:math:`H = \mathrm{Cov}_n(\mathbf{p})` and the noise of each partial :math:`N` (diagonal), its
+IMSE reduction is a ratio of quadratic forms in :math:`\mathbf{a}`:
+
+.. math::
+
+   \Delta\mathrm{IMSE}(\mathbf{v}) =
+   \frac{\mathbf{a}^\top A\, \mathbf{a}}{\mathbf{a}^\top (H + N)\, \mathbf{a}},
+   \qquad
+   A = \sum_m w_m\, \mathbf{g}(\mathbf{r}_m)\, \mathbf{g}(\mathbf{r}_m)^\top .
+
+The default noise of the derivative is :math:`\mathbf{a}^\top N \mathbf{a}`, the noise of the
+partials combined like the derivative; a fixed noise variance :math:`\sigma^2` replaces it by
+:math:`\sigma^2`. At first order :math:`\mathbf{a} = \mathbf{v}`, so the reduction is a
+*generalized Rayleigh quotient*, maximized by the top generalized eigenvector of
+:math:`(A, H + N)` (with a fixed noise, of :math:`(A, H + \sigma^2 I)`), and the maximum is the
+top eigenvalue: a :math:`d \times d` eigenproblem per point, with no search. The MSE version
+maximizes :math:`\tilde{\mathbf{v}}^\top \tilde H \tilde{\mathbf{v}}` in scaled inputs, the top
+eigenvector of the scaled gradient covariance. The two differ: MSE looks for the direction in
+which the derivative is least known, IMSE for the one in which knowing it tells most about
+:math:`f` over the domain. In synthetic tests (inputs with equal spreads) the MSE direction
+reached a median of 76% to 99% of the best IMSE reduction when all inputs mattered; the
+per-direction relative variance :math:`\mathbf{v}^\top H \mathbf{v} / \mathbf{v}^\top H_0
+\mathbf{v}`, another candidate normalization, fell to 14% with an inactive input, below random
+directions.
+
+**Units.** With the default noise, the IMSE direction does not depend on the units of the
+inputs: rescaling the inputs transforms :math:`A`, :math:`H` and :math:`N` alike, so the
+generalized eigenvector describes the same physical direction (checked in the tests with input
+units differing by :math:`10^5`). A fixed noise variance :math:`\sigma^2` is the same for every
+unit direction in original units, which ties the choice to those units.
+
+**Given observations.** To choose a direction to go with other new observations
+:math:`G` (a value at the same point, a planned batch), both matrices are first conditioned on
+:math:`G` by the Schur complement, :math:`\mathbf{g} \leftarrow \mathbf{g} - C_{\mathbf{r}G}
+(S_G + N_G)^{-1} S_{G\mathbf{p}}` and :math:`H \leftarrow H - S_{\mathbf{p}G} (S_G + N_G)^{-1}
+S_{G\mathbf{p}}`. The result is the extra reduction of the derivative on top of :math:`G`.
+
+**Higher orders and finite sets.** For :math:`k \ge 2`, :math:`\mathbf{a}(\mathbf{v})` is a
+polynomial of degree :math:`k` in :math:`\mathbf{v}` and the ratio has no eigenvector solution;
+it is maximized numerically on the unit sphere (multistart BFGS from the coordinate axes and
+random directions). A finite set of allowed directions (the coordinate axes, or directions an
+evaluation tool supports) is scored directly.
+
+The closed form was checked against brute force (refactorizing the covariance for 3601
+directions in 2D and 20,000 in 3D: it matched or beat every sampled direction) and, in JetGP's
+tests, against the IMSE reduction of the returned direction and dense scans of directions.
 
 Noise of new observations
 -------------------------
