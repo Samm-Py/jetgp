@@ -68,6 +68,25 @@ For augmented problems such as derivative-enhanced GPs or multi-output GPs, the 
 
 All posterior and marginal-likelihood expressions remain valid under this substitution.
 
+Directional Derivatives
+^^^^^^^^^^^^^^^^^^^^^^^
+
+JetGP fits its models in normalized inputs (each input divided by its spread in the training
+data when ``normalize=True``). There, :math:`\sigma_n^2` is the noise of a function value and of
+a derivative along *unit* directions. A partial derivative along a coordinate axis (DEGP) has a
+unit direction. A directional derivative along a ray :math:`\mathbf{r}`, as GDDEGP and DDEGP
+store it (in normalized inputs a ray given in original units becomes
+:math:`\mathbf{r} = \mathbf{v} / \boldsymbol\sigma_x`), scales with its length, and so does
+its noise: an observation of order :math:`a_t` along rays :math:`\mathbf{r}_t` gets
+
+.. math::
+
+    \sigma_n^2 \prod_t \|\mathbf{r}_t\|^{2 a_t}.
+
+The noise then scales like the derivative, so a GDDEGP or DDEGP on coordinate-axis rays is the
+same model as a DEGP on the same data, and changing the units of an input does not change the
+model.
+
 Heteroscedastic Noise
 ^^^^^^^^^^^^^^^^^^^^^
 

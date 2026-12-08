@@ -46,6 +46,14 @@ class ddegp:
         Kernel anisotropy ('anisotropic' or 'isotropic').
     smoothness_parameter : float, optional
         Smoothness parameter for Matern kernel.
+
+    Notes
+    -----
+    The noise hyperparameter (last entry of ``params``) is the noise of a value, and of a
+    derivative along unit directions in the model's inputs (divided by their training spread
+    when ``normalize=True``). An observation of order a_t along rays r_t, as stored, gets noise
+    sigma_n^2 * prod_t |r_t|^(2 a_t) (``noise_scale``), so the model does not depend on the
+    units of the inputs and equals a DEGP on coordinate-axis rays.
     """
 
     def __init__(self, x_train, y_train, n_order, der_indices, rays, 
@@ -102,6 +110,13 @@ class ddegp:
         self.difference_structure = (TrainingStructure.for_global_rays(self.x_train, self.rays)
                                      if n_order > 0 else None)
 
+        # Noise hyperparameter: the noise of a value, and of a derivative along unit
+        # directions in the model's inputs (scaled by the training spread when normalize=True).
+        # A derivative along rays r_t of orders a_t has noise sigma_n^2 * prod_t |r_t|^(2 a_t),
+        # so it scales like the derivative: as DEGP's coordinate partials, and independent of
+        # the input units.
+        self.noise_scale = self._derivative_noise_scale()
+
         self.sigma_data = (
             np.zeros((self.y_train.shape[0], self.y_train.shape[0]))
             if sigma_data is None else np.diag(sigma_data)
@@ -128,6 +143,20 @@ class ddegp:
         )
         self.bounds = self.kernel_factory.bounds
         self.optimizer = Optimizer(self)
+
+    def _derivative_noise_scale(self):
+        """
+        Factor on the noise hyperparameter for each training observation, in the order of
+        y_train: 1 for values; prod_t |r_t|^(2 a_t) for a derivative of order a_t along ray t
+        (rays as the model stores them: divided by sigmas_x when normalize=True).
+        """
+        parts = [np.ones(self.x_train.shape[0])]
+        if self.n_order > 0 and self.flattened_der_indices:
+            lengths = np.linalg.norm(np.asarray(self.rays, dtype=float), axis=0)
+            for spec, locs in zip(self.flattened_der_indices, self.derivative_locations):
+                factor = float(np.prod([lengths[t - 1] ** (2 * a) for t, a in spec]))
+                parts.append(np.full(len(locs), factor))
+        return np.concatenate(parts)
 
     @blas_limited
     def optimize_hyperparameters(self, *args, **kwargs):
@@ -253,7 +282,7 @@ class ddegp:
                 self.flattened_der_indices, self.powers,
                 index=self.derivative_locations
             )
-            K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2
+            K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2 * self.noise_scale
             K += self.sigma_data ** 2
 
             # Solve linear system

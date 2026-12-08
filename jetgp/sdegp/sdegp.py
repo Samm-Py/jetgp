@@ -449,6 +449,7 @@ class sdegp:
             self.rays_normalized = rays
             self._rays_by_point_normalized = self._rays_by_point
         self.submodel_noise_sq = self._submodel_noise_sq()
+        self.submodel_noise_scale = self._submodel_noise_scale()
             
         # Precompute differences
         self._precompute_differences()
@@ -628,6 +629,25 @@ class sdegp:
                 scale = self._derivative_scale(der_idx) if self.normalize else 1.0
                 parts.append(self._noise_by_point[locs, j + 1] * scale)
             out.append(np.concatenate(parts) ** 2)
+        return out
+
+    def _submodel_noise_scale(self):
+        """
+        Factor on the noise hyperparameter for each submodel observation ('ddegp'), in the
+        submodel's order: 1 for values, prod_t |r_t|^(2 a_t) for a derivative of order a_t
+        along ray t (rays_normalized), as in DDEGP. None for 'degp' (partials: factor 1) and
+        'gddegp' (its GDDEGP blocks scale their own noise).
+        """
+        if self.submodel_type != 'ddegp' or self.n_order == 0:
+            return None
+        lengths = np.linalg.norm(np.asarray(self.rays_normalized, dtype=float), axis=0)
+        out = []
+        for k in range(self.num_submodels):
+            parts = [np.ones(len(self.function_locations[k]))]
+            for spec, locs in zip(self.flattened_der_indices[k], self.derivative_locations[k]):
+                factor = float(np.prod([lengths[t - 1] ** (2 * a) for t, a in spec]))
+                parts.append(np.full(len(locs), factor))
+            out.append(np.concatenate(parts))
         return out
 
     def _precompute_differences(self):
@@ -1056,6 +1076,8 @@ class _SubmodelView:
         self.y_train_normalized = [model.y_train_normalized[i]]
         self.submodel_noise_sq = (None if model.submodel_noise_sq is None
                                   else [model.submodel_noise_sq[i]])
+        self.submodel_noise_scale = (None if model.submodel_noise_scale is None
+                                     else [model.submodel_noise_scale[i]])
         self.submodel_weights = np.asarray([model.submodel_weights[i]])
         self.function_locations = [list(range(len(points)))]
         self.derivative_locations = [derivative_locations]
