@@ -279,13 +279,21 @@ class Reference:
             out[i] = _quadratic_form_sum(cross[i], S, self.weights)
         return out
 
-    def best_action(self, actions, candidates=None, objective=None):
+    def best_action(self, actions, candidates=None, objective=None, bounds=None, n_screen=256,
+                    n_refine=3, seed=0):
         """
-        Score each action at each of its candidate points and return the best, with the table.
+        Score each action at its candidate points, or search its box, and return the best, with
+        the table.
 
         The gain of an action at a point is the IMSE reduction of its bundle against the current
         data (``imse_reductions``; for ``Action.best_directional``, along the best direction, with
         its ``base`` counted). The score is ``objective(gains, costs)``, by default gain / cost.
+        An action made anywhere in a box is searched: ``n_screen`` points of a scrambled Sobol set
+        (``seed``) are scored, the best ``n_refine`` are refined with L-BFGS-B (finite
+        differences, in the box's unit coordinates, objective scaled by the best screened score),
+        and the best of both is kept. Gain landscapes can have several near-equal peaks
+        (best-direction gains also have kinks where the direction switches), so a refined optimum
+        is the best local peak found, not a guaranteed global one.
 
         Parameters
         ----------
@@ -295,17 +303,22 @@ class Reference:
             stored or possible runs, ``post.reference(pool).best_action(actions, pool)`` also
             measures the IMSE over the pool.
         objective : callable, optional
-            ``objective(gains, costs) -> scores`` on arrays over an action's candidates, for
-            example ``lambda g, c: g - 0.01 * c``. Default gain / cost (costs must be positive).
+            ``objective(gains, costs) -> scores`` on arrays over an action's points, for example
+            ``lambda g, c: g - 0.01 * c``. Default gain / cost (costs must be positive).
+        bounds : array-like of shape (d, 2), optional
+            Or: the box (lower, upper per input, original units) where the actions can be made,
+            unless an action has its own candidates or bounds. Not with ``candidates``.
+        n_screen, n_refine, seed : int, optional
+            Box search: Sobol points scored (256), best ones refined (3), Sobol seed (0).
 
         Returns
         -------
         ActionResult
-            ``best`` (action, index, x, bundle, gain, cost, score, direction) and ``table`` (per
-            action: candidates, gains, costs, scores, bundles, directions).
+            ``best`` (action, index, x, bundle, gain, cost, score, direction, refined) and
+            ``table`` (per action: points, gains, costs, scores, refined, bundles, directions).
         """
         from jetgp.active_learning.actions import best_action
-        return best_action(self, actions, candidates, objective)
+        return best_action(self, actions, candidates, objective, bounds, n_screen, n_refine, seed)
 
     def best_direction(self, x, order=1, given=None, allowed=None, noise=None):
         """

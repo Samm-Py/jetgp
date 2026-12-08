@@ -203,6 +203,26 @@ With these costs the cheap derivative at a training point wins per unit cost; ig
 new value with its best derivative removes the most. ``result.table`` holds every score, so a loop
 in your code can apply any rule, and repeats this after each new observation.
 
+An action can also be made anywhere in a box: ``bounds`` (lower and upper per input) instead of
+candidates. ``best_action`` then screens a scrambled Sobol set in the box and refines the best
+points with L-BFGS-B, keeping the best of both:
+
+.. jupyter-execute::
+
+   in_box = [Action("new value", Observations.value, cost=1.0),
+             Action("new value + its best derivative",
+                    Action.best_directional(order=1, base=Observations.value), cost=1.4)]
+   boxed = ref.best_action(in_box, bounds=[[0, 1], [0, 1]], n_screen=128, n_refine=2)
+   for name, row in boxed.table.items():
+       i = np.argmax(row["gains"])
+       print(f"{name:32s} box: gain {row['gains'][i]:.4e} at {np.round(row['candidates'][i], 3)}"
+             f"   25 x 25 grid: {result.table[name]['gains'].max():.4e}")
+
+Both refined optima beat the best grid point. The derivative action's gain has several
+near-equal peaks, and kinks where the best direction switches, so a refined optimum is the best
+local peak found rather than a guaranteed global one (which of the near-equal peaks it reaches can
+even depend on round-off): ``n_screen`` and ``n_refine`` trade time for coverage.
+
 ---
 
 Step 6: Training on the chosen direction (GDDEGP)
