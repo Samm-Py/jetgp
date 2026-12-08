@@ -279,6 +279,34 @@ class Reference:
             out[i] = _quadratic_form_sum(cross[i], S, self.weights)
         return out
 
+    def best_action(self, actions, candidates=None, objective=None):
+        """
+        Score each action at each of its candidate points and return the best, with the table.
+
+        The gain of an action at a point is the IMSE reduction of its bundle against the current
+        data (``imse_reductions``; for ``Action.best_directional``, along the best direction, with
+        its ``base`` counted). The score is ``objective(gains, costs)``, by default gain / cost.
+
+        Parameters
+        ----------
+        actions : list of Action
+        candidates : ndarray of shape (m, d), optional
+            Points where the actions can be made, unless an action has its own. For a pool of
+            stored or possible runs, ``post.reference(pool).best_action(actions, pool)`` also
+            measures the IMSE over the pool.
+        objective : callable, optional
+            ``objective(gains, costs) -> scores`` on arrays over an action's candidates, for
+            example ``lambda g, c: g - 0.01 * c``. Default gain / cost (costs must be positive).
+
+        Returns
+        -------
+        ActionResult
+            ``best`` (action, index, x, bundle, gain, cost, score, direction) and ``table`` (per
+            action: candidates, gains, costs, scores, bundles, directions).
+        """
+        from jetgp.active_learning.actions import best_action
+        return best_action(self, actions, candidates, objective)
+
     def best_direction(self, x, order=1, given=None, allowed=None, noise=None):
         """
         Direction of the order-k directional derivative at x with the largest IMSE reduction.
@@ -340,14 +368,18 @@ class Reference:
             bundles.append(P if G is None else G + P)
             n_given.append(0 if G is None else len(G))
         cross, within = adapter.cross_values(self.X_ref, bundles)
+        # Directions whose posterior variance is below 1e-10 of the prior are known: score 0
+        # rather than a ratio of round-off (a training point whose gradient is in the data).
+        prior = adapter.cov(*(2 * [_dirs.partials_at(X[:1], alphas)]), prior=True)
+        floor = 1e-10 * float(np.mean(np.diag(prior)))
         V, gains = np.empty_like(X), np.empty(len(X))
         for i, Z in enumerate(bundles):
             noise_Z = adapter.noise(Z)
             g, H = _dirs.condition(cross[i], within[i], noise_Z, n_given[i])
             A = g.T @ (self.weights[:, None] * g)
             if noise is None:
-                terms = {"num": A, "den": H + np.diag(noise_Z[n_given[i]:])}
+                terms = {"num": A, "den": H + np.diag(noise_Z[n_given[i]:]), "floor": floor}
             else:
-                terms = {"num": A, "den": H, "den_const": float(noise)}
+                terms = {"num": A, "den": H, "den_const": float(noise), "floor": floor}
             V[i], gains[i] = _dirs.best_direction(terms, order, alphas, allowed)
         return V, gains

@@ -208,6 +208,23 @@ The closed form was checked against brute force (refactorizing the covariance fo
 directions in 2D and 20,000 in 3D: it matched or beat every sampled direction) and, in JetGP's
 tests, against the IMSE reduction of the returned direction and dense scans of directions.
 
+Actions and costs
+-----------------
+An action is a kind of observation that can be made: a bundle template (for example a new value
+and its gradient, or the directional derivative along the best direction), a cost (a number, a
+function of the point, or one value per candidate, as for stored runs) and the points where it
+can be made. ``Reference.best_action`` scores each action at each candidate by the IMSE reduction
+of its bundle against the current data, the *gain* :math:`g`, and combines it with the cost
+:math:`c` by an objective, :math:`g / c` by default (any function, for example
+:math:`g - \lambda c`). It returns the best and every score; when to stop, what to retrain and
+how to batch stay in the user's loop.
+
+Several directional derivatives at one point are fine. Once one is observed, the next best
+direction moves to where information remains (not necessarily orthogonal to the first). Without
+noise, a first-order direction beyond :math:`d` independent ones gains nothing, since they
+determine the gradient; with noise, repeating a direction counts as a replicate and still gains a
+little.
+
 Noise of new observations
 -------------------------
 By default a new observation gets the model's noise hyperparameter, which lives in the model's

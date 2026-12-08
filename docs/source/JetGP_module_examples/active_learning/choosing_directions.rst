@@ -171,25 +171,37 @@ on the unit sphere, from the coordinate axes and random starts.
 
 ---
 
-Step 5: Comparing options with your own costs
----------------------------------------------
-The package gives scores; the choice is yours. For example, with three kinds of action, a new
-value, a directional derivative at an existing point, or both at a new point, and illustrative
-costs:
+Step 5: Actions and costs
+-------------------------
+The package gives scores; the choice is yours. An ``Action`` is a kind of observation with its
+cost and the points where it can be made. ``best_action`` scores every action at each of its
+candidates by the IMSE reduction of its bundle (the gain), divides by the cost (or applies your
+``objective``) and returns the best with the full table. Three actions with illustrative costs:
+a new value on the grid, a directional derivative at any training point (another direction at a
+point that has some is fine), and a new value with its best derivative:
 
 .. jupyter-execute::
 
-   cost_value, cost_derivative = 1.0, 0.4
-   options = {
-       "new value": (value_gain.max(), cost_value),
-       "derivative at a value-only point": (gain_imse.max(), cost_derivative),
-       "new value + its best derivative": (total.max(), cost_value + cost_derivative),
-   }
-   for name, (gain_o, cost) in options.items():
-       print(f"{name:34s} gain {gain_o:.3e}   cost {cost:.1f}   gain per cost {gain_o / cost:.3e}")
+   from jetgp.active_learning import Action
 
-With these costs the cheap derivative at an existing point wins per unit cost; with a costlier
-derivative a new value would. A loop repeats this after each new observation.
+   actions = [
+       Action("new value", Observations.value, cost=1.0),
+       Action("derivative at a training point", Action.best_directional(order=1),
+              cost=0.4, candidates=X_train),
+       Action("new value + its best derivative",
+              Action.best_directional(order=1, base=Observations.value), cost=1.4),
+   ]
+   result = ref.best_action(actions, C)
+   print(result)
+   for name, row in result.table.items():
+       i = np.argmax(row["scores"])
+       print(f"{name:32s} gain {row['gains'][i]:.3e}   cost {row['costs'][i]:.1f}   "
+             f"gain per cost {row['scores'][i]:.3e}")
+   print("ignoring cost:", ref.best_action(actions, C, objective=lambda g, c: g).best["action"])
+
+With these costs the cheap derivative at a training point wins per unit cost; ignoring cost, a
+new value with its best derivative removes the most. ``result.table`` holds every score, so a loop
+in your code can apply any rule, and repeats this after each new observation.
 
 ---
 
@@ -241,3 +253,5 @@ Summary
 - First order: closed form. Higher orders: numerical on the unit sphere. ``allowed``: the best
   of a finite set.
 - A DEGP trains on the coordinate axes; a GDDEGP trains on the chosen direction itself.
+- ``Action`` and ``ref.best_action(actions, candidates, objective)``: actions with costs, scored
+  over their candidates; the best and the full table.

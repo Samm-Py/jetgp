@@ -12,7 +12,8 @@ retrain the hyperparameters stay with the caller.
 
 Supported models: DEGP and GDDEGP, and SDEGP with ``submodel_type='degp'`` or ``'gddegp'``.
 """
+from jetgp.active_learning.actions import Action, ActionResult
 from jetgp.active_learning.observations import Observations
 from jetgp.active_learning.posterior import Posterior, Reference
 
-__all__ = ["Observations", "Posterior", "Reference"]
+__all__ = ["Action", "ActionResult", "Observations", "Posterior", "Reference"]
