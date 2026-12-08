@@ -880,6 +880,41 @@ class wdegp:
         def rays_at(rows):
             return [R[:, rows] for R in rays_predict] if per_point_rays else rays_predict
 
+        def prior_diagonals(sub):
+            """Prior variances at X_test[sub], one (n_outputs, n_sub) array per submodel."""
+            n_sub = sub.stop - sub.start
+            diffs_test_test = self._compute_test_test_differences(
+                X_test_norm[sub], return_deriv, rays_at(sub),
+                predict_order=predict_order, predict_oti=predict_oti
+            )
+            phi_test_test = predict_kernel_func(diffs_test_test, ell).copy()
+            if predict_order == 0:
+                phi_exp_test_test = phi_test_test.real[np.newaxis, :, :]
+            else:
+                phi_exp_test_test = phi_test_test.get_all_derivs(
+                    self.n_bases_rays, 2 * predict_order)
+            diagonals = []
+            for i in submodels:
+                locs = ([list(range(n_sub))] * len(self.derivative_locations[i])
+                        if return_deriv else None)
+                K_ss = gp_utils.rbf_kernel_predictions(
+                    phi_test_test, phi_exp_test_test, predict_order, self.n_bases_rays,
+                    self.flattened_der_indices[i], self.powers[i],
+                    return_deriv=return_deriv,
+                    index=locs,
+                    common_derivs=common_derivs,
+                    calc_cov=True,
+                    powers_predict=self.powers_predict
+                )
+                diagonals.append(np.diag(K_ss).reshape(n_outputs, n_sub))
+            return diagonals
+
+        # The kernels see only differences of inputs, so the prior variances are the same at
+        # every test point unless per-point rays differ: then compute them once.
+        constant_prior = utils.rays_same_at_every_point(
+            rays_predict if per_point_rays else None)
+        prior_at_one_point = []
+
         def block_outputs(rows):
             """Weighted mean and standard deviation (and per-submodel ones) at X_test[rows]."""
             X_rows = X_test_norm[rows]
@@ -900,35 +935,18 @@ class wdegp:
             else:
                 phi_exp_train_test = phi_train_test.real[np.newaxis, :, :]
 
-            # Prior variances: diagonal of the test covariance, in sub-blocks.
+            # Prior variances: diagonal of the test covariance, at one point or in sub-blocks.
             priors = [[] for _ in submodels]
-            if calc_cov:
+            if calc_cov and constant_prior:
+                if not prior_at_one_point:
+                    prior_at_one_point.extend(
+                        prior_diagonals(slice(rows.start, rows.start + 1)))
+                priors = [[np.repeat(p, n_rows, axis=1)] for p in prior_at_one_point]
+            elif calc_cov:
                 for start in range(rows.start, rows.stop, diag_block):
                     sub = slice(start, min(start + diag_block, rows.stop))
-                    n_sub = sub.stop - sub.start
-                    diffs_test_test = self._compute_test_test_differences(
-                        X_test_norm[sub], return_deriv, rays_at(sub),
-                        predict_order=predict_order, predict_oti=predict_oti
-                    )
-                    phi_test_test = predict_kernel_func(diffs_test_test, ell).copy()
-                    if predict_order == 0:
-                        phi_exp_test_test = phi_test_test.real[np.newaxis, :, :]
-                    else:
-                        phi_exp_test_test = phi_test_test.get_all_derivs(
-                            self.n_bases_rays, 2 * predict_order)
-                    for k, i in enumerate(submodels):
-                        locs = ([list(range(n_sub))] * len(self.derivative_locations[i])
-                                if return_deriv else None)
-                        K_ss = gp_utils.rbf_kernel_predictions(
-                            phi_test_test, phi_exp_test_test, predict_order, self.n_bases_rays,
-                            self.flattened_der_indices[i], self.powers[i],
-                            return_deriv=return_deriv,
-                            index=locs,
-                            common_derivs=common_derivs,
-                            calc_cov=True,
-                            powers_predict=self.powers_predict
-                        )
-                        priors[k].append(np.diag(K_ss).reshape(n_outputs, n_sub))
+                    for k, diagonal in enumerate(prior_diagonals(sub)):
+                        priors[k].append(diagonal)
 
             y_val, y_std, sub_vals, sub_stds = 0, 0, [], []
             for k, i in enumerate(submodels):

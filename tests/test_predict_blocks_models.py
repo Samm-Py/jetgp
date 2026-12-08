@@ -1,7 +1,8 @@
 """predict in blocks for sparse DEGP, DDEGP, sparse DDEGP, GDDEGP and sparse GDDEGP.
 
 Each model splits test points into blocks (utils.predict_in_blocks) and computes variances from
-the diagonal of the test covariance only, in sub-blocks. Checked here: one point per block
+the diagonal of the test covariance only: at one point, or in sub-blocks when GDDEGP's
+per-point rays differ (test_constant_prior). Checked here: one point per block
 matches one block; each test point's variance matches predicting that point alone (which also
 checks that per-point rays in GDDEGP get their own prior variance); GDDEGP's diagonal variances
 match its full-covariance path; with cho_factor forced to fail, the LU fallback matches the
