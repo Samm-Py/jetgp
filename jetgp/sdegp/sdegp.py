@@ -300,7 +300,9 @@ class sdegp:
         Directions for ``submodel_type='gddegp'``, as in GDDEGP:
         ``rays_list[i]`` has shape (n_features, len(derivative_locations[i]))
         and holds the ray of derivative i at each of its points, in the order
-        of ``derivative_locations[i]`` (input units).
+        of ``derivative_locations[i]`` (input units). Ray type t is placed at the
+        points of ``derivative_locations[t - 1]``, so every derivative along it must
+        be listed at a subset of those points (else ValueError).
 
     Notes
     -----
@@ -359,6 +361,11 @@ class sdegp:
                                           der_indices, derivative_locations)
         der_all = (der_indices if der_indices is not None or n_order == 0
                    else utils.gen_OTI_indices(n_bases, n_order))
+        if submodel_type == 'gddegp' and derivative_locations is not None:
+            # On the global points, before the blocks (whose own check would report local ones)
+            from jetgp.full_gddegp.gddegp import check_ray_locations
+            check_ray_locations(utils.flatten_der_indices(der_all), derivative_locations,
+                                len(rays_list))
         rays_by_point = (_rays_by_point(rays_list, len(x_train), len(utils.flatten_der_indices(der_all)),
                                         derivative_locations)
                          if submodel_type == 'gddegp' else None)

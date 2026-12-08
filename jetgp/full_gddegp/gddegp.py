@@ -8,6 +8,32 @@ from jetgp.full_gddegp.structured import TrainingStructure
 from scipy.linalg import cho_solve, cho_factor, solve_triangular
 import warnings
 
+def check_ray_locations(flattened_der_indices, derivative_locations, n_ray_types, where=""):
+    """
+    Refuse derivatives listed at points where one of their ray types is not placed.
+
+    GDDEGP places ray type t at the points of ``derivative_locations[t - 1]`` (with the columns of
+    ``rays_list[t - 1]``). A derivative along ray type t listed at another point gets no ray
+    there: its covariance row is (nearly) zero, the model cannot explain its value, and training
+    contorts to absorb it (no error was raised before 2026-12-08).
+    """
+    for i, (spec, locs) in enumerate(zip(flattened_der_indices, derivative_locations)):
+        for t, _ in spec:
+            if t > n_ray_types or t > len(derivative_locations):
+                raise ValueError(
+                    f"{where}derivative {i} ({spec}) uses ray type {t}, but only {n_ray_types} "
+                    f"ray arrays are given")
+            placed = {int(p) for p in derivative_locations[t - 1]}
+            missing = sorted({int(p) for p in locs} - placed)
+            if missing:
+                shown = ", ".join(map(str, missing[:8])) + (", ..." if len(missing) > 8 else "")
+                raise ValueError(
+                    f"{where}derivative {i} ({spec}) is listed at points [{shown}] where ray type "
+                    f"{t} is not placed. Ray type {t} sits at the points of "
+                    f"derivative_locations[{t - 1}] (with the columns of the ray array {t - 1}), so a "
+                    f"derivative along it must be at a subset of those points.")
+
+
 class gddegp:
     """
     Global Directional Derivative-Enhanced Gaussian Process (GDDEGP) model.
@@ -25,7 +51,10 @@ class gddegp:
     n_order : int
         Maximum derivative order.
     rays_list : list of ndarray
-        List of ray arrays. rays_list[i] has shape (d, len(derivative_locations[i])).
+        List of ray arrays. rays_list[i] has shape (d, len(derivative_locations[i])): ray
+        type t (``rays_list[t - 1]``) is placed at the points of ``derivative_locations[t - 1]``,
+        so every derivative along ray type t must be listed at a subset of those points (else
+        ValueError). The usual layout, derivative t along ray type t, satisfies this.
     der_indices : list of lists
         Derivative multi-indices corresponding to each derivative term.
     derivative_locations : list of lists
@@ -96,6 +125,9 @@ class gddegp:
         # An explicit n_bases can be passed to support function-only training
         # (der_indices=[]) while still reserving OTI space for derivative predictions.
         self.flattened_der_indices = utils.flatten_der_indices(der_indices)
+        if n_order > 0:
+            check_ray_locations(self.flattened_der_indices, self.derivative_locations,
+                                len(rays_list) if rays_list is not None else 0)
         if n_bases is not None:
             self.n_bases = n_bases
         else:
