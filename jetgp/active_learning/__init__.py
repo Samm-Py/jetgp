@@ -15,5 +15,6 @@ Supported models: DEGP and GDDEGP, and SDEGP with ``submodel_type='degp'`` or ``
 from jetgp.active_learning.actions import Action, ActionResult
 from jetgp.active_learning.observations import Observations
 from jetgp.active_learning.posterior import Posterior, Reference
+from jetgp.active_learning.selection import Selection
 
-__all__ = ["Action", "ActionResult", "Observations", "Posterior", "Reference"]
+__all__ = ["Action", "ActionResult", "Observations", "Posterior", "Reference", "Selection"]

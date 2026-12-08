@@ -187,6 +187,20 @@ The same point as an AD tool would evaluate it at second order: the full jet alo
    print("value + jet, order 2:       ", f"{ref.imse_reduction(jet):.4e}")
    print("value + main terms, order 2:", f"{ref.imse_reduction(main):.4e}")
 
+Every component the GP trains on enlarges it. ``select_greedy`` picks components one at a time
+by the IMSE reduction each adds after the earlier ones, until a share of the whole bundle's
+reduction (99% by default) is reached. Here, from a value, gradient and Hessian at the five best
+points of the map:
+
+.. jupyter-execute::
+
+   top5 = C[np.argsort(maps["value + gradient + Hessian"].ravel())[::-1][:5]]
+   bundle5 = Observations.value(top5) + Observations.gradient(top5) + Observations.hessian(top5)
+   sel = ref.select_greedy(bundle5)
+   print(sel)
+   print("picked:", [sel.observations.labels[i] for i in range(len(sel.indices))])
+   print("with 90%:", len(ref.select_greedy(bundle5, fraction=0.9).indices), "of", len(bundle5))
+
 ---
 
 Step 6: A weighted IMSE
@@ -223,7 +237,8 @@ Summary
 - ``Posterior(model, params)`` gives posterior covariances (``cov``, ``var``) and the MSE
   criterion (``mse``).
 - ``post.reference(X_ref, weights)`` gives the IMSE criterion: ``imse`` and
-  ``imse_reduction`` / ``imse_reductions`` for any bundles.
+  ``imse_reduction`` / ``imse_reductions`` for any bundles; ``select_greedy`` chooses which
+  components to train on.
 - Supported models so far: DEGP and GDDEGP, and SDEGP with ``submodel_type='degp'`` or
   ``'gddegp'``. Choosing directions, and actions with costs (``Action``,
   ``Reference.best_action``): :doc:`choosing_directions`. Greedy selection and batches follow in

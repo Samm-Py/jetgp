@@ -30,7 +30,10 @@ Posterior and reference points
 
 .. autoclass:: jetgp.active_learning.Reference
     :members: imse, imse_reduction, imse_reductions, best_direction, best_directions,
-              best_action
+              best_action, select_greedy
+
+.. autoclass:: jetgp.active_learning.Selection
+    :members: fraction
 
 Actions and costs
 -----------------
