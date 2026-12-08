@@ -617,8 +617,10 @@ WDEGP is a **unified framework** that supports three submodel types via the ``su
 .. warning::
    **Derivative locations must be DISJOINT across submodels.**
    
-   Each training point's derivatives can only belong to **one** submodel.
-   Overlapping derivative locations will cause incorrect covariance computations.
+   Each training point's derivatives can only belong to **one** submodel: overlapping
+   derivative locations raise a ``ValueError`` (a shared point would count twice in the
+   prediction weights). Points without derivatives are fine and need not appear in any
+   submodel; their prediction weight is shared equally among the submodels.
    
    **Valid (disjoint):**
    

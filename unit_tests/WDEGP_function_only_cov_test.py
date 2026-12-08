@@ -3,7 +3,8 @@ Unit test for WDEGP calc_cov=True with heterogeneous derivative coverage.
 
 Function:  f(x1, x2) = sin(x1) + x2^2
 Submodel 0 (corners): f at all points + df/dx1 at corners only
-Submodel 1 (all pts): f at all points + df/dx1 + df/dx2 at all points
+Submodel 1 (the rest): f at all points + df/dx1 + df/dx2 at the other points
+(a point's derivatives belong to one submodel)
 
 Predict df/dx1 with calc_cov=True.
 
@@ -47,16 +48,16 @@ class TestWDEGPFunctionOnlyCovariance(unittest.TestCase):
         y_all = f(cls.X_train).reshape(-1, 1)
 
         corners = [0, 2, 6, 8]
-        all_pts = list(range(n_train))
+        rest = [i for i in range(n_train) if i not in corners]
 
         # Submodel 0: f everywhere + df/dx1 at corners
         y_dx1_corners = df_dx1(cls.X_train[corners]).reshape(-1, 1)
         submodel_0 = [y_all, y_dx1_corners]
 
-        # Submodel 1: f everywhere + df/dx1 + df/dx2 at all points
-        y_dx1_all = df_dx1(cls.X_train).reshape(-1, 1)
-        y_dx2_all = df_dx2(cls.X_train).reshape(-1, 1)
-        submodel_1 = [y_all, y_dx1_all, y_dx2_all]
+        # Submodel 1: f everywhere + df/dx1 + df/dx2 at the other points
+        y_dx1_rest = df_dx1(cls.X_train[rest]).reshape(-1, 1)
+        y_dx2_rest = df_dx2(cls.X_train[rest]).reshape(-1, 1)
+        submodel_1 = [y_all, y_dx1_rest, y_dx2_rest]
 
         y_train = [submodel_0, submodel_1]
 
@@ -66,7 +67,7 @@ class TestWDEGPFunctionOnlyCovariance(unittest.TestCase):
         ]
         derivative_locations = [
             [corners],           # submodel 0: dx1 at corners
-            [all_pts, all_pts],  # submodel 1: dx1 and dx2 everywhere
+            [rest, rest],        # submodel 1: dx1 and dx2 at the other points
         ]
 
         with warnings.catch_warnings():
