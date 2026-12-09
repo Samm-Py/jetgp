@@ -207,8 +207,9 @@ class Posterior:
         given, as the models add ``sigma_data``. For GDDEGP the hyperparameter term is the
         model's own at first order and along coordinate axes; for an off-axis directional
         derivative of order k >= 2 it is up to twice GDDEGP's own
-        (``sigma_y^2 * 10^(2 params[-1]) * |v / sigma_x|^(2k)``), negligible at trained noise
-        levels.
+        (``sigma_y^2 * 10^(2 params[-1]) * |v / sigma_x|^(2k)``): small in a well-conditioned
+        check (0.2% of the IMSE reduction at noise std 0.1), possibly larger when K is
+        near-singular.
         """
         return self._adapter.noise(a)
 
