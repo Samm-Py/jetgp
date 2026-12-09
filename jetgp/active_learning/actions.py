@@ -141,11 +141,14 @@ class ActionResult:
 
     Attributes
     ----------
-    best : dict
-        The best (action, point): ``action`` (name), ``index`` (in that action's row of the
-        table), ``x`` (shape (1, d)), ``bundle`` (Observations), ``gain``, ``cost``, ``score``,
-        ``direction`` for ``best_directional`` actions (else None), and ``refined`` (whether a
-        point found by refinement in a box).
+    best : dict or None
+        The best (action, point): the highest score among the candidates with a positive gain:
+        ``action`` (name), ``index`` (in that action's row of the table), ``x`` (shape (1, d)),
+        ``bundle`` (Observations), ``gain``, ``cost``, ``score``, ``direction`` for
+        ``best_directional`` actions (else None), and ``refined`` (whether a point found by
+        refinement in a box). None when no candidate has a positive gain: the posterior already
+        knows every candidate (to round-off; see ``imse_reduction``), so a loop should stop, or
+        retrain and score again.
     table : dict
         For each action name: ``candidates`` (its candidate points, or for a box the screened
         points then the refined ones), ``gains``, ``costs``, ``scores``, ``refined`` (arrays over
@@ -156,9 +159,10 @@ class ActionResult:
         self.table = table
         best = None
         for name, row in table.items():
-            if len(row["scores"]) == 0:
+            useful = np.flatnonzero(np.asarray(row["gains"]) > 0)    # a zero gain is never worth it
+            if len(useful) == 0:
                 continue
-            i = int(np.argmax(row["scores"]))
+            i = int(useful[np.argmax(np.asarray(row["scores"])[useful])])
             if best is None or row["scores"][i] > best["score"]:
                 best = {"action": name, "index": i, "x": row["candidates"][i:i + 1],
                         "bundle": row["bundles"][i], "gain": float(row["gains"][i]),
@@ -171,6 +175,8 @@ class ActionResult:
     def __repr__(self):
         b = self.best
         if b is None:
+            if any(len(row["gains"]) for row in self.table.values()):
+                return "ActionResult(nothing left to gain: no candidate has a positive gain)"
             return "ActionResult(no candidates)"
         return (f"ActionResult(best: {b['action']!r} at {np.round(b['x'][0], 4)}, gain "
                 f"{b['gain']:.4e}, cost {b['cost']:.4g}, score {b['score']:.4e})")

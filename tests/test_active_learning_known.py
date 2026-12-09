@@ -119,3 +119,26 @@ def test_scores_unchanged_when_nothing_is_known(name):
         S = post.cov(z) + np.diag(post.noise(z))
         direct = np.mean(np.einsum('ij,ji->i', C, np.linalg.solve(S, C.T)))
         np.testing.assert_allclose(ref.imse_reduction(z), direct, rtol=1e-9)
+
+
+def test_best_action_reports_nothing_left_to_gain():
+    """Every candidate known (values at training points, noise at its floor): best is None, and
+    the result says why."""
+    m, p, X, _ = _models()["degp"]
+    ref = Posterior(m, p).reference(np.random.default_rng(1).uniform(0, 1, (128, D)))
+    result = ref.best_action([Action("value", Observations.value, cost=1.0)], candidates=X[:4])
+    assert np.all(result.table["value"]["gains"] == 0.0)
+    assert result.best is None
+    assert "nothing left to gain" in repr(result)
+
+
+def test_a_zero_gain_never_wins_whatever_its_score():
+    """With objective gain - cost, a free known value scores 0, above a useful but costly fresh
+    value (negative score); the fresh value is still the best, since a zero gain is worth nothing."""
+    m, p, X, _ = _models()["degp"]
+    ref = Posterior(m, p).reference(np.random.default_rng(1).uniform(0, 1, (128, D)))
+    actions = [Action("known", Observations.value, cost=0.0, candidates=X[:1]),
+               Action("fresh", Observations.value, cost=1.0, candidates=np.array([[0.5, 0.5]]))]
+    result = ref.best_action(actions, objective=lambda g, c: g - c)
+    assert result.table["known"]["scores"][0] > result.table["fresh"]["scores"][0]
+    assert result.best["action"] == "fresh"

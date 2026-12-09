@@ -516,6 +516,9 @@ class Reference:
         ActionResult
             ``best`` (action, index, x, bundle, gain, cost, score, direction, refined) and
             ``table`` (per action: points, gains, costs, scores, refined, bundles, directions).
+            ``best`` is the highest score among candidates with a positive gain, and None when
+            no candidate has one (the posterior already knows them all): stop the loop, or
+            retrain and score again.
         """
         from jetgp.active_learning.actions import best_action
         return best_action(self, actions, candidates, objective, bounds, n_screen, n_refine, seed)

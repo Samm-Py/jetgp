@@ -83,6 +83,8 @@ left can pay for it.
            if not actions:
                break
            best = post.reference(X_ref).best_action(actions, n_screen=128, n_refine=1).best
+           if best is None:                             # nothing left to gain: stop
+               break
            z = best["bundle"]
            post = post.add(z, simulate(z))                                  # act, add
            spent += best["cost"]
