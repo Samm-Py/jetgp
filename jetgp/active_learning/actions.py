@@ -198,6 +198,9 @@ def _scores(action, reference, X, objective, continuous):
             "bundles": bundles, "directions": directions, "refined": np.zeros(len(X), bool)}
 
 
+_FD_STEP = 1e-8              # finite-difference step in the box's unit coordinates
+
+
 def _search_box(action, reference, bounds, objective, n_screen, n_refine, seed):
     """Screen a scrambled Sobol set in the box, refine the best with L-BFGS-B, keep both."""
     lo, hi = bounds[:, 0], bounds[:, 1]
@@ -207,14 +210,19 @@ def _search_box(action, reference, bounds, objective, n_screen, n_refine, seed):
     order = np.argsort(row["scores"])[::-1][:n_refine]
     scale = float(np.max(np.abs(row["scores"]))) or 1.0       # objective of order one
 
-    def f(u):
-        x = lo + np.clip(u, 0.0, 1.0) * (hi - lo)
-        return -_scores(action, reference, x[None], objective, True)["scores"][0] / scale
+    def f_and_grad(u):
+        # the point and its d forward-difference steps (backward at the upper bound) in one
+        # batched call; h is L-BFGS-B's own default finite-difference step
+        u = np.clip(u, 0.0, 1.0)
+        steps = np.where(u + _FD_STEP <= 1.0, _FD_STEP, -_FD_STEP)
+        x = lo + np.vstack([u, u + np.diag(steps)]) * (hi - lo)
+        s = -_scores(action, reference, x, objective, True)["scores"] / scale
+        return s[0], (s[1:] - s[0]) / steps
 
     refined = []
     for i in order:
-        res = minimize(f, U[i], method="L-BFGS-B", bounds=[(0.0, 1.0)] * d,
-                       options={"maxiter": 30})
+        res = minimize(f_and_grad, U[i], jac=True, method="L-BFGS-B",
+                       bounds=[(0.0, 1.0)] * d, options={"maxiter": 30})
         if -res.fun * scale > row["scores"][i]:
             refined.append(lo + np.clip(res.x, 0.0, 1.0) * (hi - lo))
     if refined:
