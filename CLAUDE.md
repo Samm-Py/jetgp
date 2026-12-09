@@ -30,7 +30,7 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
 
 ## Checks
 
-- `python -m pytest tests/ -q` (~40 s).
+- `python -m pytest tests/ -q` (~2-3 min; ~40 s before the active-learning tests).
 - `MPLBACKEND=Agg python -m pytest unit_tests -q -p no:cacheprovider` (~1.5 min).
 - `python -m pytest` imports `jetgp` from the current directory, ahead of `PYTHONPATH`: to test
   another copy (a worktree), run the checks from inside it.
