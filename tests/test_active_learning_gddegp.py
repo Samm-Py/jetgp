@@ -216,3 +216,38 @@ def test_noise_convention_against_the_rebuilt_model():
     np.testing.assert_allclose(engine2, own2, rtol=1e-12)
     default = ref.imse_reduction(first + Observations.directional(x, v, order=2))
     np.testing.assert_allclose(default, drop2, rtol=1e-9)
+
+
+# ------------------------------------------------------------------ fast adapter
+@pytest.mark.parametrize("normalize, kernel", [(False, "SE"), (True, "SE"), (True, "RQ"),
+                                               (True, "Matern"), (True, "SineExp")])
+def test_fast_adapter_matches_the_reference_adapter(normalize, kernel):
+    """FastGDDEGPAdapter (the default) computes only the blocks scoring needs; its
+    cross_values must equal the predict-based GDDEGPAdapter's for every observation type, one
+    bundle at a time and batched."""
+    from jetgp.active_learning.adapters import FastGDDEGPAdapter, adapter_for
+    rng = np.random.default_rng(5)
+    n = 12
+    X = rng.uniform(0, 1, (n, D))
+    rays = _unit(rng.normal(size=(n, D))).T
+    m = gddegp(X, [_f(X).reshape(-1, 1), rng.normal(size=(n, 1))], 1, [rays], [[[[1, 1]]]],
+               derivative_locations=[list(range(n))], normalize=normalize, kernel=kernel,
+               kernel_type="anisotropic", smoothness_parameter=2 if kernel == "Matern" else None)
+    core = {"SE": [0.1, 0.1], "Matern": [0.1, 0.1], "RQ": [0.1, 0.1, 0.3],
+            "SineExp": [0.1, 0.1, 0.4, 0.4]}[kernel]
+    p = np.array(core + [0.0, -2.0])
+    assert isinstance(adapter_for(m, p), FastGDDEGPAdapter)
+    ref, fast = GDDEGPAdapter(m, p), FastGDDEGPAdapter(m, p)
+    R = rng.uniform(0, 1, (30, D))
+    xn = rng.uniform(0, 1, (3, D))
+    v = rng.normal(size=(3, D))
+    groups = [Observations.value(xn[:1]),
+              Observations.value(xn[1:2]) + Observations.directional(xn[1:2], v[1:2]),
+              Observations.directional(X[2:3], v[2:3]),
+              Observations.directional(X[3:4], v[:1], order=2),
+              Observations.value(xn[2:3]) + Observations.jet(xn[2:3], v[None, :2], 2),
+              Observations.gradient(X[4:5]) + Observations.hessian(X[4:5])]
+    for batch in ([[g] for g in groups] + [groups]):
+        (c1, w1), (c2, w2) = ref.cross_values(R, batch), fast.cross_values(R, batch)
+        for a, b in zip(c1 + w1, c2 + w2):
+            np.testing.assert_allclose(b, a, rtol=1e-9, atol=1e-11 * np.abs(a).max())
