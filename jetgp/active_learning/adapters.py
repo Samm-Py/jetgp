@@ -715,16 +715,18 @@ class ConditionedAdapter:
         Cov_Z(a, b) = Cov(a, b) - Cov(a, Z) (Cov(Z, Z) + N_Z)^-1 Cov(Z, b).
 
     Hyperparameters stay fixed, so no observed values are needed. The prior is unchanged.
-    ``Posterior.condition`` builds it; conditioning again extends ``Z`` (no nesting).
+    ``Posterior.condition`` builds it, with ``prior_Z`` the prior variances of Z: observations
+    of Z already known (``directions._solve``) change nothing. Conditioning again extends ``Z``
+    (no nesting).
     """
 
-    def __init__(self, base, Z):
+    def __init__(self, base, Z, prior_Z):
         from jetgp.active_learning.directions import _solve
         self.base = base
         self.Z = Z
         self.d = base.d
         S = base.cov(Z, Z) + np.diag(base.noise(Z))
-        self._solve = lambda B: _solve(S, B)
+        self._solve = lambda B: _solve(S, B, prior_Z)
 
     def _correction(self, Ca, Cb):
         """Ca (Z, Z)^-1 Cb^T for Ca = Cov(a, Z), Cb = Cov(b, Z)."""

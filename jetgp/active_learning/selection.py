@@ -77,6 +77,7 @@ def _parents(candidates):
 def select_greedy(reference, candidates, fraction=0.99, k=None, min_gain=None, closure=False,
                   allowed=None):
     """``Reference.select_greedy``: see its docstring."""
+    from jetgp.active_learning.directions import KNOWN
     from jetgp.active_learning.posterior import _quadratic_form_sum
     if not isinstance(candidates, Observations):
         raise TypeError("candidates must be Observations")
@@ -93,14 +94,16 @@ def select_greedy(reference, candidates, fraction=0.99, k=None, min_gain=None, c
     C = np.array(cross[0], dtype=float)                       # Cov(f(refs), candidates)
     S = np.array(within[0], dtype=float) + np.diag(adapter.noise(candidates))
     S = (S + S.T) / 2
-    total = _quadratic_form_sum(C, S, w)
-    tiny = 1e-12 * max(float(np.max(np.diag(S))), 1e-300)     # a known candidate: nothing to gain
+    prior = reference.posterior._prior_variances(candidates)
+    total = _quadratic_form_sum(C, S, w, prior)
+    floor = KNOWN * prior                                     # a known candidate: nothing to gain
     parents = _parents(candidates) if closure else [[] for _ in range(m)]
     chosen, gains, remaining = [], [], np.ones(m, dtype=bool)
     stopped_by = "exhausted"
     while remaining.any():
         d = np.diag(S)
-        g = np.where(d > tiny, (w[:, None] * C ** 2).sum(axis=0) / np.where(d > tiny, d, 1.0), 0.0)
+        g = np.where(d > floor, (w[:, None] * C ** 2).sum(axis=0) / np.where(d > floor, d, 1.0),
+                     0.0)
         eligible = remaining.copy()
         if closure:
             picked = set(chosen)

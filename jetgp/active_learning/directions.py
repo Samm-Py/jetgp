@@ -19,7 +19,7 @@ import math
 from itertools import combinations_with_replacement
 
 import numpy as np
-from scipy.linalg import cho_factor, cho_solve, eigh
+from scipy.linalg import eigh
 from scipy.optimize import minimize
 
 from jetgp.active_learning.observations import Observations, _axis_factors, _partial_label
@@ -54,29 +54,44 @@ def partials_at(x, alphas):
                         [_axis_factors(a, len(a)) for a in alphas])
 
 
-def _solve(S, B):
-    """S^-1 B for symmetric positive (semi)definite S."""
-    try:
-        return cho_solve(cho_factor(S, lower=True), B)
-    except np.linalg.LinAlgError:
-        w, V = eigh(S)
-        keep = w > w.max() * 1e-12
-        return V[:, keep] @ ((V[:, keep].T @ B) / w[keep, None])
+# Observations whose posterior variance plus noise is below KNOWN times their prior variance are
+# known: nothing is left to learn from them, and dividing by that variance would only amplify
+# round-off (a value at a training point once training has driven the noise to its floor).
+KNOWN = 1e-10
 
 
-def condition(C_rZ, S_ZZ, noise_Z, n_given):
+def _solve(S, B, prior):
+    """
+    S^+ B for S = Cov(Z, Z) + noise, symmetric positive semidefinite, with the known directions
+    of Z dropped.
+
+    ``prior`` holds the prior variances of Z's observations. S is scaled to unit prior variance
+    (one scale per observation, so values and derivatives mix in any units) and its
+    eigendirections below ``KNOWN`` are dropped: a pseudo-inverse on what Z can still teach.
+    """
+    prior = np.asarray(prior, dtype=float)
+    s = np.where(prior > 0, 1.0 / np.sqrt(np.where(prior > 0, prior, 1.0)), 0.0)
+    w, U = eigh(S * np.outer(s, s))
+    keep = w > KNOWN
+    U = U[:, keep] * s[:, None]
+    return U @ ((U.T @ B) / w[keep, None])
+
+
+def condition(C_rZ, S_ZZ, noise_Z, n_given, prior_Z):
     """
     Condition the trailing observations of a bundle on its first ``n_given`` (with noise).
 
     C_rZ is Cov(f(refs), Z) (rows may be empty), S_ZZ = Cov(Z, Z), noise_Z the noise
-    variances. Returns Cov(f(refs), P | G) and Cov(P, P | G) for the trailing block P.
+    variances, prior_Z the prior variances (given observations already known condition
+    nothing; see ``_solve``; unused when ``n_given`` is 0). Returns Cov(f(refs), P | G) and
+    Cov(P, P | G) for the trailing block P.
     """
     g = n_given
     if g == 0:
         return C_rZ, S_ZZ
     S_gg = S_ZZ[:g, :g] + np.diag(noise_Z[:g])
     S_gp = S_ZZ[:g, g:]
-    Y = _solve(S_gg, S_gp)
+    Y = _solve(S_gg, S_gp, prior_Z[:g])
     return C_rZ[:, g:] - C_rZ[:, :g] @ Y, S_ZZ[g:, g:] - S_gp.T @ Y
 
 
