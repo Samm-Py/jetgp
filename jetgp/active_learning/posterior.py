@@ -95,6 +95,89 @@ class Posterior:
         new._mse_scale = self._mse_scale                     # prior quantities: shared
         return new
 
+    def add(self, obs, values):
+        """
+        The posterior after observing ``obs`` at ``values``: the model rebuilt with them (a new
+        ``Posterior``; this one and its model are unchanged).
+
+        The new model holds the training data plus ``obs`` and keeps this model's
+        normalization (``normalization=model.normalization``), so with the same
+        hyperparameters it is the same GP: its covariances equal ``self.condition(obs)``'s,
+        and its mean now uses the values. Retraining the hyperparameters on the new data stays
+        the caller's choice (``post2.model.optimize_hyperparameters(...)``, then
+        ``Posterior(post2.model, ...)``); they stay in the same units across an
+        active-learning loop.
+
+        Supported: DEGP and SDEGP with ``submodel_type='degp'`` (rebuilt with the same settings
+        and partitioned again; prediction, and so the posterior, is its full DEGP's). GDDEGP is
+        planned.
+
+        Parameters
+        ----------
+        obs : Observations
+            What a DEGP can hold: function values at new points, and single partial
+            derivatives of any order (mixed included; ``n_order`` and ``der_indices`` grow as
+            needed) at training points or at new points whose value is in ``obs`` too. A
+            directional derivative along a coordinate axis, ``v = c e_j``, is the partial
+            along x_j (value / c^k, noise / c^(2k)); other directions need a GDDEGP. Known
+            ``noise`` becomes ``sigma_data`` of its rows (added to the model's noise, as in
+            scoring).
+        values : ndarray of shape (len(obs),)
+            The observed value of each observation, in original units.
+
+        Returns
+        -------
+        Posterior
+            ``post2.model`` (the rebuilt model) and ``post2.params`` (this posterior's
+            hyperparameters).
+
+        Raises
+        ------
+        ValueError
+            For a directional derivative off the axes, a derivative at a new point without
+            its value, an observation already in the data (replicates are not supported),
+            ``values`` of the wrong length, and a conditioned posterior (its conditioning
+            has no values: add first, condition after).
+
+        Notes
+        -----
+        With ``normalize=True`` the rebuilt model keeps the old statistics (input means and
+        spreads, output mean and spread), not the new data's: its prior mean stays the old
+        output mean, and retraining happens in the old units. To renormalize, build a model
+        on the combined data yourself and retrain it. Raising the order switches every
+        kernel entry to a larger OTI module (slower; its first use compiles it).
+
+        Examples
+        --------
+        >>> z = Observations.value(x_new) + Observations.gradient(x_new)    # doctest: +SKIP
+        >>> post2 = post.add(z, f_and_gradient(x_new))                      # doctest: +SKIP
+        >>> post2.model.predict(X_test, post2.params)                       # doctest: +SKIP
+        """
+        from jetgp.active_learning.adapters import GDDEGPAdapter, PredictAdapter
+        from jetgp.active_learning.rebuild import add_to_model
+        if not isinstance(obs, Observations):
+            raise TypeError("add takes Observations")
+        if self.conditioned_on is not None:
+            raise ValueError(
+                "add needs a value for every observation, and this posterior is conditioned on "
+                "observations without values: call add on the unconditioned posterior, then "
+                "condition the result again")
+        values = np.asarray(values, dtype=float)
+        if values.shape != (len(obs),):
+            raise ValueError(f"values needs one value per observation, shape ({len(obs)},); got "
+                             f"shape {values.shape}")
+        if not np.all(np.isfinite(values)):
+            raise ValueError("values must be finite")
+        if len(obs) == 0:
+            return self
+        adapter = self._adapter
+        if isinstance(adapter, GDDEGPAdapter) or not isinstance(adapter, PredictAdapter):
+            raise NotImplementedError(
+                f"add supports DEGP and SDEGP with submodel_type='degp' so far; "
+                f"{type(self.model).__name__} is planned")
+        model, params = add_to_model(self.model, self.params, adapter.model, obs, values)
+        return Posterior(model, params)
+
     @property
     def conditioned_on(self):
         """The observations this posterior is conditioned on beyond the training data, or None."""

@@ -914,7 +914,44 @@ def normalize_directions_2(sigmas_x, rays_array):
     return [rays_array[i] / sigmas_x.flatten()[:, None] for i in range(len(rays_array))]
 
 
-def normalize_y_data(X_train, y_train, sigma_data, der_indices):
+def normalization_arrays(normalization, d):
+    """
+    Validate fixed normalization statistics and return them as arrays.
+
+    Parameters
+    ----------
+    normalization : dict
+        ``{"mu_x": (d,), "sigma_x": (d,), "mu_y": float, "sigma_y": float}``: input means and
+        standard deviations, output mean and standard deviation (a model's
+        ``normalization``).
+    d : int
+        Number of inputs.
+
+    Returns
+    -------
+    mu_x, sigma_x : ndarray of shape (1, d)
+    mu_y, sigma_y : ndarray of shape (1, 1)
+    """
+    keys = {"mu_x", "sigma_x", "mu_y", "sigma_y"}
+    if not isinstance(normalization, dict) or set(normalization) != keys:
+        raise ValueError(f"normalization must be a dict with the keys {sorted(keys)} "
+                         "(a model's .normalization)")
+    mu_x = np.asarray(normalization["mu_x"], dtype=float).reshape(1, -1)
+    sigma_x = np.asarray(normalization["sigma_x"], dtype=float).reshape(1, -1)
+    mu_y = np.asarray(normalization["mu_y"], dtype=float).reshape(1, 1)
+    sigma_y = np.asarray(normalization["sigma_y"], dtype=float).reshape(1, 1)
+    if mu_x.shape[1] != d or sigma_x.shape[1] != d:
+        raise ValueError(f"normalization: mu_x and sigma_x need {d} entries, one per input")
+    for name, v in (("mu_x", mu_x), ("sigma_x", sigma_x), ("mu_y", mu_y),
+                    ("sigma_y", sigma_y)):
+        if not np.all(np.isfinite(v)):
+            raise ValueError(f"normalization: {name} must be finite")
+    if np.any(sigma_x <= 0) or np.any(sigma_y <= 0):
+        raise ValueError("normalization: sigma_x and sigma_y must be positive")
+    return mu_x, sigma_x, mu_y, sigma_y
+
+
+def normalize_y_data(X_train, y_train, sigma_data, der_indices, stats=None):
     """
     Normalize function values, derivatives, and observational noise for training data.
 
@@ -938,6 +975,10 @@ def normalize_y_data(X_train, y_train, sigma_data, der_indices):
         the chain-rule factor for derivatives); the input is not modified.
     der_indices : list of lists
         Multi-index derivative structures for each derivative component.
+    stats : tuple, optional
+        Fixed ``(mu_x, sigma_x, mu_y, sigma_y)`` (as ``normalization_arrays`` returns) to use
+        instead of the statistics of ``X_train`` and ``y_train[0]``: for rebuilding a model
+        with more data in the same units.
 
     Returns:
     -------
@@ -961,11 +1002,14 @@ def normalize_y_data(X_train, y_train, sigma_data, der_indices):
      std_vec_x, mean_vec_x, noise_std_normalized)
     """
 
-    mean_vec_x = np.mean(X_train, axis=0).reshape(1, -1)  # shape: (m, 1)
-    std_vec_x = np.std(X_train, axis=0).reshape(1, -1)    # shape: (m, 1)
+    if stats is not None:
+        mean_vec_x, std_vec_x, mean_vec_y, std_vec_y = stats
+    else:
+        mean_vec_x = np.mean(X_train, axis=0).reshape(1, -1)  # shape: (m, 1)
+        std_vec_x = np.std(X_train, axis=0).reshape(1, -1)    # shape: (m, 1)
 
-    mean_vec_y = np.mean(y_train[0], axis=0).reshape(-1, 1)  # shape: (m, 1)
-    std_vec_y = np.std(y_train[0], axis=0).reshape(-1, 1)    # shape: (m, 1)
+        mean_vec_y = np.mean(y_train[0], axis=0).reshape(-1, 1)  # shape: (m, 1)
+        std_vec_y = np.std(y_train[0], axis=0).reshape(-1, 1)    # shape: (m, 1)
 
     y_train_normalized = (y_train[0] - mean_vec_y)/std_vec_y
     scales = [1 / std_vec_y[0, 0]]  # normalized = original * scale, per component
