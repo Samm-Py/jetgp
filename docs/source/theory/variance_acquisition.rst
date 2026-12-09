@@ -154,6 +154,13 @@ or several points at once. It equals the drop in IMSE of the model retrained on 
 :math:`\mathbf{z}` with the same hyperparameters (checked in JetGP's tests against such models,
 to about :math:`10^{-14}`).
 
+Observations the posterior already knows carry no information: a value at a training point
+when the noise is negligible, or a derivative already in the data. Their :math:`S + N` and
+:math:`\mathbf{c}` are then round-off, and a ratio of round-off can be any size. JetGP therefore
+inverts :math:`S + N` only along its directions above :math:`10^{-10}` of their prior variance,
+after scaling each observation to unit prior variance; the other directions gain nothing.
+Conditioning, greedy selection and the choice of directions use the same rule.
+
 Choosing a direction
 --------------------
 A directional derivative of order :math:`k` along a unit vector :math:`\mathbf{v}` is a linear
