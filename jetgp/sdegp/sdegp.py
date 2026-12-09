@@ -276,6 +276,11 @@ class sdegp:
         - ``"random_directions"`` (``'gddegp'``): ``"projection"`` corrected for rays
           drawn independently and uniformly at random at each point. Wrong for rays
           chosen otherwise (gradient direction, active learning).
+    normalization : dict, optional
+        Fixed normalization statistics ``{"mu_x": (d,), "sigma_x": (d,), "mu_y": float,
+        "sigma_y": float}`` to use instead of the training data's global statistics
+        (``normalize=True`` and ``submodel_type='degp'`` only), as in DEGP:
+        ``sdegp(..., normalization=old.normalization)`` keeps the units of ``old``.
     der_indices : list, optional
         Derivative multi-indices, grouped as in DEGP: e.g.
         ``[[[[1, 1]], [[3, 1]]], [[[1, 2]]]]`` for df/dx1, df/dx3 and
@@ -340,10 +345,19 @@ class sdegp:
         rays=None,
         rays_list=None,
         partition_scaling="auto",
+        normalization=None,
     ):
         from jetgp.sdegp.sliced_partition import build_sliced_submodels
 
         rays, rays_list = _check_rays(submodel_type, rays, rays_list, np.shape(x_train)[1])
+        if normalization is not None:
+            if not normalize:
+                raise ValueError("normalization needs normalize=True")
+            if submodel_type != 'degp':
+                raise ValueError("normalization is supported for submodel_type='degp' so far")
+        self._normalization_stats = (None if normalization is None else
+                                     utils.normalization_arrays(normalization,
+                                                                np.shape(x_train)[1]))
         if submodel_type == 'gddegp' and n_order == 0:
             raise ValueError("submodel_type='gddegp' needs derivatives (n_order >= 1); for "
                              "function values only use submodel_type='degp'")
@@ -550,9 +564,13 @@ class sdegp:
         computed from the full x_train once, then applied consistently to
         each submodel's (potentially different) function-value subset.
         """
-        # Compute input normalization from full x_train
-        self.mus_x = np.mean(self.x_train, axis=0).reshape(1, -1)
-        self.sigmas_x = np.std(self.x_train, axis=0).reshape(1, -1)
+        stats = self._normalization_stats
+        # Compute input normalization from full x_train (or use the given statistics)
+        if stats is not None:
+            self.mus_x, self.sigmas_x = stats[0], stats[1]
+        else:
+            self.mus_x = np.mean(self.x_train, axis=0).reshape(1, -1)
+            self.sigmas_x = np.std(self.x_train, axis=0).reshape(1, -1)
         # Rays in normalized inputs, as in DDEGP: D_r f / sigma_y = D_{r / sigma_x} f_normalized
         self.rays_normalized = (None if self.rays is None
                                 else utils.normalize_directions(self.sigmas_x, self.rays))
@@ -569,8 +587,11 @@ class sdegp:
             for pt, val in zip(self.function_locations[k], vals):
                 y_by_point[pt] = val
         y_all = np.array([y_by_point[pt] for pt in sorted(y_by_point)])
-        self.mu_y = np.mean(y_all).reshape(-1, 1)
-        self.sigma_y = np.std(y_all).reshape(-1, 1)
+        if stats is not None:
+            self.mu_y, self.sigma_y = stats[2], stats[3]
+        else:
+            self.mu_y = np.mean(y_all).reshape(-1, 1)
+            self.sigma_y = np.std(y_all).reshape(-1, 1)
 
         self.y_train_normalized = []
         for k, submodel_data in enumerate(self.y_train):
@@ -583,8 +604,18 @@ class sdegp:
                                    submodel_data[i + 1] * self._derivative_scale(der_idx)))
             self.y_train_normalized.append(y_norm.flatten())
 
-        self.x_train_normalized = utils.normalize_x_data_train(self.x_train)
-        
+        self.x_train_normalized = utils.normalize_x_data_test(self.x_train, self.sigmas_x,
+                                                              self.mus_x)
+
+    @property
+    def normalization(self):
+        """The global normalization statistics ``{"mu_x", "sigma_x", "mu_y", "sigma_y"}``
+        (None unless ``normalize=True``), the input form of the ``normalization`` argument."""
+        if not self.normalize:
+            return None
+        return {"mu_x": np.ravel(self.mus_x).copy(), "sigma_x": np.ravel(self.sigmas_x).copy(),
+                "mu_y": float(np.ravel(self.mu_y)[0]), "sigma_y": float(np.ravel(self.sigma_y)[0])}
+
     def _derivative_scale(self, der_idx):
         """Normalized derivative = original * this (chain rule: prod sigma_x^p / sigma_y).
         Directional derivatives ('ddegp') are divided by sigma_y only: the normalized
@@ -959,6 +990,7 @@ class sdegp:
             kernel=self.kernel,
             kernel_type=self.kernel_type,
             smoothness_parameter=smoothness_param,
+            normalization=self.normalization,        # the global statistics, exactly
         )
 
     @blas_limited

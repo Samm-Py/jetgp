@@ -268,7 +268,8 @@ class GDDEGPAdapter(PredictAdapter):
     Noise of new observations: as for every model (``Posterior.noise``), each partial's noise
     combined like the observation, plus any known noise. That is GDDEGP's own noise at first
     order and along the coordinate axes; an off-axis directional derivative of order >= 2 gets up
-    to twice GDDEGP's own noise hyperparameter term (negligible at trained noise levels).
+    to twice GDDEGP's own noise hyperparameter term: small in a well-conditioned check (0.2% of
+    the IMSE reduction at noise std 0.1), possibly larger when K is near-singular.
 
     Parameters
     ----------
