@@ -60,10 +60,11 @@ class gddegp:
     derivative_locations : list of lists
         Which training points have which derivatives.
     n_bases : int, optional
-        Override the OTI space size. By default ``2 * n_direction_types`` (inferred
-        from ``der_indices``). Pass explicitly when training on function values only
-        (``der_indices=[]``) and you still want to predict directional derivatives:
-        set ``n_bases = 2 * n_prediction_direction_types``.
+        Override the OTI space size used in training. By default ``2 * n_ray_types`` (two
+        bases per ray type, whatever the orders: higher-order and mixed derivatives along the
+        same types need no more). ``predict`` grows the space when a call needs more ray
+        slots. Pass explicitly when training on function values only (``der_indices=[]``)
+        and you want a ray slot reserved, e.g. ``n_bases=2`` for active learning.
     normalize : bool, default=True
         Whether to normalize inputs and outputs.
     sigma_data : float or array-like, optional
@@ -144,7 +145,12 @@ class gddegp:
         if n_bases is not None:
             self.n_bases = n_bases
         else:
-            self.n_bases = 2 * len(self.flattened_der_indices)
+            # two OTI bases per ray type (tags 2t - 1 and 2t): higher-order and mixed entries
+            # along the same types need no more (before 2026-12-08: 2 per derivative entry, up
+            # to 18x slower training with second-order data)
+            n_types = max([len(rays_list) if rays_list is not None else 0]
+                          + [int(t) for spec in self.flattened_der_indices for t, _ in spec])
+            self.n_bases = 2 * n_types
         self.oti = get_oti_module(self.n_bases, n_order)
 
         if normalize:
@@ -330,17 +336,8 @@ class gddegp:
 
         # Validate rays_predict structure when predicting derivatives
         if return_deriv and rays_predict is not None:
-            # Check number of requested prediction directions does not exceed
-            # the reserved OTI direction capacity. Prediction derivatives do not
-            # need to have been observed in training; function-only and sparse
-            # directional models can reserve extra bases for this purpose.
-            max_prediction_rays = self.n_bases // 2
-            if len(rays_predict) > max_prediction_rays:
-                raise ValueError(
-                    f"Number of prediction rays ({len(rays_predict)}) exceeds the reserved "
-                    f"direction capacity ({max_prediction_rays}). Increase n_bases when "
-                    f"constructing the model to predict more derivative directions."
-                )
+            # More prediction rays than the training space holds: predict grows the OTI
+            # space below (two bases per ray slot), as it does for higher orders.
 
             # Check shape of each ray array
             for i, ray_array in enumerate(rays_predict):
@@ -382,9 +379,12 @@ class gddegp:
                 for deriv_spec in common_derivs
             )
             predict_order = max(required_order, self.n_order)
+            # two OTI bases per prediction ray slot; the training space may hold fewer
+            predict_bases = max([self.n_bases, 2 * len(rays_predict)]
+                                + [2 * int(t) for spec in common_derivs for t, _ in spec])
 
-            if predict_order > self.n_order:
-                predict_oti = get_oti_module(self.n_bases, predict_order)
+            if predict_order > self.n_order or predict_bases > self.n_bases:
+                predict_oti = get_oti_module(predict_bases, predict_order)
                 smoothness_param = getattr(self.kernel_factory, 'alpha', None)
                 predict_kernel_factory = KernelFactory(
                     dim=self.dim,
@@ -404,6 +404,7 @@ class gddegp:
         else:
             common_derivs = []
             predict_order = self.n_order
+            predict_bases = self.n_bases
             predict_oti = self.oti
             predict_kernel_func = self.kernel_func
 
@@ -492,11 +493,11 @@ class gddegp:
             phi = predict_kernel_func(diff, length_scales)
             if predict_order > 0:
                 phi_exp = phi.get_all_derivs(
-                    self.n_bases, 2 * predict_order if return_deriv else predict_order)
+                    predict_bases, 2 * predict_order if return_deriv else predict_order)
             else:
                 phi_exp = phi.real[np.newaxis, :, :]
             return gddegp_utils.rbf_kernel_predictions(
-                phi, phi_exp, predict_order, self.n_bases,
+                phi, phi_exp, predict_order, predict_bases,
                 self.flattened_der_indices,
                 return_deriv=return_deriv,
                 index=self.derivative_locations,
@@ -513,11 +514,11 @@ class gddegp:
             )
             phi = predict_kernel_func(diff, length_scales)
             if predict_order > 0:
-                phi_exp = phi.get_all_derivs(self.n_bases, 2 * predict_order)
+                phi_exp = phi.get_all_derivs(predict_bases, 2 * predict_order)
             else:
                 phi_exp = phi.real[np.newaxis, :, :]
             return gddegp_utils.rbf_kernel_predictions(
-                phi, phi_exp, predict_order, self.n_bases,
+                phi, phi_exp, predict_order, predict_bases,
                 self.flattened_der_indices,
                 return_deriv=return_deriv,
                 index=locations_at(rows),
@@ -564,7 +565,7 @@ class gddegp:
         # Test points in blocks, so memory stays within utils.PREDICT_MEMORY_BYTES
         # whatever the number of test points. Variances use the diagonal of the test
         # covariance only: the same at every test point unless their rays differ.
-        n_coef = utils.n_oti_coefficients(self.n_bases, 2 * predict_order)
+        n_coef = utils.n_oti_coefficients(predict_bases, 2 * predict_order)
         block = utils.predict_block_size(
             self.x_train.shape[0], n_coef, self.dim, np.size(self.y_train), num_derivs)
         variance_args = {}
