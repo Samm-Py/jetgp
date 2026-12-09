@@ -10,6 +10,7 @@ examples is described in :doc:`/theory/active_learning`.
 
    scoring_mse_imse
    choosing_directions
+   active_learning_loop
    active_learning_branin_hoo
    active_learning_cost_comparison
    hypad_naive_vs_costaware
