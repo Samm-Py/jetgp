@@ -13,22 +13,19 @@ and IMSE averages it over reference points r with weights w.
 import math
 
 import numpy as np
-from scipy.linalg import cho_factor, cho_solve, eigh
+from scipy.linalg import eigh
 
 from jetgp.active_learning import directions as _dirs
 from jetgp.active_learning.adapters import adapter_for
 from jetgp.active_learning.observations import Observations, _points
 
 
-def _quadratic_form_sum(C, S, weights):
-    """sum_r w_r C[r] S^-1 C[r]^T for symmetric positive (semi)definite S."""
-    try:
-        L = cho_factor(S, lower=True)
-        Y = cho_solve(L, C.T)
-    except np.linalg.LinAlgError:
-        w, V = eigh(S)
-        keep = w > w.max() * 1e-12
-        Y = V[:, keep] @ ((V[:, keep].T @ C.T) / w[keep, None])
+def _quadratic_form_sum(C, S, weights, prior):
+    """
+    sum_r w_r C[r] S^+ C[r]^T for S = Cov(Z, Z) + noise, without Z's known directions
+    (``prior``: Z's prior variances; see ``directions._solve``).
+    """
+    Y = _dirs._solve(S, C.T, prior)
     return float(np.sum(weights * np.einsum('ij,ji->i', C, Y)))
 
 
@@ -64,6 +61,7 @@ class Posterior:
         self.params = np.asarray(params, dtype=float)
         self._adapter = adapter_for(model, self.params)
         self._mse_scale = {}
+        self._prior_partials = {}
 
     def condition(self, obs):
         """
@@ -74,7 +72,9 @@ class Posterior:
         stay fixed, so no values are needed: scores of a next observation after ``obs``, for
         batches (pick, condition, pick again) and lookahead. Conditioning again extends the list:
         ``post.condition(z1).condition(z2)`` equals ``post.condition(z1 + z2)``. The prior, and
-        so the MSE scale, is unchanged.
+        so the MSE scale, is unchanged. Observations the posterior already knows (posterior
+        variance plus noise below 1e-10 of their prior variance, such as a value at a training
+        point when the noise is negligible) change nothing.
 
         Examples
         --------
@@ -91,9 +91,30 @@ class Posterior:
             base, Z = base.base, base.Z + obs
         new = object.__new__(Posterior)
         new.model, new.params = self.model, self.params
-        new._adapter = ConditionedAdapter(base, Z)
+        new._adapter = ConditionedAdapter(base, Z, self._prior_variances(Z))
         new._mse_scale = self._mse_scale                     # prior quantities: shared
+        new._prior_partials = self._prior_partials
         return new
+
+    def _prior_variances(self, obs):
+        """
+        Prior variance of each observation in ``obs`` (noise excluded): c^T K_0 c for its
+        coefficients c over the partial derivatives, with K_0 their prior covariance at one
+        point. The kernels are stationary, so K_0 does not depend on the point; it is cached per
+        set of partials and shared with conditioned posteriors (the prior does not change).
+        """
+        alphas = sorted({a for functional in obs.functionals for a in functional})
+        key = tuple(alphas)
+        if key not in self._prior_partials:
+            x = np.zeros((1, self._adapter.d))
+            self._prior_partials[key] = self.prior_cov(_dirs.partials_at(x, alphas))
+        K0 = self._prior_partials[key]
+        index = {a: j for j, a in enumerate(alphas)}
+        W = np.zeros((len(obs), len(alphas)))
+        for r, functional in enumerate(obs.functionals):
+            for a, c in functional.items():
+                W[r, index[a]] += c
+        return np.einsum('ij,jk,ik->i', W, K0, W)
 
     def add(self, obs, values):
         """
@@ -307,7 +328,8 @@ class Posterior:
             P = _dirs.partials_at(x[None], alphas)
             Z = P if G is None else G + P
             n_given = 0 if G is None else len(G)
-            _, H = _dirs.condition(np.zeros((0, len(Z))), self.cov(Z), self.noise(Z), n_given)
+            _, H = _dirs.condition(np.zeros((0, len(Z))), self.cov(Z), self.noise(Z), n_given,
+                                   self._prior_variances(Z) if n_given else None)
             H = D @ H @ D
             v, scores[i] = _dirs.best_direction(
                 {"num": H, "den": np.zeros_like(H), "den_const": 1.0, "scale": scale},
@@ -394,6 +416,10 @@ class Reference:
         """
         Reduction in the integrated variance of f from observing ``obs`` (any list of
         observations, taken together): sum_r w_r c(r)^T (S + N)^-1 c(r).
+
+        Observations the posterior already knows (S + N below 1e-10 of their prior variance,
+        such as a value at a training point when the noise is negligible) add nothing: the
+        inverse is taken without them, so their round-off cannot produce a gain.
         """
         return float(self.imse_reductions([obs])[0])
 
@@ -403,12 +429,13 @@ class Reference:
         own, against the current data), as an array.
         """
         candidates = list(candidates)
-        adapter = self.posterior._adapter
+        post = self.posterior
+        adapter = post._adapter
         cross, within = adapter.cross_values(self.X_ref, candidates)
         out = np.empty(len(candidates))
         for i, obs in enumerate(candidates):
             S = within[i] + np.diag(adapter.noise(obs))
-            out[i] = _quadratic_form_sum(cross[i], S, self.weights)
+            out[i] = _quadratic_form_sum(cross[i], S, self.weights, post._prior_variances(obs))
         return out
 
     def select_greedy(self, candidates, fraction=0.99, k=None, min_gain=None, closure=False,
@@ -559,12 +586,13 @@ class Reference:
         # Directions whose posterior variance is below 1e-10 of the prior are known: score 0
         # rather than a ratio of round-off (a training point whose gradient is in the data).
         prior = adapter.cov(*(2 * [_dirs.partials_at(X[:1], alphas)]), prior=True)
-        floor = 1e-10 * float(np.mean(np.diag(prior)))
+        floor = _dirs.KNOWN * float(np.mean(np.diag(prior)))
         V, gains = np.empty_like(X), np.empty(len(X))
         c_rule, S_rule = adapter.noise_rule()          # the model's noise of D_v^k f
         for i, Z in enumerate(bundles):
             noise_Z = adapter.noise(Z)
-            g, H = _dirs.condition(cross[i], within[i], noise_Z, n_given[i])
+            g, H = _dirs.condition(cross[i], within[i], noise_Z, n_given[i],
+                                   self.posterior._prior_variances(Z) if n_given[i] else None)
             A = g.T @ (self.weights[:, None] * g)
             terms = {"num": A, "den": H, "den_v": (S_rule, c_rule), "floor": floor}
             if noise is not None:
