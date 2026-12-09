@@ -179,7 +179,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../theory/derivative_screening.html">Derivative Screening</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../theory/active_learning.html">Cost-Aware Active Learning with Directional Derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/observation_noise.html">Note on Observation Noise</a></li>
@@ -192,6 +192,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../api/weighted_degp.html">Weighted DEGP (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/full_ddegp.html">Full DDEGP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/active_learning.html">Active Learning</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/utilities_and_helpers.html">Utilities and Helpers</a></li>
 </ul>
@@ -220,9 +221,10 @@
 <li class="toctree-l2"><a class="reference internal" href="../../JetGP_module_examples/wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../JetGP_module_examples/sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../JetGP_module_examples/active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/active_learning_branin_hoo.html">Cost-Aware Active Learning on the 2D Branin-Hoo Function</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/active_learning_cost_comparison.html">Budgeted Cost-Aware Policy Comparison</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/hypad_naive_vs_costaware.html">Naive Gradient-Enhanced Baseline vs. Cost-Aware Active Learning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
 </ul>
@@ -619,13 +621,13 @@ the original cluster assignments directly.</p>
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Number of submodels: 3
-Points per cluster: [9, 15, 12]
+Points per cluster: [10, 15, 11]
 Derivatives per submodel: 8
 
 submodel_indices structure (one entry per derivative):
-  Submodel 0: 8 derivatives, point indices = [1, 3, 7, 15, 19, 20, 24, 31, 35]
-  Submodel 1: 8 derivatives, point indices = [2, 4, 6, 8, 9, 12, 14, 16, 18, 22, 26, 29, 30, 32, 34]
-  Submodel 2: 8 derivatives, point indices = [0, 5, 10, 11, 13, 17, 21, 23, 25, 27, 28, 33]
+  Submodel 0: 8 derivatives, point indices = [3, 7, 8, 13, 15, 17, 19, 27, 29, 35]
+  Submodel 1: 8 derivatives, point indices = [0, 4, 6, 10, 11, 12, 16, 18, 20, 24, 26, 28, 31, 32, 34]
+  Submodel 2: 8 derivatives, point indices = [1, 2, 5, 9, 14, 21, 22, 23, 25, 30, 33]
 </pre></div>
 </div>
 </div>
@@ -746,14 +748,14 @@ Derivative specs structure:
 Submodel 0 data structure:
   Total arrays: 9 (1 func + 2 derivs)
     [0] Function values: shape (36, 1)
-    [1] Order 1, dim 1: shape (9, 1)
-    [2] Order 1, dim 2: shape (9, 1)
-    [3] Order 1, dim 3: shape (9, 1)
-    [4] Order 1, dim 4: shape (9, 1)
-    [5] Order 2, dim 1: shape (9, 1)
-    [6] Order 2, dim 2: shape (9, 1)
-    [7] Order 2, dim 3: shape (9, 1)
-    [8] Order 2, dim 4: shape (9, 1)
+    [1] Order 1, dim 1: shape (10, 1)
+    [2] Order 1, dim 2: shape (10, 1)
+    [3] Order 1, dim 3: shape (10, 1)
+    [4] Order 1, dim 4: shape (10, 1)
+    [5] Order 2, dim 1: shape (10, 1)
+    [6] Order 2, dim 2: shape (10, 1)
+    [7] Order 2, dim 3: shape (10, 1)
+    [8] Order 2, dim 4: shape (10, 1)
 
 Number of submodels: 3
 </pre></div>
@@ -815,35 +817,47 @@ Number of submodels: 3
 Optimizing hyperparameters...
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 1: best f=823.6427505879062
-Gen 2: best f=823.6427505879062
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 1: best f=735.3736855640635
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 3: best f=823.6427505879062
-Gen 4: best f=787.0605933489431
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 2: best f=735.3736855640635
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 5: best f=787.0605933489431
-Gen 6: best f=725.5665521805906
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 3: best f=735.3736855640635
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 7: best f=725.5665521805906
-Gen 8: best f=725.5665521805906
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 4: best f=735.3736855640635
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 9: best f=725.5665521805906
-Gen 10: best f=725.5665521805906
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 5: best f=735.3736855640635
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 11: best f=725.5665521805906
-Gen 12: best f=725.5665521805906
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 6: best f=681.0110572061758
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 13: best f=725.5665521805906
-Gen 14: best f=725.5665521805906
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 7: best f=681.0110572061758
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 15: best f=725.5665521805906
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 8: best f=681.0110572061758
+</pre></div>
+</div>
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 9: best f=681.0110572061758
+</pre></div>
+</div>
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 10: best f=677.7025897200685
+</pre></div>
+</div>
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 11: best f=677.7025897200685
+Gen 12: best f=677.7025897200685
+</pre></div>
+</div>
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 13: best f=677.7025897200685
+</pre></div>
+</div>
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 14: best f=676.7321594792375
+</pre></div>
+</div>
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 15: best f=676.7321594792375
 
 GP model built and optimized.
 </pre></div>
@@ -876,9 +890,9 @@ GP model built and optimized.
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Test set size: 5000
-RMSE: 36.983537
-NRMSE: 0.084614
-MAE: 12.730606
+RMSE: 20.575571
+NRMSE: 0.047080
+MAE: 8.635089
 </pre></div>
 </div>
 </div>

@@ -178,7 +178,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_screening.html">Derivative Screening</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../theory/active_learning.html">Cost-Aware Active Learning with Directional Derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/mogp.html">Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/observation_noise.html">Note on Observation Noise</a></li>
@@ -191,6 +191,7 @@
 <li class="toctree-l2 current active"><a class="current reference internal" href="#">Weighted DEGP (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="full_ddegp.html">Full DDEGP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="active_learning.html">Active Learning</a></li>
 <li class="toctree-l2"><a class="reference internal" href="hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="utilities_and_helpers.html">Utilities and Helpers</a></li>
 </ul>
@@ -219,9 +220,10 @@
 <li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../JetGP_module_examples/active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/active_learning_branin_hoo.html">Cost-Aware Active Learning on the 2D Branin-Hoo Function</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/active_learning_cost_comparison.html">Budgeted Cost-Aware Policy Comparison</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/hypad_naive_vs_costaware.html">Naive Gradient-Enhanced Baseline vs. Cost-Aware Active Learning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
 </ul>
@@ -529,16 +531,28 @@ If None, all points have all derivatives.</p></li>
 <li><p><strong>rays</strong> (<em>ndarray</em><em>, </em><em>optional</em>) – For ‘ddegp’ mode: global ray directions, shape (d, n_directions).
 All submodels share these rays.</p></li>
 <li><p><strong>rays_list</strong> (<em>list</em><em> of </em><em>list</em><em> of </em><em>ndarray</em><em>, </em><em>optional</em>) – For ‘gddegp’ mode: point-wise rays organized by submodel.
-rays_list[submodel_idx][dir_idx] has shape (d, n_points_with_dir).
+rays_list[submodel_idx][dir_idx] has shape (d, n_points_with_dir). As in GDDEGP, ray
+type t of a submodel is placed at that submodel’s derivative_locations[t - 1]: every
+derivative along it must be listed at a subset of those points (else ValueError).
 Example: rays_list[0] = [rays_dir1_sm1, rays_dir2_sm1] for submodel 1.</p></li>
 <li><p><strong>normalize</strong> (<em>bool</em><em>, </em><em>default=True</em>) – If True, normalizes the input and output data.</p></li>
-<li><p><strong>sigma_data</strong> (<em>float</em><em> or </em><em>ndarray</em><em>, </em><em>optional</em>) – Known observation noise or covariance matrix.</p></li>
+<li><p><strong>sigma_data</strong> (<em>float</em><em> or </em><em>ndarray</em><em>, </em><em>optional</em>) – Known observation noise: standard deviations in original units, one per training
+observation as y_train lists them (for each submodel its function values, then each
+derivative at its derivative_locations), or a scalar for all. Each submodel adds its
+block to its own covariance.</p></li>
 <li><p><strong>kernel</strong> (<em>str</em><em>, </em><em>default='SE'</em>) – Type of kernel to use: ‘SE’, ‘RQ’, ‘Matern’, or ‘SineExp’.</p></li>
 <li><p><strong>kernel_type</strong> (<em>str</em><em>, </em><em>default='anisotropic'</em>) – Whether kernel is ‘anisotropic’ or ‘isotropic’.</p></li>
 <li><p><strong>smoothness_parameter</strong> (<em>float</em><em>, </em><em>optional</em>) – Smoothness parameter for Matern kernel.</p></li>
 </ul>
 </dd>
 </dl>
+<p class="rubric">Notes</p>
+<p>The noise hyperparameter (last entry of <code class="docutils literal notranslate"><span class="pre">params</span></code>) is the noise of a value, and of a
+derivative along unit directions in the model’s inputs (divided by their training spread
+when <code class="docutils literal notranslate"><span class="pre">normalize=True</span></code>). For ‘ddegp’ and ‘gddegp’, an observation of order a_t along rays
+r_t, as stored, gets noise <code class="docutils literal notranslate"><span class="pre">sigma_n^2</span> <span class="pre">*</span> <span class="pre">prod_t</span> <span class="pre">|r_t|^(2</span> <span class="pre">a_t)</span></code> (<code class="docutils literal notranslate"><span class="pre">submodel_noise_scale</span></code>), so
+the model does not depend on the units of the inputs and equals ‘degp’ on coordinate-axis
+rays.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="jetgp.wdegp.wdegp.wdegp.optimize_hyperparameters">
 <span class="sig-name descname"><span class="pre">optimize_hyperparameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/wdegp/wdegp.html#wdegp.optimize_hyperparameters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.wdegp.wdegp.wdegp.optimize_hyperparameters" title="Link to this definition">#</a></dt>

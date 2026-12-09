@@ -179,7 +179,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_screening.html">Derivative Screening</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../theory/active_learning.html">Cost-Aware Active Learning with Directional Derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/mogp.html">Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/observation_noise.html">Note on Observation Noise</a></li>
@@ -192,6 +192,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../api/weighted_degp.html">Weighted DEGP (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/full_ddegp.html">Full DDEGP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/active_learning.html">Active Learning</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/utilities_and_helpers.html">Utilities and Helpers</a></li>
 </ul>
@@ -220,9 +221,10 @@
 <li class="toctree-l2"><a class="reference internal" href="wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="active_learning/active_learning_branin_hoo.html">Cost-Aware Active Learning on the 2D Branin-Hoo Function</a></li>
-<li class="toctree-l3"><a class="reference internal" href="active_learning/active_learning_cost_comparison.html">Budgeted Cost-Aware Policy Comparison</a></li>
-<li class="toctree-l3"><a class="reference internal" href="active_learning/hypad_naive_vs_costaware.html">Naive Gradient-Enhanced Baseline vs. Cost-Aware Active Learning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="active_learning/active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
 </ul>
@@ -784,7 +786,7 @@ Optimizing hyperparameters...
 </div>
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
 Optimization complete!
-Optimized parameters: [-0.04558376 -1.09379569  1.62836083 -6.89511062]
+Optimized parameters: [-0.05534056 -0.94659705  1.4455913  -6.44404405]
 </pre></div>
 </div>
 </div>
@@ -832,9 +834,9 @@ The DDEGP model is initialized with:</p>
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Test grid: 25×25 = 625 points
 
 Model Performance:
-  NRMSE: 0.000642
-  Max absolute error: 2.363763
-  Mean absolute error: 0.042050
+  NRMSE: 0.000682
+  Max absolute error: 2.441986
+  Mean absolute error: 0.052533
 </pre></div>
 </div>
 </div>
@@ -880,24 +882,24 @@ The model is evaluated on a 50×50 grid covering the entire domain.</p>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Function value interpolation errors:
 ======================================================================
-Point 0 (x1=2.9577, x2=2.8589): Abs Error = 2.39e-05, Rel Error = 3.18e-05
-Point 1 (x1=-4.1976, x2=12.2356): Abs Error = 8.99e-06, Rel Error = 7.09e-07
-Point 2 (x1=8.7702, x2=8.0406): Abs Error = 1.11e-05, Rel Error = 2.84e-07
-Point 3 (x1=9.2240, x2=13.6789): Abs Error = 5.36e-07, Rel Error = 4.13e-09
-Point 4 (x1=3.8598, x2=5.5992): Abs Error = 7.67e-06, Rel Error = 4.42e-07
-Point 5 (x1=-2.8939, x2=10.7455): Abs Error = 1.76e-05, Rel Error = 1.11e-05
-Point 6 (x1=5.9409, x2=5.8233): Abs Error = 1.15e-05, Rel Error = 2.79e-07
-Point 7 (x1=6.9033, x2=2.3873): Abs Error = 7.69e-06, Rel Error = 3.98e-07
-Point 8 (x1=0.4993, x2=0.5596): Abs Error = 2.50e-05, Rel Error = 6.21e-07
-Point 9 (x1=2.3093, x2=4.4416): Abs Error = 3.81e-07, Rel Error = 6.83e-08
-Point 10 (x1=-1.9535, x2=1.6121): Abs Error = 1.96e-05, Rel Error = 2.79e-07
-Point 11 (x1=4.8576, x2=6.5806): Abs Error = 5.19e-06, Rel Error = 1.33e-07
-Point 12 (x1=0.6609, x2=8.6955): Abs Error = 2.05e-05, Rel Error = 6.58e-07
-Point 13 (x1=-3.6324, x2=14.7404): Abs Error = 8.06e-07, Rel Error = 2.60e-07
-Point 14 (x1=7.9744, x2=11.2782): Abs Error = 1.77e-05, Rel Error = 1.70e-07
-Point 15 (x1=-0.7963, x2=10.2039): Abs Error = 1.92e-05, Rel Error = 7.72e-07
+Point 0 (x1=2.9577, x2=2.8589): Abs Error = 1.32e-05, Rel Error = 1.76e-05
+Point 1 (x1=-4.1976, x2=12.2356): Abs Error = 4.73e-06, Rel Error = 3.73e-07
+Point 2 (x1=8.7702, x2=8.0406): Abs Error = 2.06e-06, Rel Error = 5.26e-08
+Point 3 (x1=9.2240, x2=13.6789): Abs Error = 1.28e-05, Rel Error = 9.84e-08
+Point 4 (x1=3.8598, x2=5.5992): Abs Error = 1.41e-05, Rel Error = 8.10e-07
+Point 5 (x1=-2.8939, x2=10.7455): Abs Error = 1.86e-05, Rel Error = 1.18e-05
+Point 6 (x1=5.9409, x2=5.8233): Abs Error = 1.19e-05, Rel Error = 2.88e-07
+Point 7 (x1=6.9033, x2=2.3873): Abs Error = 1.62e-05, Rel Error = 8.40e-07
+Point 8 (x1=0.4993, x2=0.5596): Abs Error = 5.07e-07, Rel Error = 1.26e-08
+Point 9 (x1=2.3093, x2=4.4416): Abs Error = 3.88e-06, Rel Error = 6.96e-07
+Point 10 (x1=-1.9535, x2=1.6121): Abs Error = 1.43e-05, Rel Error = 2.03e-07
+Point 11 (x1=4.8576, x2=6.5806): Abs Error = 1.37e-05, Rel Error = 3.51e-07
+Point 12 (x1=0.6609, x2=8.6955): Abs Error = 9.29e-06, Rel Error = 2.98e-07
+Point 13 (x1=-3.6324, x2=14.7404): Abs Error = 2.39e-06, Rel Error = 7.69e-07
+Point 14 (x1=7.9744, x2=11.2782): Abs Error = 1.79e-05, Rel Error = 1.73e-07
+Point 15 (x1=-0.7963, x2=10.2039): Abs Error = 4.75e-06, Rel Error = 1.91e-07
 
-Maximum absolute function value error: 2.50e-05
+Maximum absolute function value error: 1.86e-05
 </pre></div>
 </div>
 </div>
@@ -986,163 +988,163 @@ Expected: [4 rows, 16 columns]
 Ray 1 - Direction: [+0.7071, +0.7071]
 ----------------------------------------------------------------------
 Point 0 (x1=2.9577, x2=2.8589):
-  Analytic: -0.114669, Predicted: -0.114670
-  Abs Error: 5.84e-07, Rel Error: 5.09e-06
+  Analytic: -0.114669, Predicted: -0.114666
+  Abs Error: 2.88e-06, Rel Error: 2.51e-05
 Point 1 (x1=-4.1976, x2=12.2356):
-  Analytic: -20.057824, Predicted: -20.057825
-  Abs Error: 1.46e-06, Rel Error: 7.27e-08
+  Analytic: -20.057824, Predicted: -20.057824
+  Abs Error: 3.93e-07, Rel Error: 1.96e-08
 Point 2 (x1=8.7702, x2=8.0406):
   Analytic: -1.342300, Predicted: -1.342299
-  Abs Error: 1.27e-06, Rel Error: 9.46e-07
+  Abs Error: 7.38e-07, Rel Error: 5.49e-07
 Point 3 (x1=9.2240, x2=13.6789):
-  Analytic: +1.995643, Predicted: +1.995643
-  Abs Error: 2.53e-08, Rel Error: 1.27e-08
+  Analytic: +1.995643, Predicted: +1.995646
+  Abs Error: 2.69e-06, Rel Error: 1.35e-06
 Point 4 (x1=3.8598, x2=5.5992):
-  Analytic: +13.075170, Predicted: +13.075171
-  Abs Error: 1.55e-06, Rel Error: 1.19e-07
+  Analytic: +13.075170, Predicted: +13.075169
+  Abs Error: 4.71e-08, Rel Error: 3.60e-09
 Point 5 (x1=-2.8939, x2=10.7455):
   Analytic: -2.785022, Predicted: -2.785022
-  Abs Error: 4.20e-07, Rel Error: 1.51e-07
+  Abs Error: 9.53e-07, Rel Error: 3.42e-07
 Point 6 (x1=5.9409, x2=5.8233):
-  Analytic: +9.330693, Predicted: +9.330693
-  Abs Error: 4.15e-09, Rel Error: 4.44e-10
+  Analytic: +9.330693, Predicted: +9.330694
+  Abs Error: 7.94e-07, Rel Error: 8.51e-08
 Point 7 (x1=6.9033, x2=2.3873):
-  Analytic: -2.553795, Predicted: -2.553791
-  Abs Error: 4.11e-06, Rel Error: 1.61e-06
+  Analytic: -2.553795, Predicted: -2.553796
+  Abs Error: 6.79e-07, Rel Error: 2.66e-07
 Point 8 (x1=0.4993, x2=0.5596):
-  Analytic: -19.542278, Predicted: -19.542279
-  Abs Error: 1.63e-06, Rel Error: 8.34e-08
+  Analytic: -19.542278, Predicted: -19.542276
+  Abs Error: 1.56e-06, Rel Error: 8.00e-08
 Point 9 (x1=2.3093, x2=4.4416):
   Analytic: -0.992354, Predicted: -0.992356
   Abs Error: 1.85e-06, Rel Error: 1.87e-06
 Point 10 (x1=-1.9535, x2=1.6121):
-  Analytic: -28.687364, Predicted: -28.687366
-  Abs Error: 2.41e-06, Rel Error: 8.39e-08
+  Analytic: -28.687364, Predicted: -28.687363
+  Abs Error: 7.88e-07, Rel Error: 2.75e-08
 Point 11 (x1=4.8576, x2=6.5806):
-  Analytic: +16.666480, Predicted: +16.666481
-  Abs Error: 9.04e-07, Rel Error: 5.43e-08
+  Analytic: +16.666480, Predicted: +16.666483
+  Abs Error: 2.50e-06, Rel Error: 1.50e-07
 Point 12 (x1=0.6609, x2=8.6955):
-  Analytic: +8.468193, Predicted: +8.468195
-  Abs Error: 1.17e-06, Rel Error: 1.38e-07
+  Analytic: +8.468193, Predicted: +8.468190
+  Abs Error: 3.35e-06, Rel Error: 3.96e-07
 Point 13 (x1=-3.6324, x2=14.7404):
-  Analytic: +3.063847, Predicted: +3.063848
-  Abs Error: 1.24e-07, Rel Error: 4.04e-08
+  Analytic: +3.063847, Predicted: +3.063842
+  Abs Error: 5.07e-06, Rel Error: 1.65e-06
 Point 14 (x1=7.9744, x2=11.2782):
-  Analytic: +0.587794, Predicted: +0.587796
-  Abs Error: 1.89e-06, Rel Error: 3.22e-06
+  Analytic: +0.587794, Predicted: +0.587798
+  Abs Error: 3.22e-06, Rel Error: 5.48e-06
 Point 15 (x1=-0.7963, x2=10.2039):
-  Analytic: +16.145825, Predicted: +16.145825
-  Abs Error: 2.88e-07, Rel Error: 1.79e-08
+  Analytic: +16.145825, Predicted: +16.145823
+  Abs Error: 1.84e-06, Rel Error: 1.14e-07
 
-Maximum absolute error for Ray 1: 4.11e-06
+Maximum absolute error for Ray 1: 5.07e-06
 
 ----------------------------------------------------------------------
 Ray 2 - Direction: [+0.0000, +1.0000]
 ----------------------------------------------------------------------
 Point 0 (x1=2.9577, x2=2.8589):
-  Analytic: +0.872268, Predicted: +0.872267
-  Abs Error: 1.92e-06, Rel Error: 2.20e-06
+  Analytic: +0.872268, Predicted: +0.872268
+  Abs Error: 1.94e-07, Rel Error: 2.23e-07
 Point 1 (x1=-4.1976, x2=12.2356):
   Analytic: -5.442781, Predicted: -5.442782
-  Abs Error: 6.19e-07, Rel Error: 1.14e-07
+  Abs Error: 4.74e-07, Rel Error: 8.71e-08
 Point 2 (x1=8.7702, x2=8.0406):
-  Analytic: +12.124916, Predicted: +12.124915
-  Abs Error: 1.49e-06, Rel Error: 1.23e-07
+  Analytic: +12.124916, Predicted: +12.124917
+  Abs Error: 3.40e-07, Rel Error: 2.80e-08
 Point 3 (x1=9.2240, x2=13.6789):
-  Analytic: +22.736012, Predicted: +22.736013
-  Abs Error: 1.36e-06, Rel Error: 6.00e-08
+  Analytic: +22.736012, Predicted: +22.736012
+  Abs Error: 1.91e-07, Rel Error: 8.41e-09
 Point 4 (x1=3.8598, x2=5.5992):
-  Analytic: +7.635203, Predicted: +7.635206
-  Abs Error: 2.60e-06, Rel Error: 3.41e-07
+  Analytic: +7.635203, Predicted: +7.635202
+  Abs Error: 1.49e-06, Rel Error: 1.95e-07
 Point 5 (x1=-2.8939, x2=10.7455):
   Analytic: -1.884427, Predicted: -1.884428
-  Abs Error: 3.57e-07, Rel Error: 1.89e-07
+  Abs Error: 3.94e-07, Rel Error: 2.09e-07
 Point 6 (x1=5.9409, x2=5.8233):
   Analytic: +9.438214, Predicted: +9.438215
-  Abs Error: 1.32e-06, Rel Error: 1.39e-07
+  Abs Error: 1.29e-06, Rel Error: 1.37e-07
 Point 7 (x1=6.9033, x2=2.3873):
   Analytic: +2.435877, Predicted: +2.435878
-  Abs Error: 6.84e-07, Rel Error: 2.81e-07
+  Abs Error: 5.88e-07, Rel Error: 2.42e-07
 Point 8 (x1=0.4993, x2=0.5596):
-  Analytic: -9.355822, Predicted: -9.355820
-  Abs Error: 2.40e-06, Rel Error: 2.56e-07
+  Analytic: -9.355822, Predicted: -9.355822
+  Abs Error: 1.59e-07, Rel Error: 1.70e-08
 Point 9 (x1=2.3093, x2=4.4416):
-  Analytic: +2.855967, Predicted: +2.855970
-  Abs Error: 2.51e-06, Rel Error: 8.78e-07
+  Analytic: +2.855967, Predicted: +2.855967
+  Abs Error: 4.57e-07, Rel Error: 1.60e-07
 Point 10 (x1=-1.9535, x2=1.6121):
-  Analytic: -15.979789, Predicted: -15.979791
-  Abs Error: 1.28e-06, Rel Error: 8.04e-08
+  Analytic: -15.979789, Predicted: -15.979789
+  Abs Error: 1.93e-07, Rel Error: 1.21e-08
 Point 11 (x1=4.8576, x2=6.5806):
-  Analytic: +10.526814, Predicted: +10.526812
-  Abs Error: 1.90e-06, Rel Error: 1.80e-07
+  Analytic: +10.526814, Predicted: +10.526813
+  Abs Error: 1.26e-06, Rel Error: 1.20e-07
 Point 12 (x1=0.6609, x2=8.6955):
-  Analytic: +7.382008, Predicted: +7.382008
-  Abs Error: 2.00e-07, Rel Error: 2.71e-08
+  Analytic: +7.382008, Predicted: +7.382007
+  Abs Error: 1.34e-06, Rel Error: 1.81e-07
 Point 13 (x1=-3.6324, x2=14.7404):
-  Analytic: +2.509534, Predicted: +2.509533
-  Abs Error: 2.81e-07, Rel Error: 1.12e-07
+  Analytic: +2.509534, Predicted: +2.509532
+  Abs Error: 1.46e-06, Rel Error: 5.81e-07
 Point 14 (x1=7.9744, x2=11.2782):
-  Analytic: +19.509745, Predicted: +19.509744
-  Abs Error: 9.71e-07, Rel Error: 4.98e-08
+  Analytic: +19.509745, Predicted: +19.509745
+  Abs Error: 4.72e-07, Rel Error: 2.42e-08
 Point 15 (x1=-0.7963, x2=10.2039):
-  Analytic: +5.709169, Predicted: +5.709170
-  Abs Error: 1.33e-06, Rel Error: 2.32e-07
+  Analytic: +5.709169, Predicted: +5.709167
+  Abs Error: 1.60e-06, Rel Error: 2.81e-07
 
-Maximum absolute error for Ray 2: 2.60e-06
+Maximum absolute error for Ray 2: 1.60e-06
 
 ----------------------------------------------------------------------
 Ray 3 - Direction: [-0.7071, +0.7071]
 ----------------------------------------------------------------------
 Point 0 (x1=2.9577, x2=2.8589):
-  Analytic: +1.348243, Predicted: +1.348243
-  Abs Error: 2.07e-07, Rel Error: 1.53e-07
+  Analytic: +1.348243, Predicted: +1.348241
+  Abs Error: 1.40e-06, Rel Error: 1.04e-06
 Point 1 (x1=-4.1976, x2=12.2356):
-  Analytic: +12.360569, Predicted: +12.360568
-  Abs Error: 2.82e-07, Rel Error: 2.28e-08
+  Analytic: +12.360569, Predicted: +12.360569
+  Abs Error: 2.51e-07, Rel Error: 2.03e-08
 Point 2 (x1=8.7702, x2=8.0406):
   Analytic: +18.489521, Predicted: +18.489520
-  Abs Error: 8.05e-07, Rel Error: 4.36e-08
+  Abs Error: 1.60e-06, Rel Error: 8.67e-08
 Point 3 (x1=9.2240, x2=13.6789):
-  Analytic: +30.157933, Predicted: +30.157931
-  Abs Error: 1.76e-06, Rel Error: 5.83e-08
+  Analytic: +30.157933, Predicted: +30.157932
+  Abs Error: 4.27e-07, Rel Error: 1.42e-08
 Point 4 (x1=3.8598, x2=5.5992):
-  Analytic: -2.277362, Predicted: -2.277360
-  Abs Error: 1.78e-06, Rel Error: 7.81e-07
+  Analytic: -2.277362, Predicted: -2.277365
+  Abs Error: 3.01e-06, Rel Error: 1.32e-06
 Point 5 (x1=-2.8939, x2=10.7455):
-  Analytic: +0.120039, Predicted: +0.120040
-  Abs Error: 1.38e-06, Rel Error: 1.15e-05
+  Analytic: +0.120039, Predicted: +0.120041
+  Abs Error: 2.18e-06, Rel Error: 1.82e-05
 Point 6 (x1=5.9409, x2=5.8233):
-  Analytic: +4.016957, Predicted: +4.016955
-  Abs Error: 2.27e-06, Rel Error: 5.64e-07
+  Analytic: +4.016957, Predicted: +4.016956
+  Abs Error: 9.36e-07, Rel Error: 2.33e-07
 Point 7 (x1=6.9033, x2=2.3873):
-  Analytic: +5.998646, Predicted: +5.998645
-  Abs Error: 1.15e-06, Rel Error: 1.92e-07
+  Analytic: +5.998646, Predicted: +5.998644
+  Abs Error: 1.42e-06, Rel Error: 2.37e-07
 Point 8 (x1=0.4993, x2=0.5596):
-  Analytic: +6.311147, Predicted: +6.311149
-  Abs Error: 1.71e-06, Rel Error: 2.71e-07
+  Analytic: +6.311147, Predicted: +6.311147
+  Abs Error: 1.11e-07, Rel Error: 1.76e-08
 Point 9 (x1=2.3093, x2=4.4416):
-  Analytic: +5.031302, Predicted: +5.031304
-  Abs Error: 2.40e-06, Rel Error: 4.77e-07
+  Analytic: +5.031302, Predicted: +5.031301
+  Abs Error: 1.06e-06, Rel Error: 2.11e-07
 Point 10 (x1=-1.9535, x2=1.6121):
-  Analytic: +6.088529, Predicted: +6.088531
-  Abs Error: 2.30e-06, Rel Error: 3.77e-07
+  Analytic: +6.088529, Predicted: +6.088526
+  Abs Error: 3.03e-06, Rel Error: 4.97e-07
 Point 11 (x1=4.8576, x2=6.5806):
   Analytic: -1.779317, Predicted: -1.779320
   Abs Error: 2.48e-06, Rel Error: 1.39e-06
 Point 12 (x1=0.6609, x2=8.6955):
-  Analytic: +1.971542, Predicted: +1.971542
-  Abs Error: 4.39e-07, Rel Error: 2.23e-07
+  Analytic: +1.971542, Predicted: +1.971540
+  Abs Error: 2.83e-06, Rel Error: 1.44e-06
 Point 13 (x1=-3.6324, x2=14.7404):
   Analytic: +0.485169, Predicted: +0.485170
-  Abs Error: 5.47e-07, Rel Error: 1.13e-06
+  Abs Error: 4.13e-07, Rel Error: 8.52e-07
 Point 14 (x1=7.9744, x2=11.2782):
-  Analytic: +27.003152, Predicted: +27.003150
-  Abs Error: 1.64e-06, Rel Error: 6.08e-08
+  Analytic: +27.003152, Predicted: +27.003151
+  Abs Error: 8.44e-07, Rel Error: 3.13e-08
 Point 15 (x1=-0.7963, x2=10.2039):
   Analytic: -8.071841, Predicted: -8.071843
   Abs Error: 1.59e-06, Rel Error: 1.97e-07
 
-Maximum absolute error for Ray 3: 2.48e-06
+Maximum absolute error for Ray 3: 3.03e-06
 </pre></div>
 </div>
 </div>
@@ -1282,7 +1284,7 @@ This verification step ensures that the DDEGP model correctly interpolates both 
 <div class="cell_output docutils container">
 <img alt="../_images/ddegp_getting_started_9_0.png" src="../_images/ddegp_getting_started_9_0.png" />
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>
-Final NRMSE: 0.000642
+Final NRMSE: 0.000682
 </pre></div>
 </div>
 </div>
@@ -1667,7 +1669,7 @@ Optimizing hyperparameters...
 </div>
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
 Optimization complete!
-Optimized parameters: [-0.11977696 -1.42966179  2.21408821 -5.781427  ]
+Optimized parameters: [-0.11924382 -1.36771198  2.15981026 -5.57209106]
 </pre></div>
 </div>
 </div>
@@ -1715,9 +1717,9 @@ Evaluating model on test grid...
 Test grid: 25×25 = 625 points
 
 Model Performance:
-  NRMSE: 0.000022
-  Max absolute error: 0.084911
-  Mean absolute error: 0.001540
+  NRMSE: 0.000011
+  Max absolute error: 0.034083
+  Mean absolute error: 0.000820
 </pre></div>
 </div>
 </div>
@@ -1740,7 +1742,7 @@ Model Performance:
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Regional Performance:
   Left region NRMSE (rays 1,2):  0.000013
-  Right region NRMSE (rays 2,3): 0.000040
+  Right region NRMSE (rays 2,3): 0.000013
 </pre></div>
 </div>
 </div>
@@ -1779,8 +1781,8 @@ Verifying interpolation at training points...
 ======================================================================
 
 Function value interpolation:
-  Max error: 3.42e-04
-  Mean error: 1.10e-04
+  Max error: 1.28e-04
+  Mean error: 4.81e-05
 </pre></div>
 </div>
 </div>
@@ -1842,9 +1844,9 @@ Expected structure: [4 rows, 20 columns]
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Directional derivative interpolation errors:
-  Ray 1 (45°): max error = 5.11e-05, mean error = 1.50e-05 (10 points)
-  Ray 2 (90°): max error = 4.78e-05, mean error = 2.06e-05 (20 points)
-  Ray 3 (135°): max error = 6.31e-05, mean error = 1.73e-05 (10 points)
+  Ray 1 (45°): max error = 1.71e-05, mean error = 7.76e-06 (10 points)
+  Ray 2 (90°): max error = 1.33e-05, mean error = 4.42e-06 (20 points)
+  Ray 3 (135°): max error = 1.65e-05, mean error = 7.64e-06 (10 points)
 </pre></div>
 </div>
 </div>
@@ -2031,9 +2033,9 @@ derivative_locations structure:
   ]
 
 Model performance:
-  - Overall NRMSE: 0.000022
+  - Overall NRMSE: 0.000011
   - Left region NRMSE: 0.000013
-  - Right region NRMSE: 0.000040
+  - Right region NRMSE: 0.000013
 ======================================================================
 </pre></div>
 </div>
@@ -2249,7 +2251,7 @@ Untrained ray   : 4 (180°)  — in RAYS array, not in der_indices
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [-0.63519175 -0.09943285  1.177206   -6.11897509]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [-0.92934927 -1.17007697  1.78242691 -5.66806406]
 </pre></div>
 </div>
 </div>
@@ -2289,8 +2291,8 @@ Untrained ray   : 4 (180°)  — in RAYS array, not in der_indices
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Function RMSE                : 2.7728e-05
-Ray-4 RMSE (untrained)       : 3.7432e-06
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Function RMSE                : 5.8297e-07
+Ray-4 RMSE (untrained)       : 2.4500e-07
 Ray-4 correlation            : 1.0000
 </pre></div>
 </div>

@@ -179,7 +179,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_screening.html">Derivative Screening</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../theory/active_learning.html">Cost-Aware Active Learning with Directional Derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/mogp.html">Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/observation_noise.html">Note on Observation Noise</a></li>
@@ -192,6 +192,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../api/weighted_degp.html">Weighted DEGP (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/full_ddegp.html">Full DDEGP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/active_learning.html">Active Learning</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/utilities_and_helpers.html">Utilities and Helpers</a></li>
 </ul>
@@ -220,9 +221,10 @@
 <li class="toctree-l2 current active"><a class="current reference internal" href="#">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="active_learning/active_learning_branin_hoo.html">Cost-Aware Active Learning on the 2D Branin-Hoo Function</a></li>
-<li class="toctree-l3"><a class="reference internal" href="active_learning/active_learning_cost_comparison.html">Budgeted Cost-Aware Policy Comparison</a></li>
-<li class="toctree-l3"><a class="reference internal" href="active_learning/hypad_naive_vs_costaware.html">Naive Gradient-Enhanced Baseline vs. Cost-Aware Active Learning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="active_learning/active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
 </ul>
@@ -2918,7 +2920,7 @@ many physical problems. The derivative locations must be <strong>disjoint</stron
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [-2.76350594e-03  4.53644769e-02  4.15252518e-01 -1.18605819e+01]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [-2.76357670e-03  4.53643664e-02  4.15252844e-01 -1.18605819e+01]
 </pre></div>
 </div>
 </div>
@@ -3011,7 +3013,7 @@ Max absolute error: 1.222064e-02
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>======================================================================
 Function value interpolation verification:
 ======================================================================
-Max function interpolation error: 1.20e-13
+Max function interpolation error: 4.06e-13
 
 Prediction shape with return_deriv=True: (3, 25)
   Row 0: function values
@@ -3023,27 +3025,27 @@ Directional derivative interpolation verification:
 ======================================================================
 
 Ray 0 (+45°) derivatives:
-  Max error: 2.63e-13
+  Max error: 3.26e-13
 
 Ray 1 (-45°) derivatives:
-  Max error: 3.39e-13
+  Max error: 3.10e-13
 
 Detailed verification (first 5 points):
   Point 0 (SM2 (outer)):
-    Ray 0: Pred=1.514335, Analytic=1.514335, Error=3.53e-14
-    Ray 1: Pred=2.221441, Analytic=2.221441, Error=1.42e-14
+    Ray 0: Pred=1.514335, Analytic=1.514335, Error=3.02e-14
+    Ray 1: Pred=2.221441, Analytic=2.221441, Error=2.04e-14
   Point 1 (SM2 (outer)):
-    Ray 0: Pred=-0.530330, Analytic=-0.530330, Error=6.44e-15
-    Ray 1: Pred=-0.176777, Analytic=-0.176777, Error=2.07e-14
+    Ray 0: Pred=-0.530330, Analytic=-0.530330, Error=3.55e-15
+    Ray 1: Pred=-0.176777, Analytic=-0.176777, Error=2.66e-14
   Point 2 (SM1 (inner)):
-    Ray 0: Pred=-2.574995, Analytic=-2.574995, Error=1.49e-13
-    Ray 1: Pred=-2.574995, Analytic=-2.574995, Error=2.38e-13
+    Ray 0: Pred=-2.574995, Analytic=-2.574995, Error=1.79e-13
+    Ray 1: Pred=-2.574995, Analytic=-2.574995, Error=6.66e-15
   Point 3 (SM2 (outer)):
-    Ray 0: Pred=-0.176777, Analytic=-0.176777, Error=3.11e-15
-    Ray 1: Pred=-0.530330, Analytic=-0.530330, Error=3.25e-14
+    Ray 0: Pred=-0.176777, Analytic=-0.176777, Error=5.45e-14
+    Ray 1: Pred=-0.530330, Analytic=-0.530330, Error=3.77e-15
   Point 4 (SM2 (outer)):
-    Ray 0: Pred=2.221441, Analytic=2.221441, Error=3.24e-14
-    Ray 1: Pred=1.514335, Analytic=1.514335, Error=2.24e-14
+    Ray 0: Pred=2.221441, Analytic=2.221441, Error=1.60e-14
+    Ray 1: Pred=1.514335, Analytic=1.514335, Error=1.78e-15
 </pre></div>
 </div>
 </div>
@@ -3486,7 +3488,7 @@ Submodel 2 indices (f &gt; 11.35, away from valley): [0, 1, 4, 5, 9, 10, 14, 15,
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [-0.52595651 -1.58229843  2.69138599 -4.98857571]
+Optimized hyperparameters: [-0.51172378 -1.61709888  2.69893657 -4.95183601]
 </pre></div>
 </div>
 </div>
@@ -3517,8 +3519,8 @@ Optimized hyperparameters: [-0.52595651 -1.58229843  2.69138599 -4.98857571]
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE: 0.000027
-Max absolute error: 1.594050e-02
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE: 0.000249
+Max absolute error: 1.035958e-01
 </pre></div>
 </div>
 </div>
@@ -3611,14 +3613,14 @@ Prediction shape: (3, 3)
 Comparison with analytic partial derivatives:
 ----------------------------------------------------------------------
 Point (0.00, 0.50):
-  ∂f/∂x: Predicted=-1.9993, Analytic=-2.0000
-  ∂f/∂y: Predicted=10.0001, Analytic=10.0000
+  ∂f/∂x: Predicted=-2.0218, Analytic=-2.0000
+  ∂f/∂y: Predicted=9.9918, Analytic=10.0000
 Point (0.50, 1.00):
-  ∂f/∂x: Predicted=-16.0002, Analytic=-16.0000
-  ∂f/∂y: Predicted=14.9996, Analytic=15.0000
+  ∂f/∂x: Predicted=-16.0139, Analytic=-16.0000
+  ∂f/∂y: Predicted=14.9962, Analytic=15.0000
 Point (-0.50, 0.50):
-  ∂f/∂x: Predicted=1.9995, Analytic=2.0000
-  ∂f/∂y: Predicted=5.0004, Analytic=5.0000
+  ∂f/∂x: Predicted=2.0012, Analytic=2.0000
+  ∂f/∂y: Predicted=4.9997, Analytic=5.0000
 
 ======================================================================
 Note: Training used gradient-aligned directions, but we predicted
@@ -4567,7 +4569,7 @@ Ratio (full / weighted): 0.6987
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE, mode=&#39;weighted&#39;: 1.030885e-03
-NRMSE, mode=&#39;full&#39;    : 1.172865e-04
+NRMSE, mode=&#39;full&#39;    : 1.172863e-04
 Ratio (full / weighted): 0.1138
 </pre></div>
 </div>
@@ -4730,9 +4732,10 @@ Ratio (full / weighted): 0.1138
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE, mode=&#39;weighted&#39;: 2.000649e-05
-NRMSE, mode=&#39;full&#39;    : 1.078661e-05
-Ratio (full / weighted): 0.5392
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Warning: Cholesky decomposition failed via scipy, using standard np solve instead.
+NRMSE, mode=&#39;weighted&#39;: 1.346126e-05
+NRMSE, mode=&#39;full&#39;    : 8.949124e-06
+Ratio (full / weighted): 0.6648
 </pre></div>
 </div>
 </div>

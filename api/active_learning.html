@@ -1,0 +1,1817 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Active Learning &#8212; JetGP 0.0.1 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../_static/styles/bootstrap.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+
+  
+  <link href="../_static/vendor/fontawesome/6.5.2/css/all.min.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="../_static/vendor/fontawesome/6.5.2/webfonts/fa-solid-900.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../_static/vendor/fontawesome/6.5.2/webfonts/fa-brands-400.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../_static/vendor/fontawesome/6.5.2/webfonts/fa-regular-400.woff2" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
+    <link rel="stylesheet" type="text/css" href="../_static/jupyter-sphinx.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/thebelab.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+  
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
+  <script src="../_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+    <script src="../_static/documentation_options.js?v=e645c8fa"></script>
+    <script src="../_static/doctools.js?v=9a2dae69"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/thebelab-helper.js"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
+    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@^1.0.1/dist/embed-amd.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'api/active_learning';</script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Hyperparameter Optimizers" href="hyperparameter_optimizers.html" />
+    <link rel="prev" title="Full GDDEGP" href="full_gddegp.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  </head>
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-primary-sidebar-checkbox"/>
+  <label class="overlay overlay-primary" for="pst-primary-sidebar-checkbox"></label>
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-secondary-sidebar-checkbox"/>
+  <label class="overlay overlay-secondary" for="pst-secondary-sidebar-checkbox"></label>
+  
+  <div class="search-button__wrapper">
+    <div class="search-button__overlay"></div>
+    <div class="search-button__search-container">
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         id="search-input"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form></div>
+  </div>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <div class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/JetGP_logo.png" class="logo__image only-light" alt=""/>
+    <script>document.write(`<img src="../_static/JetGP_logo.png" class="logo__image only-dark" alt=""/>`);</script>
+  
+  
+    <p class="title logo__title">0.0.1</p>
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+ <script>
+ document.write(`
+   <button class="btn search-button-field search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <span class="search-button__default-text">Search</span>
+    <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+   </button>
+ `);
+ </script></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="../index.html">
+                    JetGP
+                </a>
+            </li>
+        </ul>
+        <ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../theory/index.html">Theory Manual</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../theory/gaussian_processes.html">Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/derivative_screening.html">Derivative Screening</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/mogp.html">Multi-output Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/observation_noise.html">Note on Observation Noise</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">API Reference</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="full_degp.html">Full DEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="weighted_degp.html">Weighted DEGP (WDEGP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="full_ddegp.html">Full DDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Active Learning</a></li>
+<li class="toctree-l2"><a class="reference internal" href="hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="utilities_and_helpers.html">Utilities and Helpers</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../getting_started/index.html">Getting Started with JetGP</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../getting_started/module_overview.html">JetGP Modules Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting_started/otilib_setup.html">otilib Setup</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting_started/Initializing_JetGP_Modules.html">Initializing JetGP Modules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting_started/hyperparameter_optimization.html">Hyperparameter Optimization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting_started/making_predictions.html">Making Predictions</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../JetGP_module_examples/index.html">JetGP Module Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/degp_getting_started.html">Derivative-Enhanced Gaussian Process (DEGP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/degp_kernel_comparison.html">1D DEGP Kernel Comparison</a></li>
+
+<li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/ddegp_getting_started.html">Directional Derivative-Enhanced Gaussian Process (DDEGP)</a></li>
+
+<li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/gddegp_getting_started.html">Generalized Directional Derivative-Enhanced Gaussian Process (GDDEGP)</a></li>
+
+
+<li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../JetGP_module_examples/active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../numerical_examples/index.html">Numerical Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../numerical_examples/DEGP_index/index.html">DEGP Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../numerical_examples/DEGP_index/DEGP.html">1D Arbitrary Order Derivative-Enhanced Gaussian Process Numerical Example</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../numerical_examples/DEGP_index/DEGP_4d_sparse.html">High-Dimensional DEGP Tutorial: 4D Function Approximation with 2D Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../numerical_examples/DEGP_index/DEGP_chain.html">Cycling Spatial Derivative Strategy for DEGP</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../numerical_examples/WDEGP_index/index.html">WDEGP Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../numerical_examples/WDEGP_index/DEGP_2d_sparse_hybrid.html">Sparse Derivative-Enhanced GP Tutorial: 2D Example</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../numerical_examples/WDEGP_index/4d_WDEGP_sparse_ders.html">4D Derivative-Enhanced GP with KMeans Submodel Clustering</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../numerical_examples/DDEGP_index/index.html">DDEGP Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../numerical_examples/DDEGP_index/DDEGP_3d.html">DEGP Tutorial: 3D Function Approximation with 2D Slice Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../numerical_examples/DDEGP_index/GDDEGP_3d.html">3D Example: GDDEGP on Hartmann3 Function with Multiple Directional Derivatives</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../benchmarks/index.html">Benchmarks</a></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../help_and_reference/index.html">Help &amp; Reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../help_and_reference/changelog.html">Changelog</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../coverage/coverage.html">Coverage Report</a></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+  </div>
+  
+  <div id="rtd-footer-container"></div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/Samm-Py/jetgp" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/Samm-Py/jetgp/blob/main/docs/source/api/active_learning.rst?plain=1" target="_blank"
+   class="btn btn-sm btn-source-file-button dropdown-item"
+   title="Show source"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-code"></i>
+  </span>
+<span class="btn__text-container">Show source</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/api/active_learning.rst" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.rst</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button" title="light/dark" aria-label="light/dark" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"></i>
+  </button>
+`);
+</script>
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm pst-navbar-icon search-button search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+  </button>
+`);
+</script>
+<button class="sidebar-toggle secondary-toggle btn btn-sm" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Active Learning</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#observations">Observations</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations"><code class="docutils literal notranslate"><span class="pre">Observations</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.points"><code class="docutils literal notranslate"><span class="pre">Observations.points</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.functionals"><code class="docutils literal notranslate"><span class="pre">Observations.functionals</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.labels"><code class="docutils literal notranslate"><span class="pre">Observations.labels</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.noise"><code class="docutils literal notranslate"><span class="pre">Observations.noise</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.factors"><code class="docutils literal notranslate"><span class="pre">Observations.factors</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.components"><code class="docutils literal notranslate"><span class="pre">Observations.components()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.d"><code class="docutils literal notranslate"><span class="pre">Observations.d</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.directional"><code class="docutils literal notranslate"><span class="pre">Observations.directional()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.gradient"><code class="docutils literal notranslate"><span class="pre">Observations.gradient()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.hessian"><code class="docutils literal notranslate"><span class="pre">Observations.hessian()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.jet"><code class="docutils literal notranslate"><span class="pre">Observations.jet()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.main_terms"><code class="docutils literal notranslate"><span class="pre">Observations.main_terms()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.orders"><code class="docutils literal notranslate"><span class="pre">Observations.orders</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.partial"><code class="docutils literal notranslate"><span class="pre">Observations.partial()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.value"><code class="docutils literal notranslate"><span class="pre">Observations.value()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.observations.alpha_from_spec"><code class="docutils literal notranslate"><span class="pre">alpha_from_spec()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.observations.spec_from_alpha"><code class="docutils literal notranslate"><span class="pre">spec_from_alpha()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#posterior-and-reference-points">Posterior and reference points</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior"><code class="docutils literal notranslate"><span class="pre">Posterior</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.add"><code class="docutils literal notranslate"><span class="pre">Posterior.add()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.best_direction"><code class="docutils literal notranslate"><span class="pre">Posterior.best_direction()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.best_directions"><code class="docutils literal notranslate"><span class="pre">Posterior.best_directions()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.condition"><code class="docutils literal notranslate"><span class="pre">Posterior.condition()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.conditioned_on"><code class="docutils literal notranslate"><span class="pre">Posterior.conditioned_on</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.cov"><code class="docutils literal notranslate"><span class="pre">Posterior.cov()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.mse"><code class="docutils literal notranslate"><span class="pre">Posterior.mse()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.noise"><code class="docutils literal notranslate"><span class="pre">Posterior.noise()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.prior_cov"><code class="docutils literal notranslate"><span class="pre">Posterior.prior_cov()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.reference"><code class="docutils literal notranslate"><span class="pre">Posterior.reference()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.var"><code class="docutils literal notranslate"><span class="pre">Posterior.var()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Reference"><code class="docutils literal notranslate"><span class="pre">Reference</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Reference.best_action"><code class="docutils literal notranslate"><span class="pre">Reference.best_action()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Reference.best_direction"><code class="docutils literal notranslate"><span class="pre">Reference.best_direction()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Reference.best_directions"><code class="docutils literal notranslate"><span class="pre">Reference.best_directions()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Reference.imse"><code class="docutils literal notranslate"><span class="pre">Reference.imse()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Reference.imse_reduction"><code class="docutils literal notranslate"><span class="pre">Reference.imse_reduction()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Reference.imse_reductions"><code class="docutils literal notranslate"><span class="pre">Reference.imse_reductions()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Reference.select_greedy"><code class="docutils literal notranslate"><span class="pre">Reference.select_greedy()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Selection"><code class="docutils literal notranslate"><span class="pre">Selection</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Selection.indices"><code class="docutils literal notranslate"><span class="pre">Selection.indices</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Selection.observations"><code class="docutils literal notranslate"><span class="pre">Selection.observations</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Selection.gains"><code class="docutils literal notranslate"><span class="pre">Selection.gains</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Selection.cumulative"><code class="docutils literal notranslate"><span class="pre">Selection.cumulative</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Selection.total"><code class="docutils literal notranslate"><span class="pre">Selection.total</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Selection.stopped_by"><code class="docutils literal notranslate"><span class="pre">Selection.stopped_by</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Selection.fraction"><code class="docutils literal notranslate"><span class="pre">Selection.fraction</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#actions-and-costs">Actions and costs</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Action"><code class="docutils literal notranslate"><span class="pre">Action</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Action.best_directional"><code class="docutils literal notranslate"><span class="pre">Action.best_directional()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.ActionResult"><code class="docutils literal notranslate"><span class="pre">ActionResult</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.ActionResult.best"><code class="docutils literal notranslate"><span class="pre">ActionResult.best</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.ActionResult.table"><code class="docutils literal notranslate"><span class="pre">ActionResult.table</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-jetgp.active_learning.directions">Directions</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.directions.best_direction"><code class="docutils literal notranslate"><span class="pre">best_direction()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.directions.condition"><code class="docutils literal notranslate"><span class="pre">condition()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.directions.direction_coefficients"><code class="docutils literal notranslate"><span class="pre">direction_coefficients()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.directions.order_alphas"><code class="docutils literal notranslate"><span class="pre">order_alphas()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-jetgp.active_learning.adapters">Adapters</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.GDDEGPAdapter"><code class="docutils literal notranslate"><span class="pre">GDDEGPAdapter</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.GDDEGPAdapter.copies"><code class="docutils literal notranslate"><span class="pre">GDDEGPAdapter.copies()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.GDDEGPAdapter.directions"><code class="docutils literal notranslate"><span class="pre">GDDEGPAdapter.directions()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.GDDEGPAdapter.points_per_call"><code class="docutils literal notranslate"><span class="pre">GDDEGPAdapter.points_per_call()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter"><code class="docutils literal notranslate"><span class="pre">PredictAdapter</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.copies"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.copies()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.cov"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.cov()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.cross_values"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.cross_values()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.input_scales"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.input_scales()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.noise"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.noise()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.noise_rule"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.noise_rule()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.points_per_call"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.points_per_call()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.value_variance"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.value_variance()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.var"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.var()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.adapter_for"><code class="docutils literal notranslate"><span class="pre">adapter_for()</span></code></a></li>
+</ul>
+</li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="active-learning">
+<h1>Active Learning<a class="headerlink" href="#active-learning" title="Link to this heading">#</a></h1>
+<p>MSE and IMSE scores for any observations of a trained model: values, partial derivatives of any
+order and directional derivatives, alone or in bundles. Theory: <a class="reference internal" href="../theory/variance_acquisition.html"><span class="doc">MSE and IMSE for Any Observations</span></a>;
+examples: <a class="reference internal" href="../JetGP_module_examples/active_learning/scoring_mse_imse.html"><span class="doc">Scoring Candidates with MSE and IMSE</span></a>,
+<a class="reference internal" href="../JetGP_module_examples/active_learning/choosing_directions.html"><span class="doc">Choosing Directional Derivatives</span></a>,
+<a class="reference internal" href="../JetGP_module_examples/active_learning/active_learning_loop.html"><span class="doc">An Active-Learning Loop: Score, Act, Add</span></a>.</p>
+<p>Supported models: DEGP and GDDEGP, and SDEGP with <code class="docutils literal notranslate"><span class="pre">submodel_type='degp'</span></code> or <code class="docutils literal notranslate"><span class="pre">'gddegp'</span></code>.
+<code class="docutils literal notranslate"><span class="pre">Posterior.add</span></code> (rebuild the model with new observations at their values) supports all of
+them.</p>
+<p id="module-jetgp.active_learning">Active-learning machinery for JetGP models: MSE and IMSE scores for any observations.</p>
+<p>Observations are values, partial derivatives of any order and directional derivatives, alone or
+combined into bundles (<code class="docutils literal notranslate"><span class="pre">Observations</span></code>), including what one automatic-differentiation run
+returns (<code class="docutils literal notranslate"><span class="pre">Observations.jet</span></code>, <code class="docutils literal notranslate"><span class="pre">Observations.main_terms</span></code>). <code class="docutils literal notranslate"><span class="pre">Posterior</span></code> gives their posterior covariances and
+the MSE criterion; <code class="docutils literal notranslate"><span class="pre">Posterior.reference</span></code> gives the IMSE criterion over reference points. Both
+choose the best direction for a directional derivative (<code class="docutils literal notranslate"><span class="pre">best_direction</span></code>: a closed form at
+first order, a numerical search at higher orders, or the best of a finite set). The
+package provides scores, not a loop: which observations to consider, what they cost and when to
+retrain the hyperparameters stay with the caller.</p>
+<p>Supported models: DEGP and GDDEGP, and SDEGP with <code class="docutils literal notranslate"><span class="pre">submodel_type='degp'</span></code> or <code class="docutils literal notranslate"><span class="pre">'gddegp'</span></code>.</p>
+<section id="observations">
+<h2>Observations<a class="headerlink" href="#observations" title="Link to this heading">#</a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="jetgp.active_learning.Observations">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">jetgp.active_learning.</span></span><span class="sig-name descname"><span class="pre">Observations</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">points</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">functionals</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">labels</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">noise</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">factors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/observations.html#Observations"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Observations" title="Link to this definition">#</a></dt>
+<dd><p>A list of observations of f, each a linear functional of f at one point.</p>
+<p>Build lists with the constructors (<code class="docutils literal notranslate"><span class="pre">value</span></code>, <code class="docutils literal notranslate"><span class="pre">partial</span></code>, <code class="docutils literal notranslate"><span class="pre">gradient</span></code>, <code class="docutils literal notranslate"><span class="pre">hessian</span></code>,
+<code class="docutils literal notranslate"><span class="pre">directional</span></code>) and combine them with <code class="docutils literal notranslate"><span class="pre">+</span></code>. Points are given in the model’s original
+input units, as for <code class="docutils literal notranslate"><span class="pre">predict</span></code>.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="jetgp.active_learning.Observations.points">
+<span class="sig-name descname"><span class="pre">points</span></span><a class="headerlink" href="#jetgp.active_learning.Observations.points" title="Link to this definition">#</a></dt>
+<dd><p>The point of each observation.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray of shape (n, d)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="jetgp.active_learning.Observations.functionals">
+<span class="sig-name descname"><span class="pre">functionals</span></span><a class="headerlink" href="#jetgp.active_learning.Observations.functionals" title="Link to this definition">#</a></dt>
+<dd><p>For each observation, <code class="docutils literal notranslate"><span class="pre">{alpha:</span> <span class="pre">coefficient}</span></code> over multi-indices alpha (tuples of
+length d; the zero tuple is the value).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list of dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="jetgp.active_learning.Observations.labels">
+<span class="sig-name descname"><span class="pre">labels</span></span><a class="headerlink" href="#jetgp.active_learning.Observations.labels" title="Link to this definition">#</a></dt>
+<dd><p>Readable names (“f”, “df/dx1”, “d2f/dx1dx2”, “D_v f”, …).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list of str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="jetgp.active_learning.Observations.noise">
+<span class="sig-name descname"><span class="pre">noise</span></span><a class="headerlink" href="#jetgp.active_learning.Observations.noise" title="Link to this definition">#</a></dt>
+<dd><p>Known noise variance of each observation in original units, added to the model’s own
+noise (its noise hyperparameter, scaled like the observation), as the models add
+<code class="docutils literal notranslate"><span class="pre">sigma_data</span></code>; NaN means none (0).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray of shape (n,)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="jetgp.active_learning.Observations.factors">
+<span class="sig-name descname"><span class="pre">factors</span></span><a class="headerlink" href="#jetgp.active_learning.Observations.factors" title="Link to this definition">#</a></dt>
+<dd><p>For each observation, its directions as a tuple of <code class="docutils literal notranslate"><span class="pre">(v,</span> <span class="pre">a)</span></code> pairs (v of shape (d,),
+original units; a a positive order): the observation is <code class="docutils literal notranslate"><span class="pre">prod_t</span> <span class="pre">D_{v_t}^{a_t}</span> <span class="pre">f</span></code>
+(<code class="docutils literal notranslate"><span class="pre">()</span></code> for a value, coordinate axes for partial derivatives). None when built from
+coefficients alone. GDDEGP stores derivatives by these directions, and the model’s
+default noise follows them.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list</p>
+</dd>
+</dl>
+</dd></dl>
+
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.7</span><span class="p">]])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">bundle</span> <span class="o">=</span> <span class="n">Observations</span><span class="o">.</span><span class="n">value</span><span class="p">(</span><span class="n">X</span><span class="p">)</span> <span class="o">+</span> <span class="n">Observations</span><span class="o">.</span><span class="n">gradient</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">bundle</span><span class="p">)</span>
+<span class="go">6</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">bundle</span><span class="o">.</span><span class="n">labels</span><span class="p">[:</span><span class="mi">3</span><span class="p">]</span>
+<span class="go">[&#39;f&#39;, &#39;f&#39;, &#39;df/dx1&#39;]</span>
+</pre></div>
+</div>
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Observations.components">
+<span class="sig-name descname"><span class="pre">components</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/observations.html#Observations.components"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Observations.components" title="Link to this definition">#</a></dt>
+<dd><p>The observations one by one, each as an <code class="docutils literal notranslate"><span class="pre">Observations</span></code> of length 1.</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="jetgp.active_learning.Observations.d">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">d</span></span><a class="headerlink" href="#jetgp.active_learning.Observations.d" title="Link to this definition">#</a></dt>
+<dd><p>Number of inputs.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Observations.directional">
+<em class="property"><span class="pre">classmethod</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">directional</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">noise</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/observations.html#Observations.directional"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Observations.directional" title="Link to this definition">#</a></dt>
+<dd><p>Directional derivative of the given order along V[i] at each point X[i].</p>
+<p><code class="docutils literal notranslate"><span class="pre">D_v^k</span> <span class="pre">f</span> <span class="pre">=</span> <span class="pre">sum_alpha</span> <span class="pre">k!/alpha!</span> <span class="pre">v^alpha</span> <span class="pre">d^alpha</span> <span class="pre">f</span></code> over the multi-indices alpha of
+order k. The rows of V are used
+as given (pass unit vectors for unit-speed directional derivatives).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>X</strong> (<em>ndarray</em><em> of </em><em>shape</em><em> (</em><em>n</em><em>, </em><em>d</em><em>)</em>)</p></li>
+<li><p><strong>V</strong> (<em>ndarray</em><em> of </em><em>shape</em><em> (</em><em>n</em><em>, </em><em>d</em><em>)</em>) – One direction per point, in original input units.</p></li>
+<li><p><strong>order</strong> (<em>int</em><em>, </em><em>default=1</em>)</p></li>
+<li><p><strong>noise</strong> (<em>float</em><em>, </em><em>optional</em>) – Known noise variance of each observation in original units, on top of the model’s
+own noise (as <code class="docutils literal notranslate"><span class="pre">sigma_data</span></code>); by default none.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Observations.gradient">
+<em class="property"><span class="pre">classmethod</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">gradient</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">noise</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/observations.html#Observations.gradient"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Observations.gradient" title="Link to this definition">#</a></dt>
+<dd><p>The d first partial derivatives at each point of X (point by point).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Observations.hessian">
+<em class="property"><span class="pre">classmethod</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">hessian</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">noise</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/observations.html#Observations.hessian"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Observations.hessian" title="Link to this definition">#</a></dt>
+<dd><p>The d(d+1)/2 second partial derivatives at each point of X: d2f/dxj dxk for j &lt;= k,
+in the order (1,1), (1,2), …, (1,d), (2,2), …</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Observations.jet">
+<em class="property"><span class="pre">classmethod</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">jet</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">noise</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/observations.html#Observations.jet"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Observations.jet" title="Link to this definition">#</a></dt>
+<dd><p>Every mixed directional derivative up to <code class="docutils literal notranslate"><span class="pre">order</span></code> along the m directions at each point:
+what one multi-direction automatic-differentiation (OTI) evaluation returns, without the
+value (add <code class="docutils literal notranslate"><span class="pre">Observations.value(X)</span></code> at new points).</p>
+<p>For each multi-index a over the m directions with <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">&lt;=</span> <span class="pre">|a|</span> <span class="pre">&lt;=</span> <span class="pre">order</span></code>, the observation
+<code class="docutils literal notranslate"><span class="pre">D_{v_1}^{a_1}</span> <span class="pre">...</span> <span class="pre">D_{v_m}^{a_m}</span> <span class="pre">f(x)</span></code>. As a combination of partials, its coefficient on
+<code class="docutils literal notranslate"><span class="pre">d^alpha</span> <span class="pre">f</span></code> is the coefficient of <code class="docutils literal notranslate"><span class="pre">xi^alpha</span></code> in <code class="docutils literal notranslate"><span class="pre">prod_i</span> <span class="pre">(v_i</span> <span class="pre">.</span> <span class="pre">xi)^{a_i}</span></code>; one
+direction gives <code class="docutils literal notranslate"><span class="pre">directional</span></code> for orders 1..order, and the d coordinate axes give every
+partial up to <code class="docutils literal notranslate"><span class="pre">order</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>X</strong> (<em>ndarray</em><em> of </em><em>shape</em><em> (</em><em>n</em><em>, </em><em>d</em><em>)</em>) – Points, in original input units.</p></li>
+<li><p><strong>V</strong> (<em>ndarray</em><em> of </em><em>shape</em><em> (</em><em>n</em><em>, </em><em>m</em><em>, </em><em>d</em><em>)</em>) – The m directions at each point (rows used as given; for the same directions at every
+point, <code class="docutils literal notranslate"><span class="pre">np.broadcast_to(V0,</span> <span class="pre">(n,</span> <span class="pre">m,</span> <span class="pre">d))</span></code>).</p></li>
+<li><p><strong>order</strong> (<em>int</em>) – Highest total order, at least 1.</p></li>
+<li><p><strong>noise</strong> (<em>float</em><em>, </em><em>optional</em>) – Known noise variance of each observation in original units, on top of the model’s
+own noise (as <code class="docutils literal notranslate"><span class="pre">sigma_data</span></code>); by default none.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>C(m + order, order) - 1 observations per point, point by point; at each point by
+total order, then over the directions as <code class="docutils literal notranslate"><span class="pre">combinations_with_replacement</span></code> orders
+them. Labels like “D_v1 D_v2^2 f”.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#jetgp.active_learning.Observations" title="jetgp.active_learning.Observations">Observations</a></p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">]])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">V</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.6</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">]]])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">Observations</span><span class="o">.</span><span class="n">jet</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">V</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">labels</span>
+<span class="go">[&#39;D_v1 f&#39;, &#39;D_v2 f&#39;, &#39;D_v1^2 f&#39;, &#39;D_v1 D_v2 f&#39;, &#39;D_v2^2 f&#39;]</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Observations.main_terms">
+<em class="property"><span class="pre">classmethod</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">main_terms</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inputs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">noise</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/observations.html#Observations.main_terms"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Observations.main_terms" title="Link to this definition">#</a></dt>
+<dd><p>The pure partial derivatives d^a f / dx_j^a, a = 1..order, for each listed input, without
+cross terms: what separate one-input evaluations (or a main-terms OTI truncation) return,
+without the value. One input gives a <code class="docutils literal notranslate"><span class="pre">jet</span></code> along that axis.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>X</strong> (<em>ndarray</em><em> of </em><em>shape</em><em> (</em><em>n</em><em>, </em><em>d</em><em>)</em>)</p></li>
+<li><p><strong>order</strong> (<em>int</em>) – Highest order, at least 1.</p></li>
+<li><p><strong>inputs</strong> (<em>list</em><em> of </em><em>int</em><em>, </em><em>optional</em>) – Inputs, numbered from 1 as in JetGP derivative specs; all by default.</p></li>
+<li><p><strong>noise</strong> (<em>float</em><em>, </em><em>optional</em>) – Known noise variance of each observation in original units, on top of the model’s
+own noise (as <code class="docutils literal notranslate"><span class="pre">sigma_data</span></code>); by default none.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">order</span> <span class="pre">*</span> <span class="pre">len(inputs)</span></code> observations per point, point by point; at each point order by
+order (as JetGP groups derivative indices), then input by input.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#jetgp.active_learning.Observations" title="jetgp.active_learning.Observations">Observations</a></p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">Observations</span><span class="o">.</span><span class="n">main_terms</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">]]),</span> <span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">labels</span>
+<span class="go">[&#39;df/dx1&#39;, &#39;df/dx2&#39;, &#39;d2f/dx1^2&#39;, &#39;d2f/dx2^2&#39;]</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="jetgp.active_learning.Observations.orders">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">orders</span></span><a class="headerlink" href="#jetgp.active_learning.Observations.orders" title="Link to this definition">#</a></dt>
+<dd><p>Derivative order of each observation (0 for values; else the highest order present).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Observations.partial">
+<em class="property"><span class="pre">classmethod</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">partial</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">spec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">noise</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/observations.html#Observations.partial"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Observations.partial" title="Link to this definition">#</a></dt>
+<dd><p>One partial derivative, <code class="docutils literal notranslate"><span class="pre">spec</span></code> (JetGP form, e.g. <code class="docutils literal notranslate"><span class="pre">[[1,</span> <span class="pre">2]]</span></code> for d2f/dx1^2), at
+each point of X.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Observations.value">
+<em class="property"><span class="pre">classmethod</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">value</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">noise</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/observations.html#Observations.value"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Observations.value" title="Link to this definition">#</a></dt>
+<dd><p>Function values at the points X.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>X</strong> (<em>ndarray</em><em> of </em><em>shape</em><em> (</em><em>n</em><em>, </em><em>d</em><em>)</em>) – Points, in original input units.</p></li>
+<li><p><strong>noise</strong> (<em>float</em><em>, </em><em>optional</em>) – Known noise variance of each value in original units, on top of the model’s own
+noise (as <code class="docutils literal notranslate"><span class="pre">sigma_data</span></code>); by default none.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="jetgp.active_learning.observations.alpha_from_spec">
+<span class="sig-prename descclassname"><span class="pre">jetgp.active_learning.observations.</span></span><span class="sig-name descname"><span class="pre">alpha_from_spec</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">d</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/observations.html#alpha_from_spec"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.observations.alpha_from_spec" title="Link to this definition">#</a></dt>
+<dd><p>Multi-index of a JetGP derivative spec.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>spec</strong> (<em>list</em><em> of </em><em>[</em><em>int</em><em>, </em><em>int</em><em>]</em>) – JetGP derivative spec: pairs [input, order] with inputs numbered from 1, e.g.
+<code class="docutils literal notranslate"><span class="pre">[[2,</span> <span class="pre">1]]</span></code> for df/dx2 and <code class="docutils literal notranslate"><span class="pre">[[1,</span> <span class="pre">1],</span> <span class="pre">[2,</span> <span class="pre">1]]</span></code> for d2f/dx1dx2.</p></li>
+<li><p><strong>d</strong> (<em>int</em>) – Number of inputs.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>alpha, of length d.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>tuple of int</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="jetgp.active_learning.observations.spec_from_alpha">
+<span class="sig-prename descclassname"><span class="pre">jetgp.active_learning.observations.</span></span><span class="sig-name descname"><span class="pre">spec_from_alpha</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">alpha</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/observations.html#spec_from_alpha"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.observations.spec_from_alpha" title="Link to this definition">#</a></dt>
+<dd><p>JetGP derivative spec ([[input, order], …], inputs from 1) of a nonzero multi-index.</p>
+</dd></dl>
+
+</section>
+<section id="posterior-and-reference-points">
+<h2>Posterior and reference points<a class="headerlink" href="#posterior-and-reference-points" title="Link to this heading">#</a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="jetgp.active_learning.Posterior">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">jetgp.active_learning.</span></span><span class="sig-name descname"><span class="pre">Posterior</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/posterior.html#Posterior"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Posterior" title="Link to this definition">#</a></dt>
+<dd><p>The posterior of a trained model, for scoring observations.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>model</strong> (<em>JetGP model</em>) – Supported: DEGP and GDDEGP, and SDEGP with <code class="docutils literal notranslate"><span class="pre">submodel_type='degp'</span></code> or <code class="docutils literal notranslate"><span class="pre">'gddegp'</span></code>
+(through its full prediction model). Other models raise NotImplementedError.</p></li>
+<li><p><strong>params</strong> (<em>ndarray</em>) – The model’s log10 hyperparameters, as passed to <code class="docutils literal notranslate"><span class="pre">predict</span></code> (for example
+<code class="docutils literal notranslate"><span class="pre">model.optimize_hyperparameters(...)</span></code>’s result).</p></li>
+</ul>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<p>All covariances are in original units (those of <code class="docutils literal notranslate"><span class="pre">predict</span></code>). Hyperparameters stay fixed:
+retraining them on new data is the caller’s choice.</p>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">post</span> <span class="o">=</span> <span class="n">Posterior</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>                                
+<span class="gp">&gt;&gt;&gt; </span><span class="n">z</span> <span class="o">=</span> <span class="n">Observations</span><span class="o">.</span><span class="n">value</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">+</span> <span class="n">Observations</span><span class="o">.</span><span class="n">gradient</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>           
+<span class="gp">&gt;&gt;&gt; </span><span class="n">post</span><span class="o">.</span><span class="n">cov</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>                  <span class="c1"># posterior covariance of the bundle   </span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ref</span> <span class="o">=</span> <span class="n">post</span><span class="o">.</span><span class="n">reference</span><span class="p">(</span><span class="n">X_ref</span><span class="p">)</span>                                    
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ref</span><span class="o">.</span><span class="n">imse_reduction</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>        <span class="c1"># integrated variance it would remove  </span>
+</pre></div>
+</div>
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Posterior.add">
+<span class="sig-name descname"><span class="pre">add</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">obs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/posterior.html#Posterior.add"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Posterior.add" title="Link to this definition">#</a></dt>
+<dd><p>The posterior after observing <code class="docutils literal notranslate"><span class="pre">obs</span></code> at <code class="docutils literal notranslate"><span class="pre">values</span></code>: the model rebuilt with them (a new
+<code class="docutils literal notranslate"><span class="pre">Posterior</span></code>; this one and its model are unchanged).</p>
+<p>The new model holds the training data plus <code class="docutils literal notranslate"><span class="pre">obs</span></code> and keeps this model’s
+normalization (<code class="docutils literal notranslate"><span class="pre">normalization=model.normalization</span></code>), so with the same
+hyperparameters it is the same GP: its covariances equal <code class="docutils literal notranslate"><span class="pre">self.condition(obs)</span></code>’s,
+and its mean now uses the values. Retraining the hyperparameters on the new data stays
+the caller’s choice (<code class="docutils literal notranslate"><span class="pre">post2.model.optimize_hyperparameters(...)</span></code>, then
+<code class="docutils literal notranslate"><span class="pre">Posterior(post2.model,</span> <span class="pre">...)</span></code>); they stay in the same units across an
+active-learning loop.</p>
+<p>Supported: DEGP, GDDEGP, and SDEGP with <code class="docutils literal notranslate"><span class="pre">submodel_type='degp'</span></code> or <code class="docutils literal notranslate"><span class="pre">'gddegp'</span></code>
+(rebuilt with the same settings and partitioned again; prediction, and so the
+posterior, is its full model’s).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>obs</strong> (<a class="reference internal" href="#jetgp.active_learning.Observations" title="jetgp.active_learning.Observations"><em>Observations</em></a>) – <p>Function values at new points, and derivatives at training points or at new points
+whose value is in <code class="docutils literal notranslate"><span class="pre">obs</span></code> too (<code class="docutils literal notranslate"><span class="pre">n_order</span></code> and <code class="docutils literal notranslate"><span class="pre">der_indices</span></code> grow as needed).</p>
+<ul>
+<li><p><strong>DEGP</strong>: single partial derivatives of any order, mixed included. A directional
+derivative along a coordinate axis, <code class="docutils literal notranslate"><span class="pre">v</span> <span class="pre">=</span> <span class="pre">c</span> <span class="pre">e_j</span></code>, is the partial along x_j
+(value / c^k, noise / c^(2k)); other directions need a GDDEGP.</p></li>
+<li><p><strong>GDDEGP</strong>: directional derivatives of any order along any direction, and jets
+(<code class="docutils literal notranslate"><span class="pre">Observations.jet</span></code>), several directions per point. A point’s k-th direction
+takes ray type k (new types as needed); a direction parallel to a ray already at
+that point joins it. Higher-order and mixed terms need the first-order derivative
+along each of their directions at that point (in the data or in <code class="docutils literal notranslate"><span class="pre">obs</span></code>: GDDEGP
+places a ray where its first-order derivative is observed).</p></li>
+</ul>
+<p>Known <code class="docutils literal notranslate"><span class="pre">noise</span></code> becomes <code class="docutils literal notranslate"><span class="pre">sigma_data</span></code> of its rows (added to the model’s noise, as
+in scoring).</p>
+</p></li>
+<li><p><strong>values</strong> (<em>ndarray</em><em> of </em><em>shape</em><em> (</em><em>len</em><em>(</em><em>obs</em><em>)</em><em>,</em><em>)</em>) – The observed value of each observation, in original units.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">post2.model</span></code> (the rebuilt model) and <code class="docutils literal notranslate"><span class="pre">post2.params</span></code> (this posterior’s
+hyperparameters).</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#jetgp.active_learning.Posterior" title="jetgp.active_learning.Posterior">Posterior</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – For a directional derivative off the axes (DEGP), a derivative at a new point
+    without its value, a higher-order or mixed derivative along a direction without
+    its first-order derivative at that point (GDDEGP), an observation already in the
+    data (replicates are not supported),
+    <code class="docutils literal notranslate"><span class="pre">values</span></code> of the wrong length, and a conditioned posterior (its conditioning
+    has no values: add first, condition after).</p>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">normalize=True</span></code> the rebuilt model keeps the old statistics (input means and
+spreads, output mean and spread), not the new data’s: its prior mean stays the old
+output mean, and retraining happens in the old units. To renormalize, build a model
+on the combined data yourself and retrain it. Raising the order switches every
+kernel entry to a larger OTI module (slower; its first use compiles it).</p>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">z</span> <span class="o">=</span> <span class="n">Observations</span><span class="o">.</span><span class="n">value</span><span class="p">(</span><span class="n">x_new</span><span class="p">)</span> <span class="o">+</span> <span class="n">Observations</span><span class="o">.</span><span class="n">gradient</span><span class="p">(</span><span class="n">x_new</span><span class="p">)</span>    
+<span class="gp">&gt;&gt;&gt; </span><span class="n">post2</span> <span class="o">=</span> <span class="n">post</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">f_and_gradient</span><span class="p">(</span><span class="n">x_new</span><span class="p">))</span>                      
+<span class="gp">&gt;&gt;&gt; </span><span class="n">post2</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_test</span><span class="p">,</span> <span class="n">post2</span><span class="o">.</span><span class="n">params</span><span class="p">)</span>                       
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Posterior.best_direction">
+<span class="sig-name descname"><span class="pre">best_direction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">given</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">allowed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/posterior.html#Posterior.best_direction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Posterior.best_direction" title="Link to this definition">#</a></dt>
+<dd><p>Direction of the order-k directional derivative at x with the largest MSE score.</p>
+<p>Maximizes the MSE score of D_v^k f(x) (conditioned on <code class="docutils literal notranslate"><span class="pre">given</span></code>) over directions v,
+measured in the model’s scaled inputs as in <code class="docutils literal notranslate"><span class="pre">mse</span></code>, so the answer does not depend on
+the units of the inputs. At first order it is the top eigenvector of the posterior
+gradient covariance in scaled inputs; higher orders are maximized numerically on the
+unit sphere. The returned v is a unit vector in original units, and
+<code class="docutils literal notranslate"><span class="pre">mse(Observations.directional(x,</span> <span class="pre">v[None],</span> <span class="pre">order))</span></code> equals the returned score.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>x</strong> (<em>ndarray</em><em> of </em><em>shape</em><em> (</em><em>1</em><em>, </em><em>d</em><em>)</em>) – The point.</p></li>
+<li><p><strong>order</strong> (<em>int</em><em>, </em><em>default=1</em>)</p></li>
+<li><p><strong>given</strong> (<a class="reference internal" href="#jetgp.active_learning.Observations" title="jetgp.active_learning.Observations"><em>Observations</em></a><em>, </em><em>optional</em>) – Observations assumed made first (for example <code class="docutils literal notranslate"><span class="pre">Observations.value(x)</span></code>); the
+variance is conditioned on them.</p></li>
+<li><p><strong>allowed</strong> (<em>ndarray</em><em> of </em><em>shape</em><em> (</em><em>m</em><em>, </em><em>d</em><em>)</em><em>, </em><em>optional</em>) – Score only these directions (rows used as given) and return the best.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>v</strong> (<em>ndarray of shape (d,)</em>) – Unit direction (or the chosen row of <code class="docutils literal notranslate"><span class="pre">allowed</span></code>).</p></li>
+<li><p><strong>score</strong> (<em>float</em>) – Its MSE score.</p></li>
+</ul>
+</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Posterior.best_directions">
+<span class="sig-name descname"><span class="pre">best_directions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">given</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">allowed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/posterior.html#Posterior.best_directions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Posterior.best_directions" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">best_direction</span></code> at every point of X (n, d). <code class="docutils literal notranslate"><span class="pre">given</span></code> is None or a callable
+<code class="docutils literal notranslate"><span class="pre">given(x)</span> <span class="pre">-&gt;</span> <span class="pre">Observations</span></code> for the point x (shape (1, d)). Returns (V, scores).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Posterior.condition">
+<span class="sig-name descname"><span class="pre">condition</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">obs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/posterior.html#Posterior.condition"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Posterior.condition" title="Link to this definition">#</a></dt>
+<dd><p>The posterior as if <code class="docutils literal notranslate"><span class="pre">obs</span></code> were observed too (a new <code class="docutils literal notranslate"><span class="pre">Posterior</span></code>; this one is unchanged).</p>
+<p>A rank-k update of every covariance, Cov(a, b) - Cov(a, z) (Cov(z, z) + N)^-1 Cov(z, b),
+with the observations’ noise N (the model’s, plus their known <code class="docutils literal notranslate"><span class="pre">noise</span></code>). Hyperparameters
+stay fixed, so no values are needed: scores of a next observation after <code class="docutils literal notranslate"><span class="pre">obs</span></code>, for
+batches (pick, condition, pick again) and lookahead. Conditioning again extends the list:
+<code class="docutils literal notranslate"><span class="pre">post.condition(z1).condition(z2)</span></code> equals <code class="docutils literal notranslate"><span class="pre">post.condition(z1</span> <span class="pre">+</span> <span class="pre">z2)</span></code>. The prior, and
+so the MSE scale, is unchanged. Observations the posterior already knows (posterior
+variance plus noise below 1e-10 of their prior variance, such as a value at a training
+point when the noise is negligible) change nothing.</p>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">post2</span> <span class="o">=</span> <span class="n">post</span><span class="o">.</span><span class="n">condition</span><span class="p">(</span><span class="n">Observations</span><span class="o">.</span><span class="n">directional</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">v1</span><span class="p">[</span><span class="kc">None</span><span class="p">]))</span>  
+<span class="gp">&gt;&gt;&gt; </span><span class="n">v2</span><span class="p">,</span> <span class="n">gain2</span> <span class="o">=</span> <span class="n">post2</span><span class="o">.</span><span class="n">reference</span><span class="p">(</span><span class="n">X_ref</span><span class="p">)</span><span class="o">.</span><span class="n">best_direction</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>            
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="jetgp.active_learning.Posterior.conditioned_on">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">conditioned_on</span></span><a class="headerlink" href="#jetgp.active_learning.Posterior.conditioned_on" title="Link to this definition">#</a></dt>
+<dd><p>The observations this posterior is conditioned on beyond the training data, or None.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Posterior.cov">
+<span class="sig-name descname"><span class="pre">cov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/posterior.html#Posterior.cov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Posterior.cov" title="Link to this definition">#</a></dt>
+<dd><p>Posterior covariance between observation lists <code class="docutils literal notranslate"><span class="pre">a</span></code> and <code class="docutils literal notranslate"><span class="pre">b</span></code> (<code class="docutils literal notranslate"><span class="pre">b</span></code> defaults to
+<code class="docutils literal notranslate"><span class="pre">a</span></code>), shape (len(a), len(b)).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Posterior.mse">
+<span class="sig-name descname"><span class="pre">mse</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/posterior.html#Posterior.mse"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Posterior.mse" title="Link to this definition">#</a></dt>
+<dd><p>Relative posterior variance of each observation in <code class="docutils literal notranslate"><span class="pre">a</span></code> (the MSE criterion).</p>
+<p>Values: Var_n(f(x)) / Var_0(f), the fraction of the prior variance left.
+Derivatives are measured in the model’s scaled inputs (each input divided by its spread
+in the training data, <code class="docutils literal notranslate"><span class="pre">sigmas_x</span></code>), so the score does not depend on the units of the
+inputs or of the output. For an order-k derivative z = sum_alpha c_alpha d^alpha f with
+coefficients c~ in scaled inputs,</p>
+<blockquote>
+<div><p>MSE(z) = Var_n(z) / (||c~||^2 * s_k),   ||c~||^2 = sum_alpha c~_alpha^2 alpha!/k!,</p>
+</div></blockquote>
+<p>where ||.|| is the Bombieri-Weyl norm (a unit-direction derivative D_v^k f has norm 1,
+so the length of v does not matter) and s_k is the largest prior variance per unit norm
+of any order-k derivative. At first order this is the group’s rho = v^T H v /
+lambda_max(H_0), in scaled inputs.</p>
+<p>Ranking values against derivatives with these scores is a convention, not a measure of
+information: use IMSE (<code class="docutils literal notranslate"><span class="pre">reference(...).imse_reduction</span></code>) to compare observation types.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Posterior.noise">
+<span class="sig-name descname"><span class="pre">noise</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/posterior.html#Posterior.noise"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Posterior.noise" title="Link to this definition">#</a></dt>
+<dd><p>Noise variance of each observation in <code class="docutils literal notranslate"><span class="pre">a</span></code> (original units): the model’s noise
+hyperparameter scaled like the observation, plus the observation’s known <code class="docutils literal notranslate"><span class="pre">noise</span></code> if
+given, as the models add <code class="docutils literal notranslate"><span class="pre">sigma_data</span></code>. The hyperparameter term follows the models’
+rule by the observation’s directions (<code class="docutils literal notranslate"><span class="pre">a.factors</span></code>): <code class="docutils literal notranslate"><span class="pre">prod_t</span> <span class="pre">D_{v_t}^{a_t}</span> <span class="pre">f</span></code> gets
+<code class="docutils literal notranslate"><span class="pre">sigma_y^2</span> <span class="pre">10^(2</span> <span class="pre">params[-1])</span> <span class="pre">prod_t</span> <span class="pre">|v_t</span> <span class="pre">/</span> <span class="pre">sigma_x|^(2</span> <span class="pre">a_t)</span></code>, DEGP’s own noise for
+partial derivatives and GDDEGP’s own for directional derivatives of every order
+(sigma_y = sigma_x = 1 without normalization). Observations built from coefficients
+alone (<code class="docutils literal notranslate"><span class="pre">factors</span></code> None) get each partial’s noise combined like the observation.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Posterior.prior_cov">
+<span class="sig-name descname"><span class="pre">prior_cov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/posterior.html#Posterior.prior_cov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Posterior.prior_cov" title="Link to this definition">#</a></dt>
+<dd><p>Prior covariance (before any training data) between <code class="docutils literal notranslate"><span class="pre">a</span></code> and <code class="docutils literal notranslate"><span class="pre">b</span></code>.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Posterior.reference">
+<span class="sig-name descname"><span class="pre">reference</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X_ref</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weights</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/posterior.html#Posterior.reference"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Posterior.reference" title="Link to this definition">#</a></dt>
+<dd><p>Reference points for IMSE: the integral of the posterior variance of f is
+approximated by sum_r w_r Var_n(f(X_ref[r])).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>X_ref</strong> (<em>ndarray</em><em> of </em><em>shape</em><em> (</em><em>M</em><em>, </em><em>d</em><em>)</em>) – Reference points in original units: Monte Carlo or quasi-Monte Carlo samples of
+the input distribution, a grid, or the points of a data pool.</p></li>
+<li><p><strong>weights</strong> (<em>ndarray</em><em> of </em><em>shape</em><em> (</em><em>M</em><em>,</em><em>)</em><em>, </em><em>optional</em>) – Nonnegative weights (for example input-density values for a PDF-weighted IMSE);
+normalized to sum to one. Uniform by default.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Posterior.var">
+<span class="sig-name descname"><span class="pre">var</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/posterior.html#Posterior.var"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Posterior.var" title="Link to this definition">#</a></dt>
+<dd><p>Posterior variance of each observation in <code class="docutils literal notranslate"><span class="pre">a</span></code>.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="jetgp.active_learning.Reference">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">jetgp.active_learning.</span></span><span class="sig-name descname"><span class="pre">Reference</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">posterior</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">X_ref</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weights</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/posterior.html#Reference"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Reference" title="Link to this definition">#</a></dt>
+<dd><p>Reference points (and weights) for the IMSE criterion. Create with
+<code class="docutils literal notranslate"><span class="pre">Posterior.reference</span></code>.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Reference.best_action">
+<span class="sig-name descname"><span class="pre">best_action</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">actions</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">candidates</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">objective</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bounds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_screen</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">256</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_refine</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/posterior.html#Reference.best_action"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Reference.best_action" title="Link to this definition">#</a></dt>
+<dd><p>Score each action at its candidate points, or search its box, and return the best, with
+the table.</p>
+<p>The gain of an action at a point is the IMSE reduction of its bundle against the current
+data (<code class="docutils literal notranslate"><span class="pre">imse_reductions</span></code>; for <code class="docutils literal notranslate"><span class="pre">Action.best_directional</span></code>, along the best direction, with
+its <code class="docutils literal notranslate"><span class="pre">base</span></code> counted). The score is <code class="docutils literal notranslate"><span class="pre">objective(gains,</span> <span class="pre">costs)</span></code>, by default gain / cost.
+An action made anywhere in a box is searched: <code class="docutils literal notranslate"><span class="pre">n_screen</span></code> points of a scrambled Sobol set
+(<code class="docutils literal notranslate"><span class="pre">seed</span></code>) are scored, the best <code class="docutils literal notranslate"><span class="pre">n_refine</span></code> are refined with L-BFGS-B (finite
+differences, in the box’s unit coordinates, objective scaled by the best screened score),
+and the best of both is kept. Gain landscapes can have several near-equal peaks
+(best-direction gains also have kinks where the direction switches), so a refined optimum
+is the best local peak found, not a guaranteed global one.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>actions</strong> (<em>list</em><em> of </em><a class="reference internal" href="#jetgp.active_learning.Action" title="jetgp.active_learning.Action"><em>Action</em></a>)</p></li>
+<li><p><strong>candidates</strong> (<em>ndarray</em><em> of </em><em>shape</em><em> (</em><em>m</em><em>, </em><em>d</em><em>)</em><em>, </em><em>optional</em>) – Points where the actions can be made, unless an action has its own. For a pool of
+stored or possible runs, <code class="docutils literal notranslate"><span class="pre">post.reference(pool).best_action(actions,</span> <span class="pre">pool)</span></code> also
+measures the IMSE over the pool.</p></li>
+<li><p><strong>objective</strong> (<em>callable</em><em>, </em><em>optional</em>) – <code class="docutils literal notranslate"><span class="pre">objective(gains,</span> <span class="pre">costs)</span> <span class="pre">-&gt;</span> <span class="pre">scores</span></code> on arrays over an action’s points, for example
+<code class="docutils literal notranslate"><span class="pre">lambda</span> <span class="pre">g,</span> <span class="pre">c:</span> <span class="pre">g</span> <span class="pre">-</span> <span class="pre">0.01</span> <span class="pre">*</span> <span class="pre">c</span></code>. Default gain / cost (costs must be positive).</p></li>
+<li><p><strong>bounds</strong> (<em>array-like</em><em> of </em><em>shape</em><em> (</em><em>d</em><em>, </em><em>2</em><em>)</em><em>, </em><em>optional</em>) – Or: the box (lower, upper per input, original units) where the actions can be made,
+unless an action has its own candidates or bounds. Not with <code class="docutils literal notranslate"><span class="pre">candidates</span></code>.</p></li>
+<li><p><strong>n_screen</strong> (<em>int</em><em>, </em><em>optional</em>) – Box search: Sobol points scored (256), best ones refined (3), Sobol seed (0).</p></li>
+<li><p><strong>n_refine</strong> (<em>int</em><em>, </em><em>optional</em>) – Box search: Sobol points scored (256), best ones refined (3), Sobol seed (0).</p></li>
+<li><p><strong>seed</strong> (<em>int</em><em>, </em><em>optional</em>) – Box search: Sobol points scored (256), best ones refined (3), Sobol seed (0).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">best</span></code> (action, index, x, bundle, gain, cost, score, direction, refined) and
+<code class="docutils literal notranslate"><span class="pre">table</span></code> (per action: points, gains, costs, scores, refined, bundles, directions).</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#jetgp.active_learning.ActionResult" title="jetgp.active_learning.ActionResult">ActionResult</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Reference.best_direction">
+<span class="sig-name descname"><span class="pre">best_direction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">given</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">allowed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">noise</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/posterior.html#Reference.best_direction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Reference.best_direction" title="Link to this definition">#</a></dt>
+<dd><p>Direction of the order-k directional derivative at x with the largest IMSE reduction.</p>
+<p>The reduction from observing D_v^k f(x) after the current data and <code class="docutils literal notranslate"><span class="pre">given</span></code> is
+a^T A a / (a^T H a + noise), with a = a(v) the expansion of D_v^k f into order-k
+partials, A = sum_r w_r g(r) g(r)^T, g(r) = Cov_n(f(r), partials | given) and
+H = Cov_n(partials | given). The default noise is the model’s,
+<code class="docutils literal notranslate"><span class="pre">sigma_y^2</span> <span class="pre">10^(2</span> <span class="pre">params[-1])</span> <span class="pre">|v</span> <span class="pre">/</span> <span class="pre">sigma_x|^(2k)</span></code> (<code class="docutils literal notranslate"><span class="pre">Posterior.noise</span></code>). At first order
+a = v and the maximizer is the top generalized eigenvector of (A, H + N), a closed form;
+higher orders are maximized numerically on the unit sphere. With the default noise the
+choice does not depend on the units of the inputs.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>x</strong> (<em>ndarray</em><em> of </em><em>shape</em><em> (</em><em>1</em><em>, </em><em>d</em><em>)</em>) – The point (a new point, or an existing training point).</p></li>
+<li><p><strong>order</strong> (<em>int</em><em>, </em><em>default=1</em>)</p></li>
+<li><p><strong>given</strong> (<a class="reference internal" href="#jetgp.active_learning.Observations" title="jetgp.active_learning.Observations"><em>Observations</em></a><em>, </em><em>optional</em>) – Observations assumed made first, for example <code class="docutils literal notranslate"><span class="pre">Observations.value(x)</span></code> to choose
+the direction to go with a new value. The returned gain is the extra reduction of
+the directional derivative on top of them.</p></li>
+<li><p><strong>allowed</strong> (<em>ndarray</em><em> of </em><em>shape</em><em> (</em><em>m</em><em>, </em><em>d</em><em>)</em><em>, </em><em>optional</em>) – Score only these directions (rows used as given) and return the best: for example
+the coordinate axes, or directions a tool can evaluate.</p></li>
+<li><p><strong>noise</strong> (<em>float</em><em>, </em><em>optional</em>) – Known noise variance of the directional derivative in original units, added to the
+model’s own, as the models add <code class="docutils literal notranslate"><span class="pre">sigma_data</span></code>. By default none. A fixed variance makes the choice
+depend on the units of the inputs.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>v</strong> (<em>ndarray of shape (d,)</em>) – Unit direction (or the chosen row of <code class="docutils literal notranslate"><span class="pre">allowed</span></code>).</p></li>
+<li><p><strong>gain</strong> (<em>float</em>) – Its IMSE reduction (after the current data and <code class="docutils literal notranslate"><span class="pre">given</span></code>).</p></li>
+</ul>
+</p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">v</span><span class="p">,</span> <span class="n">gain</span> <span class="o">=</span> <span class="n">ref</span><span class="o">.</span><span class="n">best_direction</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>                                  
+<span class="gp">&gt;&gt;&gt; </span><span class="n">v</span><span class="p">,</span> <span class="n">gain</span> <span class="o">=</span> <span class="n">ref</span><span class="o">.</span><span class="n">best_direction</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">given</span><span class="o">=</span><span class="n">Observations</span><span class="o">.</span><span class="n">value</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>     
+<span class="gp">&gt;&gt;&gt; </span><span class="n">total</span> <span class="o">=</span> <span class="n">ref</span><span class="o">.</span><span class="n">imse_reduction</span><span class="p">(</span><span class="n">Observations</span><span class="o">.</span><span class="n">value</span><span class="p">(</span><span class="n">x</span><span class="p">))</span> <span class="o">+</span> <span class="n">gain</span>         
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Reference.best_directions">
+<span class="sig-name descname"><span class="pre">best_directions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">given</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">allowed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">noise</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/posterior.html#Reference.best_directions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Reference.best_directions" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">best_direction</span></code> at every point of X (n, d), batched. <code class="docutils literal notranslate"><span class="pre">given</span></code> is None or a
+callable <code class="docutils literal notranslate"><span class="pre">given(x)</span> <span class="pre">-&gt;</span> <span class="pre">Observations</span></code> for the point x (shape (1, d)), for example
+<code class="docutils literal notranslate"><span class="pre">lambda</span> <span class="pre">x:</span> <span class="pre">Observations.value(x)</span></code>. Returns (V, gains).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Reference.imse">
+<span class="sig-name descname"><span class="pre">imse</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/posterior.html#Reference.imse"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Reference.imse" title="Link to this definition">#</a></dt>
+<dd><p>Current integrated posterior variance of f: sum_r w_r Var_n(f(r)).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Reference.imse_reduction">
+<span class="sig-name descname"><span class="pre">imse_reduction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">obs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/posterior.html#Reference.imse_reduction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Reference.imse_reduction" title="Link to this definition">#</a></dt>
+<dd><p>Reduction in the integrated variance of f from observing <code class="docutils literal notranslate"><span class="pre">obs</span></code> (any list of
+observations, taken together): sum_r w_r c(r)^T (S + N)^-1 c(r).</p>
+<p>Observations the posterior already knows (S + N below 1e-10 of their prior variance,
+such as a value at a training point when the noise is negligible) add nothing: the
+inverse is taken without them, so their round-off cannot produce a gain.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Reference.imse_reductions">
+<span class="sig-name descname"><span class="pre">imse_reductions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">candidates</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/posterior.html#Reference.imse_reductions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Reference.imse_reductions" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">imse_reduction</span></code> for each observation list in <code class="docutils literal notranslate"><span class="pre">candidates</span></code> (each scored on its
+own, against the current data), as an array.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Reference.select_greedy">
+<span class="sig-name descname"><span class="pre">select_greedy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">candidates</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.99</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_gain</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">closure</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">allowed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/posterior.html#Reference.select_greedy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Reference.select_greedy" title="Link to this definition">#</a></dt>
+<dd><p>Choose which of the candidate observations to train on, one at a time by IMSE.</p>
+<p>Each pick is the candidate whose IMSE reduction, after the picks so far, is largest;
+picking stops when the picks reach <code class="docutils literal notranslate"><span class="pre">fraction</span></code> of the whole bundle’s reduction, after
+<code class="docutils literal notranslate"><span class="pre">k</span></code> picks, or when the best remaining gain is below <code class="docutils literal notranslate"><span class="pre">min_gain</span></code> (whichever comes
+first). One joint covariance of the candidates is computed and updated by rank one per
+pick (a pivoted Cholesky factorization with an IMSE pivot rule).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>candidates</strong> (<a class="reference internal" href="#jetgp.active_learning.Observations" title="jetgp.active_learning.Observations"><em>Observations</em></a>) – For example what tool runs returned: <code class="docutils literal notranslate"><span class="pre">Observations.value(X)</span> <span class="pre">+</span>
+<span class="pre">Observations.gradient(X)</span> <span class="pre">+</span> <span class="pre">Observations.hessian(X)</span></code>. Components are picked singly.</p></li>
+<li><p><strong>fraction</strong> (<em>float</em><em>, </em><em>default 0.99</em>) – Stop once the picks reach this share of the bundle’s IMSE reduction.</p></li>
+<li><p><strong>k</strong> (<em>int</em><em>, </em><em>optional</em>) – Stop after this many picks.</p></li>
+<li><p><strong>min_gain</strong> (<em>float</em><em>, </em><em>optional</em>) – Stop when the best remaining pick would add less than this.</p></li>
+<li><p><strong>closure</strong> (<em>bool</em><em>, </em><em>default False</em>) – Pick a partial derivative only after its lower-order parents at the same point
+(alpha - e_j), as in dimension-adaptive sparse grids. Only parents that are offered and
+not yet picked hold it back: a parent in the training data, or not among the
+candidates, does not.</p></li>
+<li><p><strong>allowed</strong> (<em>callable</em><em>, </em><em>optional</em>) – <code class="docutils literal notranslate"><span class="pre">allowed(selected,</span> <span class="pre">candidate)</span> <span class="pre">-&gt;</span> <span class="pre">bool</span></code> (both Observations; <code class="docutils literal notranslate"><span class="pre">candidate</span></code> of length
+1): any further rule on what may be picked next.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">indices</span></code> and <code class="docutils literal notranslate"><span class="pre">observations</span></code> (in the order picked), <code class="docutils literal notranslate"><span class="pre">gains</span></code> (each pick’s added
+reduction), <code class="docutils literal notranslate"><span class="pre">cumulative</span></code>, <code class="docutils literal notranslate"><span class="pre">total</span></code> (the whole bundle’s reduction), <code class="docutils literal notranslate"><span class="pre">fraction</span></code>
+and <code class="docutils literal notranslate"><span class="pre">stopped_by</span></code>.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#jetgp.active_learning.Selection" title="jetgp.active_learning.Selection">Selection</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="jetgp.active_learning.Selection">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">jetgp.active_learning.</span></span><span class="sig-name descname"><span class="pre">Selection</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">candidates</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">indices</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gains</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">total</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stopped_by</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/selection.html#Selection"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Selection" title="Link to this definition">#</a></dt>
+<dd><p>What <code class="docutils literal notranslate"><span class="pre">Reference.select_greedy</span></code> returns.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="jetgp.active_learning.Selection.indices">
+<span class="sig-name descname"><span class="pre">indices</span></span><a class="headerlink" href="#jetgp.active_learning.Selection.indices" title="Link to this definition">#</a></dt>
+<dd><p>The chosen candidates, in the order picked.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray of int</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="jetgp.active_learning.Selection.observations">
+<span class="sig-name descname"><span class="pre">observations</span></span><a class="headerlink" href="#jetgp.active_learning.Selection.observations" title="Link to this definition">#</a></dt>
+<dd><p>The chosen observations, in that order.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#jetgp.active_learning.Observations" title="jetgp.active_learning.Observations">Observations</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="jetgp.active_learning.Selection.gains">
+<span class="sig-name descname"><span class="pre">gains</span></span><a class="headerlink" href="#jetgp.active_learning.Selection.gains" title="Link to this definition">#</a></dt>
+<dd><p>The IMSE reduction each pick added after the earlier ones.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="jetgp.active_learning.Selection.cumulative">
+<span class="sig-name descname"><span class="pre">cumulative</span></span><a class="headerlink" href="#jetgp.active_learning.Selection.cumulative" title="Link to this definition">#</a></dt>
+<dd><p>The running total: the reduction of the first i + 1 picks together.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="jetgp.active_learning.Selection.total">
+<span class="sig-name descname"><span class="pre">total</span></span><a class="headerlink" href="#jetgp.active_learning.Selection.total" title="Link to this definition">#</a></dt>
+<dd><p>The reduction of the whole candidate bundle.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="jetgp.active_learning.Selection.stopped_by">
+<span class="sig-name descname"><span class="pre">stopped_by</span></span><a class="headerlink" href="#jetgp.active_learning.Selection.stopped_by" title="Link to this definition">#</a></dt>
+<dd><p>‘fraction’, ‘k’, ‘min_gain’ or ‘exhausted’ (no eligible candidate with a gain left).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="jetgp.active_learning.Selection.fraction">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">fraction</span></span><a class="headerlink" href="#jetgp.active_learning.Selection.fraction" title="Link to this definition">#</a></dt>
+<dd><p>Share of the whole bundle’s reduction the picks reach.</p>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+<section id="actions-and-costs">
+<h2>Actions and costs<a class="headerlink" href="#actions-and-costs" title="Link to this heading">#</a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="jetgp.active_learning.Action">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">jetgp.active_learning.</span></span><span class="sig-name descname"><span class="pre">Action</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">template</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cost</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">candidates</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bounds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/actions.html#Action"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Action" title="Link to this definition">#</a></dt>
+<dd><p>A kind of observation you can make, its cost and where it can be made.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>name</strong> (<em>str</em>) – A label for the action (keys of <code class="docutils literal notranslate"><span class="pre">ActionResult.table</span></code>).</p></li>
+<li><p><strong>template</strong> (callable or <code class="docutils literal notranslate"><span class="pre">Action.best_directional(...)</span></code>) – <code class="docutils literal notranslate"><span class="pre">template(x)</span> <span class="pre">-&gt;</span> <span class="pre">Observations</span></code> for a point x of shape (1, d): the bundle the action
+observes there (for example <code class="docutils literal notranslate"><span class="pre">lambda</span> <span class="pre">x:</span> <span class="pre">Observations.value(x)</span> <span class="pre">+</span> <span class="pre">Observations.gradient(x)</span></code>).
+<code class="docutils literal notranslate"><span class="pre">Action.best_directional(order,</span> <span class="pre">base)</span></code> observes the directional derivative along the
+best IMSE direction at each point instead.</p></li>
+<li><p><strong>cost</strong> (<em>float</em><em>, </em><em>callable</em><em> or </em><em>ndarray</em>) – One form: a number for every point, a function <code class="docutils literal notranslate"><span class="pre">cost(x)</span> <span class="pre">-&gt;</span> <span class="pre">float</span></code> of the point (shape
+(1, d)), or an array with one cost per candidate point (for example stored runs in a
+pool).</p></li>
+<li><p><strong>candidates</strong> (<em>ndarray</em><em> of </em><em>shape</em><em> (</em><em>m</em><em>, </em><em>d</em><em>)</em><em>, </em><em>optional</em>) – The points where this action can be made (for example the existing training points, for
+another derivative there). By default those given to <code class="docutils literal notranslate"><span class="pre">best_action</span></code>.</p></li>
+<li><p><strong>bounds</strong> (<em>array-like</em><em> of </em><em>shape</em><em> (</em><em>d</em><em>, </em><em>2</em><em>)</em><em>, </em><em>optional</em>) – Or: the box (lower, upper per input, original units) where this action can be made
+anywhere; <code class="docutils literal notranslate"><span class="pre">best_action</span></code> searches it. Not with <code class="docutils literal notranslate"><span class="pre">candidates</span></code>, nor with a per-candidate
+cost array.</p></li>
+</ul>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">actions</span> <span class="o">=</span> <span class="p">[</span>                                                       
+<span class="gp">... </span>    <span class="n">Action</span><span class="p">(</span><span class="s2">&quot;new value&quot;</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">Observations</span><span class="o">.</span><span class="n">value</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">cost</span><span class="o">=</span><span class="mf">1.0</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">Action</span><span class="p">(</span><span class="s2">&quot;derivative at a training point&quot;</span><span class="p">,</span> <span class="n">Action</span><span class="o">.</span><span class="n">best_directional</span><span class="p">(</span><span class="n">order</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+<span class="gp">... </span>           <span class="n">cost</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span> <span class="n">candidates</span><span class="o">=</span><span class="n">X_train</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">Action</span><span class="p">(</span><span class="s2">&quot;new value + its best derivative&quot;</span><span class="p">,</span>
+<span class="gp">... </span>           <span class="n">Action</span><span class="o">.</span><span class="n">best_directional</span><span class="p">(</span><span class="n">order</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">base</span><span class="o">=</span><span class="n">Observations</span><span class="o">.</span><span class="n">value</span><span class="p">),</span> <span class="n">cost</span><span class="o">=</span><span class="mf">1.4</span><span class="p">),</span>
+<span class="gp">... </span><span class="p">]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">result</span> <span class="o">=</span> <span class="n">post</span><span class="o">.</span><span class="n">reference</span><span class="p">(</span><span class="n">pool</span><span class="p">)</span><span class="o">.</span><span class="n">best_action</span><span class="p">(</span><span class="n">actions</span><span class="p">,</span> <span class="n">pool</span><span class="p">)</span>          
+<span class="gp">&gt;&gt;&gt; </span><span class="n">result</span><span class="o">.</span><span class="n">best</span><span class="p">[</span><span class="s2">&quot;action&quot;</span><span class="p">],</span> <span class="n">result</span><span class="o">.</span><span class="n">best</span><span class="p">[</span><span class="s2">&quot;x&quot;</span><span class="p">],</span> <span class="n">result</span><span class="o">.</span><span class="n">best</span><span class="p">[</span><span class="s2">&quot;gain&quot;</span><span class="p">]</span>      
+</pre></div>
+</div>
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.Action.best_directional">
+<em class="property"><span class="pre">static</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">best_directional</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">base</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/actions.html#Action.best_directional"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.Action.best_directional" title="Link to this definition">#</a></dt>
+<dd><p>Template: the directional derivative of the given order along the best IMSE direction at
+each candidate point (closed form at first order, <code class="docutils literal notranslate"><span class="pre">Reference.best_directions</span></code>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">base</span></code>, a function <code class="docutils literal notranslate"><span class="pre">base(x)</span> <span class="pre">-&gt;</span> <span class="pre">Observations</span></code> (for example <code class="docutils literal notranslate"><span class="pre">Observations.value</span></code> for
+a new point), is observed with it: the bundle is <code class="docutils literal notranslate"><span class="pre">base(x)</span></code> plus the derivative, and the
+gain counts both. Observations already made belong in the model, not in <code class="docutils literal notranslate"><span class="pre">base</span></code>.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="jetgp.active_learning.ActionResult">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">jetgp.active_learning.</span></span><span class="sig-name descname"><span class="pre">ActionResult</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">table</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/actions.html#ActionResult"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.ActionResult" title="Link to this definition">#</a></dt>
+<dd><p>What <code class="docutils literal notranslate"><span class="pre">Reference.best_action</span></code> returns.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="jetgp.active_learning.ActionResult.best">
+<span class="sig-name descname"><span class="pre">best</span></span><a class="headerlink" href="#jetgp.active_learning.ActionResult.best" title="Link to this definition">#</a></dt>
+<dd><p>The best (action, point): <code class="docutils literal notranslate"><span class="pre">action</span></code> (name), <code class="docutils literal notranslate"><span class="pre">index</span></code> (in that action’s row of the
+table), <code class="docutils literal notranslate"><span class="pre">x</span></code> (shape (1, d)), <code class="docutils literal notranslate"><span class="pre">bundle</span></code> (Observations), <code class="docutils literal notranslate"><span class="pre">gain</span></code>, <code class="docutils literal notranslate"><span class="pre">cost</span></code>, <code class="docutils literal notranslate"><span class="pre">score</span></code>,
+<code class="docutils literal notranslate"><span class="pre">direction</span></code> for <code class="docutils literal notranslate"><span class="pre">best_directional</span></code> actions (else None), and <code class="docutils literal notranslate"><span class="pre">refined</span></code> (whether a
+point found by refinement in a box).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="jetgp.active_learning.ActionResult.table">
+<span class="sig-name descname"><span class="pre">table</span></span><a class="headerlink" href="#jetgp.active_learning.ActionResult.table" title="Link to this definition">#</a></dt>
+<dd><p>For each action name: <code class="docutils literal notranslate"><span class="pre">candidates</span></code> (its candidate points, or for a box the screened
+points then the refined ones), <code class="docutils literal notranslate"><span class="pre">gains</span></code>, <code class="docutils literal notranslate"><span class="pre">costs</span></code>, <code class="docutils literal notranslate"><span class="pre">scores</span></code>, <code class="docutils literal notranslate"><span class="pre">refined</span></code> (arrays over
+them), <code class="docutils literal notranslate"><span class="pre">bundles</span></code> (list) and <code class="docutils literal notranslate"><span class="pre">directions</span></code> (array, or None).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+<section id="module-jetgp.active_learning.directions">
+<span id="directions"></span><h2>Directions<a class="headerlink" href="#module-jetgp.active_learning.directions" title="Link to this heading">#</a></h2>
+<p>Best directions for directional-derivative observations, under IMSE or MSE.</p>
+<p>A directional derivative of order k along a unit vector v is a linear combination of the
+order-k partial derivatives, D_v^k f = a(v)^T p with p the partials and a(v)_alpha =
+k!/alpha! v^alpha. With g(r) = Cov_n(f(r), p) and H = Cov_n(p) (both conditioned on any
+observations given first), its IMSE reduction is</p>
+<blockquote>
+<div><p>a^T A a / (a^T H a + noise(a)),   A = sum_r w_r g(r) g(r)^T,</p>
+</div></blockquote>
+<p>and its MSE score is a^T H a / s_k. The default noise is the model’s, c (v^T S v)^k
+(c = nugget sigma_y^2, S = diag(1 / sigma_x^2)). At first order a = v, the noise is v^T (c S) v,
+and the IMSE problem is a generalized Rayleigh quotient whose maximizer is the top generalized
+eigenvector of (A, H + c S); MSE’s is the top eigenvector of H.
+Higher orders are maximized numerically on the unit sphere; a finite set of allowed directions
+is scored directly.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="jetgp.active_learning.directions.best_direction">
+<span class="sig-prename descclassname"><span class="pre">jetgp.active_learning.directions.</span></span><span class="sig-name descname"><span class="pre">best_direction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">score_terms</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alphas</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">allowed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">numerical</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_random</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/directions.html#best_direction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.directions.best_direction" title="Link to this definition">#</a></dt>
+<dd><p>Maximize score(v) = num(a(v)) / den(a(v)) over unit v, or over the rows of <code class="docutils literal notranslate"><span class="pre">allowed</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>score_terms</strong> (<em>dict</em>) – <code class="docutils literal notranslate"><span class="pre">&quot;num&quot;</span></code>: (p, p) matrix of the numerator a^T num a; <code class="docutils literal notranslate"><span class="pre">&quot;den&quot;</span></code>: (p, p) matrix of the
+denominator a^T den a (noise included when it is a^T N a); <code class="docutils literal notranslate"><span class="pre">&quot;den_v&quot;</span></code>: optional
+<code class="docutils literal notranslate"><span class="pre">(S,</span> <span class="pre">c)</span></code> adding c (v^T diag(S) v)^k to the denominator (the model’s noise of D_v^k f,
+S = 1 / sigma_x^2); <code class="docutils literal notranslate"><span class="pre">&quot;den_const&quot;</span></code>: float added to the denominator (a fixed noise
+variance; 0 by default); <code class="docutils literal notranslate"><span class="pre">&quot;scale&quot;</span></code>: float dividing the score (MSE’s s_k; 1 by
+default).</p></li>
+<li><p><strong>order</strong> (<em>int</em>)</p></li>
+<li><p><strong>alphas</strong> (<em>list</em><em> of </em><em>tuple</em>) – The order-k multi-indices (<code class="docutils literal notranslate"><span class="pre">order_alphas</span></code>).</p></li>
+<li><p><strong>allowed</strong> (<em>ndarray</em><em> of </em><em>shape</em><em> (</em><em>m</em><em>, </em><em>d</em><em>)</em><em>, </em><em>optional</em>)</p></li>
+<li><p><strong>numerical</strong> (<em>bool</em><em>, </em><em>default=False</em>) – Use the numerical search at first order too (for tests).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>v</strong> (<em>ndarray of shape (d,)</em>) – A unit vector, or the chosen row of <code class="docutils literal notranslate"><span class="pre">allowed</span></code> as given.</p></li>
+<li><p><strong>score</strong> (<em>float</em>)</p></li>
+</ul>
+</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="jetgp.active_learning.directions.condition">
+<span class="sig-prename descclassname"><span class="pre">jetgp.active_learning.directions.</span></span><span class="sig-name descname"><span class="pre">condition</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">C_rZ</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">S_ZZ</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">noise_Z</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_given</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior_Z</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/directions.html#condition"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.directions.condition" title="Link to this definition">#</a></dt>
+<dd><p>Condition the trailing observations of a bundle on its first <code class="docutils literal notranslate"><span class="pre">n_given</span></code> (with noise).</p>
+<p>C_rZ is Cov(f(refs), Z) (rows may be empty), S_ZZ = Cov(Z, Z), noise_Z the noise
+variances, prior_Z the prior variances (given observations already known condition
+nothing; see <code class="docutils literal notranslate"><span class="pre">_solve</span></code>; unused when <code class="docutils literal notranslate"><span class="pre">n_given</span></code> is 0). Returns Cov(f(refs), P | G) and
+Cov(P, P | G) for the trailing block P.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="jetgp.active_learning.directions.direction_coefficients">
+<span class="sig-prename descclassname"><span class="pre">jetgp.active_learning.directions.</span></span><span class="sig-name descname"><span class="pre">direction_coefficients</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">V</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alphas</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/directions.html#direction_coefficients"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.directions.direction_coefficients" title="Link to this definition">#</a></dt>
+<dd><p>a[i, m] = k!/alpha_m! * V[i]^alpha_m: D_v^k f in terms of the order-k partials.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="jetgp.active_learning.directions.order_alphas">
+<span class="sig-prename descclassname"><span class="pre">jetgp.active_learning.directions.</span></span><span class="sig-name descname"><span class="pre">order_alphas</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">d</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/directions.html#order_alphas"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.directions.order_alphas" title="Link to this definition">#</a></dt>
+<dd><p>The multi-indices of order k in d inputs, in combinations-with-replacement order.</p>
+</dd></dl>
+
+</section>
+<section id="module-jetgp.active_learning.adapters">
+<span id="adapters"></span><h2>Adapters<a class="headerlink" href="#module-jetgp.active_learning.adapters" title="Link to this heading">#</a></h2>
+<p>Adapters: posterior covariances of observations from a JetGP model.</p>
+<p>The reference adapters ask the model’s own <code class="docutils literal notranslate"><span class="pre">predict(...,</span> <span class="pre">return_full_cov=True)</span></code> for the joint
+posterior covariance of values and partial derivatives at a set of points, and combine rows
+linearly for directional derivatives. They are exact and support any derivative order the model
+can predict (<code class="docutils literal notranslate"><span class="pre">predict</span></code> raises its OTI order as needed), but slow: every call predicts every
+requested derivative at every point in it. Faster adapters will follow per model; these are the
+references they are tested against.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">PredictAdapter</span></code>: the DEGP family (DEGP, and SDEGP with <code class="docutils literal notranslate"><span class="pre">submodel_type='degp'</span></code> through its
+full prediction model), which predicts partial derivatives directly.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">GDDEGPAdapter</span></code>: GDDEGP (and SDEGP with <code class="docutils literal notranslate"><span class="pre">submodel_type='gddegp'</span></code>), which predicts
+directional derivatives along a ray given at each test point. It gets every order-k partial
+from one ray slot by polarization: each point is repeated once per direction of a unisolvent
+set, and the partials are solved from the directional derivatives.</p></li>
+</ul>
+<dl class="py class">
+<dt class="sig sig-object py" id="jetgp.active_learning.adapters.GDDEGPAdapter">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">jetgp.active_learning.adapters.</span></span><span class="sig-name descname"><span class="pre">GDDEGPAdapter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/adapters.html#GDDEGPAdapter"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.adapters.GDDEGPAdapter" title="Link to this definition">#</a></dt>
+<dd><p>Posterior covariances through GDDEGP’s <code class="docutils literal notranslate"><span class="pre">predict(...,</span> <span class="pre">return_full_cov=True)</span></code>.</p>
+<p>GDDEGP predicts directional derivatives D_u^k f along a ray u given at each test point. The
+adapter gets every order-k partial from one ray slot by polarization: each point is repeated
+once per direction u_c of the simplex lattice <code class="docutils literal notranslate"><span class="pre">{beta</span> <span class="pre">:</span> <span class="pre">|beta|</span> <span class="pre">=</span> <span class="pre">K}</span></code> (normalized; K the highest
+order needed), and since</p>
+<blockquote>
+<div><p>D_u^k f = sum_alpha k!/alpha! u^alpha d^alpha f,</p>
+</div></blockquote>
+<p>the partials of every order k &lt;= K follow from the D_{u_c}^k f by a linear solve (exact for
+k = K, least squares for k &lt; K: the lattice is unisolvent for forms of degree K, hence for
+lower degrees). The directions are taken in the model’s scaled inputs (each input divided by
+its spread), where the solve is well conditioned (condition number below 70 up to d = 8,
+K = 4). A point therefore costs C(d + K - 1, K) test points: d at first order.</p>
+<p>The model needs at least one ray slot (<code class="docutils literal notranslate"><span class="pre">n_bases</span> <span class="pre">&gt;=</span> <span class="pre">2</span></code>) to score derivatives. A model
+trained on values only has none unless built with <code class="docutils literal notranslate"><span class="pre">n_bases=2</span></code>.</p>
+<p>Noise of new observations: as for every model (<code class="docutils literal notranslate"><span class="pre">Posterior.noise</span></code>), the models’ rule by
+the observation’s directions, plus any known noise: GDDEGP’s own noise for directional
+derivatives of every order.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>model</strong> (<a class="reference internal" href="full_gddegp.html#jetgp.full_gddegp.gddegp.gddegp" title="jetgp.full_gddegp.gddegp.gddegp"><em>jetgp.full_gddegp.gddegp.gddegp</em></a>)</p></li>
+<li><p><strong>params</strong> (<em>ndarray</em>) – The model’s log10 hyperparameters (as passed to <code class="docutils literal notranslate"><span class="pre">predict</span></code>).</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.adapters.GDDEGPAdapter.copies">
+<span class="sig-name descname"><span class="pre">copies</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">alphas</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/adapters.html#GDDEGPAdapter.copies"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.adapters.GDDEGPAdapter.copies" title="Link to this definition">#</a></dt>
+<dd><p>Test points a predict call spends on each point whose partials <code class="docutils literal notranslate"><span class="pre">alphas</span></code> are needed.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.adapters.GDDEGPAdapter.directions">
+<span class="sig-name descname"><span class="pre">directions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">K</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/adapters.html#GDDEGPAdapter.directions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.adapters.GDDEGPAdapter.directions" title="Link to this definition">#</a></dt>
+<dd><p>Unit lattice directions <code class="docutils literal notranslate"><span class="pre">{beta</span> <span class="pre">/</span> <span class="pre">|beta|</span> <span class="pre">:</span> <span class="pre">|beta|</span> <span class="pre">=</span> <span class="pre">K}</span></code> in scaled inputs, (m, d).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.adapters.GDDEGPAdapter.points_per_call">
+<span class="sig-name descname"><span class="pre">points_per_call</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">alphas</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/adapters.html#GDDEGPAdapter.points_per_call"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.adapters.GDDEGPAdapter.points_per_call" title="Link to this definition">#</a></dt>
+<dd><p>Test points (copies included) per predict call within utils.PREDICT_MEMORY_BYTES.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="jetgp.active_learning.adapters.PredictAdapter">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">jetgp.active_learning.adapters.</span></span><span class="sig-name descname"><span class="pre">PredictAdapter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/adapters.html#PredictAdapter"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.adapters.PredictAdapter" title="Link to this definition">#</a></dt>
+<dd><p>Posterior covariances through <code class="docutils literal notranslate"><span class="pre">predict(...,</span> <span class="pre">return_full_cov=True)</span></code> (DEGP family).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>model</strong> (<a class="reference internal" href="full_degp.html#jetgp.full_degp.degp.degp" title="jetgp.full_degp.degp.degp"><em>jetgp.full_degp.degp.degp</em></a>)</p></li>
+<li><p><strong>params</strong> (<em>ndarray</em>) – The model’s log10 hyperparameters (as passed to <code class="docutils literal notranslate"><span class="pre">predict</span></code>).</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.adapters.PredictAdapter.copies">
+<span class="sig-name descname"><span class="pre">copies</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">alphas</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/adapters.html#PredictAdapter.copies"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.adapters.PredictAdapter.copies" title="Link to this definition">#</a></dt>
+<dd><p>Test points a predict call spends on each point whose partials <code class="docutils literal notranslate"><span class="pre">alphas</span></code> are needed.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.adapters.PredictAdapter.cov">
+<span class="sig-name descname"><span class="pre">cov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/adapters.html#PredictAdapter.cov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.adapters.PredictAdapter.cov" title="Link to this definition">#</a></dt>
+<dd><p>Covariance between observation lists a and b (posterior unless prior=True).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.adapters.PredictAdapter.cross_values">
+<span class="sig-name descname"><span class="pre">cross_values</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">obs_groups</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/adapters.html#PredictAdapter.cross_values"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.adapters.PredictAdapter.cross_values" title="Link to this definition">#</a></dt>
+<dd><p>Cov(f(X), z) for every observation list in obs_groups, and Cov(z, z) within each.</p>
+<p>Returns two lists: (n_X x len(z)) cross-covariances and (len(z) x len(z)) covariances.
+Candidates are grouped so each predict call holds a block of X plus a group of
+candidate points.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.adapters.PredictAdapter.input_scales">
+<span class="sig-name descname"><span class="pre">input_scales</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/adapters.html#PredictAdapter.input_scales"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.adapters.PredictAdapter.input_scales" title="Link to this definition">#</a></dt>
+<dd><p>Spread of each input in the training data: the model’s sigmas_x when it normalizes,
+else the standard deviation of its training inputs (1 where an input is constant).
+Lengths measured in these units do not change when an input’s units change.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.adapters.PredictAdapter.noise">
+<span class="sig-name descname"><span class="pre">noise</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/adapters.html#PredictAdapter.noise"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.adapters.PredictAdapter.noise" title="Link to this definition">#</a></dt>
+<dd><p>Noise variance of each observation in original units: the model’s noise hyperparameter
+scaled like the observation, plus the observation’s known noise if given (as the models
+add <code class="docutils literal notranslate"><span class="pre">sigma_data</span></code>). With known directions (<code class="docutils literal notranslate"><span class="pre">a.factors</span></code>), the models’ rule: a
+derivative along v_t of orders a_t gets <code class="docutils literal notranslate"><span class="pre">nugget</span> <span class="pre">sigma_y^2</span> <span class="pre">prod_t</span> <span class="pre">|v_t</span> <span class="pre">/</span> <span class="pre">sigma_x|^(2</span> <span class="pre">a_t)</span></code>
+(DEGP’s own for partials, GDDEGP’s own for directional derivatives). Without, each
+partial’s noise combined like the observation.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.adapters.PredictAdapter.noise_rule">
+<span class="sig-name descname"><span class="pre">noise_rule</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/adapters.html#PredictAdapter.noise_rule"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.adapters.PredictAdapter.noise_rule" title="Link to this definition">#</a></dt>
+<dd><p>(c, S): the model’s noise of <code class="docutils literal notranslate"><span class="pre">prod_t</span> <span class="pre">D_{v_t}^{a_t}</span> <span class="pre">f</span></code> is
+<code class="docutils literal notranslate"><span class="pre">c</span> <span class="pre">*</span> <span class="pre">prod_t</span> <span class="pre">(v_t^T</span> <span class="pre">diag(S)</span> <span class="pre">v_t)^{a_t}</span></code> in original units (c = nugget sigma_y^2,
+S = 1 / sigma_x^2 with normalize=True; c = nugget, S = 1 otherwise).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.adapters.PredictAdapter.points_per_call">
+<span class="sig-name descname"><span class="pre">points_per_call</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">alphas</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/adapters.html#PredictAdapter.points_per_call"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.adapters.PredictAdapter.points_per_call" title="Link to this definition">#</a></dt>
+<dd><p>Test points per predict call so its arrays stay within utils.PREDICT_MEMORY_BYTES.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.adapters.PredictAdapter.value_variance">
+<span class="sig-name descname"><span class="pre">value_variance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/adapters.html#PredictAdapter.value_variance"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.adapters.PredictAdapter.value_variance" title="Link to this definition">#</a></dt>
+<dd><p>Posterior variance of f at the points X (predict’s fast diagonal path).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.adapters.PredictAdapter.var">
+<span class="sig-name descname"><span class="pre">var</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/adapters.html#PredictAdapter.var"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.adapters.PredictAdapter.var" title="Link to this definition">#</a></dt>
+<dd><p>Variance of each observation in a (posterior unless prior=True).</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="jetgp.active_learning.adapters.adapter_for">
+<span class="sig-prename descclassname"><span class="pre">jetgp.active_learning.adapters.</span></span><span class="sig-name descname"><span class="pre">adapter_for</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/adapters.html#adapter_for"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.adapters.adapter_for" title="Link to this definition">#</a></dt>
+<dd><p>The adapter for <code class="docutils literal notranslate"><span class="pre">model</span></code>; raises NotImplementedError for models not supported yet.</p>
+</dd></dl>
+
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="full_gddegp.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Full GDDEGP</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="hyperparameter_optimizers.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Hyperparameter Optimizers</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <div class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+  <div class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav class="bd-toc-nav page-toc">
+    <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#observations">Observations</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations"><code class="docutils literal notranslate"><span class="pre">Observations</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.points"><code class="docutils literal notranslate"><span class="pre">Observations.points</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.functionals"><code class="docutils literal notranslate"><span class="pre">Observations.functionals</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.labels"><code class="docutils literal notranslate"><span class="pre">Observations.labels</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.noise"><code class="docutils literal notranslate"><span class="pre">Observations.noise</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.factors"><code class="docutils literal notranslate"><span class="pre">Observations.factors</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.components"><code class="docutils literal notranslate"><span class="pre">Observations.components()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.d"><code class="docutils literal notranslate"><span class="pre">Observations.d</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.directional"><code class="docutils literal notranslate"><span class="pre">Observations.directional()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.gradient"><code class="docutils literal notranslate"><span class="pre">Observations.gradient()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.hessian"><code class="docutils literal notranslate"><span class="pre">Observations.hessian()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.jet"><code class="docutils literal notranslate"><span class="pre">Observations.jet()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.main_terms"><code class="docutils literal notranslate"><span class="pre">Observations.main_terms()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.orders"><code class="docutils literal notranslate"><span class="pre">Observations.orders</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.partial"><code class="docutils literal notranslate"><span class="pre">Observations.partial()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Observations.value"><code class="docutils literal notranslate"><span class="pre">Observations.value()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.observations.alpha_from_spec"><code class="docutils literal notranslate"><span class="pre">alpha_from_spec()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.observations.spec_from_alpha"><code class="docutils literal notranslate"><span class="pre">spec_from_alpha()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#posterior-and-reference-points">Posterior and reference points</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior"><code class="docutils literal notranslate"><span class="pre">Posterior</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.add"><code class="docutils literal notranslate"><span class="pre">Posterior.add()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.best_direction"><code class="docutils literal notranslate"><span class="pre">Posterior.best_direction()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.best_directions"><code class="docutils literal notranslate"><span class="pre">Posterior.best_directions()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.condition"><code class="docutils literal notranslate"><span class="pre">Posterior.condition()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.conditioned_on"><code class="docutils literal notranslate"><span class="pre">Posterior.conditioned_on</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.cov"><code class="docutils literal notranslate"><span class="pre">Posterior.cov()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.mse"><code class="docutils literal notranslate"><span class="pre">Posterior.mse()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.noise"><code class="docutils literal notranslate"><span class="pre">Posterior.noise()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.prior_cov"><code class="docutils literal notranslate"><span class="pre">Posterior.prior_cov()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.reference"><code class="docutils literal notranslate"><span class="pre">Posterior.reference()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Posterior.var"><code class="docutils literal notranslate"><span class="pre">Posterior.var()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Reference"><code class="docutils literal notranslate"><span class="pre">Reference</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Reference.best_action"><code class="docutils literal notranslate"><span class="pre">Reference.best_action()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Reference.best_direction"><code class="docutils literal notranslate"><span class="pre">Reference.best_direction()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Reference.best_directions"><code class="docutils literal notranslate"><span class="pre">Reference.best_directions()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Reference.imse"><code class="docutils literal notranslate"><span class="pre">Reference.imse()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Reference.imse_reduction"><code class="docutils literal notranslate"><span class="pre">Reference.imse_reduction()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Reference.imse_reductions"><code class="docutils literal notranslate"><span class="pre">Reference.imse_reductions()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Reference.select_greedy"><code class="docutils literal notranslate"><span class="pre">Reference.select_greedy()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Selection"><code class="docutils literal notranslate"><span class="pre">Selection</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Selection.indices"><code class="docutils literal notranslate"><span class="pre">Selection.indices</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Selection.observations"><code class="docutils literal notranslate"><span class="pre">Selection.observations</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Selection.gains"><code class="docutils literal notranslate"><span class="pre">Selection.gains</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Selection.cumulative"><code class="docutils literal notranslate"><span class="pre">Selection.cumulative</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Selection.total"><code class="docutils literal notranslate"><span class="pre">Selection.total</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Selection.stopped_by"><code class="docutils literal notranslate"><span class="pre">Selection.stopped_by</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Selection.fraction"><code class="docutils literal notranslate"><span class="pre">Selection.fraction</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#actions-and-costs">Actions and costs</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Action"><code class="docutils literal notranslate"><span class="pre">Action</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.Action.best_directional"><code class="docutils literal notranslate"><span class="pre">Action.best_directional()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.ActionResult"><code class="docutils literal notranslate"><span class="pre">ActionResult</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.ActionResult.best"><code class="docutils literal notranslate"><span class="pre">ActionResult.best</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.ActionResult.table"><code class="docutils literal notranslate"><span class="pre">ActionResult.table</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-jetgp.active_learning.directions">Directions</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.directions.best_direction"><code class="docutils literal notranslate"><span class="pre">best_direction()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.directions.condition"><code class="docutils literal notranslate"><span class="pre">condition()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.directions.direction_coefficients"><code class="docutils literal notranslate"><span class="pre">direction_coefficients()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.directions.order_alphas"><code class="docutils literal notranslate"><span class="pre">order_alphas()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-jetgp.active_learning.adapters">Adapters</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.GDDEGPAdapter"><code class="docutils literal notranslate"><span class="pre">GDDEGPAdapter</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.GDDEGPAdapter.copies"><code class="docutils literal notranslate"><span class="pre">GDDEGPAdapter.copies()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.GDDEGPAdapter.directions"><code class="docutils literal notranslate"><span class="pre">GDDEGPAdapter.directions()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.GDDEGPAdapter.points_per_call"><code class="docutils literal notranslate"><span class="pre">GDDEGPAdapter.points_per_call()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter"><code class="docutils literal notranslate"><span class="pre">PredictAdapter</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.copies"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.copies()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.cov"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.cov()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.cross_values"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.cross_values()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.input_scales"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.input_scales()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.noise"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.noise()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.noise_rule"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.noise_rule()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.points_per_call"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.points_per_call()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.value_variance"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.value_variance()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.var"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.var()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.adapter_for"><code class="docutils literal notranslate"><span class="pre">adapter_for()</span></code></a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Samuel Roberts
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2025, Samuel Roberts.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script src="../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b"></script>
+<script src="../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

@@ -178,7 +178,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../theory/derivative_screening.html">Derivative Screening</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../theory/active_learning.html">Cost-Aware Active Learning with Directional Derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/observation_noise.html">Note on Observation Noise</a></li>
@@ -191,6 +191,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../api/weighted_degp.html">Weighted DEGP (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/full_ddegp.html">Full DDEGP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/active_learning.html">Active Learning</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/utilities_and_helpers.html">Utilities and Helpers</a></li>
 </ul>
@@ -219,9 +220,10 @@
 <li class="toctree-l2"><a class="reference internal" href="../../JetGP_module_examples/wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../JetGP_module_examples/sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../JetGP_module_examples/active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/active_learning_branin_hoo.html">Cost-Aware Active Learning on the 2D Branin-Hoo Function</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/active_learning_cost_comparison.html">Budgeted Cost-Aware Policy Comparison</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/hypad_naive_vs_costaware.html">Naive Gradient-Enhanced Baseline vs. Cost-Aware Active Learning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
 </ul>
@@ -799,7 +801,9 @@ New best for swarm at iteration 5: [-0.74299303 -0.45405842 -0.54662726 -0.60357
 </div>
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 5: [-0.74299303 -0.45405842 -0.54662726 -0.60357143  2.85565382 -4.63862817] 469.6228926068309
 New best for swarm at iteration 6: [-0.42355832 -0.58898204 -0.4120302  -0.50087364  2.15387536 -5.21676809] 457.9643557014328
-New best for swarm at iteration 6: [-0.96324501 -0.63163179 -0.9774898  -0.7407199   3.70552312 -4.90592171] 337.41294918720473
+</pre></div>
+</div>
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 6: [-0.96324501 -0.63163179 -0.9774898  -0.7407199   3.70552312 -4.90592171] 337.41294918720473
 </pre></div>
 </div>
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 6: [-0.96324501 -0.63163179 -0.9774898  -0.7407199   3.70552312 -4.90592171] 337.41294918720473
@@ -824,7 +828,9 @@ New best for swarm at iteration 11: [-0.87439975 -0.93464544 -0.90182491 -0.8880
 </div>
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 11: [-0.87439975 -0.93464544 -0.90182491 -0.88809714  3.66604648 -4.88837615] -30.897352294222344
 New best for swarm at iteration 12: [-0.88311934 -0.96414665 -0.90999153 -0.9074942   3.73515762 -4.2163338 ] -34.54661634700665
-New best for swarm at iteration 12: [-0.88732138 -0.89684952 -0.92591259 -0.90168838  3.70264262 -4.978146  ] -36.86771938882055
+</pre></div>
+</div>
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 12: [-0.88732138 -0.89684952 -0.92591259 -0.90168838  3.70264262 -4.978146  ] -36.86771938882055
 </pre></div>
 </div>
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 12: [-0.90741169 -0.91571044 -0.89118043 -0.90647772  3.73516103 -4.95239336] -45.36753399888113
@@ -848,7 +854,9 @@ New best for swarm at iteration 16: [-0.93681474 -0.94399511 -0.90510422 -0.9279
 </div>
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 16: [-0.92197    -0.93775438 -0.91091677 -0.9323509   3.76523934 -4.83373473] -65.3640134732862
 New best for swarm at iteration 16: [-0.93062802 -0.93896959 -0.92036974 -0.91605009  3.81148785 -4.98282565] -66.74801360251115
-Best after iteration 16: [-0.93062802 -0.93896959 -0.92036974 -0.91605009  3.81148785 -4.98282565] -66.74801360251115
+</pre></div>
+</div>
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 16: [-0.93062802 -0.93896959 -0.92036974 -0.91605009  3.81148785 -4.98282565] -66.74801360251115
 </pre></div>
 </div>
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 17: [-0.93062802 -0.93896959 -0.92036974 -0.91605009  3.81148785 -4.98282565] -66.74801360251115
@@ -898,7 +906,7 @@ Best after iteration 30: [-0.93659587 -0.93653128 -0.92491753 -0.92548683  3.809
 Stopping: maximum iterations reached --&gt; 30
 </pre></div>
 </div>
-<img alt="../../_images/DEGP_4d_sparse_8_32.png" src="../../_images/DEGP_4d_sparse_8_32.png" />
+<img alt="../../_images/DEGP_4d_sparse_8_35.png" src="../../_images/DEGP_4d_sparse_8_35.png" />
 </div>
 </div>
 </section>

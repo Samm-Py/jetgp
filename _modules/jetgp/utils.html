@@ -177,7 +177,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../theory/derivative_screening.html">Derivative Screening</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../theory/active_learning.html">Cost-Aware Active Learning with Directional Derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/observation_noise.html">Note on Observation Noise</a></li>
@@ -190,6 +190,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../api/weighted_degp.html">Weighted DEGP (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/full_ddegp.html">Full DDEGP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/active_learning.html">Active Learning</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/utilities_and_helpers.html">Utilities and Helpers</a></li>
 </ul>
@@ -218,9 +219,10 @@
 <li class="toctree-l2"><a class="reference internal" href="../../JetGP_module_examples/wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../JetGP_module_examples/sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../JetGP_module_examples/active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/active_learning_branin_hoo.html">Cost-Aware Active Learning on the 2D Branin-Hoo Function</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/active_learning_cost_comparison.html">Budgeted Cost-Aware Policy Comparison</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/hypad_naive_vs_costaware.html">Naive Gradient-Enhanced Baseline vs. Cost-Aware Active Learning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
 </ul>
@@ -888,16 +890,32 @@ document.write(`
 
 
 
+<div class="viewcode-block" id="rays_same_at_every_point">
+<a class="viewcode-back" href="../../api/utilities_and_helpers.html#jetgp.utils.rays_same_at_every_point">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">rays_same_at_every_point</span><span class="p">(</span><span class="n">rays</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Whether prediction rays give every test point the same outputs.</span>
+
+<span class="sd">    True when ``rays`` is None (no directional outputs) or every array in it (shape</span>
+<span class="sd">    (d, n_test), one column per test point) repeats one column. Then the prior variances are</span>
+<span class="sd">    the same at every test point (``predict_in_blocks(..., constant_prior=True)``).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">rays</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">all</span><span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">R</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">broadcast_to</span><span class="p">(</span><span class="n">R</span><span class="p">[:,</span> <span class="p">:</span><span class="mi">1</span><span class="p">],</span> <span class="n">R</span><span class="o">.</span><span class="n">shape</span><span class="p">))</span> <span class="k">for</span> <span class="n">R</span> <span class="ow">in</span> <span class="nb">map</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">,</span> <span class="n">rays</span><span class="p">))</span></div>
+
+
+
 <div class="viewcode-block" id="predict_in_blocks">
 <a class="viewcode-back" href="../../api/utilities_and_helpers.html#jetgp.utils.predict_in_blocks">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">predict_in_blocks</span><span class="p">(</span><span class="n">n_test</span><span class="p">,</span> <span class="n">block</span><span class="p">,</span> <span class="n">cross_cov</span><span class="p">,</span> <span class="n">mean_of</span><span class="p">,</span> <span class="n">num_outputs</span><span class="p">,</span> <span class="n">self_cov</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                      <span class="n">explained</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">scale_var</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">diag_block</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+                      <span class="n">explained</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">scale_var</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">diag_block</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">constant_prior</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Posterior mean, and optionally variances, over test points in blocks.</span>
 
 <span class="sd">    Memory stays bounded by the block size whatever the number of test points. Variances need</span>
-<span class="sd">    only the diagonal of the test-test covariance, computed in sub-blocks of ``diag_block``</span>
-<span class="sd">    points, so the full n_test x n_test matrix is never built.</span>
+<span class="sd">    only the diagonal of the test-test covariance (the prior variances). With</span>
+<span class="sd">    ``constant_prior`` it is computed at one test point and reused at every other; otherwise</span>
+<span class="sd">    in sub-blocks of ``diag_block`` points. The full n_test x n_test matrix is never built.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -922,6 +940,11 @@ document.write(`
 <span class="sd">        ``scale_var(var, rows)`` -&gt; variances in original units, same shape.</span>
 <span class="sd">    diag_block : int, optional</span>
 <span class="sd">        Test points per sub-block for the diagonal (see diag_block_size); defaults to block.</span>
+<span class="sd">    constant_prior : bool, default=False</span>
+<span class="sd">        The prior variance of each output is the same at every test point, so compute it at</span>
+<span class="sd">        one point. True for every JetGP kernel (they see only differences of inputs) unless</span>
+<span class="sd">        the outputs differ between test points, as GDDEGP&#39;s per-point rays can: see</span>
+<span class="sd">        rays_same_at_every_point.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -930,6 +953,7 @@ document.write(`
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">diag_block</span> <span class="o">=</span> <span class="n">block</span> <span class="k">if</span> <span class="n">diag_block</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">diag_block</span>
     <span class="n">means</span><span class="p">,</span> <span class="n">variances</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="n">prior_at_one_point</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">for</span> <span class="n">start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n_test</span><span class="p">,</span> <span class="n">block</span><span class="p">):</span>
         <span class="n">rows</span> <span class="o">=</span> <span class="nb">slice</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">start</span> <span class="o">+</span> <span class="n">block</span><span class="p">,</span> <span class="n">n_test</span><span class="p">))</span>
         <span class="n">n_rows</span> <span class="o">=</span> <span class="n">rows</span><span class="o">.</span><span class="n">stop</span> <span class="o">-</span> <span class="n">rows</span><span class="o">.</span><span class="n">start</span>
@@ -937,11 +961,16 @@ document.write(`
         <span class="n">means</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mean_of</span><span class="p">(</span><span class="n">K_s</span><span class="p">,</span> <span class="n">rows</span><span class="p">))</span>
         <span class="k">if</span> <span class="n">self_cov</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">continue</span>
-        <span class="n">prior</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">rows</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">rows</span><span class="o">.</span><span class="n">stop</span><span class="p">,</span> <span class="n">diag_block</span><span class="p">):</span>
-            <span class="n">sub</span> <span class="o">=</span> <span class="nb">slice</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">s</span> <span class="o">+</span> <span class="n">diag_block</span><span class="p">,</span> <span class="n">rows</span><span class="o">.</span><span class="n">stop</span><span class="p">))</span>
-            <span class="n">prior</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">self_cov</span><span class="p">(</span><span class="n">sub</span><span class="p">))</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">num_outputs</span><span class="p">,</span> <span class="n">sub</span><span class="o">.</span><span class="n">stop</span> <span class="o">-</span> <span class="n">sub</span><span class="o">.</span><span class="n">start</span><span class="p">))</span>
-        <span class="n">prior</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">prior</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">constant_prior</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">prior_at_one_point</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">prior_at_one_point</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">self_cov</span><span class="p">(</span><span class="nb">slice</span><span class="p">(</span><span class="n">rows</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">rows</span><span class="o">.</span><span class="n">start</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)))</span>
+            <span class="n">prior</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">prior_at_one_point</span><span class="p">,</span> <span class="n">n_rows</span><span class="p">)</span>  <span class="c1"># output-major, like K_s</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">prior</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">rows</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">rows</span><span class="o">.</span><span class="n">stop</span><span class="p">,</span> <span class="n">diag_block</span><span class="p">):</span>
+                <span class="n">sub</span> <span class="o">=</span> <span class="nb">slice</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">s</span> <span class="o">+</span> <span class="n">diag_block</span><span class="p">,</span> <span class="n">rows</span><span class="o">.</span><span class="n">stop</span><span class="p">))</span>
+                <span class="n">prior</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">self_cov</span><span class="p">(</span><span class="n">sub</span><span class="p">))</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">num_outputs</span><span class="p">,</span> <span class="n">sub</span><span class="o">.</span><span class="n">stop</span> <span class="o">-</span> <span class="n">sub</span><span class="o">.</span><span class="n">start</span><span class="p">))</span>
+            <span class="n">prior</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">prior</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
         <span class="n">var</span> <span class="o">=</span> <span class="n">scale_var</span><span class="p">(</span><span class="n">prior</span> <span class="o">-</span> <span class="n">explained</span><span class="p">(</span><span class="n">K_s</span><span class="p">),</span> <span class="n">rows</span><span class="p">)</span>
         <span class="n">variances</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">var</span><span class="p">,</span> <span class="p">(</span><span class="n">num_outputs</span><span class="p">,</span> <span class="n">n_rows</span><span class="p">)))</span>
     <span class="n">mean</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">means</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
@@ -1340,9 +1369,49 @@ document.write(`
 
 
 
+<div class="viewcode-block" id="normalization_arrays">
+<a class="viewcode-back" href="../../api/utilities_and_helpers.html#jetgp.utils.normalization_arrays">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">normalization_arrays</span><span class="p">(</span><span class="n">normalization</span><span class="p">,</span> <span class="n">d</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Validate fixed normalization statistics and return them as arrays.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    normalization : dict</span>
+<span class="sd">        ``{&quot;mu_x&quot;: (d,), &quot;sigma_x&quot;: (d,), &quot;mu_y&quot;: float, &quot;sigma_y&quot;: float}``: input means and</span>
+<span class="sd">        standard deviations, output mean and standard deviation (a model&#39;s</span>
+<span class="sd">        ``normalization``).</span>
+<span class="sd">    d : int</span>
+<span class="sd">        Number of inputs.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    mu_x, sigma_x : ndarray of shape (1, d)</span>
+<span class="sd">    mu_y, sigma_y : ndarray of shape (1, 1)</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">keys</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;mu_x&quot;</span><span class="p">,</span> <span class="s2">&quot;sigma_x&quot;</span><span class="p">,</span> <span class="s2">&quot;mu_y&quot;</span><span class="p">,</span> <span class="s2">&quot;sigma_y&quot;</span><span class="p">}</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">normalization</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">set</span><span class="p">(</span><span class="n">normalization</span><span class="p">)</span> <span class="o">!=</span> <span class="n">keys</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;normalization must be a dict with the keys </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">keys</span><span class="p">)</span><span class="si">}</span><span class="s2"> &quot;</span>
+                         <span class="s2">&quot;(a model&#39;s .normalization)&quot;</span><span class="p">)</span>
+    <span class="n">mu_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">normalization</span><span class="p">[</span><span class="s2">&quot;mu_x&quot;</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">sigma_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">normalization</span><span class="p">[</span><span class="s2">&quot;sigma_x&quot;</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">mu_y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">normalization</span><span class="p">[</span><span class="s2">&quot;mu_y&quot;</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">sigma_y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">normalization</span><span class="p">[</span><span class="s2">&quot;sigma_y&quot;</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">mu_x</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="n">d</span> <span class="ow">or</span> <span class="n">sigma_x</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="n">d</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;normalization: mu_x and sigma_x need </span><span class="si">{</span><span class="n">d</span><span class="si">}</span><span class="s2"> entries, one per input&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">&quot;mu_x&quot;</span><span class="p">,</span> <span class="n">mu_x</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;sigma_x&quot;</span><span class="p">,</span> <span class="n">sigma_x</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;mu_y&quot;</span><span class="p">,</span> <span class="n">mu_y</span><span class="p">),</span>
+                    <span class="p">(</span><span class="s2">&quot;sigma_y&quot;</span><span class="p">,</span> <span class="n">sigma_y</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">v</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;normalization: </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be finite&quot;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">sigma_x</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">sigma_y</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;normalization: sigma_x and sigma_y must be positive&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">mu_x</span><span class="p">,</span> <span class="n">sigma_x</span><span class="p">,</span> <span class="n">mu_y</span><span class="p">,</span> <span class="n">sigma_y</span></div>
+
+
+
 <div class="viewcode-block" id="normalize_y_data">
 <a class="viewcode-back" href="../../api/utilities_and_helpers.html#jetgp.utils.normalize_y_data">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">normalize_y_data</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">sigma_data</span><span class="p">,</span> <span class="n">der_indices</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">normalize_y_data</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">sigma_data</span><span class="p">,</span> <span class="n">der_indices</span><span class="p">,</span> <span class="n">stats</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Normalize function values, derivatives, and observational noise for training data.</span>
 
@@ -1366,6 +1435,10 @@ document.write(`
 <span class="sd">        the chain-rule factor for derivatives); the input is not modified.</span>
 <span class="sd">    der_indices : list of lists</span>
 <span class="sd">        Multi-index derivative structures for each derivative component.</span>
+<span class="sd">    stats : tuple, optional</span>
+<span class="sd">        Fixed ``(mu_x, sigma_x, mu_y, sigma_y)`` (as ``normalization_arrays`` returns) to use</span>
+<span class="sd">        instead of the statistics of ``X_train`` and ``y_train[0]``: for rebuilding a model</span>
+<span class="sd">        with more data in the same units.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">    -------</span>
@@ -1389,11 +1462,14 @@ document.write(`
 <span class="sd">     std_vec_x, mean_vec_x, noise_std_normalized)</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
-    <span class="n">mean_vec_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># shape: (m, 1)</span>
-    <span class="n">std_vec_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>    <span class="c1"># shape: (m, 1)</span>
+    <span class="k">if</span> <span class="n">stats</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">mean_vec_x</span><span class="p">,</span> <span class="n">std_vec_x</span><span class="p">,</span> <span class="n">mean_vec_y</span><span class="p">,</span> <span class="n">std_vec_y</span> <span class="o">=</span> <span class="n">stats</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">mean_vec_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># shape: (m, 1)</span>
+        <span class="n">std_vec_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>    <span class="c1"># shape: (m, 1)</span>
 
-    <span class="n">mean_vec_y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">y_train</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># shape: (m, 1)</span>
-    <span class="n">std_vec_y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">y_train</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>    <span class="c1"># shape: (m, 1)</span>
+        <span class="n">mean_vec_y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">y_train</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># shape: (m, 1)</span>
+        <span class="n">std_vec_y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">y_train</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>    <span class="c1"># shape: (m, 1)</span>
 
     <span class="n">y_train_normalized</span> <span class="o">=</span> <span class="p">(</span><span class="n">y_train</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">mean_vec_y</span><span class="p">)</span><span class="o">/</span><span class="n">std_vec_y</span>
     <span class="n">scales</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span> <span class="o">/</span> <span class="n">std_vec_y</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]]</span>  <span class="c1"># normalized = original * scale, per component</span>
@@ -1426,7 +1502,7 @@ document.write(`
 
 <div class="viewcode-block" id="normalize_y_data_directional">
 <a class="viewcode-back" href="../../api/utilities_and_helpers.html#jetgp.utils.normalize_y_data_directional">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">normalize_y_data_directional</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">sigma_data</span><span class="p">,</span> <span class="n">der_indices</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">normalize_y_data_directional</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">sigma_data</span><span class="p">,</span> <span class="n">der_indices</span><span class="p">,</span> <span class="n">stats</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Normalize function values and **directional derivatives** for training data.</span>
 
@@ -1444,6 +1520,10 @@ document.write(`
 <span class="sd">        - y_train[1:], if present, contain directional derivative values for each direction.</span>
 <span class="sd">    der_indices : list of lists</span>
 <span class="sd">        Directions for directional derivatives (each sublist represents a direction vector).</span>
+
+<span class="sd">    stats : tuple, optional</span>
+<span class="sd">        Fixed ``(mu_x, sigma_x, mu_y, sigma_y)`` (``normalization_arrays``) to use instead of</span>
+<span class="sd">        the statistics of ``X_train`` and ``y_train[0]``.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">    -------</span>
@@ -1463,11 +1543,14 @@ document.write(`
 <span class="sd">    &gt;&gt;&gt; normalize_y_data_directional(X_train, y_train, der_indices=[[[1, 0.5], [2, 0.5]]])</span>
 <span class="sd">    (y_train_normalized, mean_vec_y, std_vec_y, std_vec_x, mean_vec_x)</span>
 <span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">mean_vec_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># shape: (m, 1)</span>
-    <span class="n">std_vec_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>    <span class="c1"># shape: (m, 1)</span>
+    <span class="k">if</span> <span class="n">stats</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>      <span class="c1"># fixed (mu_x, sigma_x, mu_y, sigma_y): normalization_arrays</span>
+        <span class="n">mean_vec_x</span><span class="p">,</span> <span class="n">std_vec_x</span><span class="p">,</span> <span class="n">mean_vec_y</span><span class="p">,</span> <span class="n">std_vec_y</span> <span class="o">=</span> <span class="n">stats</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">mean_vec_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># shape: (m, 1)</span>
+        <span class="n">std_vec_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>    <span class="c1"># shape: (m, 1)</span>
 
-    <span class="n">mean_vec_y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">y_train</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># shape: (m, 1)</span>
-    <span class="n">std_vec_y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">y_train</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>    <span class="c1"># shape: (m, 1)</span>
+        <span class="n">mean_vec_y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">y_train</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>  <span class="c1"># shape: (m, 1)</span>
+        <span class="n">std_vec_y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="n">y_train</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>    <span class="c1"># shape: (m, 1)</span>
 
     <span class="n">y_train_normalized</span> <span class="o">=</span> <span class="p">(</span><span class="n">y_train</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">mean_vec_y</span><span class="p">)</span><span class="o">/</span><span class="n">std_vec_y</span>
 

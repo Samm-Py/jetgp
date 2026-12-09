@@ -177,7 +177,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/derivative_screening.html">Derivative Screening</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../theory/active_learning.html">Cost-Aware Active Learning with Directional Derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/observation_noise.html">Note on Observation Noise</a></li>
@@ -190,6 +190,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../api/weighted_degp.html">Weighted DEGP (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/full_ddegp.html">Full DDEGP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/active_learning.html">Active Learning</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/utilities_and_helpers.html">Utilities and Helpers</a></li>
 </ul>
@@ -218,9 +219,10 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../JetGP_module_examples/wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../JetGP_module_examples/sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/active_learning_branin_hoo.html">Cost-Aware Active Learning on the 2D Branin-Hoo Function</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/active_learning_cost_comparison.html">Budgeted Cost-Aware Policy Comparison</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/hypad_naive_vs_costaware.html">Naive Gradient-Enhanced Baseline vs. Cost-Aware Active Learning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
 </ul>
@@ -386,6 +388,35 @@ document.write(`
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.linalg</span><span class="w"> </span><span class="kn">import</span> <span class="n">cho_solve</span><span class="p">,</span> <span class="n">cho_factor</span><span class="p">,</span> <span class="n">solve_triangular</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 
+<div class="viewcode-block" id="check_ray_locations">
+<a class="viewcode-back" href="../../../api/full_gddegp.html#jetgp.full_gddegp.gddegp.check_ray_locations">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_ray_locations</span><span class="p">(</span><span class="n">flattened_der_indices</span><span class="p">,</span> <span class="n">derivative_locations</span><span class="p">,</span> <span class="n">n_ray_types</span><span class="p">,</span> <span class="n">where</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Refuse derivatives listed at points where one of their ray types is not placed.</span>
+
+<span class="sd">    GDDEGP places ray type t at the points of ``derivative_locations[t - 1]`` (with the columns of</span>
+<span class="sd">    ``rays_list[t - 1]``). A derivative along ray type t listed at another point gets no ray</span>
+<span class="sd">    there: its covariance row is (nearly) zero, the model cannot explain its value, and training</span>
+<span class="sd">    contorts to absorb it (no error was raised before 2026-12-08).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">locs</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">flattened_der_indices</span><span class="p">,</span> <span class="n">derivative_locations</span><span class="p">)):</span>
+        <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">spec</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">t</span> <span class="o">&gt;</span> <span class="n">n_ray_types</span> <span class="ow">or</span> <span class="n">t</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">derivative_locations</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">derivative </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">spec</span><span class="si">}</span><span class="s2">) uses ray type </span><span class="si">{</span><span class="n">t</span><span class="si">}</span><span class="s2">, but only </span><span class="si">{</span><span class="n">n_ray_types</span><span class="si">}</span><span class="s2"> &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;ray arrays are given&quot;</span><span class="p">)</span>
+            <span class="n">placed</span> <span class="o">=</span> <span class="p">{</span><span class="nb">int</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">derivative_locations</span><span class="p">[</span><span class="n">t</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]}</span>
+            <span class="n">missing</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">({</span><span class="nb">int</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">locs</span><span class="p">}</span> <span class="o">-</span> <span class="n">placed</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+                <span class="n">shown</span> <span class="o">=</span> <span class="s2">&quot;, &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">missing</span><span class="p">[:</span><span class="mi">8</span><span class="p">]))</span> <span class="o">+</span> <span class="p">(</span><span class="s2">&quot;, ...&quot;</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">missing</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">8</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">derivative </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">spec</span><span class="si">}</span><span class="s2">) is listed at points [</span><span class="si">{</span><span class="n">shown</span><span class="si">}</span><span class="s2">] where ray type &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">t</span><span class="si">}</span><span class="s2"> is not placed. Ray type </span><span class="si">{</span><span class="n">t</span><span class="si">}</span><span class="s2"> sits at the points of &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;derivative_locations[</span><span class="si">{</span><span class="n">t</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">] (with the columns of the ray array </span><span class="si">{</span><span class="n">t</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">), so a &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;derivative along it must be at a subset of those points.&quot;</span><span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="gddegp">
 <a class="viewcode-back" href="../../../api/full_gddegp.html#jetgp.full_gddegp.gddegp.gddegp">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">gddegp</span><span class="p">:</span>
@@ -405,16 +436,20 @@ document.write(`
 <span class="sd">    n_order : int</span>
 <span class="sd">        Maximum derivative order.</span>
 <span class="sd">    rays_list : list of ndarray</span>
-<span class="sd">        List of ray arrays. rays_list[i] has shape (d, len(derivative_locations[i])).</span>
+<span class="sd">        List of ray arrays. rays_list[i] has shape (d, len(derivative_locations[i])): ray</span>
+<span class="sd">        type t (``rays_list[t - 1]``) is placed at the points of ``derivative_locations[t - 1]``,</span>
+<span class="sd">        so every derivative along ray type t must be listed at a subset of those points (else</span>
+<span class="sd">        ValueError). The usual layout, derivative t along ray type t, satisfies this.</span>
 <span class="sd">    der_indices : list of lists</span>
 <span class="sd">        Derivative multi-indices corresponding to each derivative term.</span>
 <span class="sd">    derivative_locations : list of lists</span>
 <span class="sd">        Which training points have which derivatives.</span>
 <span class="sd">    n_bases : int, optional</span>
-<span class="sd">        Override the OTI space size. By default ``2 * n_direction_types`` (inferred</span>
-<span class="sd">        from ``der_indices``). Pass explicitly when training on function values only</span>
-<span class="sd">        (``der_indices=[]``) and you still want to predict directional derivatives:</span>
-<span class="sd">        set ``n_bases = 2 * n_prediction_direction_types``.</span>
+<span class="sd">        Override the OTI space size used in training. By default ``2 * n_ray_types`` (two</span>
+<span class="sd">        bases per ray type, whatever the orders: higher-order and mixed derivatives along the</span>
+<span class="sd">        same types need no more). ``predict`` grows the space when a call needs more ray</span>
+<span class="sd">        slots. Pass explicitly when training on function values only (``der_indices=[]``)</span>
+<span class="sd">        and you want a ray slot reserved, e.g. ``n_bases=2`` for active learning.</span>
 <span class="sd">    normalize : bool, default=True</span>
 <span class="sd">        Whether to normalize inputs and outputs.</span>
 <span class="sd">    sigma_data : float or array-like, optional</span>
@@ -425,12 +460,24 @@ document.write(`
 <span class="sd">        Kernel anisotropy (&#39;anisotropic&#39; or &#39;isotropic&#39;).</span>
 <span class="sd">    smoothness_parameter : float, optional</span>
 <span class="sd">        Smoothness parameter for Matern kernel.</span>
+<span class="sd">    normalization : dict, optional</span>
+<span class="sd">        Fixed normalization statistics ``{&quot;mu_x&quot;: (d,), &quot;sigma_x&quot;: (d,), &quot;mu_y&quot;: float,</span>
+<span class="sd">        &quot;sigma_y&quot;: float}`` to use instead of the training data&#39;s (``normalize=True`` only), as</span>
+<span class="sd">        in DEGP: ``gddegp(..., normalization=old.normalization)`` keeps the units of ``old``.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The noise hyperparameter (last entry of ``params``) is the noise of a value, and of a</span>
+<span class="sd">    derivative along unit directions in the model&#39;s inputs (divided by their training spread</span>
+<span class="sd">    when ``normalize=True``). An observation of order a_t along rays r_t, as stored, gets noise</span>
+<span class="sd">    ``sigma_n^2 * prod_t |r_t|^(2 a_t)`` (``noise_scale``), so the model does not depend on the</span>
+<span class="sd">    units of the inputs and equals a DEGP on coordinate-axis rays.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">n_order</span><span class="p">,</span> <span class="n">rays_list</span><span class="p">,</span> <span class="n">der_indices</span><span class="p">,</span>
                  <span class="n">derivative_locations</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_bases</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                  <span class="n">sigma_data</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">kernel</span><span class="o">=</span><span class="s2">&quot;SE&quot;</span><span class="p">,</span> <span class="n">kernel_type</span><span class="o">=</span><span class="s2">&quot;anisotropic&quot;</span><span class="p">,</span>
-                 <span class="n">smoothness_parameter</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+                 <span class="n">smoothness_parameter</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">normalization</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 
         <span class="k">if</span> <span class="n">n_order</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">derivative_locations</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
@@ -448,6 +495,15 @@ document.write(`
             <span class="n">der_indices</span> <span class="o">=</span> <span class="p">[]</span>
             <span class="n">derivative_locations</span> <span class="o">=</span> <span class="p">[]</span>
 
+        <span class="k">if</span> <span class="n">normalization</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">normalize</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;normalization needs normalize=True&quot;</span><span class="p">)</span>
+        <span class="c1"># the inputs as given (original units); the attributes below are normalized copies</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">x_train_input</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x_train</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">y_train_input</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">y_train</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rays_list_input</span> <span class="o">=</span> <span class="p">(</span><span class="kc">None</span> <span class="k">if</span> <span class="n">rays_list</span> <span class="ow">is</span> <span class="kc">None</span>
+                                <span class="k">else</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rays_list</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sigma_data_input</span> <span class="o">=</span> <span class="p">(</span><span class="kc">None</span> <span class="k">if</span> <span class="n">sigma_data</span> <span class="ow">is</span> <span class="kc">None</span>
+                                 <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sigma_data</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span><span class="o">.</span><span class="n">copy</span><span class="p">())</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">x_train</span> <span class="o">=</span> <span class="n">x_train</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">y_train</span> <span class="o">=</span> <span class="n">y_train</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">sigma_data</span> <span class="o">=</span> <span class="n">sigma_data</span>
@@ -468,18 +524,29 @@ document.write(`
         <span class="c1"># An explicit n_bases can be passed to support function-only training</span>
         <span class="c1"># (der_indices=[]) while still reserving OTI space for derivative predictions.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">flatten_der_indices</span><span class="p">(</span><span class="n">der_indices</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">n_order</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">check_ray_locations</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">,</span>
+                                <span class="nb">len</span><span class="p">(</span><span class="n">rays_list</span><span class="p">)</span> <span class="k">if</span> <span class="n">rays_list</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">n_bases</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span> <span class="o">=</span> <span class="n">n_bases</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">)</span>
+            <span class="c1"># two OTI bases per ray type (tags 2t - 1 and 2t): higher-order and mixed entries</span>
+            <span class="c1"># along the same types need no more (before 2026-12-08: 2 per derivative entry, up</span>
+            <span class="c1"># to 18x slower training with second-order data)</span>
+            <span class="n">n_types</span> <span class="o">=</span> <span class="nb">max</span><span class="p">([</span><span class="nb">len</span><span class="p">(</span><span class="n">rays_list</span><span class="p">)</span> <span class="k">if</span> <span class="n">rays_list</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mi">0</span><span class="p">]</span>
+                          <span class="o">+</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="k">for</span> <span class="n">spec</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span> <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">spec</span><span class="p">])</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">n_types</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">oti</span> <span class="o">=</span> <span class="n">get_oti_module</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">,</span> <span class="n">n_order</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">normalize</span><span class="p">:</span>
+            <span class="n">stats</span> <span class="o">=</span> <span class="p">(</span><span class="kc">None</span> <span class="k">if</span> <span class="n">normalization</span> <span class="ow">is</span> <span class="kc">None</span>
+                     <span class="k">else</span> <span class="n">utils</span><span class="o">.</span><span class="n">normalization_arrays</span><span class="p">(</span><span class="n">normalization</span><span class="p">,</span> <span class="n">x_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">y_train</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">mu_y</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma_y</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigmas_x</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">mus_x</span><span class="p">,</span> <span class="n">sigma_data</span> <span class="o">=</span> \
                 <span class="n">utils</span><span class="o">.</span><span class="n">normalize_y_data_directional</span><span class="p">(</span>
-                    <span class="n">x_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">sigma_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">)</span>
+                    <span class="n">x_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">sigma_data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">,</span> <span class="n">stats</span><span class="o">=</span><span class="n">stats</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">rays_list</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">normalize_directions_2</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sigmas_x</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">rays_list</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">x_train</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">normalize_x_data_train</span><span class="p">(</span><span class="n">x_train</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">x_train</span> <span class="o">=</span> <span class="p">(</span><span class="n">utils</span><span class="o">.</span><span class="n">normalize_x_data_train</span><span class="p">(</span><span class="n">x_train</span><span class="p">)</span> <span class="k">if</span> <span class="n">stats</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span>
+                            <span class="n">utils</span><span class="o">.</span><span class="n">normalize_x_data_test</span><span class="p">(</span><span class="n">x_train</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigmas_x</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">mus_x</span><span class="p">))</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">x_train</span> <span class="o">=</span> <span class="n">x_train</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">y_train</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">reshape_y_train</span><span class="p">(</span><span class="n">y_train</span><span class="p">)</span>
@@ -496,6 +563,13 @@ document.write(`
             <span class="n">TrainingStructure</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">x_train</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">rays_list</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">,</span>
                               <span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">n_order</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">rays_list</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+
+        <span class="c1"># Noise hyperparameter: the noise of a value, and of a derivative along unit</span>
+        <span class="c1"># directions in the model&#39;s inputs (scaled by the training spread when normalize=True).</span>
+        <span class="c1"># A derivative along rays r_t of orders a_t has noise sigma_n^2 * prod_t |r_t|^(2 a_t),</span>
+        <span class="c1"># so it scales like the derivative: as DEGP&#39;s coordinate partials, and independent of</span>
+        <span class="c1"># the input units.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">noise_scale</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_derivative_noise_scale</span><span class="p">()</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">sigma_data</span> <span class="o">=</span> <span class="p">(</span>
             <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">y_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">y_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
@@ -523,6 +597,41 @@ document.write(`
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">bounds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">kernel_factory</span><span class="o">.</span><span class="n">bounds</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">optimizer</span> <span class="o">=</span> <span class="n">Optimizer</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_derivative_noise_scale</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Factor on the noise hyperparameter for each training observation, in the order of</span>
+<span class="sd">        y_train: 1 for values; prod_t |r_t(p)|^(2 a_t) for a derivative of order a_t along ray</span>
+<span class="sd">        type t (rays as the model stores them: divided by sigmas_x when normalize=True).</span>
+
+<span class="sd">        The ray of type t at point p is rays_list[t - 1] at p&#39;s position in</span>
+<span class="sd">        derivative_locations[t - 1] (as the OTI tagging reads it). A point without that ray</span>
+<span class="sd">        keeps the factor 1.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">n</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">x_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">parts</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n</span><span class="p">)]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_order</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">:</span>
+            <span class="n">norms</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">rays</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rays_list</span><span class="p">):</span>
+                <span class="n">locs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">[</span><span class="n">t</span><span class="p">]</span>
+                <span class="n">lengths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">rays</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+                <span class="n">norms</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="nb">int</span><span class="p">(</span><span class="n">p</span><span class="p">):</span> <span class="nb">float</span><span class="p">(</span><span class="n">lengths</span><span class="p">[</span><span class="n">j</span><span class="p">])</span> <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">locs</span><span class="p">)})</span>
+            <span class="k">for</span> <span class="n">spec</span><span class="p">,</span> <span class="n">locs</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">):</span>
+                <span class="n">scale</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">locs</span><span class="p">))</span>
+                <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">order</span> <span class="ow">in</span> <span class="n">spec</span><span class="p">:</span>
+                    <span class="n">lengths</span> <span class="o">=</span> <span class="n">norms</span><span class="p">[</span><span class="n">t</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">t</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">norms</span><span class="p">)</span> <span class="k">else</span> <span class="p">{}</span>
+                    <span class="n">scale</span> <span class="o">*=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">lengths</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">p</span><span class="p">),</span> <span class="mf">1.0</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">locs</span><span class="p">])</span> <span class="o">**</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">order</span><span class="p">)</span>
+                <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">scale</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">normalization</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;The normalization statistics ``{&quot;mu_x&quot;, &quot;sigma_x&quot;, &quot;mu_y&quot;, &quot;sigma_y&quot;}`` (None</span>
+<span class="sd">        unless ``normalize=True``), the input form of the ``normalization`` argument.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">normalize</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;mu_x&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mus_x</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="s2">&quot;sigma_x&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sigmas_x</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span>
+                <span class="s2">&quot;mu_y&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mu_y</span><span class="p">)[</span><span class="mi">0</span><span class="p">]),</span> <span class="s2">&quot;sigma_y&quot;</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sigma_y</span><span class="p">)[</span><span class="mi">0</span><span class="p">])}</span>
 
 <div class="viewcode-block" id="gddegp.optimize_hyperparameters">
 <a class="viewcode-back" href="../../../api/full_gddegp.html#jetgp.full_gddegp.gddegp.gddegp.optimize_hyperparameters">[docs]</a>
@@ -579,7 +688,8 @@ document.write(`
 <span class="sd">        -----</span>
 <span class="sd">        Test points are processed in blocks sized by ``jetgp.utils.PREDICT_MEMORY_BYTES``</span>
 <span class="sd">        (256 MB by default), so memory does not grow with the number of test points, and</span>
-<span class="sd">        variances need only the diagonal of the test covariance, computed in small blocks.</span>
+<span class="sd">        variances need only the diagonal of the test covariance: computed once when every</span>
+<span class="sd">        test point has the same rays (or none), else in small blocks.</span>
 <span class="sd">        ``return_full_cov=True`` needs every pair of test points at once and is not split.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
 
@@ -616,17 +726,8 @@ document.write(`
 
         <span class="c1"># Validate rays_predict structure when predicting derivatives</span>
         <span class="k">if</span> <span class="n">return_deriv</span> <span class="ow">and</span> <span class="n">rays_predict</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="c1"># Check number of requested prediction directions does not exceed</span>
-            <span class="c1"># the reserved OTI direction capacity. Prediction derivatives do not</span>
-            <span class="c1"># need to have been observed in training; function-only and sparse</span>
-            <span class="c1"># directional models can reserve extra bases for this purpose.</span>
-            <span class="n">max_prediction_rays</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span> <span class="o">//</span> <span class="mi">2</span>
-            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">rays_predict</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">max_prediction_rays</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">&quot;Number of prediction rays (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">rays_predict</span><span class="p">)</span><span class="si">}</span><span class="s2">) exceeds the reserved &quot;</span>
-                    <span class="sa">f</span><span class="s2">&quot;direction capacity (</span><span class="si">{</span><span class="n">max_prediction_rays</span><span class="si">}</span><span class="s2">). Increase n_bases when &quot;</span>
-                    <span class="sa">f</span><span class="s2">&quot;constructing the model to predict more derivative directions.&quot;</span>
-                <span class="p">)</span>
+            <span class="c1"># More prediction rays than the training space holds: predict grows the OTI</span>
+            <span class="c1"># space below (two bases per ray slot), as it does for higher orders.</span>
 
             <span class="c1"># Check shape of each ray array</span>
             <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">ray_array</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">rays_predict</span><span class="p">):</span>
@@ -668,9 +769,12 @@ document.write(`
                 <span class="k">for</span> <span class="n">deriv_spec</span> <span class="ow">in</span> <span class="n">common_derivs</span>
             <span class="p">)</span>
             <span class="n">predict_order</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">required_order</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_order</span><span class="p">)</span>
+            <span class="c1"># two OTI bases per prediction ray slot; the training space may hold fewer</span>
+            <span class="n">predict_bases</span> <span class="o">=</span> <span class="nb">max</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">rays_predict</span><span class="p">)]</span>
+                                <span class="o">+</span> <span class="p">[</span><span class="mi">2</span> <span class="o">*</span> <span class="nb">int</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="k">for</span> <span class="n">spec</span> <span class="ow">in</span> <span class="n">common_derivs</span> <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">spec</span><span class="p">])</span>
 
-            <span class="k">if</span> <span class="n">predict_order</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_order</span><span class="p">:</span>
-                <span class="n">predict_oti</span> <span class="o">=</span> <span class="n">get_oti_module</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">,</span> <span class="n">predict_order</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">predict_order</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_order</span> <span class="ow">or</span> <span class="n">predict_bases</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">:</span>
+                <span class="n">predict_oti</span> <span class="o">=</span> <span class="n">get_oti_module</span><span class="p">(</span><span class="n">predict_bases</span><span class="p">,</span> <span class="n">predict_order</span><span class="p">)</span>
                 <span class="n">smoothness_param</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">kernel_factory</span><span class="p">,</span> <span class="s1">&#39;alpha&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
                 <span class="n">predict_kernel_factory</span> <span class="o">=</span> <span class="n">KernelFactory</span><span class="p">(</span>
                     <span class="n">dim</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dim</span><span class="p">,</span>
@@ -690,6 +794,7 @@ document.write(`
         <span class="k">else</span><span class="p">:</span>
             <span class="n">common_derivs</span> <span class="o">=</span> <span class="p">[]</span>
             <span class="n">predict_order</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_order</span>
+            <span class="n">predict_bases</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span>
             <span class="n">predict_oti</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">oti</span>
             <span class="n">predict_kernel_func</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">kernel_func</span>
 
@@ -731,7 +836,7 @@ document.write(`
                 <span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">,</span>
                 <span class="n">index</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span>
             <span class="p">)</span>
-            <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="p">(</span><span class="mi">10</span> <span class="o">**</span> <span class="n">sigma_n</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+            <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="p">(</span><span class="mi">10</span> <span class="o">**</span> <span class="n">sigma_n</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">noise_scale</span>
             <span class="n">K</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma_data</span> <span class="o">**</span> <span class="mi">2</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">K_train</span> <span class="o">=</span> <span class="n">K</span>
             <span class="c1"># Solve linear system</span>
@@ -778,11 +883,11 @@ document.write(`
             <span class="n">phi</span> <span class="o">=</span> <span class="n">predict_kernel_func</span><span class="p">(</span><span class="n">diff</span><span class="p">,</span> <span class="n">length_scales</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">predict_order</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
                 <span class="n">phi_exp</span> <span class="o">=</span> <span class="n">phi</span><span class="o">.</span><span class="n">get_all_derivs</span><span class="p">(</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">predict_order</span> <span class="k">if</span> <span class="n">return_deriv</span> <span class="k">else</span> <span class="n">predict_order</span><span class="p">)</span>
+                    <span class="n">predict_bases</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">predict_order</span> <span class="k">if</span> <span class="n">return_deriv</span> <span class="k">else</span> <span class="n">predict_order</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">phi_exp</span> <span class="o">=</span> <span class="n">phi</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:]</span>
             <span class="k">return</span> <span class="n">gddegp_utils</span><span class="o">.</span><span class="n">rbf_kernel_predictions</span><span class="p">(</span>
-                <span class="n">phi</span><span class="p">,</span> <span class="n">phi_exp</span><span class="p">,</span> <span class="n">predict_order</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">,</span>
+                <span class="n">phi</span><span class="p">,</span> <span class="n">phi_exp</span><span class="p">,</span> <span class="n">predict_order</span><span class="p">,</span> <span class="n">predict_bases</span><span class="p">,</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">,</span>
                 <span class="n">return_deriv</span><span class="o">=</span><span class="n">return_deriv</span><span class="p">,</span>
                 <span class="n">index</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">,</span>
@@ -799,11 +904,11 @@ document.write(`
             <span class="p">)</span>
             <span class="n">phi</span> <span class="o">=</span> <span class="n">predict_kernel_func</span><span class="p">(</span><span class="n">diff</span><span class="p">,</span> <span class="n">length_scales</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">predict_order</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-                <span class="n">phi_exp</span> <span class="o">=</span> <span class="n">phi</span><span class="o">.</span><span class="n">get_all_derivs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">predict_order</span><span class="p">)</span>
+                <span class="n">phi_exp</span> <span class="o">=</span> <span class="n">phi</span><span class="o">.</span><span class="n">get_all_derivs</span><span class="p">(</span><span class="n">predict_bases</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">predict_order</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">phi_exp</span> <span class="o">=</span> <span class="n">phi</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:]</span>
             <span class="k">return</span> <span class="n">gddegp_utils</span><span class="o">.</span><span class="n">rbf_kernel_predictions</span><span class="p">(</span>
-                <span class="n">phi</span><span class="p">,</span> <span class="n">phi_exp</span><span class="p">,</span> <span class="n">predict_order</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">,</span>
+                <span class="n">phi</span><span class="p">,</span> <span class="n">phi_exp</span><span class="p">,</span> <span class="n">predict_order</span><span class="p">,</span> <span class="n">predict_bases</span><span class="p">,</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">,</span>
                 <span class="n">return_deriv</span><span class="o">=</span><span class="n">return_deriv</span><span class="p">,</span>
                 <span class="n">index</span><span class="o">=</span><span class="n">locations_at</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span>
@@ -849,8 +954,8 @@ document.write(`
             <span class="k">return</span> <span class="n">reshaped_mean</span><span class="p">,</span> <span class="n">f_var</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">num_derivs</span><span class="p">,</span> <span class="n">n</span><span class="p">),</span> <span class="n">f_cov_full</span>
         <span class="c1"># Test points in blocks, so memory stays within utils.PREDICT_MEMORY_BYTES</span>
         <span class="c1"># whatever the number of test points. Variances use the diagonal of the test</span>
-        <span class="c1"># covariance only; it varies between test points when their rays differ.</span>
-        <span class="n">n_coef</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">n_oti_coefficients</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">predict_order</span><span class="p">)</span>
+        <span class="c1"># covariance only: the same at every test point unless their rays differ.</span>
+        <span class="n">n_coef</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">n_oti_coefficients</span><span class="p">(</span><span class="n">predict_bases</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">predict_order</span><span class="p">)</span>
         <span class="n">block</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">predict_block_size</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">x_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">n_coef</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">size</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">y_train</span><span class="p">),</span> <span class="n">num_derivs</span><span class="p">)</span>
         <span class="n">variance_args</span> <span class="o">=</span> <span class="p">{}</span>
@@ -866,7 +971,8 @@ document.write(`
                 <span class="n">explained</span><span class="o">=</span><span class="p">(</span><span class="n">utils</span><span class="o">.</span><span class="n">explained_variance_fn</span><span class="p">(</span><span class="n">K</span><span class="o">=</span><span class="n">K</span><span class="p">)</span> <span class="k">if</span> <span class="n">cho_solve_failed</span>
                            <span class="k">else</span> <span class="n">utils</span><span class="o">.</span><span class="n">explained_variance_fn</span><span class="p">(</span><span class="n">L</span><span class="p">,</span> <span class="n">low</span><span class="p">)),</span>
                 <span class="n">scale_var</span><span class="o">=</span><span class="n">scale_var</span><span class="p">,</span>
-                <span class="n">diag_block</span><span class="o">=</span><span class="n">utils</span><span class="o">.</span><span class="n">diag_block_size</span><span class="p">(</span><span class="n">n_coef</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span><span class="p">,</span> <span class="n">num_derivs</span><span class="p">))</span>
+                <span class="n">diag_block</span><span class="o">=</span><span class="n">utils</span><span class="o">.</span><span class="n">diag_block_size</span><span class="p">(</span><span class="n">n_coef</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span><span class="p">,</span> <span class="n">num_derivs</span><span class="p">),</span>
+                <span class="n">constant_prior</span><span class="o">=</span><span class="n">utils</span><span class="o">.</span><span class="n">rays_same_at_every_point</span><span class="p">(</span><span class="n">rays_test</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">utils</span><span class="o">.</span><span class="n">predict_in_blocks</span><span class="p">(</span>
             <span class="n">n</span><span class="p">,</span> <span class="n">block</span><span class="p">,</span> <span class="n">cross_cov</span><span class="o">=</span><span class="n">train_test_cov</span><span class="p">,</span> <span class="n">mean_of</span><span class="o">=</span><span class="n">mean_of</span><span class="p">,</span>
             <span class="n">num_outputs</span><span class="o">=</span><span class="n">num_derivs</span><span class="p">,</span> <span class="o">**</span><span class="n">variance_args</span><span class="p">)</span></div>

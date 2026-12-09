@@ -178,7 +178,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_screening.html">Derivative Screening</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../theory/active_learning.html">Cost-Aware Active Learning with Directional Derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/mogp.html">Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/observation_noise.html">Note on Observation Noise</a></li>
@@ -191,6 +191,7 @@
 <li class="toctree-l2"><a class="reference internal" href="weighted_degp.html">Weighted DEGP (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="full_ddegp.html">Full DDEGP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="active_learning.html">Active Learning</a></li>
 <li class="toctree-l2"><a class="reference internal" href="hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="utilities_and_helpers.html">Utilities and Helpers</a></li>
 </ul>
@@ -219,9 +220,10 @@
 <li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../JetGP_module_examples/active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/active_learning_branin_hoo.html">Cost-Aware Active Learning on the 2D Branin-Hoo Function</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/active_learning_cost_comparison.html">Budgeted Cost-Aware Policy Comparison</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/hypad_naive_vs_costaware.html">Naive Gradient-Enhanced Baseline vs. Cost-Aware Active Learning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
 </ul>
@@ -455,6 +457,7 @@ document.write(`
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.full_degp.degp.degp"><code class="docutils literal notranslate"><span class="pre">degp</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.full_degp.degp.degp.normalization"><code class="docutils literal notranslate"><span class="pre">degp.normalization</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.full_degp.degp.degp.optimize_hyperparameters"><code class="docutils literal notranslate"><span class="pre">degp.optimize_hyperparameters()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.full_degp.degp.degp.predict"><code class="docutils literal notranslate"><span class="pre">degp.predict()</span></code></a></li>
 </ul>
@@ -495,7 +498,7 @@ document.write(`
 <span id="full-degp"></span><h1>Full DEGP<a class="headerlink" href="#module-jetgp.full_degp.degp" title="Link to this heading">#</a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="jetgp.full_degp.degp.degp">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">jetgp.full_degp.degp.</span></span><span class="sig-name descname"><span class="pre">degp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x_train</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_train</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_order</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_bases</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">der_indices</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">derivative_locations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">normalize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sigma_data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kernel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'SE'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kernel_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'anisotropic'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">smoothness_parameter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/full_degp/degp.html#degp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.full_degp.degp.degp" title="Link to this definition">#</a></dt>
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">jetgp.full_degp.degp.</span></span><span class="sig-name descname"><span class="pre">degp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x_train</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_train</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_order</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_bases</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">der_indices</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">derivative_locations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">normalize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sigma_data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kernel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'SE'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kernel_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'anisotropic'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">smoothness_parameter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">normalization</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/full_degp/degp.html#degp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.full_degp.degp.degp" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Derivative-Enhanced Gaussian Process (DEGP) model.</p>
 <p>Supports coordinate-aligned partial derivatives, hypercomplex representation,
@@ -515,9 +518,20 @@ and uncertainty quantification using kernel methods.</p>
 <li><p><strong>kernel</strong> (<em>str</em><em>, </em><em>default='SE'</em>) – Kernel type (‘SE’, ‘RQ’, ‘Matern’, ‘SI’, etc.).</p></li>
 <li><p><strong>kernel_type</strong> (<em>str</em><em>, </em><em>default='anisotropic'</em>) – Kernel anisotropy (‘anisotropic’ or ‘isotropic’).</p></li>
 <li><p><strong>smoothness_parameter</strong> (<em>float</em><em>, </em><em>optional</em>) – Smoothness parameter for Matern kernel.</p></li>
+<li><p><strong>normalization</strong> (<em>dict</em><em>, </em><em>optional</em>) – Fixed normalization statistics <code class="docutils literal notranslate"><span class="pre">{&quot;mu_x&quot;:</span> <span class="pre">(d,),</span> <span class="pre">&quot;sigma_x&quot;:</span> <span class="pre">(d,),</span> <span class="pre">&quot;mu_y&quot;:</span> <span class="pre">float,</span>
+<span class="pre">&quot;sigma_y&quot;:</span> <span class="pre">float}</span></code> to use instead of the training data’s (<code class="docutils literal notranslate"><span class="pre">normalize=True</span></code> only).
+<code class="docutils literal notranslate"><span class="pre">degp(...,</span> <span class="pre">normalization=old.normalization)</span></code> builds a model on more data in the
+units of <code class="docutils literal notranslate"><span class="pre">old</span></code>, so <code class="docutils literal notranslate"><span class="pre">old</span></code>’s hyperparameters mean the same (<code class="docutils literal notranslate"><span class="pre">Posterior.add</span></code>).</p></li>
 </ul>
 </dd>
 </dl>
+<dl class="py property">
+<dt class="sig sig-object py" id="jetgp.full_degp.degp.degp.normalization">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">normalization</span></span><a class="headerlink" href="#jetgp.full_degp.degp.degp.normalization" title="Link to this definition">#</a></dt>
+<dd><p>The normalization statistics <code class="docutils literal notranslate"><span class="pre">{&quot;mu_x&quot;,</span> <span class="pre">&quot;sigma_x&quot;,</span> <span class="pre">&quot;mu_y&quot;,</span> <span class="pre">&quot;sigma_y&quot;}</span></code> (None
+unless <code class="docutils literal notranslate"><span class="pre">normalize=True</span></code>), the input form of the <code class="docutils literal notranslate"><span class="pre">normalization</span></code> argument.</p>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="jetgp.full_degp.degp.degp.optimize_hyperparameters">
 <span class="sig-name descname"><span class="pre">optimize_hyperparameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/full_degp/degp.html#degp.optimize_hyperparameters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.full_degp.degp.degp.optimize_hyperparameters" title="Link to this definition">#</a></dt>
@@ -557,7 +571,8 @@ return_full_cov=True).</p></li>
 <p class="rubric">Notes</p>
 <p>Test points are processed in blocks sized by <code class="docutils literal notranslate"><span class="pre">jetgp.utils.PREDICT_MEMORY_BYTES</span></code>
 (256 MB by default), so memory does not grow with the number of test points, and
-variances need only the diagonal of the test covariance, computed in small blocks.
+variances need only the prior variance of each output, the same at every test
+point (the kernels see only differences of inputs), computed once.
 <code class="docutils literal notranslate"><span class="pre">return_full_cov=True</span></code> needs every pair of test points at once and is not split.</p>
 </dd></dl>
 
@@ -988,6 +1003,7 @@ and kernel configuration.</p>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.full_degp.degp.degp"><code class="docutils literal notranslate"><span class="pre">degp</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.full_degp.degp.degp.normalization"><code class="docutils literal notranslate"><span class="pre">degp.normalization</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.full_degp.degp.degp.optimize_hyperparameters"><code class="docutils literal notranslate"><span class="pre">degp.optimize_hyperparameters()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.full_degp.degp.degp.predict"><code class="docutils literal notranslate"><span class="pre">degp.predict()</span></code></a></li>
 </ul>

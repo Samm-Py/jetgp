@@ -177,7 +177,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/derivative_screening.html">Derivative Screening</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../theory/active_learning.html">Cost-Aware Active Learning with Directional Derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/observation_noise.html">Note on Observation Noise</a></li>
@@ -190,6 +190,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../api/weighted_degp.html">Weighted DEGP (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/full_ddegp.html">Full DDEGP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/active_learning.html">Active Learning</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/utilities_and_helpers.html">Utilities and Helpers</a></li>
 </ul>
@@ -218,9 +219,10 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../JetGP_module_examples/wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../JetGP_module_examples/sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/active_learning_branin_hoo.html">Cost-Aware Active Learning on the 2D Branin-Hoo Function</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/active_learning_cost_comparison.html">Budgeted Cost-Aware Policy Comparison</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/hypad_naive_vs_costaware.html">Naive Gradient-Enhanced Baseline vs. Cost-Aware Active Learning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
 </ul>
@@ -383,6 +385,7 @@ document.write(`
 <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.kernel_funcs.kernel_funcs</span><span class="w"> </span><span class="kn">import</span> <span class="n">KernelFactory</span><span class="p">,</span> <span class="n">get_oti_module</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.full_ddegp.optimizer</span><span class="w"> </span><span class="kn">import</span> <span class="n">Optimizer</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.full_ddegp</span><span class="w"> </span><span class="kn">import</span> <span class="n">ddegp_utils</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.full_gddegp.structured</span><span class="w"> </span><span class="kn">import</span> <span class="n">TrainingStructure</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.linalg</span><span class="w"> </span><span class="kn">import</span> <span class="n">cho_solve</span><span class="p">,</span> <span class="n">cho_factor</span><span class="p">,</span> <span class="n">solve_triangular</span>
 
 
@@ -425,6 +428,14 @@ document.write(`
 <span class="sd">        Kernel anisotropy (&#39;anisotropic&#39; or &#39;isotropic&#39;).</span>
 <span class="sd">    smoothness_parameter : float, optional</span>
 <span class="sd">        Smoothness parameter for Matern kernel.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The noise hyperparameter (last entry of ``params``) is the noise of a value, and of a</span>
+<span class="sd">    derivative along unit directions in the model&#39;s inputs (divided by their training spread</span>
+<span class="sd">    when ``normalize=True``). An observation of order a_t along rays r_t, as stored, gets noise</span>
+<span class="sd">    ``sigma_n^2 * prod_t |r_t|^(2 a_t)`` (``noise_scale``), so the model does not depend on the</span>
+<span class="sd">    units of the inputs and equals a DEGP on coordinate-axis rays.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">n_order</span><span class="p">,</span> <span class="n">der_indices</span><span class="p">,</span> <span class="n">rays</span><span class="p">,</span> 
@@ -476,6 +487,17 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">powers</span> <span class="o">=</span> <span class="n">utils</span><span class="o">.</span><span class="n">build_companion_array</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_rays</span><span class="p">,</span> <span class="n">n_order</span><span class="p">,</span> <span class="n">der_indices</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">differences_by_dim</span> <span class="o">=</span> <span class="n">ddegp_utils</span><span class="o">.</span><span class="n">differences_by_dim_func</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">x_train</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">x_train</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">rays</span><span class="p">,</span> <span class="n">n_order</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">oti</span><span class="p">)</span>
+        <span class="c1"># Lets the kernel build the training squared distance from x_train and the rays</span>
+        <span class="c1"># directly (jetgp.full_gddegp.structured, global rays) instead of from the differences.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">difference_structure</span> <span class="o">=</span> <span class="p">(</span><span class="n">TrainingStructure</span><span class="o">.</span><span class="n">for_global_rays</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">x_train</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">rays</span><span class="p">)</span>
+                                     <span class="k">if</span> <span class="n">n_order</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+
+        <span class="c1"># Noise hyperparameter: the noise of a value, and of a derivative along unit</span>
+        <span class="c1"># directions in the model&#39;s inputs (scaled by the training spread when normalize=True).</span>
+        <span class="c1"># A derivative along rays r_t of orders a_t has noise sigma_n^2 * prod_t |r_t|^(2 a_t),</span>
+        <span class="c1"># so it scales like the derivative: as DEGP&#39;s coordinate partials, and independent of</span>
+        <span class="c1"># the input units.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">noise_scale</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_derivative_noise_scale</span><span class="p">()</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">sigma_data</span> <span class="o">=</span> <span class="p">(</span>
             <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">y_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">y_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
@@ -494,7 +516,8 @@ document.write(`
             <span class="n">differences_by_dim</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">differences_by_dim</span><span class="p">,</span>
             <span class="n">smoothness_parameter</span><span class="o">=</span><span class="n">smoothness_parameter</span><span class="p">,</span>
             <span class="n">oti_module</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">oti</span><span class="p">,</span>
-            <span class="n">sparse_diffs</span><span class="o">=</span><span class="kc">False</span>
+            <span class="n">sparse_diffs</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="n">difference_structure</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">difference_structure</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">kernel_func</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">kernel_factory</span><span class="o">.</span><span class="n">create_kernel</span><span class="p">(</span>
             <span class="n">kernel_name</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">kernel</span><span class="p">,</span>
@@ -502,6 +525,20 @@ document.write(`
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">bounds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">kernel_factory</span><span class="o">.</span><span class="n">bounds</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">optimizer</span> <span class="o">=</span> <span class="n">Optimizer</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_derivative_noise_scale</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Factor on the noise hyperparameter for each training observation, in the order of</span>
+<span class="sd">        y_train: 1 for values; prod_t |r_t|^(2 a_t) for a derivative of order a_t along ray t</span>
+<span class="sd">        (rays as the model stores them: divided by sigmas_x when normalize=True).</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">parts</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">x_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_order</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">:</span>
+            <span class="n">lengths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rays</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">spec</span><span class="p">,</span> <span class="n">locs</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">):</span>
+                <span class="n">factor</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">prod</span><span class="p">([</span><span class="n">lengths</span><span class="p">[</span><span class="n">t</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">**</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">a</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">spec</span><span class="p">]))</span>
+                <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">locs</span><span class="p">),</span> <span class="n">factor</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span>
 
 <div class="viewcode-block" id="ddegp.optimize_hyperparameters">
 <a class="viewcode-back" href="../../../api/full_ddegp.html#jetgp.full_ddegp.ddegp.ddegp.optimize_hyperparameters">[docs]</a>
@@ -556,7 +593,8 @@ document.write(`
 <span class="sd">        -----</span>
 <span class="sd">        Test points are processed in blocks sized by ``jetgp.utils.PREDICT_MEMORY_BYTES``</span>
 <span class="sd">        (256 MB by default), so memory does not grow with the number of test points, and</span>
-<span class="sd">        variances need only the diagonal of the test covariance, computed in small blocks.</span>
+<span class="sd">        variances need only the prior variance of each output, the same at every test</span>
+<span class="sd">        point (the kernels see only differences of inputs), computed once.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">length_scales</span> <span class="o">=</span> <span class="n">params</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
         <span class="n">sigma_n</span> <span class="o">=</span> <span class="n">params</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
@@ -631,7 +669,7 @@ document.write(`
                 <span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">powers</span><span class="p">,</span>
                 <span class="n">index</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span>
             <span class="p">)</span>
-            <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="p">(</span><span class="mi">10</span> <span class="o">**</span> <span class="n">sigma_n</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+            <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="p">(</span><span class="mi">10</span> <span class="o">**</span> <span class="n">sigma_n</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">noise_scale</span>
             <span class="n">K</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma_data</span> <span class="o">**</span> <span class="mi">2</span>
 
             <span class="c1"># Solve linear system</span>
@@ -724,8 +762,7 @@ document.write(`
                 <span class="n">self_cov</span><span class="o">=</span><span class="n">test_test_cov</span><span class="p">,</span>
                 <span class="n">explained</span><span class="o">=</span><span class="p">(</span><span class="n">utils</span><span class="o">.</span><span class="n">explained_variance_fn</span><span class="p">(</span><span class="n">K</span><span class="o">=</span><span class="n">K</span><span class="p">)</span> <span class="k">if</span> <span class="n">cho_solve_failed</span>
                            <span class="k">else</span> <span class="n">utils</span><span class="o">.</span><span class="n">explained_variance_fn</span><span class="p">(</span><span class="n">L</span><span class="p">,</span> <span class="n">low</span><span class="p">)),</span>
-                <span class="n">scale_var</span><span class="o">=</span><span class="n">scale_var</span><span class="p">,</span>
-                <span class="n">diag_block</span><span class="o">=</span><span class="n">utils</span><span class="o">.</span><span class="n">diag_block_size</span><span class="p">(</span><span class="n">n_coef</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span><span class="p">,</span> <span class="n">num_derivs</span><span class="p">))</span>
+                <span class="n">scale_var</span><span class="o">=</span><span class="n">scale_var</span><span class="p">,</span> <span class="n">constant_prior</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">utils</span><span class="o">.</span><span class="n">predict_in_blocks</span><span class="p">(</span>
             <span class="n">n</span><span class="p">,</span> <span class="n">block</span><span class="p">,</span> <span class="n">cross_cov</span><span class="o">=</span><span class="n">train_test_cov</span><span class="p">,</span> <span class="n">mean_of</span><span class="o">=</span><span class="n">mean_of</span><span class="p">,</span>
             <span class="n">num_outputs</span><span class="o">=</span><span class="n">num_derivs</span><span class="p">,</span> <span class="o">**</span><span class="n">variance_args</span><span class="p">)</span></div>

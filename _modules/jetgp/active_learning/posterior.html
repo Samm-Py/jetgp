@@ -1,0 +1,1107 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>jetgp.active_learning.posterior &#8212; JetGP 0.0.1 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../../../_static/styles/bootstrap.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+
+  
+  <link href="../../../_static/vendor/fontawesome/6.5.2/css/all.min.css?digest=dfe6caa3a7d634c4db9b" rel="stylesheet" />
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="../../../_static/vendor/fontawesome/6.5.2/webfonts/fa-solid-900.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../../../_static/vendor/fontawesome/6.5.2/webfonts/fa-brands-400.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../../../_static/vendor/fontawesome/6.5.2/webfonts/fa-regular-400.woff2" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/sphinx-book-theme.css?v=eba8b062" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/jupyter-sphinx.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/thebelab.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=95c83b7e" />
+  
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b" />
+  <script src="../../../_static/vendor/fontawesome/6.5.2/js/all.min.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+    <script src="../../../_static/documentation_options.js?v=e645c8fa"></script>
+    <script src="../../../_static/doctools.js?v=9a2dae69"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../../_static/thebelab-helper.js"></script>
+    <script src="../../../_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
+    <script src="../../../_static/design-tabs.js?v=f930bc37"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@^1.0.1/dist/embed-amd.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/jetgp/active_learning/posterior';</script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  </head>
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-primary-sidebar-checkbox"/>
+  <label class="overlay overlay-primary" for="pst-primary-sidebar-checkbox"></label>
+  
+  <input type="checkbox"
+          class="sidebar-toggle"
+          id="pst-secondary-sidebar-checkbox"/>
+  <label class="overlay overlay-secondary" for="pst-secondary-sidebar-checkbox"></label>
+  
+  <div class="search-button__wrapper">
+    <div class="search-button__overlay"></div>
+    <div class="search-button__search-container">
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         id="search-input"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form></div>
+  </div>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <div class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../_static/JetGP_logo.png" class="logo__image only-light" alt=""/>
+    <script>document.write(`<img src="../../../_static/JetGP_logo.png" class="logo__image only-dark" alt=""/>`);</script>
+  
+  
+    <p class="title logo__title">0.0.1</p>
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+ <script>
+ document.write(`
+   <button class="btn search-button-field search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <span class="search-button__default-text">Search</span>
+    <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+   </button>
+ `);
+ </script></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="../../../index.html">
+                    JetGP
+                </a>
+            </li>
+        </ul>
+        <ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../theory/index.html">Theory Manual</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../theory/gaussian_processes.html">Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../theory/derivative_screening.html">Derivative Screening</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../theory/gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../theory/observation_noise.html">Note on Observation Noise</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API Reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/full_degp.html">Full DEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/weighted_degp.html">Weighted DEGP (WDEGP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/full_ddegp.html">Full DDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/active_learning.html">Active Learning</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/utilities_and_helpers.html">Utilities and Helpers</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../getting_started/index.html">Getting Started with JetGP</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../getting_started/module_overview.html">JetGP Modules Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../getting_started/otilib_setup.html">otilib Setup</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../getting_started/Initializing_JetGP_Modules.html">Initializing JetGP Modules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../getting_started/hyperparameter_optimization.html">Hyperparameter Optimization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../getting_started/making_predictions.html">Making Predictions</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../JetGP_module_examples/index.html">JetGP Module Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../JetGP_module_examples/degp_getting_started.html">Derivative-Enhanced Gaussian Process (DEGP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../JetGP_module_examples/degp_kernel_comparison.html">1D DEGP Kernel Comparison</a></li>
+
+<li class="toctree-l2"><a class="reference internal" href="../../../JetGP_module_examples/ddegp_getting_started.html">Directional Derivative-Enhanced Gaussian Process (DDEGP)</a></li>
+
+<li class="toctree-l2"><a class="reference internal" href="../../../JetGP_module_examples/gddegp_getting_started.html">Generalized Directional Derivative-Enhanced Gaussian Process (GDDEGP)</a></li>
+
+
+<li class="toctree-l2"><a class="reference internal" href="../../../JetGP_module_examples/wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../JetGP_module_examples/sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../numerical_examples/index.html">Numerical Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../numerical_examples/DEGP_index/index.html">DEGP Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../numerical_examples/DEGP_index/DEGP.html">1D Arbitrary Order Derivative-Enhanced Gaussian Process Numerical Example</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../numerical_examples/DEGP_index/DEGP_4d_sparse.html">High-Dimensional DEGP Tutorial: 4D Function Approximation with 2D Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../numerical_examples/DEGP_index/DEGP_chain.html">Cycling Spatial Derivative Strategy for DEGP</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../numerical_examples/WDEGP_index/index.html">WDEGP Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../numerical_examples/WDEGP_index/DEGP_2d_sparse_hybrid.html">Sparse Derivative-Enhanced GP Tutorial: 2D Example</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../numerical_examples/WDEGP_index/4d_WDEGP_sparse_ders.html">4D Derivative-Enhanced GP with KMeans Submodel Clustering</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../numerical_examples/DDEGP_index/index.html">DDEGP Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../numerical_examples/DDEGP_index/DDEGP_3d.html">DEGP Tutorial: 3D Function Approximation with 2D Slice Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../numerical_examples/DDEGP_index/GDDEGP_3d.html">3D Example: GDDEGP on Hartmann3 Function with Multiple Directional Derivatives</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../../benchmarks/index.html">Benchmarks</a></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../help_and_reference/index.html">Help &amp; Reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../help_and_reference/changelog.html">Changelog</a></li>
+</ul>
+</details></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../../coverage/coverage.html">Coverage Report</a></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+  </div>
+  
+  <div id="rtd-footer-container"></div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+<a href="https://github.com/Samm-Py/jetgp" target="_blank"
+   class="btn btn-sm btn-source-repository-button"
+   title="Source repository"
+   data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+
+</a>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button" title="light/dark" aria-label="light/dark" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"></i>
+  </button>
+`);
+</script>
+
+
+<script>
+document.write(`
+  <button class="btn btn-sm pst-navbar-icon search-button search-button__button" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+  </button>
+`);
+</script>
+
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1></h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for jetgp.active_learning.posterior</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">Posterior covariances, MSE and IMSE for observations of a trained JetGP model.</span>
+
+<span class="sd">The criteria use only covariances: for fixed hyperparameters the posterior variance does not</span>
+<span class="sd">depend on observed values, so scoring a candidate needs no fantasy (made-up) values. The</span>
+<span class="sd">reduction in the posterior variance of f at a point r from new observations z (with noise</span>
+<span class="sd">covariance N) is</span>
+
+<span class="sd">    c(r)^T (S + N)^-1 c(r),   c(r) = Cov_n(f(r), z),   S = Cov_n(z, z),</span>
+
+<span class="sd">and IMSE averages it over reference points r with weights w.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.linalg</span><span class="w"> </span><span class="kn">import</span> <span class="n">eigh</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.active_learning</span><span class="w"> </span><span class="kn">import</span> <span class="n">directions</span> <span class="k">as</span> <span class="n">_dirs</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.active_learning.adapters</span><span class="w"> </span><span class="kn">import</span> <span class="n">adapter_for</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.active_learning.observations</span><span class="w"> </span><span class="kn">import</span> <span class="n">Observations</span><span class="p">,</span> <span class="n">_points</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_quadratic_form_sum</span><span class="p">(</span><span class="n">C</span><span class="p">,</span> <span class="n">S</span><span class="p">,</span> <span class="n">weights</span><span class="p">,</span> <span class="n">prior</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    sum_r w_r C[r] S^+ C[r]^T for S = Cov(Z, Z) + noise, without Z&#39;s known directions</span>
+<span class="sd">    (``prior``: Z&#39;s prior variances; see ``directions._solve``).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">Y</span> <span class="o">=</span> <span class="n">_dirs</span><span class="o">.</span><span class="n">_solve</span><span class="p">(</span><span class="n">S</span><span class="p">,</span> <span class="n">C</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">prior</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">weights</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s1">&#39;ij,ji-&gt;i&#39;</span><span class="p">,</span> <span class="n">C</span><span class="p">,</span> <span class="n">Y</span><span class="p">)))</span>
+
+
+<div class="viewcode-block" id="Posterior">
+<a class="viewcode-back" href="../../../api/active_learning.html#jetgp.active_learning.Posterior">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">Posterior</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    The posterior of a trained model, for scoring observations.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    model : JetGP model</span>
+<span class="sd">        Supported: DEGP and GDDEGP, and SDEGP with ``submodel_type=&#39;degp&#39;`` or ``&#39;gddegp&#39;``</span>
+<span class="sd">        (through its full prediction model). Other models raise NotImplementedError.</span>
+<span class="sd">    params : ndarray</span>
+<span class="sd">        The model&#39;s log10 hyperparameters, as passed to ``predict`` (for example</span>
+<span class="sd">        ``model.optimize_hyperparameters(...)``&#39;s result).</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    All covariances are in original units (those of ``predict``). Hyperparameters stay fixed:</span>
+<span class="sd">    retraining them on new data is the caller&#39;s choice.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; post = Posterior(model, params)                                # doctest: +SKIP</span>
+<span class="sd">    &gt;&gt;&gt; z = Observations.value(x) + Observations.gradient(x)           # doctest: +SKIP</span>
+<span class="sd">    &gt;&gt;&gt; post.cov(z)                  # posterior covariance of the bundle   # doctest: +SKIP</span>
+<span class="sd">    &gt;&gt;&gt; ref = post.reference(X_ref)                                    # doctest: +SKIP</span>
+<span class="sd">    &gt;&gt;&gt; ref.imse_reduction(z)        # integrated variance it would remove  # doctest: +SKIP</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">params</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">model</span> <span class="o">=</span> <span class="n">model</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">params</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">params</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_adapter</span> <span class="o">=</span> <span class="n">adapter_for</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_mse_scale</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_prior_partials</span> <span class="o">=</span> <span class="p">{}</span>
+
+<div class="viewcode-block" id="Posterior.condition">
+<a class="viewcode-back" href="../../../api/active_learning.html#jetgp.active_learning.Posterior.condition">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">condition</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        The posterior as if ``obs`` were observed too (a new ``Posterior``; this one is unchanged).</span>
+
+<span class="sd">        A rank-k update of every covariance, Cov(a, b) - Cov(a, z) (Cov(z, z) + N)^-1 Cov(z, b),</span>
+<span class="sd">        with the observations&#39; noise N (the model&#39;s, plus their known ``noise``). Hyperparameters</span>
+<span class="sd">        stay fixed, so no values are needed: scores of a next observation after ``obs``, for</span>
+<span class="sd">        batches (pick, condition, pick again) and lookahead. Conditioning again extends the list:</span>
+<span class="sd">        ``post.condition(z1).condition(z2)`` equals ``post.condition(z1 + z2)``. The prior, and</span>
+<span class="sd">        so the MSE scale, is unchanged. Observations the posterior already knows (posterior</span>
+<span class="sd">        variance plus noise below 1e-10 of their prior variance, such as a value at a training</span>
+<span class="sd">        point when the noise is negligible) change nothing.</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; post2 = post.condition(Observations.directional(x, v1[None]))  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; v2, gain2 = post2.reference(X_ref).best_direction(x)            # doctest: +SKIP</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.active_learning.adapters</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConditionedAdapter</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obs</span><span class="p">,</span> <span class="n">Observations</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;condition takes Observations&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">obs</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span>
+        <span class="n">base</span><span class="p">,</span> <span class="n">Z</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_adapter</span><span class="p">,</span> <span class="n">obs</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">ConditionedAdapter</span><span class="p">):</span>
+            <span class="n">base</span><span class="p">,</span> <span class="n">Z</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">base</span><span class="p">,</span> <span class="n">base</span><span class="o">.</span><span class="n">Z</span> <span class="o">+</span> <span class="n">obs</span>
+        <span class="n">new</span> <span class="o">=</span> <span class="nb">object</span><span class="o">.</span><span class="fm">__new__</span><span class="p">(</span><span class="n">Posterior</span><span class="p">)</span>
+        <span class="n">new</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="n">new</span><span class="o">.</span><span class="n">params</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">params</span>
+        <span class="n">new</span><span class="o">.</span><span class="n">_adapter</span> <span class="o">=</span> <span class="n">ConditionedAdapter</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">Z</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prior_variances</span><span class="p">(</span><span class="n">Z</span><span class="p">))</span>
+        <span class="n">new</span><span class="o">.</span><span class="n">_mse_scale</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mse_scale</span>                     <span class="c1"># prior quantities: shared</span>
+        <span class="n">new</span><span class="o">.</span><span class="n">_prior_partials</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prior_partials</span>
+        <span class="k">return</span> <span class="n">new</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_prior_variances</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Prior variance of each observation in ``obs`` (noise excluded): c^T K_0 c for its</span>
+<span class="sd">        coefficients c over the partial derivatives, with K_0 their prior covariance at one</span>
+<span class="sd">        point. The kernels are stationary, so K_0 does not depend on the point; it is cached per</span>
+<span class="sd">        set of partials and shared with conditioned posteriors (the prior does not change).</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">alphas</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">({</span><span class="n">a</span> <span class="k">for</span> <span class="n">functional</span> <span class="ow">in</span> <span class="n">obs</span><span class="o">.</span><span class="n">functionals</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">functional</span><span class="p">})</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">alphas</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prior_partials</span><span class="p">:</span>
+            <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_adapter</span><span class="o">.</span><span class="n">d</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_prior_partials</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">prior_cov</span><span class="p">(</span><span class="n">_dirs</span><span class="o">.</span><span class="n">partials_at</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">alphas</span><span class="p">))</span>
+        <span class="n">K0</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_prior_partials</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+        <span class="n">index</span> <span class="o">=</span> <span class="p">{</span><span class="n">a</span><span class="p">:</span> <span class="n">j</span> <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">a</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">alphas</span><span class="p">)}</span>
+        <span class="n">W</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">obs</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">alphas</span><span class="p">)))</span>
+        <span class="k">for</span> <span class="n">r</span><span class="p">,</span> <span class="n">functional</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">obs</span><span class="o">.</span><span class="n">functionals</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">functional</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+                <span class="n">W</span><span class="p">[</span><span class="n">r</span><span class="p">,</span> <span class="n">index</span><span class="p">[</span><span class="n">a</span><span class="p">]]</span> <span class="o">+=</span> <span class="n">c</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s1">&#39;ij,jk,ik-&gt;i&#39;</span><span class="p">,</span> <span class="n">W</span><span class="p">,</span> <span class="n">K0</span><span class="p">,</span> <span class="n">W</span><span class="p">)</span>
+
+<div class="viewcode-block" id="Posterior.add">
+<a class="viewcode-back" href="../../../api/active_learning.html#jetgp.active_learning.Posterior.add">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obs</span><span class="p">,</span> <span class="n">values</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        The posterior after observing ``obs`` at ``values``: the model rebuilt with them (a new</span>
+<span class="sd">        ``Posterior``; this one and its model are unchanged).</span>
+
+<span class="sd">        The new model holds the training data plus ``obs`` and keeps this model&#39;s</span>
+<span class="sd">        normalization (``normalization=model.normalization``), so with the same</span>
+<span class="sd">        hyperparameters it is the same GP: its covariances equal ``self.condition(obs)``&#39;s,</span>
+<span class="sd">        and its mean now uses the values. Retraining the hyperparameters on the new data stays</span>
+<span class="sd">        the caller&#39;s choice (``post2.model.optimize_hyperparameters(...)``, then</span>
+<span class="sd">        ``Posterior(post2.model, ...)``); they stay in the same units across an</span>
+<span class="sd">        active-learning loop.</span>
+
+<span class="sd">        Supported: DEGP, GDDEGP, and SDEGP with ``submodel_type=&#39;degp&#39;`` or ``&#39;gddegp&#39;``</span>
+<span class="sd">        (rebuilt with the same settings and partitioned again; prediction, and so the</span>
+<span class="sd">        posterior, is its full model&#39;s).</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        obs : Observations</span>
+<span class="sd">            Function values at new points, and derivatives at training points or at new points</span>
+<span class="sd">            whose value is in ``obs`` too (``n_order`` and ``der_indices`` grow as needed).</span>
+
+<span class="sd">            - **DEGP**: single partial derivatives of any order, mixed included. A directional</span>
+<span class="sd">              derivative along a coordinate axis, ``v = c e_j``, is the partial along x_j</span>
+<span class="sd">              (value / c^k, noise / c^(2k)); other directions need a GDDEGP.</span>
+<span class="sd">            - **GDDEGP**: directional derivatives of any order along any direction, and jets</span>
+<span class="sd">              (``Observations.jet``), several directions per point. A point&#39;s k-th direction</span>
+<span class="sd">              takes ray type k (new types as needed); a direction parallel to a ray already at</span>
+<span class="sd">              that point joins it. Higher-order and mixed terms need the first-order derivative</span>
+<span class="sd">              along each of their directions at that point (in the data or in ``obs``: GDDEGP</span>
+<span class="sd">              places a ray where its first-order derivative is observed).</span>
+
+<span class="sd">            Known ``noise`` becomes ``sigma_data`` of its rows (added to the model&#39;s noise, as</span>
+<span class="sd">            in scoring).</span>
+<span class="sd">        values : ndarray of shape (len(obs),)</span>
+<span class="sd">            The observed value of each observation, in original units.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        Posterior</span>
+<span class="sd">            ``post2.model`` (the rebuilt model) and ``post2.params`` (this posterior&#39;s</span>
+<span class="sd">            hyperparameters).</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            For a directional derivative off the axes (DEGP), a derivative at a new point</span>
+<span class="sd">            without its value, a higher-order or mixed derivative along a direction without</span>
+<span class="sd">            its first-order derivative at that point (GDDEGP), an observation already in the</span>
+<span class="sd">            data (replicates are not supported),</span>
+<span class="sd">            ``values`` of the wrong length, and a conditioned posterior (its conditioning</span>
+<span class="sd">            has no values: add first, condition after).</span>
+
+<span class="sd">        Notes</span>
+<span class="sd">        -----</span>
+<span class="sd">        With ``normalize=True`` the rebuilt model keeps the old statistics (input means and</span>
+<span class="sd">        spreads, output mean and spread), not the new data&#39;s: its prior mean stays the old</span>
+<span class="sd">        output mean, and retraining happens in the old units. To renormalize, build a model</span>
+<span class="sd">        on the combined data yourself and retrain it. Raising the order switches every</span>
+<span class="sd">        kernel entry to a larger OTI module (slower; its first use compiles it).</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; z = Observations.value(x_new) + Observations.gradient(x_new)    # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; post2 = post.add(z, f_and_gradient(x_new))                      # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; post2.model.predict(X_test, post2.params)                       # doctest: +SKIP</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.active_learning.adapters</span><span class="w"> </span><span class="kn">import</span> <span class="n">GDDEGPAdapter</span><span class="p">,</span> <span class="n">PredictAdapter</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.active_learning.rebuild</span><span class="w"> </span><span class="kn">import</span> <span class="n">add_to_gddegp</span><span class="p">,</span> <span class="n">add_to_model</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obs</span><span class="p">,</span> <span class="n">Observations</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;add takes Observations&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">conditioned_on</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">&quot;add needs a value for every observation, and this posterior is conditioned on &quot;</span>
+                <span class="s2">&quot;observations without values: call add on the unconditioned posterior, then &quot;</span>
+                <span class="s2">&quot;condition the result again&quot;</span><span class="p">)</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">values</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">obs</span><span class="p">),):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;values needs one value per observation, shape (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">obs</span><span class="p">)</span><span class="si">}</span><span class="s2">,); got &quot;</span>
+                             <span class="sa">f</span><span class="s2">&quot;shape </span><span class="si">{</span><span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">values</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;values must be finite&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">obs</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span>
+        <span class="n">adapter</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_adapter</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">adapter</span><span class="p">,</span> <span class="n">GDDEGPAdapter</span><span class="p">):</span>
+            <span class="n">model</span><span class="p">,</span> <span class="n">params</span> <span class="o">=</span> <span class="n">add_to_gddegp</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="p">,</span> <span class="n">adapter</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="n">obs</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">adapter</span><span class="p">,</span> <span class="n">PredictAdapter</span><span class="p">):</span>
+            <span class="n">model</span><span class="p">,</span> <span class="n">params</span> <span class="o">=</span> <span class="n">add_to_model</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="p">,</span> <span class="n">adapter</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="n">obs</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;add does not support </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">Posterior</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span></div>
+
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">conditioned_on</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;The observations this posterior is conditioned on beyond the training data, or None.&quot;&quot;&quot;</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.active_learning.adapters</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConditionedAdapter</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_adapter</span><span class="o">.</span><span class="n">Z</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_adapter</span><span class="p">,</span> <span class="n">ConditionedAdapter</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+
+<div class="viewcode-block" id="Posterior.cov">
+<a class="viewcode-back" href="../../../api/active_learning.html#jetgp.active_learning.Posterior.cov">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">cov</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Posterior covariance between observation lists ``a`` and ``b`` (``b`` defaults to</span>
+<span class="sd">        ``a``), shape (len(a), len(b)).</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_adapter</span><span class="o">.</span><span class="n">cov</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">a</span> <span class="k">if</span> <span class="n">b</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">b</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Posterior.prior_cov">
+<a class="viewcode-back" href="../../../api/active_learning.html#jetgp.active_learning.Posterior.prior_cov">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">prior_cov</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Prior covariance (before any training data) between ``a`` and ``b``.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_adapter</span><span class="o">.</span><span class="n">cov</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">a</span> <span class="k">if</span> <span class="n">b</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">b</span><span class="p">,</span> <span class="n">prior</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Posterior.var">
+<a class="viewcode-back" href="../../../api/active_learning.html#jetgp.active_learning.Posterior.var">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">a</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Posterior variance of each observation in ``a``.&quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_adapter</span><span class="o">.</span><span class="n">var</span><span class="p">(</span><span class="n">a</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Posterior.noise">
+<a class="viewcode-back" href="../../../api/active_learning.html#jetgp.active_learning.Posterior.noise">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">noise</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">a</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Noise variance of each observation in ``a`` (original units): the model&#39;s noise</span>
+<span class="sd">        hyperparameter scaled like the observation, plus the observation&#39;s known ``noise`` if</span>
+<span class="sd">        given, as the models add ``sigma_data``. The hyperparameter term follows the models&#39;</span>
+<span class="sd">        rule by the observation&#39;s directions (``a.factors``): ``prod_t D_{v_t}^{a_t} f`` gets</span>
+<span class="sd">        ``sigma_y^2 10^(2 params[-1]) prod_t |v_t / sigma_x|^(2 a_t)``, DEGP&#39;s own noise for</span>
+<span class="sd">        partial derivatives and GDDEGP&#39;s own for directional derivatives of every order</span>
+<span class="sd">        (sigma_y = sigma_x = 1 without normalization). Observations built from coefficients</span>
+<span class="sd">        alone (``factors`` None) get each partial&#39;s noise combined like the observation.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_adapter</span><span class="o">.</span><span class="n">noise</span><span class="p">(</span><span class="n">a</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Posterior.mse">
+<a class="viewcode-back" href="../../../api/active_learning.html#jetgp.active_learning.Posterior.mse">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">mse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">a</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Relative posterior variance of each observation in ``a`` (the MSE criterion).</span>
+
+<span class="sd">        Values: Var_n(f(x)) / Var_0(f), the fraction of the prior variance left.</span>
+<span class="sd">        Derivatives are measured in the model&#39;s scaled inputs (each input divided by its spread</span>
+<span class="sd">        in the training data, ``sigmas_x``), so the score does not depend on the units of the</span>
+<span class="sd">        inputs or of the output. For an order-k derivative z = sum_alpha c_alpha d^alpha f with</span>
+<span class="sd">        coefficients c~ in scaled inputs,</span>
+
+<span class="sd">            MSE(z) = Var_n(z) / (||c~||^2 * s_k),   ||c~||^2 = sum_alpha c~_alpha^2 alpha!/k!,</span>
+
+<span class="sd">        where ||.|| is the Bombieri-Weyl norm (a unit-direction derivative D_v^k f has norm 1,</span>
+<span class="sd">        so the length of v does not matter) and s_k is the largest prior variance per unit norm</span>
+<span class="sd">        of any order-k derivative. At first order this is the group&#39;s rho = v^T H v /</span>
+<span class="sd">        lambda_max(H_0), in scaled inputs.</span>
+
+<span class="sd">        Ranking values against derivatives with these scores is a convention, not a measure of</span>
+<span class="sd">        information: use IMSE (``reference(...).imse_reduction``) to compare observation types.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">var</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">var</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+        <span class="n">sigma</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_adapter</span><span class="o">.</span><span class="n">input_scales</span><span class="p">()</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">a</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">r</span><span class="p">,</span> <span class="p">(</span><span class="n">functional</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">functionals</span><span class="p">,</span> <span class="n">a</span><span class="o">.</span><span class="n">orders</span><span class="p">)):</span>
+            <span class="n">norm2</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">((</span><span class="n">c</span> <span class="o">/</span> <span class="n">_scaled</span><span class="p">(</span><span class="n">alpha</span><span class="p">,</span> <span class="n">sigma</span><span class="p">))</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">_weyl</span><span class="p">(</span><span class="n">alpha</span><span class="p">)</span>
+                        <span class="k">for</span> <span class="n">alpha</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">functional</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
+            <span class="n">out</span><span class="p">[</span><span class="n">r</span><span class="p">]</span> <span class="o">=</span> <span class="n">var</span><span class="p">[</span><span class="n">r</span><span class="p">]</span> <span class="o">/</span> <span class="p">(</span><span class="n">norm2</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_order_scale</span><span class="p">(</span><span class="n">k</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">out</span></div>
+
+
+<div class="viewcode-block" id="Posterior.best_direction">
+<a class="viewcode-back" href="../../../api/active_learning.html#jetgp.active_learning.Posterior.best_direction">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">best_direction</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">given</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">allowed</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Direction of the order-k directional derivative at x with the largest MSE score.</span>
+
+<span class="sd">        Maximizes the MSE score of D_v^k f(x) (conditioned on ``given``) over directions v,</span>
+<span class="sd">        measured in the model&#39;s scaled inputs as in ``mse``, so the answer does not depend on</span>
+<span class="sd">        the units of the inputs. At first order it is the top eigenvector of the posterior</span>
+<span class="sd">        gradient covariance in scaled inputs; higher orders are maximized numerically on the</span>
+<span class="sd">        unit sphere. The returned v is a unit vector in original units, and</span>
+<span class="sd">        ``mse(Observations.directional(x, v[None], order))`` equals the returned score.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        x : ndarray of shape (1, d)</span>
+<span class="sd">            The point.</span>
+<span class="sd">        order : int, default=1</span>
+<span class="sd">        given : Observations, optional</span>
+<span class="sd">            Observations assumed made first (for example ``Observations.value(x)``); the</span>
+<span class="sd">            variance is conditioned on them.</span>
+<span class="sd">        allowed : ndarray of shape (m, d), optional</span>
+<span class="sd">            Score only these directions (rows used as given) and return the best.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        v : ndarray of shape (d,)</span>
+<span class="sd">            Unit direction (or the chosen row of ``allowed``).</span>
+<span class="sd">        score : float</span>
+<span class="sd">            Its MSE score.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">V</span><span class="p">,</span> <span class="n">scores</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">best_directions</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">order</span><span class="p">,</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">given</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="k">lambda</span> <span class="n">_</span><span class="p">:</span> <span class="n">given</span><span class="p">),</span>
+                                         <span class="n">allowed</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">V</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="nb">float</span><span class="p">(</span><span class="n">scores</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span></div>
+
+
+<div class="viewcode-block" id="Posterior.best_directions">
+<a class="viewcode-back" href="../../../api/active_learning.html#jetgp.active_learning.Posterior.best_directions">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">best_directions</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">given</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">allowed</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        ``best_direction`` at every point of X (n, d). ``given`` is None or a callable</span>
+<span class="sd">        ``given(x) -&gt; Observations`` for the point x (shape (1, d)). Returns (V, scores).</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">X</span> <span class="o">=</span> <span class="n">_points</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
+        <span class="n">alphas</span> <span class="o">=</span> <span class="n">_dirs</span><span class="o">.</span><span class="n">order_alphas</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">order</span><span class="p">)</span>
+        <span class="n">scale</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_order_scale</span><span class="p">(</span><span class="n">order</span><span class="p">)</span>
+        <span class="n">sigma</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_adapter</span><span class="o">.</span><span class="n">input_scales</span><span class="p">()</span>
+        <span class="c1"># Partials in scaled inputs: d~^alpha f = prod(sigma^alpha) d^alpha f.</span>
+        <span class="n">D</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">([</span><span class="n">_scaled</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">sigma</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">alphas</span><span class="p">])</span>
+        <span class="n">allowed_scaled</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">allowed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">allowed</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_2d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">allowed</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+            <span class="n">allowed_scaled</span> <span class="o">=</span> <span class="n">allowed</span> <span class="o">/</span> <span class="n">sigma</span>
+            <span class="n">allowed_scaled</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">allowed_scaled</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">V</span><span class="p">,</span> <span class="n">scores</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">X</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">X</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">x</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">X</span><span class="p">):</span>
+            <span class="n">G</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">given</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">given</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="kc">None</span><span class="p">])</span>
+            <span class="n">P</span> <span class="o">=</span> <span class="n">_dirs</span><span class="o">.</span><span class="n">partials_at</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="kc">None</span><span class="p">],</span> <span class="n">alphas</span><span class="p">)</span>
+            <span class="n">Z</span> <span class="o">=</span> <span class="n">P</span> <span class="k">if</span> <span class="n">G</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">G</span> <span class="o">+</span> <span class="n">P</span>
+            <span class="n">n_given</span> <span class="o">=</span> <span class="mi">0</span> <span class="k">if</span> <span class="n">G</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">G</span><span class="p">)</span>
+            <span class="n">_</span><span class="p">,</span> <span class="n">H</span> <span class="o">=</span> <span class="n">_dirs</span><span class="o">.</span><span class="n">condition</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">Z</span><span class="p">))),</span> <span class="bp">self</span><span class="o">.</span><span class="n">cov</span><span class="p">(</span><span class="n">Z</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">noise</span><span class="p">(</span><span class="n">Z</span><span class="p">),</span> <span class="n">n_given</span><span class="p">,</span>
+                                   <span class="bp">self</span><span class="o">.</span><span class="n">_prior_variances</span><span class="p">(</span><span class="n">Z</span><span class="p">)</span> <span class="k">if</span> <span class="n">n_given</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">H</span> <span class="o">=</span> <span class="n">D</span> <span class="o">@</span> <span class="n">H</span> <span class="o">@</span> <span class="n">D</span>
+            <span class="n">v</span><span class="p">,</span> <span class="n">scores</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">_dirs</span><span class="o">.</span><span class="n">best_direction</span><span class="p">(</span>
+                <span class="p">{</span><span class="s2">&quot;num&quot;</span><span class="p">:</span> <span class="n">H</span><span class="p">,</span> <span class="s2">&quot;den&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">H</span><span class="p">),</span> <span class="s2">&quot;den_const&quot;</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">&quot;scale&quot;</span><span class="p">:</span> <span class="n">scale</span><span class="p">},</span>
+                <span class="n">order</span><span class="p">,</span> <span class="n">alphas</span><span class="p">,</span> <span class="n">allowed_scaled</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">allowed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">V</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">allowed</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">allowed_scaled</span> <span class="o">-</span> <span class="n">v</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)))]</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">u</span> <span class="o">=</span> <span class="n">sigma</span> <span class="o">*</span> <span class="n">v</span>                    <span class="c1"># back to original inputs</span>
+                <span class="n">V</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">u</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">u</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">V</span><span class="p">,</span> <span class="n">scores</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_order_scale</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;s_k: largest prior variance per unit Bombieri-Weyl norm of an order-k derivative,</span>
+<span class="sd">        in scaled inputs (s_0 = prior variance of f).&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mse_scale</span><span class="p">:</span>
+            <span class="n">d</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_adapter</span><span class="o">.</span><span class="n">d</span>
+            <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="n">d</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">k</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_mse_scale</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">prior_cov</span><span class="p">(</span><span class="n">Observations</span><span class="o">.</span><span class="n">value</span><span class="p">(</span><span class="n">x</span><span class="p">))[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">alphas</span> <span class="o">=</span> <span class="n">_dirs</span><span class="o">.</span><span class="n">order_alphas</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span>
+                <span class="n">D</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">([</span><span class="n">_scaled</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_adapter</span><span class="o">.</span><span class="n">input_scales</span><span class="p">())</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">alphas</span><span class="p">])</span>
+                <span class="n">H0</span> <span class="o">=</span> <span class="n">D</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">prior_cov</span><span class="p">(</span><span class="n">_dirs</span><span class="o">.</span><span class="n">partials_at</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">alphas</span><span class="p">))</span> <span class="o">@</span> <span class="n">D</span>
+                <span class="n">W</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">([</span><span class="n">_weyl</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">alphas</span><span class="p">])</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_mse_scale</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">eigh</span><span class="p">(</span><span class="n">H0</span><span class="p">,</span> <span class="n">W</span><span class="p">,</span> <span class="n">eigvals_only</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mse_scale</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+
+<div class="viewcode-block" id="Posterior.reference">
+<a class="viewcode-back" href="../../../api/active_learning.html#jetgp.active_learning.Posterior.reference">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">reference</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">X_ref</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Reference points for IMSE: the integral of the posterior variance of f is</span>
+<span class="sd">        approximated by sum_r w_r Var_n(f(X_ref[r])).</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        X_ref : ndarray of shape (M, d)</span>
+<span class="sd">            Reference points in original units: Monte Carlo or quasi-Monte Carlo samples of</span>
+<span class="sd">            the input distribution, a grid, or the points of a data pool.</span>
+<span class="sd">        weights : ndarray of shape (M,), optional</span>
+<span class="sd">            Nonnegative weights (for example input-density values for a PDF-weighted IMSE);</span>
+<span class="sd">            normalized to sum to one. Uniform by default.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="n">Reference</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">X_ref</span><span class="p">,</span> <span class="n">weights</span><span class="p">)</span></div>
+</div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_scaled</span><span class="p">(</span><span class="n">alpha</span><span class="p">,</span> <span class="n">sigma</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;prod_j sigma_j^alpha_j. In scaled inputs x~ = x / sigma, d~^alpha f = this * d^alpha f,</span>
+<span class="sd">    so a coefficient c on d^alpha f is c / this on d~^alpha f.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">prod</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">sigma</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span> <span class="o">**</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">alpha</span><span class="p">)))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_weyl</span><span class="p">(</span><span class="n">alpha</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Bombieri-Weyl weight alpha!/k! of the multi-index alpha (k = |alpha|).&quot;&quot;&quot;</span>
+    <span class="n">k</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">alpha</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">math</span><span class="o">.</span><span class="n">prod</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">factorial</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">alpha</span><span class="p">)</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">factorial</span><span class="p">(</span><span class="n">k</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="Reference">
+<a class="viewcode-back" href="../../../api/active_learning.html#jetgp.active_learning.Reference">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">Reference</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Reference points (and weights) for the IMSE criterion. Create with</span>
+<span class="sd">    ``Posterior.reference``.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">posterior</span><span class="p">,</span> <span class="n">X_ref</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">posterior</span> <span class="o">=</span> <span class="n">posterior</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">X_ref</span> <span class="o">=</span> <span class="n">_points</span><span class="p">(</span><span class="n">X_ref</span><span class="p">,</span> <span class="s2">&quot;X_ref&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">X_ref</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="n">posterior</span><span class="o">.</span><span class="n">_adapter</span><span class="o">.</span><span class="n">d</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;X_ref has </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">X_ref</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2"> inputs; the model has &quot;</span>
+                             <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">posterior</span><span class="o">.</span><span class="n">_adapter</span><span class="o">.</span><span class="n">d</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">weights</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">w</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">X_ref</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">w</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">weights</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">w</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">X_ref</span><span class="p">),)</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">w</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">w</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;weights must be nonnegative, one per reference point, &quot;</span>
+                                 <span class="s2">&quot;and not all zero&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">weights</span> <span class="o">=</span> <span class="n">w</span> <span class="o">/</span> <span class="n">w</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+
+<div class="viewcode-block" id="Reference.imse">
+<a class="viewcode-back" href="../../../api/active_learning.html#jetgp.active_learning.Reference.imse">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">imse</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Current integrated posterior variance of f: sum_r w_r Var_n(f(r)).&quot;&quot;&quot;</span>
+        <span class="n">var</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">posterior</span><span class="o">.</span><span class="n">_adapter</span><span class="o">.</span><span class="n">value_variance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">X_ref</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">weights</span> <span class="o">*</span> <span class="n">var</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="Reference.imse_reduction">
+<a class="viewcode-back" href="../../../api/active_learning.html#jetgp.active_learning.Reference.imse_reduction">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">imse_reduction</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Reduction in the integrated variance of f from observing ``obs`` (any list of</span>
+<span class="sd">        observations, taken together): sum_r w_r c(r)^T (S + N)^-1 c(r).</span>
+
+<span class="sd">        Observations the posterior already knows (S + N below 1e-10 of their prior variance,</span>
+<span class="sd">        such as a value at a training point when the noise is negligible) add nothing: the</span>
+<span class="sd">        inverse is taken without them, so their round-off cannot produce a gain.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">imse_reductions</span><span class="p">([</span><span class="n">obs</span><span class="p">])[</span><span class="mi">0</span><span class="p">])</span></div>
+
+
+<div class="viewcode-block" id="Reference.imse_reductions">
+<a class="viewcode-back" href="../../../api/active_learning.html#jetgp.active_learning.Reference.imse_reductions">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">imse_reductions</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">candidates</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        ``imse_reduction`` for each observation list in ``candidates`` (each scored on its</span>
+<span class="sd">        own, against the current data), as an array.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">candidates</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">candidates</span><span class="p">)</span>
+        <span class="n">post</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">posterior</span>
+        <span class="n">adapter</span> <span class="o">=</span> <span class="n">post</span><span class="o">.</span><span class="n">_adapter</span>
+        <span class="n">cross</span><span class="p">,</span> <span class="n">within</span> <span class="o">=</span> <span class="n">adapter</span><span class="o">.</span><span class="n">cross_values</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">X_ref</span><span class="p">,</span> <span class="n">candidates</span><span class="p">)</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">candidates</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">obs</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">candidates</span><span class="p">):</span>
+            <span class="n">S</span> <span class="o">=</span> <span class="n">within</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">adapter</span><span class="o">.</span><span class="n">noise</span><span class="p">(</span><span class="n">obs</span><span class="p">))</span>
+            <span class="n">out</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">_quadratic_form_sum</span><span class="p">(</span><span class="n">cross</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">S</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">weights</span><span class="p">,</span> <span class="n">post</span><span class="o">.</span><span class="n">_prior_variances</span><span class="p">(</span><span class="n">obs</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">out</span></div>
+
+
+<div class="viewcode-block" id="Reference.select_greedy">
+<a class="viewcode-back" href="../../../api/active_learning.html#jetgp.active_learning.Reference.select_greedy">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">select_greedy</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">candidates</span><span class="p">,</span> <span class="n">fraction</span><span class="o">=</span><span class="mf">0.99</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">min_gain</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">closure</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                      <span class="n">allowed</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Choose which of the candidate observations to train on, one at a time by IMSE.</span>
+
+<span class="sd">        Each pick is the candidate whose IMSE reduction, after the picks so far, is largest;</span>
+<span class="sd">        picking stops when the picks reach ``fraction`` of the whole bundle&#39;s reduction, after</span>
+<span class="sd">        ``k`` picks, or when the best remaining gain is below ``min_gain`` (whichever comes</span>
+<span class="sd">        first). One joint covariance of the candidates is computed and updated by rank one per</span>
+<span class="sd">        pick (a pivoted Cholesky factorization with an IMSE pivot rule).</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        candidates : Observations</span>
+<span class="sd">            For example what tool runs returned: ``Observations.value(X) +</span>
+<span class="sd">            Observations.gradient(X) + Observations.hessian(X)``. Components are picked singly.</span>
+<span class="sd">        fraction : float, default 0.99</span>
+<span class="sd">            Stop once the picks reach this share of the bundle&#39;s IMSE reduction.</span>
+<span class="sd">        k : int, optional</span>
+<span class="sd">            Stop after this many picks.</span>
+<span class="sd">        min_gain : float, optional</span>
+<span class="sd">            Stop when the best remaining pick would add less than this.</span>
+<span class="sd">        closure : bool, default False</span>
+<span class="sd">            Pick a partial derivative only after its lower-order parents at the same point</span>
+<span class="sd">            (alpha - e_j), as in dimension-adaptive sparse grids. Only parents that are offered and</span>
+<span class="sd">            not yet picked hold it back: a parent in the training data, or not among the</span>
+<span class="sd">            candidates, does not.</span>
+<span class="sd">        allowed : callable, optional</span>
+<span class="sd">            ``allowed(selected, candidate) -&gt; bool`` (both Observations; ``candidate`` of length</span>
+<span class="sd">            1): any further rule on what may be picked next.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        Selection</span>
+<span class="sd">            ``indices`` and ``observations`` (in the order picked), ``gains`` (each pick&#39;s added</span>
+<span class="sd">            reduction), ``cumulative``, ``total`` (the whole bundle&#39;s reduction), ``fraction``</span>
+<span class="sd">            and ``stopped_by``.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.active_learning.selection</span><span class="w"> </span><span class="kn">import</span> <span class="n">select_greedy</span>
+        <span class="k">return</span> <span class="n">select_greedy</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">candidates</span><span class="p">,</span> <span class="n">fraction</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">min_gain</span><span class="p">,</span> <span class="n">closure</span><span class="p">,</span> <span class="n">allowed</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Reference.best_action">
+<a class="viewcode-back" href="../../../api/active_learning.html#jetgp.active_learning.Reference.best_action">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">best_action</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">actions</span><span class="p">,</span> <span class="n">candidates</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">objective</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">bounds</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">n_screen</span><span class="o">=</span><span class="mi">256</span><span class="p">,</span>
+                    <span class="n">n_refine</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Score each action at its candidate points, or search its box, and return the best, with</span>
+<span class="sd">        the table.</span>
+
+<span class="sd">        The gain of an action at a point is the IMSE reduction of its bundle against the current</span>
+<span class="sd">        data (``imse_reductions``; for ``Action.best_directional``, along the best direction, with</span>
+<span class="sd">        its ``base`` counted). The score is ``objective(gains, costs)``, by default gain / cost.</span>
+<span class="sd">        An action made anywhere in a box is searched: ``n_screen`` points of a scrambled Sobol set</span>
+<span class="sd">        (``seed``) are scored, the best ``n_refine`` are refined with L-BFGS-B (finite</span>
+<span class="sd">        differences, in the box&#39;s unit coordinates, objective scaled by the best screened score),</span>
+<span class="sd">        and the best of both is kept. Gain landscapes can have several near-equal peaks</span>
+<span class="sd">        (best-direction gains also have kinks where the direction switches), so a refined optimum</span>
+<span class="sd">        is the best local peak found, not a guaranteed global one.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        actions : list of Action</span>
+<span class="sd">        candidates : ndarray of shape (m, d), optional</span>
+<span class="sd">            Points where the actions can be made, unless an action has its own. For a pool of</span>
+<span class="sd">            stored or possible runs, ``post.reference(pool).best_action(actions, pool)`` also</span>
+<span class="sd">            measures the IMSE over the pool.</span>
+<span class="sd">        objective : callable, optional</span>
+<span class="sd">            ``objective(gains, costs) -&gt; scores`` on arrays over an action&#39;s points, for example</span>
+<span class="sd">            ``lambda g, c: g - 0.01 * c``. Default gain / cost (costs must be positive).</span>
+<span class="sd">        bounds : array-like of shape (d, 2), optional</span>
+<span class="sd">            Or: the box (lower, upper per input, original units) where the actions can be made,</span>
+<span class="sd">            unless an action has its own candidates or bounds. Not with ``candidates``.</span>
+<span class="sd">        n_screen, n_refine, seed : int, optional</span>
+<span class="sd">            Box search: Sobol points scored (256), best ones refined (3), Sobol seed (0).</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        ActionResult</span>
+<span class="sd">            ``best`` (action, index, x, bundle, gain, cost, score, direction, refined) and</span>
+<span class="sd">            ``table`` (per action: points, gains, costs, scores, refined, bundles, directions).</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.active_learning.actions</span><span class="w"> </span><span class="kn">import</span> <span class="n">best_action</span>
+        <span class="k">return</span> <span class="n">best_action</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">actions</span><span class="p">,</span> <span class="n">candidates</span><span class="p">,</span> <span class="n">objective</span><span class="p">,</span> <span class="n">bounds</span><span class="p">,</span> <span class="n">n_screen</span><span class="p">,</span> <span class="n">n_refine</span><span class="p">,</span> <span class="n">seed</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Reference.best_direction">
+<a class="viewcode-back" href="../../../api/active_learning.html#jetgp.active_learning.Reference.best_direction">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">best_direction</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">given</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">allowed</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">noise</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Direction of the order-k directional derivative at x with the largest IMSE reduction.</span>
+
+<span class="sd">        The reduction from observing D_v^k f(x) after the current data and ``given`` is</span>
+<span class="sd">        a^T A a / (a^T H a + noise), with a = a(v) the expansion of D_v^k f into order-k</span>
+<span class="sd">        partials, A = sum_r w_r g(r) g(r)^T, g(r) = Cov_n(f(r), partials | given) and</span>
+<span class="sd">        H = Cov_n(partials | given). The default noise is the model&#39;s,</span>
+<span class="sd">        ``sigma_y^2 10^(2 params[-1]) |v / sigma_x|^(2k)`` (``Posterior.noise``). At first order</span>
+<span class="sd">        a = v and the maximizer is the top generalized eigenvector of (A, H + N), a closed form;</span>
+<span class="sd">        higher orders are maximized numerically on the unit sphere. With the default noise the</span>
+<span class="sd">        choice does not depend on the units of the inputs.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        x : ndarray of shape (1, d)</span>
+<span class="sd">            The point (a new point, or an existing training point).</span>
+<span class="sd">        order : int, default=1</span>
+<span class="sd">        given : Observations, optional</span>
+<span class="sd">            Observations assumed made first, for example ``Observations.value(x)`` to choose</span>
+<span class="sd">            the direction to go with a new value. The returned gain is the extra reduction of</span>
+<span class="sd">            the directional derivative on top of them.</span>
+<span class="sd">        allowed : ndarray of shape (m, d), optional</span>
+<span class="sd">            Score only these directions (rows used as given) and return the best: for example</span>
+<span class="sd">            the coordinate axes, or directions a tool can evaluate.</span>
+<span class="sd">        noise : float, optional</span>
+<span class="sd">            Known noise variance of the directional derivative in original units, added to the</span>
+<span class="sd">            model&#39;s own, as the models add ``sigma_data``. By default none. A fixed variance makes the choice</span>
+<span class="sd">            depend on the units of the inputs.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        v : ndarray of shape (d,)</span>
+<span class="sd">            Unit direction (or the chosen row of ``allowed``).</span>
+<span class="sd">        gain : float</span>
+<span class="sd">            Its IMSE reduction (after the current data and ``given``).</span>
+
+<span class="sd">        Examples</span>
+<span class="sd">        --------</span>
+<span class="sd">        &gt;&gt;&gt; v, gain = ref.best_direction(x)                                  # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; v, gain = ref.best_direction(x, given=Observations.value(x))     # doctest: +SKIP</span>
+<span class="sd">        &gt;&gt;&gt; total = ref.imse_reduction(Observations.value(x)) + gain         # doctest: +SKIP</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">V</span><span class="p">,</span> <span class="n">gains</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">best_directions</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">order</span><span class="p">,</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">given</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="k">lambda</span> <span class="n">_</span><span class="p">:</span> <span class="n">given</span><span class="p">),</span>
+                                        <span class="n">allowed</span><span class="p">,</span> <span class="n">noise</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">V</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="nb">float</span><span class="p">(</span><span class="n">gains</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span></div>
+
+
+<div class="viewcode-block" id="Reference.best_directions">
+<a class="viewcode-back" href="../../../api/active_learning.html#jetgp.active_learning.Reference.best_directions">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">best_directions</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">given</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">allowed</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">noise</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        ``best_direction`` at every point of X (n, d), batched. ``given`` is None or a</span>
+<span class="sd">        callable ``given(x) -&gt; Observations`` for the point x (shape (1, d)), for example</span>
+<span class="sd">        ``lambda x: Observations.value(x)``. Returns (V, gains).</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">X</span> <span class="o">=</span> <span class="n">_points</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="s2">&quot;X&quot;</span><span class="p">)</span>
+        <span class="n">adapter</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">posterior</span><span class="o">.</span><span class="n">_adapter</span>
+        <span class="n">alphas</span> <span class="o">=</span> <span class="n">_dirs</span><span class="o">.</span><span class="n">order_alphas</span><span class="p">(</span><span class="n">X</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">order</span><span class="p">)</span>
+        <span class="n">bundles</span><span class="p">,</span> <span class="n">n_given</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">X</span><span class="p">:</span>
+            <span class="n">G</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">given</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">given</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="kc">None</span><span class="p">])</span>
+            <span class="n">P</span> <span class="o">=</span> <span class="n">_dirs</span><span class="o">.</span><span class="n">partials_at</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="kc">None</span><span class="p">],</span> <span class="n">alphas</span><span class="p">)</span>
+            <span class="n">bundles</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">P</span> <span class="k">if</span> <span class="n">G</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">G</span> <span class="o">+</span> <span class="n">P</span><span class="p">)</span>
+            <span class="n">n_given</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mi">0</span> <span class="k">if</span> <span class="n">G</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">G</span><span class="p">))</span>
+        <span class="n">cross</span><span class="p">,</span> <span class="n">within</span> <span class="o">=</span> <span class="n">adapter</span><span class="o">.</span><span class="n">cross_values</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">X_ref</span><span class="p">,</span> <span class="n">bundles</span><span class="p">)</span>
+        <span class="c1"># Directions whose posterior variance is below 1e-10 of the prior are known: score 0</span>
+        <span class="c1"># rather than a ratio of round-off (a training point whose gradient is in the data).</span>
+        <span class="n">prior</span> <span class="o">=</span> <span class="n">adapter</span><span class="o">.</span><span class="n">cov</span><span class="p">(</span><span class="o">*</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="p">[</span><span class="n">_dirs</span><span class="o">.</span><span class="n">partials_at</span><span class="p">(</span><span class="n">X</span><span class="p">[:</span><span class="mi">1</span><span class="p">],</span> <span class="n">alphas</span><span class="p">)]),</span> <span class="n">prior</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">floor</span> <span class="o">=</span> <span class="n">_dirs</span><span class="o">.</span><span class="n">KNOWN</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">prior</span><span class="p">)))</span>
+        <span class="n">V</span><span class="p">,</span> <span class="n">gains</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">X</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">X</span><span class="p">))</span>
+        <span class="n">c_rule</span><span class="p">,</span> <span class="n">S_rule</span> <span class="o">=</span> <span class="n">adapter</span><span class="o">.</span><span class="n">noise_rule</span><span class="p">()</span>          <span class="c1"># the model&#39;s noise of D_v^k f</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">Z</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">bundles</span><span class="p">):</span>
+            <span class="n">noise_Z</span> <span class="o">=</span> <span class="n">adapter</span><span class="o">.</span><span class="n">noise</span><span class="p">(</span><span class="n">Z</span><span class="p">)</span>
+            <span class="n">g</span><span class="p">,</span> <span class="n">H</span> <span class="o">=</span> <span class="n">_dirs</span><span class="o">.</span><span class="n">condition</span><span class="p">(</span><span class="n">cross</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">within</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">noise_Z</span><span class="p">,</span> <span class="n">n_given</span><span class="p">[</span><span class="n">i</span><span class="p">],</span>
+                                   <span class="bp">self</span><span class="o">.</span><span class="n">posterior</span><span class="o">.</span><span class="n">_prior_variances</span><span class="p">(</span><span class="n">Z</span><span class="p">)</span> <span class="k">if</span> <span class="n">n_given</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="n">A</span> <span class="o">=</span> <span class="n">g</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">weights</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">g</span><span class="p">)</span>
+            <span class="n">terms</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;num&quot;</span><span class="p">:</span> <span class="n">A</span><span class="p">,</span> <span class="s2">&quot;den&quot;</span><span class="p">:</span> <span class="n">H</span><span class="p">,</span> <span class="s2">&quot;den_v&quot;</span><span class="p">:</span> <span class="p">(</span><span class="n">S_rule</span><span class="p">,</span> <span class="n">c_rule</span><span class="p">),</span> <span class="s2">&quot;floor&quot;</span><span class="p">:</span> <span class="n">floor</span><span class="p">}</span>
+            <span class="k">if</span> <span class="n">noise</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">terms</span><span class="p">[</span><span class="s2">&quot;den_const&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">noise</span><span class="p">)</span>
+            <span class="n">V</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">gains</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">_dirs</span><span class="o">.</span><span class="n">best_direction</span><span class="p">(</span><span class="n">terms</span><span class="p">,</span> <span class="n">order</span><span class="p">,</span> <span class="n">alphas</span><span class="p">,</span> <span class="n">allowed</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">V</span><span class="p">,</span> <span class="n">gains</span></div>
+</div>
+
+</pre></div>
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Samuel Roberts
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2025, Samuel Roberts.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script src="../../../_static/scripts/bootstrap.js?digest=dfe6caa3a7d634c4db9b"></script>
+<script src="../../../_static/scripts/pydata-sphinx-theme.js?digest=dfe6caa3a7d634c4db9b"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

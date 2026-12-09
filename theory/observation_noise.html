@@ -179,7 +179,7 @@
 <li class="toctree-l2"><a class="reference internal" href="derivative_screening.html">Derivative Screening</a></li>
 <li class="toctree-l2"><a class="reference internal" href="weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="active_learning.html">Cost-Aware Active Learning with Directional Derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mogp.html">Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2 current active"><a class="current reference internal" href="#">Note on Observation Noise</a></li>
@@ -192,6 +192,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../api/weighted_degp.html">Weighted DEGP (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/full_ddegp.html">Full DDEGP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/active_learning.html">Active Learning</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/utilities_and_helpers.html">Utilities and Helpers</a></li>
 </ul>
@@ -220,9 +221,10 @@
 <li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../JetGP_module_examples/active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/active_learning_branin_hoo.html">Cost-Aware Active Learning on the 2D Branin-Hoo Function</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/active_learning_cost_comparison.html">Budgeted Cost-Aware Policy Comparison</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/hypad_naive_vs_costaware.html">Naive Gradient-Enhanced Baseline vs. Cost-Aware Active Learning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
 </ul>
@@ -459,6 +461,7 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#noisy-posterior">Noisy Posterior</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#noisy-marginal-log-likelihood">Noisy Marginal Log-Likelihood</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#generalization">Generalization</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#directional-derivatives">Directional Derivatives</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#heteroscedastic-noise">Heteroscedastic Noise</a></li>
 </ul>
 </li>
@@ -520,6 +523,23 @@ document.write(`
 \qquad
 \Sigma^{H}_{11} \;\;\longrightarrow\;\; \Sigma^{H}_{11} + \sigma_n^2 I_{M}\]</div>
 <p>All posterior and marginal-likelihood expressions remain valid under this substitution.</p>
+</section>
+<section id="directional-derivatives">
+<h3>Directional Derivatives<a class="headerlink" href="#directional-derivatives" title="Link to this heading">#</a></h3>
+<p>JetGP fits its models in normalized inputs (each input divided by its spread in the training
+data when <code class="docutils literal notranslate"><span class="pre">normalize=True</span></code>). There, <span class="math notranslate nohighlight">\(\sigma_n^2\)</span> is the noise of a function value and of
+a derivative along <em>unit</em> directions. A partial derivative along a coordinate axis (DEGP) has a
+unit direction. A directional derivative along a ray <span class="math notranslate nohighlight">\(\mathbf{r}\)</span>, as GDDEGP, DDEGP and
+the directional submodels of SDEGP and WDEGP store it (in normalized inputs a ray given in
+original units becomes
+<span class="math notranslate nohighlight">\(\mathbf{r} = \mathbf{v} / \boldsymbol\sigma_x\)</span>), scales with its length, and so does
+its noise: an observation of order <span class="math notranslate nohighlight">\(a_t\)</span> along rays <span class="math notranslate nohighlight">\(\mathbf{r}_t\)</span> gets</p>
+<div class="math notranslate nohighlight">
+\[\sigma_n^2 \prod_t \|\mathbf{r}_t\|^{2 a_t}.\]</div>
+<p>The noise then scales like the derivative, so a directional model on coordinate-axis rays is
+the same model as its DEGP counterpart on the same data (GDDEGP or DDEGP as DEGP; WDEGP and
+SDEGP with <code class="docutils literal notranslate"><span class="pre">submodel_type='ddegp'</span></code> or <code class="docutils literal notranslate"><span class="pre">'gddegp'</span></code> as with <code class="docutils literal notranslate"><span class="pre">'degp'</span></code>), and changing the units of
+an input does not change the model.</p>
 </section>
 <section id="heteroscedastic-noise">
 <h3>Heteroscedastic Noise<a class="headerlink" href="#heteroscedastic-noise" title="Link to this heading">#</a></h3>
@@ -665,6 +685,7 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#noisy-posterior">Noisy Posterior</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#noisy-marginal-log-likelihood">Noisy Marginal Log-Likelihood</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#generalization">Generalization</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#directional-derivatives">Directional Derivatives</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#heteroscedastic-noise">Heteroscedastic Noise</a></li>
 </ul>
 </li>

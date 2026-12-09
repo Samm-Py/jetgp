@@ -177,7 +177,7 @@
 <li class="toctree-l2"><a class="reference internal" href="theory/derivative_screening.html">Derivative Screening</a></li>
 <li class="toctree-l2"><a class="reference internal" href="theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="theory/active_learning.html">Cost-Aware Active Learning with Directional Derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="theory/mogp.html">Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="theory/gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="theory/observation_noise.html">Note on Observation Noise</a></li>
@@ -190,6 +190,7 @@
 <li class="toctree-l2"><a class="reference internal" href="api/weighted_degp.html">Weighted DEGP (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/full_ddegp.html">Full DDEGP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/active_learning.html">Active Learning</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/utilities_and_helpers.html">Utilities and Helpers</a></li>
 </ul>
@@ -218,9 +219,10 @@
 <li class="toctree-l2"><a class="reference internal" href="JetGP_module_examples/wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="JetGP_module_examples/sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="JetGP_module_examples/active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="JetGP_module_examples/active_learning/active_learning_branin_hoo.html">Cost-Aware Active Learning on the 2D Branin-Hoo Function</a></li>
-<li class="toctree-l3"><a class="reference internal" href="JetGP_module_examples/active_learning/active_learning_cost_comparison.html">Budgeted Cost-Aware Policy Comparison</a></li>
-<li class="toctree-l3"><a class="reference internal" href="JetGP_module_examples/active_learning/hypad_naive_vs_costaware.html">Naive Gradient-Enhanced Baseline vs. Cost-Aware Active Learning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="JetGP_module_examples/active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="JetGP_module_examples/active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="JetGP_module_examples/active_learning/active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="JetGP_module_examples/active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
 </ul>
@@ -379,12 +381,15 @@ document.write(`
 <h1 id="index">Index</h1>
 
 <div class="genindex-jumpbox">
- <a href="#B"><strong>B</strong></a>
+ <a href="#A"><strong>A</strong></a>
+ | <a href="#B"><strong>B</strong></a>
  | <a href="#C"><strong>C</strong></a>
  | <a href="#D"><strong>D</strong></a>
  | <a href="#E"><strong>E</strong></a>
  | <a href="#F"><strong>F</strong></a>
  | <a href="#G"><strong>G</strong></a>
+ | <a href="#H"><strong>H</strong></a>
+ | <a href="#I"><strong>I</strong></a>
  | <a href="#J"><strong>J</strong></a>
  | <a href="#K"><strong>K</strong></a>
  | <a href="#L"><strong>L</strong></a>
@@ -395,16 +400,55 @@ document.write(`
  | <a href="#R"><strong>R</strong></a>
  | <a href="#S"><strong>S</strong></a>
  | <a href="#T"><strong>T</strong></a>
+ | <a href="#V"><strong>V</strong></a>
  | <a href="#W"><strong>W</strong></a>
  
 </div>
-<h2 id="B">B</h2>
+<h2 id="A">A</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/utilities_and_helpers.html#jetgp.kernel_funcs.kernel_funcs.KernelFactory.bounds">bounds (jetgp.kernel_funcs.kernel_funcs.KernelFactory attribute)</a>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Action">Action (class in jetgp.active_learning)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.ActionResult">ActionResult (class in jetgp.active_learning)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/active_learning.html#jetgp.active_learning.adapters.adapter_for">adapter_for() (in module jetgp.active_learning.adapters)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Posterior.add">add() (jetgp.active_learning.Posterior method)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.observations.alpha_from_spec">alpha_from_spec() (in module jetgp.active_learning.observations)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="B">B</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/active_learning.html#jetgp.active_learning.ActionResult.best">best (jetgp.active_learning.ActionResult attribute)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Reference.best_action">best_action() (jetgp.active_learning.Reference method)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.directions.best_direction">best_direction() (in module jetgp.active_learning.directions)</a>
+
+      <ul>
+        <li><a href="api/active_learning.html#jetgp.active_learning.Posterior.best_direction">(jetgp.active_learning.Posterior method)</a>
+</li>
+        <li><a href="api/active_learning.html#jetgp.active_learning.Reference.best_direction">(jetgp.active_learning.Reference method)</a>
+</li>
+      </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Action.best_directional">best_directional() (jetgp.active_learning.Action static method)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Posterior.best_directions">best_directions() (jetgp.active_learning.Posterior method)</a>
+
+      <ul>
+        <li><a href="api/active_learning.html#jetgp.active_learning.Reference.best_directions">(jetgp.active_learning.Reference method)</a>
+</li>
+      </ul></li>
+      <li><a href="api/utilities_and_helpers.html#jetgp.kernel_funcs.kernel_funcs.KernelFactory.bounds">bounds (jetgp.kernel_funcs.kernel_funcs.KernelFactory attribute)</a>
+</li>
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.build_companion_array">build_companion_array() (in module jetgp.utils)</a>
 </li>
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.build_companion_array_predict">build_companion_array_predict() (in module jetgp.utils)</a>
@@ -417,19 +461,47 @@ document.write(`
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.check_gp_gradient">check_gp_gradient() (in module jetgp.utils)</a>
 </li>
+      <li><a href="api/full_gddegp.html#jetgp.full_gddegp.gddegp.check_ray_locations">check_ray_locations() (in module jetgp.full_gddegp.gddegp)</a>
+</li>
       <li><a href="api/utilities_and_helpers.html#jetgp.kernel_funcs.kernel_funcs.KernelFactory.clear_caches">clear_caches() (jetgp.kernel_funcs.kernel_funcs.KernelFactory method)</a>
 </li>
       <li><a href="api/hyperparameter_optimizers.html#jetgp.hyperparameter_optimizers.cobyla.cobyla">cobyla() (in module jetgp.hyperparameter_optimizers.cobyla)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.compare_OTI_indices">compare_OTI_indices() (in module jetgp.utils)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Observations.components">components() (jetgp.active_learning.Observations method)</a>
 </li>
       <li><a href="api/full_gddegp.html#jetgp.full_gddegp.gddegp_utils.compute_dimension_differences">compute_dimension_differences() (in module jetgp.full_gddegp.gddegp_utils)</a>
 </li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.directions.condition">condition() (in module jetgp.active_learning.directions)</a>
+
+      <ul>
+        <li><a href="api/active_learning.html#jetgp.active_learning.Posterior.condition">(jetgp.active_learning.Posterior method)</a>
+</li>
+      </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Posterior.conditioned_on">conditioned_on (jetgp.active_learning.Posterior property)</a>
+</li>
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.convert_index_to_exponent_form">convert_index_to_exponent_form() (in module jetgp.utils)</a>
 </li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.adapters.GDDEGPAdapter.copies">copies() (jetgp.active_learning.adapters.GDDEGPAdapter method)</a>
+
+      <ul>
+        <li><a href="api/active_learning.html#jetgp.active_learning.adapters.PredictAdapter.copies">(jetgp.active_learning.adapters.PredictAdapter method)</a>
+</li>
+      </ul></li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.adapters.PredictAdapter.cov">cov() (jetgp.active_learning.adapters.PredictAdapter method)</a>
+
+      <ul>
+        <li><a href="api/active_learning.html#jetgp.active_learning.Posterior.cov">(jetgp.active_learning.Posterior method)</a>
+</li>
+      </ul></li>
       <li><a href="api/utilities_and_helpers.html#jetgp.kernel_funcs.kernel_funcs.KernelFactory.create_kernel">create_kernel() (jetgp.kernel_funcs.kernel_funcs.KernelFactory method)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.adapters.PredictAdapter.cross_values">cross_values() (jetgp.active_learning.adapters.PredictAdapter method)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Selection.cumulative">cumulative (jetgp.active_learning.Selection attribute)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -437,6 +509,8 @@ document.write(`
 <h2 id="D">D</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Observations.d">d (jetgp.active_learning.Observations property)</a>
+</li>
       <li><a href="api/full_ddegp.html#jetgp.full_ddegp.ddegp.ddegp">ddegp (class in jetgp.full_ddegp.ddegp)</a>
 </li>
       <li><a href="api/full_degp.html#jetgp.full_degp.degp.degp">degp (class in jetgp.full_degp.degp)</a>
@@ -453,10 +527,10 @@ document.write(`
       </ul></li>
       <li><a href="api/weighted_degp.html#jetgp.wdegp.wdegp_utils.determine_weights">determine_weights() (in module jetgp.wdegp.wdegp_utils)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.diag_block_size">diag_block_size() (in module jetgp.utils)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/utilities_and_helpers.html#jetgp.kernel_funcs.kernel_funcs.KernelFactory.differences_by_dim">differences_by_dim (jetgp.kernel_funcs.kernel_funcs.KernelFactory attribute)</a>
 </li>
       <li><a href="api/full_ddegp.html#jetgp.full_ddegp.ddegp_utils.differences_by_dim_func">differences_by_dim_func() (in module jetgp.full_ddegp.ddegp_utils)</a>
@@ -470,6 +544,12 @@ document.write(`
 </li>
       </ul></li>
       <li><a href="api/utilities_and_helpers.html#jetgp.kernel_funcs.kernel_funcs.KernelFactory.dim">dim (jetgp.kernel_funcs.kernel_funcs.KernelFactory attribute)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.directions.direction_coefficients">direction_coefficients() (in module jetgp.active_learning.directions)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Observations.directional">directional() (jetgp.active_learning.Observations class method)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.adapters.GDDEGPAdapter.directions">directions() (jetgp.active_learning.adapters.GDDEGPAdapter method)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -563,13 +643,19 @@ document.write(`
 <h2 id="F">F</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Observations.factors">factors (jetgp.active_learning.Observations attribute)</a>
+</li>
       <li><a href="api/weighted_degp.html#jetgp.wdegp.wdegp_utils.find_common_derivatives">find_common_derivatives() (in module jetgp.wdegp.wdegp_utils)</a>
+</li>
+      <li><a href="api/utilities_and_helpers.html#jetgp.utils.finite_difference_gradient">finite_difference_gradient() (in module jetgp.utils)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/utilities_and_helpers.html#jetgp.utils.finite_difference_gradient">finite_difference_gradient() (in module jetgp.utils)</a>
-</li>
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.flatten_der_indices">flatten_der_indices() (in module jetgp.utils)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Selection.fraction">fraction (jetgp.active_learning.Selection property)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Observations.functionals">functionals (jetgp.active_learning.Observations attribute)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -577,7 +663,11 @@ document.write(`
 <h2 id="G">G</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Selection.gains">gains (jetgp.active_learning.Selection attribute)</a>
+</li>
       <li><a href="api/full_gddegp.html#jetgp.full_gddegp.gddegp.gddegp">gddegp (class in jetgp.full_gddegp.gddegp)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.adapters.GDDEGPAdapter">GDDEGPAdapter (class in jetgp.active_learning.adapters)</a>
 </li>
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.gen_OTI_indices">gen_OTI_indices() (in module jetgp.utils)</a>
 </li>
@@ -609,6 +699,34 @@ document.write(`
 </li>
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.get_surrogate_gradient_ray">get_surrogate_gradient_ray() (in module jetgp.utils)</a>
 </li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Observations.gradient">gradient() (jetgp.active_learning.Observations class method)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="H">H</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Observations.hessian">hessian() (jetgp.active_learning.Observations class method)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="I">I</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Reference.imse">imse() (jetgp.active_learning.Reference method)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Reference.imse_reduction">imse_reduction() (jetgp.active_learning.Reference method)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Reference.imse_reductions">imse_reductions() (jetgp.active_learning.Reference method)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Selection.indices">indices (jetgp.active_learning.Selection attribute)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.adapters.PredictAdapter.input_scales">input_scales() (jetgp.active_learning.adapters.PredictAdapter method)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -619,6 +737,29 @@ document.write(`
 
       <ul>
         <li><a href="api/utilities_and_helpers.html#jetgp.utils.jade">(in module jetgp.utils)</a>
+</li>
+      </ul></li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Observations.jet">jet() (jetgp.active_learning.Observations class method)</a>
+</li>
+      <li>
+    jetgp.active_learning
+
+      <ul>
+        <li><a href="api/active_learning.html#module-jetgp.active_learning">module</a>
+</li>
+      </ul></li>
+      <li>
+    jetgp.active_learning.adapters
+
+      <ul>
+        <li><a href="api/active_learning.html#module-jetgp.active_learning.adapters">module</a>
+</li>
+      </ul></li>
+      <li>
+    jetgp.active_learning.directions
+
+      <ul>
+        <li><a href="api/active_learning.html#module-jetgp.active_learning.directions">module</a>
 </li>
       </ul></li>
       <li>
@@ -670,6 +811,8 @@ document.write(`
         <li><a href="api/full_gddegp.html#module-jetgp.full_gddegp.gddegp">module</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     jetgp.full_gddegp.gddegp_utils
 
@@ -684,8 +827,6 @@ document.write(`
         <li><a href="api/full_gddegp.html#module-jetgp.full_gddegp.optimizer">module</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     jetgp.hyperparameter_optimizers.cobyla
 
@@ -770,6 +911,8 @@ document.write(`
 <h2 id="L">L</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Observations.labels">labels (jetgp.active_learning.Observations attribute)</a>
+</li>
       <li><a href="api/hyperparameter_optimizers.html#jetgp.hyperparameter_optimizers.lbfgs.lbfgs">lbfgs() (in module jetgp.hyperparameter_optimizers.lbfgs)</a>
 </li>
   </ul></td>
@@ -784,6 +927,8 @@ document.write(`
 <h2 id="M">M</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Observations.main_terms">main_terms() (jetgp.active_learning.Observations class method)</a>
+</li>
       <li><a href="api/full_gddegp.html#jetgp.full_gddegp.gddegp_utils.make_first_even">make_first_even() (in module jetgp.full_gddegp.gddegp_utils)</a>
 </li>
       <li><a href="api/full_gddegp.html#jetgp.full_gddegp.gddegp_utils.make_first_odd">make_first_odd() (in module jetgp.full_gddegp.gddegp_utils)</a>
@@ -806,6 +951,12 @@ document.write(`
     module
 
       <ul>
+        <li><a href="api/active_learning.html#module-jetgp.active_learning">jetgp.active_learning</a>
+</li>
+        <li><a href="api/active_learning.html#module-jetgp.active_learning.adapters">jetgp.active_learning.adapters</a>
+</li>
+        <li><a href="api/active_learning.html#module-jetgp.active_learning.directions">jetgp.active_learning.directions</a>
+</li>
         <li><a href="api/full_ddegp.html#module-jetgp.full_ddegp.ddegp">jetgp.full_ddegp.ddegp</a>
 </li>
         <li><a href="api/full_ddegp.html#module-jetgp.full_ddegp.ddegp_utils">jetgp.full_ddegp.ddegp_utils</a>
@@ -846,6 +997,10 @@ document.write(`
 </li>
       </ul></li>
   </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Posterior.mse">mse() (jetgp.active_learning.Posterior method)</a>
+</li>
+  </ul></td>
 </tr></table>
 
 <h2 id="N">N</h2>
@@ -885,8 +1040,6 @@ document.write(`
         <li><a href="api/weighted_degp.html#jetgp.wdegp.optimizer.Optimizer.nll_grad">(jetgp.wdegp.optimizer.Optimizer method)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/full_ddegp.html#jetgp.full_ddegp.optimizer.Optimizer.nll_wrapper">nll_wrapper() (jetgp.full_ddegp.optimizer.Optimizer method)</a>
 
       <ul>
@@ -897,6 +1050,26 @@ document.write(`
         <li><a href="api/weighted_degp.html#jetgp.wdegp.optimizer.Optimizer.nll_wrapper">(jetgp.wdegp.optimizer.Optimizer method)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Observations.noise">noise (jetgp.active_learning.Observations attribute)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.adapters.PredictAdapter.noise">noise() (jetgp.active_learning.adapters.PredictAdapter method)</a>
+
+      <ul>
+        <li><a href="api/active_learning.html#jetgp.active_learning.Posterior.noise">(jetgp.active_learning.Posterior method)</a>
+</li>
+      </ul></li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.adapters.PredictAdapter.noise_rule">noise_rule() (jetgp.active_learning.adapters.PredictAdapter method)</a>
+</li>
+      <li><a href="api/full_degp.html#jetgp.full_degp.degp.degp.normalization">normalization (jetgp.full_degp.degp.degp property)</a>
+
+      <ul>
+        <li><a href="api/full_gddegp.html#jetgp.full_gddegp.gddegp.gddegp.normalization">(jetgp.full_gddegp.gddegp.gddegp property)</a>
+</li>
+      </ul></li>
+      <li><a href="api/utilities_and_helpers.html#jetgp.utils.normalization_arrays">normalization_arrays() (in module jetgp.utils)</a>
+</li>
       <li><a href="api/utilities_and_helpers.html#jetgp.kernel_funcs.kernel_funcs.KernelFactory.normalize">normalize (jetgp.kernel_funcs.kernel_funcs.KernelFactory attribute)</a>
 </li>
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.normalize_directions">normalize_directions() (in module jetgp.utils)</a>
@@ -921,6 +1094,10 @@ document.write(`
 <h2 id="O">O</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Observations">Observations (class in jetgp.active_learning)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Selection.observations">observations (jetgp.active_learning.Selection attribute)</a>
+</li>
       <li><a href="api/full_ddegp.html#jetgp.full_ddegp.ddegp.ddegp.optimize_hyperparameters">optimize_hyperparameters() (jetgp.full_ddegp.ddegp.ddegp method)</a>
 
       <ul>
@@ -951,12 +1128,28 @@ document.write(`
         <li><a href="api/weighted_degp.html#jetgp.wdegp.optimizer.Optimizer">(class in jetgp.wdegp.optimizer)</a>
 </li>
       </ul></li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.directions.order_alphas">order_alphas() (in module jetgp.active_learning.directions)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Observations.orders">orders (jetgp.active_learning.Observations property)</a>
+</li>
   </ul></td>
 </tr></table>
 
 <h2 id="P">P</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Observations.partial">partial() (jetgp.active_learning.Observations class method)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Observations.points">points (jetgp.active_learning.Observations attribute)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.adapters.GDDEGPAdapter.points_per_call">points_per_call() (jetgp.active_learning.adapters.GDDEGPAdapter method)</a>
+
+      <ul>
+        <li><a href="api/active_learning.html#jetgp.active_learning.adapters.PredictAdapter.points_per_call">(jetgp.active_learning.adapters.PredictAdapter method)</a>
+</li>
+      </ul></li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Posterior">Posterior (class in jetgp.active_learning)</a>
+</li>
       <li><a href="api/hyperparameter_optimizers.html#jetgp.hyperparameter_optimizers.powell.powell">powell() (in module jetgp.hyperparameter_optimizers.powell)</a>
 </li>
       <li><a href="api/full_ddegp.html#jetgp.full_ddegp.ddegp_utils.precompute_kernel_plan">precompute_kernel_plan() (in module jetgp.full_ddegp.ddegp_utils)</a>
@@ -969,6 +1162,8 @@ document.write(`
         <li><a href="api/weighted_degp.html#jetgp.wdegp.wdegp_utils.precompute_kernel_plan">(in module jetgp.wdegp.wdegp_utils)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/full_ddegp.html#jetgp.full_ddegp.ddegp.ddegp.predict">predict() (jetgp.full_ddegp.ddegp.ddegp method)</a>
 
       <ul>
@@ -979,11 +1174,13 @@ document.write(`
         <li><a href="api/weighted_degp.html#jetgp.wdegp.wdegp.wdegp.predict">(jetgp.wdegp.wdegp.wdegp method)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.predict_block_size">predict_block_size() (in module jetgp.utils)</a>
 </li>
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.predict_in_blocks">predict_in_blocks() (in module jetgp.utils)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.adapters.PredictAdapter">PredictAdapter (class in jetgp.active_learning.adapters)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Posterior.prior_cov">prior_cov() (jetgp.active_learning.Posterior method)</a>
 </li>
       <li><a href="api/hyperparameter_optimizers.html#jetgp.hyperparameter_optimizers.pso.pso">pso() (in module jetgp.hyperparameter_optimizers.pso)</a>
 
@@ -997,6 +1194,8 @@ document.write(`
 <h2 id="R">R</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/utilities_and_helpers.html#jetgp.utils.rays_same_at_every_point">rays_same_at_every_point() (in module jetgp.utils)</a>
+</li>
       <li><a href="api/full_ddegp.html#jetgp.full_ddegp.ddegp_utils.rbf_kernel">rbf_kernel() (in module jetgp.full_ddegp.ddegp_utils)</a>
 
       <ul>
@@ -1029,6 +1228,10 @@ document.write(`
         <li><a href="api/weighted_degp.html#jetgp.wdegp.wdegp_utils.rbf_kernel_predictions">(in module jetgp.wdegp.wdegp_utils)</a>
 </li>
       </ul></li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Reference">Reference (class in jetgp.active_learning)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Posterior.reference">reference() (jetgp.active_learning.Posterior method)</a>
+</li>
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.reshape_y_train">reshape_y_train() (in module jetgp.utils)</a>
 </li>
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.robust_local_optimization">robust_local_optimization() (in module jetgp.utils)</a>
@@ -1049,6 +1252,10 @@ document.write(`
 </li>
       <li><a href="api/utilities_and_helpers.html#jetgp.kernel_funcs.kernel_funcs.KernelFactory.se_kernel_isotropic">se_kernel_isotropic() (jetgp.kernel_funcs.kernel_funcs.KernelFactory method)</a>
 </li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Reference.select_greedy">select_greedy() (jetgp.active_learning.Reference method)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Selection">Selection (class in jetgp.active_learning)</a>
+</li>
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.should_accept_local_result">should_accept_local_result() (in module jetgp.utils)</a>
 </li>
   </ul></td>
@@ -1063,15 +1270,23 @@ document.write(`
 </li>
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.sobol_points">sobol_points() (in module jetgp.utils)</a>
 </li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.observations.spec_from_alpha">spec_from_alpha() (in module jetgp.active_learning.observations)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Selection.stopped_by">stopped_by (jetgp.active_learning.Selection attribute)</a>
+</li>
   </ul></td>
 </tr></table>
 
 <h2 id="T">T</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/active_learning.html#jetgp.active_learning.ActionResult.table">table (jetgp.active_learning.ActionResult attribute)</a>
+</li>
       <li><a href="api/weighted_degp.html#jetgp.wdegp.wdegp_utils.to_list">to_list() (in module jetgp.wdegp.wdegp_utils)</a>
 </li>
       <li><a href="api/weighted_degp.html#jetgp.wdegp.wdegp_utils.to_tuple">to_tuple() (in module jetgp.wdegp.wdegp_utils)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Selection.total">total (jetgp.active_learning.Selection attribute)</a>
 </li>
       <li><a href="api/utilities_and_helpers.html#jetgp.utils.transform_cov">transform_cov() (in module jetgp.utils)</a>
 </li>
@@ -1099,6 +1314,24 @@ document.write(`
 </li>
       <li><a href="api/utilities_and_helpers.html#jetgp.kernel_funcs.kernel_funcs.KernelFactory.true_noise_std">true_noise_std (jetgp.kernel_funcs.kernel_funcs.KernelFactory attribute)</a>
 </li>
+  </ul></td>
+</tr></table>
+
+<h2 id="V">V</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/active_learning.html#jetgp.active_learning.Observations.value">value() (jetgp.active_learning.Observations class method)</a>
+</li>
+      <li><a href="api/active_learning.html#jetgp.active_learning.adapters.PredictAdapter.value_variance">value_variance() (jetgp.active_learning.adapters.PredictAdapter method)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/active_learning.html#jetgp.active_learning.adapters.PredictAdapter.var">var() (jetgp.active_learning.adapters.PredictAdapter method)</a>
+
+      <ul>
+        <li><a href="api/active_learning.html#jetgp.active_learning.Posterior.var">(jetgp.active_learning.Posterior method)</a>
+</li>
+      </ul></li>
   </ul></td>
 </tr></table>
 

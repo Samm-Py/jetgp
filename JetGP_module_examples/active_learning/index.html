@@ -51,7 +51,7 @@
     <script>DOCUMENTATION_OPTIONS.pagename = 'JetGP_module_examples/active_learning/index';</script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="Cost-Aware Active Learning on the 2D Branin-Hoo Function" href="active_learning_branin_hoo.html" />
+    <link rel="next" title="Scoring Candidates with MSE and IMSE" href="scoring_mse_imse.html" />
     <link rel="prev" title="Sliced Derivative-Enhanced Gaussian Process (SDEGP)" href="../sdegp_getting_started.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -179,7 +179,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../theory/derivative_screening.html">Derivative Screening</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../theory/active_learning.html">Cost-Aware Active Learning with Directional Derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/observation_noise.html">Note on Observation Noise</a></li>
@@ -192,6 +192,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../api/weighted_degp.html">Weighted DEGP (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/full_ddegp.html">Full DDEGP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/active_learning.html">Active Learning</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/utilities_and_helpers.html">Utilities and Helpers</a></li>
 </ul>
@@ -220,9 +221,10 @@
 <li class="toctree-l2"><a class="reference internal" href="../wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
 <li class="toctree-l2 current active has-children"><a class="current reference internal" href="#">Active Learning Examples</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="active_learning_branin_hoo.html">Cost-Aware Active Learning on the 2D Branin-Hoo Function</a></li>
-<li class="toctree-l3"><a class="reference internal" href="active_learning_cost_comparison.html">Budgeted Cost-Aware Policy Comparison</a></li>
-<li class="toctree-l3"><a class="reference internal" href="hypad_naive_vs_costaware.html">Naive Gradient-Enhanced Baseline vs. Cost-Aware Active Learning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="choosing_directions.html">Choosing Directional Derivatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
 </ul>
@@ -459,39 +461,52 @@ document.write(`
                   
   <section id="active-learning-examples">
 <h1>Active Learning Examples<a class="headerlink" href="#active-learning-examples" title="Link to this heading">#</a></h1>
-<p>This section collects the active-learning tutorials that demonstrate JetGP’s
-adaptive design-of-experiments framework. The theory underlying these
-examples is described in <a class="reference internal" href="../../theory/active_learning.html"><span class="doc">Cost-Aware Active Learning with Directional Derivatives</span></a>.</p>
+<p>Examples for <code class="docutils literal notranslate"><span class="pre">jetgp.active_learning</span></code>: scoring candidate observations by MSE
+and IMSE, choosing derivative directions, a loop that spends a budget on
+observations with different costs, and a check that its choices follow the
+costs. The theory is in <a class="reference internal" href="../../theory/variance_acquisition.html"><span class="doc">MSE and IMSE for Any Observations</span></a>.</p>
 <div class="toctree-wrapper compound">
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="active_learning_branin_hoo.html">Cost-Aware Active Learning on the 2D Branin-Hoo Function</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="active_learning_branin_hoo.html#overview">Overview</a></li>
-<li class="toctree-l2"><a class="reference internal" href="active_learning_branin_hoo.html#step-1-define-the-branin-hoo-function">Step 1: Define the Branin-Hoo Function</a></li>
-<li class="toctree-l2"><a class="reference internal" href="active_learning_branin_hoo.html#step-2-configure-the-active-learning-run">Step 2: Configure the Active-Learning Run</a></li>
-<li class="toctree-l2"><a class="reference internal" href="active_learning_branin_hoo.html#step-3-inspect-the-sequential-design">Step 3: Inspect the Sequential Design</a></li>
-<li class="toctree-l2"><a class="reference internal" href="active_learning_branin_hoo.html#step-4-inspect-the-final-surrogate">Step 4: Inspect the Final Surrogate</a></li>
-<li class="toctree-l2"><a class="reference internal" href="active_learning_branin_hoo.html#reproducing-the-figures">Reproducing the Figures</a></li>
-<li class="toctree-l2"><a class="reference internal" href="active_learning_branin_hoo.html#summary">Summary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="scoring_mse_imse.html#overview">Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="scoring_mse_imse.html#step-1-train-a-degp">Step 1: Train a DEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="scoring_mse_imse.html#step-2-observations-and-bundles">Step 2: Observations and bundles</a></li>
+<li class="toctree-l2"><a class="reference internal" href="scoring_mse_imse.html#step-3-posterior-covariances">Step 3: Posterior covariances</a></li>
+<li class="toctree-l2"><a class="reference internal" href="scoring_mse_imse.html#step-4-mse-and-imse-maps">Step 4: MSE and IMSE maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="scoring_mse_imse.html#step-5-costs-stay-in-your-code">Step 5: Costs stay in your code</a></li>
+<li class="toctree-l2"><a class="reference internal" href="scoring_mse_imse.html#step-6-a-weighted-imse">Step 6: A weighted IMSE</a></li>
+<li class="toctree-l2"><a class="reference internal" href="scoring_mse_imse.html#summary">Summary</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="active_learning_cost_comparison.html">Budgeted Cost-Aware Policy Comparison</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="active_learning_cost_comparison.html#overview">Overview</a></li>
-<li class="toctree-l2"><a class="reference internal" href="active_learning_cost_comparison.html#baseline-policies">Baseline Policies</a></li>
-<li class="toctree-l2"><a class="reference internal" href="active_learning_cost_comparison.html#experiment-1-derivatives-are-cheap">Experiment 1: Derivatives Are Cheap</a></li>
-<li class="toctree-l2"><a class="reference internal" href="active_learning_cost_comparison.html#experiment-2-function-values-are-cheap">Experiment 2: Function Values Are Cheap</a></li>
-<li class="toctree-l2"><a class="reference internal" href="active_learning_cost_comparison.html#results">Results</a></li>
-<li class="toctree-l2"><a class="reference internal" href="active_learning_cost_comparison.html#interpretation">Interpretation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="active_learning_cost_comparison.html#reproducing-the-figure">Reproducing the Figure</a></li>
+<li class="toctree-l1"><a class="reference internal" href="choosing_directions.html">Choosing Directional Derivatives</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="choosing_directions.html#overview">Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="choosing_directions.html#step-1-a-model-with-gradients-at-half-the-points">Step 1: A model with gradients at half the points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="choosing_directions.html#step-2-the-best-direction-at-one-point">Step 2: The best direction at one point</a></li>
+<li class="toctree-l2"><a class="reference internal" href="choosing_directions.html#step-3-directions-at-every-value-only-point-and-a-new-value-with-its-best-direction">Step 3: Directions at every value-only point, and a new value with its best direction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="choosing_directions.html#step-4-higher-order">Step 4: Higher order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="choosing_directions.html#step-5-actions-and-costs">Step 5: Actions and costs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="choosing_directions.html#step-6-batches-and-several-directions-at-one-point">Step 6: Batches, and several directions at one point</a></li>
+<li class="toctree-l2"><a class="reference internal" href="choosing_directions.html#step-7-training-on-the-chosen-direction-gddegp">Step 7: Training on the chosen direction (GDDEGP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="choosing_directions.html#summary">Summary</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="hypad_naive_vs_costaware.html">Naive Gradient-Enhanced Baseline vs. Cost-Aware Active Learning</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="hypad_naive_vs_costaware.html#overview">Overview</a></li>
-<li class="toctree-l2"><a class="reference internal" href="hypad_naive_vs_costaware.html#cost-accounting">Cost Accounting</a></li>
-<li class="toctree-l2"><a class="reference internal" href="hypad_naive_vs_costaware.html#methods">Methods</a></li>
-<li class="toctree-l2"><a class="reference internal" href="hypad_naive_vs_costaware.html#result">Result</a></li>
-<li class="toctree-l2"><a class="reference internal" href="hypad_naive_vs_costaware.html#why-the-gap-is-so-large">Why the gap is so large</a></li>
-<li class="toctree-l2"><a class="reference internal" href="hypad_naive_vs_costaware.html#takeaways">Takeaways</a></li>
-<li class="toctree-l2"><a class="reference internal" href="hypad_naive_vs_costaware.html#reproducing-the-figure">Reproducing the Figure</a></li>
+<li class="toctree-l1"><a class="reference internal" href="active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="active_learning_loop.html#overview">Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="active_learning_loop.html#step-1-a-model-and-a-simulation">Step 1: A model and a simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="active_learning_loop.html#step-2-one-round-by-hand">Step 2: One round by hand</a></li>
+<li class="toctree-l2"><a class="reference internal" href="active_learning_loop.html#step-3-the-loop">Step 3: The loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="active_learning_loop.html#step-4-where-the-budget-went">Step 4: Where the budget went</a></li>
+<li class="toctree-l2"><a class="reference internal" href="active_learning_loop.html#notes">Notes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="active_learning_loop.html#summary">Summary</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="cost_regimes.html">Do the Choices Follow the Costs?</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="cost_regimes.html#overview">Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cost_regimes.html#step-1-the-function-and-a-simulation">Step 1: The function and a simulation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cost_regimes.html#step-2-one-loop-any-policy">Step 2: One loop, any policy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cost_regimes.html#step-3-two-regimes-five-starting-designs">Step 3: Two regimes, five starting designs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cost_regimes.html#step-4-reading-the-results">Step 4: Reading the results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cost_regimes.html#summary">Summary</a></li>
 </ul>
 </li>
 </ul>
@@ -519,11 +534,11 @@ examples is described in <a class="reference internal" href="../../theory/active
       </div>
     </a>
     <a class="right-next"
-       href="active_learning_branin_hoo.html"
+       href="scoring_mse_imse.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Cost-Aware Active Learning on the 2D Branin-Hoo Function</p>
+        <p class="prev-next-title">Scoring Candidates with MSE and IMSE</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

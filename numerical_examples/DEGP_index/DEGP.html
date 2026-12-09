@@ -179,7 +179,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../theory/derivative_screening.html">Derivative Screening</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../theory/active_learning.html">Cost-Aware Active Learning with Directional Derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/observation_noise.html">Note on Observation Noise</a></li>
@@ -192,6 +192,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../api/weighted_degp.html">Weighted DEGP (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/full_ddegp.html">Full DDEGP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/active_learning.html">Active Learning</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/utilities_and_helpers.html">Utilities and Helpers</a></li>
 </ul>
@@ -220,9 +221,10 @@
 <li class="toctree-l2"><a class="reference internal" href="../../JetGP_module_examples/wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../JetGP_module_examples/sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../JetGP_module_examples/active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/active_learning_branin_hoo.html">Cost-Aware Active Learning on the 2D Branin-Hoo Function</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/active_learning_cost_comparison.html">Budgeted Cost-Aware Policy Comparison</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/hypad_naive_vs_costaware.html">Naive Gradient-Enhanced Baseline vs. Cost-Aware Active Learning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
 </ul>
@@ -701,57 +703,59 @@ Gen 10: best f=8.060756341668167
 Gen 11: best f=8.060756341668167
 Gen 12: best f=8.060756341668167
 Gen 13: best f=8.053839290000669
-Gen 14: best f=8.053839290000669
-Gen 15: best f=8.053556753787092
-  MSE: 1.490532, Time: 0.41s
-Processing Order 1...
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 1: best f=23.265770371412046
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 14: best f=8.053839290000669
+Gen 15: best f=8.053556753787092
+  MSE: 1.490532, Time: 0.51s
+Processing Order 1...
+Gen 1: best f=23.265770371412046
 Gen 2: best f=23.265770371412046
 Gen 3: best f=18.864341106107766
 Gen 4: best f=18.864341106107766
 Gen 5: best f=18.864341106107766
 Gen 6: best f=18.864341106107766
-Gen 7: best f=18.705168369064342
+</pre></div>
+</div>
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 7: best f=18.705168369064342
 Gen 8: best f=18.705168369064342
 Gen 9: best f=18.705168369064342
 Gen 10: best f=18.652116149281426
 Gen 11: best f=18.652116149281426
 Gen 12: best f=18.641173522932522
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 13: best f=18.641173522932522
+Gen 13: best f=18.641173522932522
 Gen 14: best f=18.641173522932522
 Gen 15: best f=18.641173522932522
-  MSE: 0.405550, Time: 0.30s
+  MSE: 0.405550, Time: 0.38s
 Processing Order 2...
-Gen 1: best f=30.7077866284139
+</pre></div>
+</div>
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 1: best f=30.7077866284139
 Gen 2: best f=30.653381152266228
 Gen 3: best f=30.653381152266228
 Gen 4: best f=30.653381152266228
 Gen 5: best f=29.668770136712908
 Gen 6: best f=29.668770136712908
 Gen 7: best f=29.238581681543018
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 8: best f=29.238581681543018
+Gen 8: best f=29.238581681543018
 Gen 9: best f=29.238581681543018
 Gen 10: best f=29.238581681543018
-Gen 11: best f=29.238581681543018
+</pre></div>
+</div>
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 11: best f=29.238581681543018
 Gen 12: best f=29.02767446037833
 Gen 13: best f=28.958424754644412
 Gen 14: best f=28.958424754644412
 Gen 15: best f=28.75714337903282
-  MSE: 0.000176, Time: 0.29s
+  MSE: 0.000176, Time: 0.35s
 Processing Order 4...
 Gen 1: best f=49.397317422741395
 Gen 2: best f=41.45380858655557
+Gen 3: best f=41.45380858655557
+Gen 4: best f=40.004110625540164
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 3: best f=41.45380858655557
-Gen 4: best f=40.004110625540164
-Gen 5: best f=40.004110625540164
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 5: best f=40.004110625540164
 Gen 6: best f=35.19297036911484
 Gen 7: best f=33.26289537337141
 Gen 8: best f=33.26289537337141
@@ -764,7 +768,7 @@ Gen 14: best f=33.134821652944694
 </pre></div>
 </div>
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 15: best f=33.09093176452107
-  MSE: 0.000000, Time: 0.31s
+  MSE: 0.000000, Time: 0.36s
 </pre></div>
 </div>
 </div>
@@ -788,10 +792,10 @@ Gen 14: best f=33.134821652944694
 ============================================================
 Order   MSE         Time (s)  Observations
 ------------------------------------------------------------
-0       1.490532    0.41      4
-1       0.405550    0.30      8
-2       0.000176    0.29      12
-4       0.000000    0.31      20
+0       1.490532    0.51      4
+1       0.405550    0.38      8
+2       0.000176    0.35      12
+4       0.000000    0.36      20
 </pre></div>
 </div>
 </div>

@@ -178,7 +178,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../theory/derivative_screening.html">Derivative Screening</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../theory/active_learning.html">Cost-Aware Active Learning with Directional Derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/observation_noise.html">Note on Observation Noise</a></li>
@@ -191,6 +191,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../api/weighted_degp.html">Weighted DEGP (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/full_ddegp.html">Full DDEGP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/active_learning.html">Active Learning</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/utilities_and_helpers.html">Utilities and Helpers</a></li>
 </ul>
@@ -219,9 +220,10 @@
 <li class="toctree-l2"><a class="reference internal" href="../../JetGP_module_examples/wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../JetGP_module_examples/sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../JetGP_module_examples/active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/active_learning_branin_hoo.html">Cost-Aware Active Learning on the 2D Branin-Hoo Function</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/active_learning_cost_comparison.html">Budgeted Cost-Aware Policy Comparison</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/hypad_naive_vs_costaware.html">Naive Gradient-Enhanced Baseline vs. Cost-Aware Active Learning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
 </ul>
@@ -1116,11 +1118,11 @@ d/dx2 assigned to: 12 points
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Training CYCLING derivative model...
 Total observations: 50
-New best for swarm at iteration 1: [ 0.02288031 -0.0687752   0.21318409 -4.11411214] -19.220847915131735
-Best after iteration 1: [ 0.02288031 -0.0687752   0.21318409 -4.11411214] -19.220847915131735
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 2: [ 0.02288031 -0.0687752   0.21318409 -4.11411214] -19.220847915131735
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 1: [ 0.02288031 -0.0687752   0.21318409 -4.11411214] -19.220847915131735
+Best after iteration 1: [ 0.02288031 -0.0687752   0.21318409 -4.11411214] -19.220847915131735
+Best after iteration 2: [ 0.02288031 -0.0687752   0.21318409 -4.11411214] -19.220847915131735
 Best after iteration 3: [ 0.02288031 -0.0687752   0.21318409 -4.11411214] -19.220847915131735
 Best after iteration 4: [ 0.02288031 -0.0687752   0.21318409 -4.11411214] -19.220847915131735
 New best for swarm at iteration 5: [-0.0508107  -0.06230424  0.23172383 -5.94766267] -27.403638614778906
@@ -1128,7 +1130,9 @@ Best after iteration 5: [-0.0508107  -0.06230424  0.23172383 -5.94766267] -27.40
 New best for swarm at iteration 6: [-0.12007599 -0.13490332  0.52319077 -3.94685222] -28.82615505953168
 New best for swarm at iteration 6: [-0.04749708 -0.13959783  0.36342653 -5.72139088] -29.492138673259653
 Best after iteration 6: [-0.04749708 -0.13959783  0.36342653 -5.72139088] -29.492138673259653
-Best after iteration 7: [-0.04749708 -0.13959783  0.36342653 -5.72139088] -29.492138673259653
+</pre></div>
+</div>
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 7: [-0.04749708 -0.13959783  0.36342653 -5.72139088] -29.492138673259653
 New best for swarm at iteration 8: [-0.11477947 -0.0852649   0.4309043  -5.7639108 ] -29.842012262794604
 New best for swarm at iteration 8: [-0.10605811 -0.11692424  0.4164234  -6.04956514] -30.18611455643275
 Best after iteration 8: [-0.10605811 -0.11692424  0.4164234  -6.04956514] -30.18611455643275
@@ -1144,28 +1148,30 @@ Best after iteration 11: [-0.08535655 -0.11865178  0.40388759 -4.92727385] -31.0
 Best after iteration 12: [-0.08535655 -0.11865178  0.40388759 -4.92727385] -31.01601859306924
 Best after iteration 13: [-0.08535655 -0.11865178  0.40388759 -4.92727385] -31.01601859306924
 Best after iteration 14: [-0.08535655 -0.11865178  0.40388759 -4.92727385] -31.01601859306924
-Best after iteration 15: [-0.08535655 -0.11865178  0.40388759 -4.92727385] -31.01601859306924
-Best after iteration 16: [-0.08535655 -0.11865178  0.40388759 -4.92727385] -31.01601859306924
-Best after iteration 17: [-0.08535655 -0.11865178  0.40388759 -4.92727385] -31.01601859306924
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 18: [-0.08535655 -0.11865178  0.40388759 -4.92727385] -31.01601859306924
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 15: [-0.08535655 -0.11865178  0.40388759 -4.92727385] -31.01601859306924
+Best after iteration 16: [-0.08535655 -0.11865178  0.40388759 -4.92727385] -31.01601859306924
+Best after iteration 17: [-0.08535655 -0.11865178  0.40388759 -4.92727385] -31.01601859306924
+Best after iteration 18: [-0.08535655 -0.11865178  0.40388759 -4.92727385] -31.01601859306924
 Best after iteration 19: [-0.08535655 -0.11865178  0.40388759 -4.92727385] -31.01601859306924
 Gradient refinement improved
 Best after iteration 20: [-0.08535655 -0.11865178  0.40388759 -4.92727386] -31.016018593734763
-Best after iteration 21: [-0.08535655 -0.11865178  0.40388759 -4.92727386] -31.016018593734763
+</pre></div>
+</div>
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 21: [-0.08535655 -0.11865178  0.40388759 -4.92727386] -31.016018593734763
 Best after iteration 22: [-0.08535655 -0.11865178  0.40388759 -4.92727386] -31.016018593734763
 Best after iteration 23: [-0.08535655 -0.11865178  0.40388759 -4.92727386] -31.016018593734763
 New best for swarm at iteration 24: [-0.08539538 -0.11867183  0.40415873 -4.98375702] -31.016032144970218
 Best after iteration 24: [-0.08539538 -0.11867183  0.40415873 -4.98375702] -31.016032144970218
 Best after iteration 25: [-0.08539538 -0.11867183  0.40415873 -4.98375702] -31.016032144970218
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 26: [-0.08539538 -0.11867183  0.40415873 -4.98375702] -31.016032144970218
+Best after iteration 26: [-0.08539538 -0.11867183  0.40415873 -4.98375702] -31.016032144970218
 New best for swarm at iteration 27: [-0.08530753 -0.11866589  0.403807   -4.97325862] -31.016033457818757
 New best for swarm at iteration 27: [-0.08538571 -0.1186112   0.40398364 -5.03963865] -31.016049554215577
 Best after iteration 27: [-0.08538571 -0.1186112   0.40398364 -5.03963865] -31.016049554215577
-Best after iteration 28: [-0.08538571 -0.1186112   0.40398364 -5.03963865] -31.016049554215577
+</pre></div>
+</div>
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 28: [-0.08538571 -0.1186112   0.40398364 -5.03963865] -31.016049554215577
 New best for swarm at iteration 29: [-0.08538203 -0.11864541  0.4040197  -5.0342906 ] -31.016051101028715
 Best after iteration 29: [-0.08538203 -0.11864541  0.4040197  -5.0342906 ] -31.016051101028715
 New best for swarm at iteration 30: [-0.08539483 -0.11867319  0.40398953 -5.05456956] -31.01605601115852
@@ -1214,40 +1220,42 @@ Total observations: 75
 New best for swarm at iteration 1: [ 0.02288031 -0.0687752   0.21318409 -4.11411214] -123.33388920120488
 New best for swarm at iteration 1: [ -0.19066433   0.01431146   0.69548005 -13.82417601] -127.32396675945337
 Best after iteration 1: [ -0.19066433   0.01431146   0.69548005 -13.82417601] -127.32396675945337
+Best after iteration 2: [ -0.19066433   0.01431146   0.69548005 -13.82417601] -127.32396675945337
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 2: [ -0.19066433   0.01431146   0.69548005 -13.82417601] -127.32396675945337
-New best for swarm at iteration 3: [ -0.12690935  -0.11434224   0.75382203 -13.74870947] -146.44656907018174
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 3: [ -0.12690935  -0.11434224   0.75382203 -13.74870947] -146.44656907018174
 Best after iteration 3: [ -0.12690935  -0.11434224   0.75382203 -13.74870947] -146.44656907018174
 New best for swarm at iteration 4: [ -0.09769236  -0.03711586   0.30324901 -13.44328683] -147.25263358653768
 Best after iteration 4: [ -0.09769236  -0.03711586   0.30324901 -13.44328683] -147.25263358653768
 New best for swarm at iteration 5: [ -0.15501146  -0.13573274   0.85648248 -14.6955153 ] -152.39605580559663
 New best for swarm at iteration 5: [ -0.13395107  -0.08959333   0.41961897 -14.27738139] -162.84982390976216
-Best after iteration 5: [ -0.13395107  -0.08959333   0.41961897 -14.27738139] -162.84982390976216
-Best after iteration 6: [ -0.13395107  -0.08959333   0.41961897 -14.27738139] -162.84982390976216
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 7: [ -0.13395107  -0.08959333   0.41961897 -14.27738139] -162.84982390976216
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 5: [ -0.13395107  -0.08959333   0.41961897 -14.27738139] -162.84982390976216
+Best after iteration 6: [ -0.13395107  -0.08959333   0.41961897 -14.27738139] -162.84982390976216
+Best after iteration 7: [ -0.13395107  -0.08959333   0.41961897 -14.27738139] -162.84982390976216
 New best for swarm at iteration 8: [ -0.16247549  -0.07478262   0.53312337 -14.10711649] -163.0197330484267
 New best for swarm at iteration 8: [ -0.15821438  -0.09353034   0.50117283 -14.1276283 ] -164.5790431289176
 Best after iteration 8: [ -0.15821438  -0.09353034   0.50117283 -14.1276283 ] -164.5790431289176
-New best for swarm at iteration 9: [ -0.14626119  -0.0929051    0.50248213 -14.43815329] -164.60132934008067
+</pre></div>
+</div>
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 9: [ -0.14626119  -0.0929051    0.50248213 -14.43815329] -164.60132934008067
 New best for swarm at iteration 9: [ -0.15337719  -0.09807297   0.56059519 -14.02464198] -164.84032180938965
 New best for swarm at iteration 9: [ -0.16188463  -0.10545082   0.56032827 -13.58037966] -165.08061230365269
 Best after iteration 9: [ -0.16188463  -0.10545082   0.56032827 -13.58037966] -165.08061230365269
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 10: [ -0.14811099  -0.11499776   0.5471476  -14.20583125] -165.16921389576174
+New best for swarm at iteration 10: [ -0.14811099  -0.11499776   0.5471476  -14.20583125] -165.16921389576174
 New best for swarm at iteration 10: [ -0.15101411  -0.1002371    0.52931802 -14.40200458] -165.22345005939195
 Best after iteration 10: [ -0.15101411  -0.1002371    0.52931802 -14.40200458] -165.22345005939195
-Best after iteration 11: [ -0.15101411  -0.1002371    0.52931802 -14.40200458] -165.22345005939195
+</pre></div>
+</div>
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 11: [ -0.15101411  -0.1002371    0.52931802 -14.40200458] -165.22345005939195
 Best after iteration 12: [ -0.15101411  -0.1002371    0.52931802 -14.40200458] -165.22345005939195
 New best for swarm at iteration 13: [ -0.15461718  -0.10571339   0.54457239 -14.35541202] -165.34378404018878
 Best after iteration 13: [ -0.15461718  -0.10571339   0.54457239 -14.35541202] -165.34378404018878
+New best for swarm at iteration 14: [ -0.14931611  -0.1073631    0.53977202 -14.35645283] -165.3449447077826
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 14: [ -0.14931611  -0.1073631    0.53977202 -14.35645283] -165.3449447077826
-New best for swarm at iteration 14: [ -0.15526018  -0.10657786   0.57193915 -14.59520605] -165.36684571116564
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 14: [ -0.15526018  -0.10657786   0.57193915 -14.59520605] -165.36684571116564
 Best after iteration 14: [ -0.15526018  -0.10657786   0.57193915 -14.59520605] -165.36684571116564
 New best for swarm at iteration 15: [ -0.15405587  -0.10657946   0.56303237 -14.33824331] -165.4004776526453
 Best after iteration 15: [ -0.15405587  -0.10657946   0.56303237 -14.33824331] -165.4004776526453
@@ -1260,13 +1268,15 @@ Best after iteration 16: [ -0.15306537  -0.10946025   0.56396755 -14.45471107] -
 Best after iteration 18: [ -0.15306537  -0.10946025   0.56396755 -14.45471107] -165.4200379254333
 New best for swarm at iteration 19: [ -0.15357567  -0.10871637   0.56164463 -14.49533062] -165.42123835036853
 Best after iteration 19: [ -0.15357567  -0.10871637   0.56164463 -14.49533062] -165.42123835036853
-New best for swarm at iteration 20: [ -0.15339026  -0.10885726   0.5628782  -14.41639266] -165.42135943368538
-Best after iteration 20: [ -0.15339026  -0.10885726   0.5628782  -14.41639266] -165.42135943368538
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 21: [ -0.15395061  -0.10904709   0.56435208 -14.43817884] -165.42154273899655
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 20: [ -0.15339026  -0.10885726   0.5628782  -14.41639266] -165.42135943368538
+Best after iteration 20: [ -0.15339026  -0.10885726   0.5628782  -14.41639266] -165.42135943368538
+New best for swarm at iteration 21: [ -0.15395061  -0.10904709   0.56435208 -14.43817884] -165.42154273899655
 Best after iteration 21: [ -0.15395061  -0.10904709   0.56435208 -14.43817884] -165.42154273899655
-New best for swarm at iteration 22: [ -0.15357862  -0.1088912    0.56375802 -14.42796744] -165.42157237217998
+</pre></div>
+</div>
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 22: [ -0.15357862  -0.1088912    0.56375802 -14.42796744] -165.42157237217998
 New best for swarm at iteration 22: [ -0.15397407  -0.10888853   0.56457828 -14.50074104] -165.42163233111665
 New best for swarm at iteration 22: [ -0.15363453  -0.10884706   0.5632349  -14.44638029] -165.4217698926222
 Best after iteration 22: [ -0.15363453  -0.10884706   0.5632349  -14.44638029] -165.4217698926222
@@ -1284,13 +1294,15 @@ New best for swarm at iteration 26: [ -0.15371186  -0.10892092   0.56369698 -14.
 New best for swarm at iteration 26: [ -0.15381288  -0.10872839   0.56338801 -14.43480127] -165.42184325532264
 Best after iteration 26: [ -0.15381288  -0.10872839   0.56338801 -14.43480127] -165.42184325532264
 New best for swarm at iteration 27: [ -0.15376813  -0.10887456   0.56371833 -14.42949275] -165.42185717978697
-Best after iteration 27: [ -0.15376813  -0.10887456   0.56371833 -14.42949275] -165.42185717978697
-New best for swarm at iteration 28: [ -0.15377239  -0.10873936   0.56338617 -14.43612156] -165.42187682761983
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 28: [ -0.15377239  -0.10873936   0.56338617 -14.43612156] -165.42187682761983
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 27: [ -0.15376813  -0.10887456   0.56371833 -14.42949275] -165.42185717978697
+New best for swarm at iteration 28: [ -0.15377239  -0.10873936   0.56338617 -14.43612156] -165.42187682761983
+Best after iteration 28: [ -0.15377239  -0.10873936   0.56338617 -14.43612156] -165.42187682761983
 Best after iteration 29: [ -0.15377239  -0.10873936   0.56338617 -14.43612156] -165.42187682761983
-Best after iteration 30: [ -0.15377239  -0.10873936   0.56338617 -14.43612156] -165.42187682761983
+</pre></div>
+</div>
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 30: [ -0.15377239  -0.10873936   0.56338617 -14.43612156] -165.42187682761983
 Stopping: maximum iterations reached --&gt; 30
 
 Interpolation Verification for Full DEGP

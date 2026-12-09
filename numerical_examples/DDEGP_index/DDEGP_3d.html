@@ -178,7 +178,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../theory/derivative_screening.html">Derivative Screening</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../theory/active_learning.html">Cost-Aware Active Learning with Directional Derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/observation_noise.html">Note on Observation Noise</a></li>
@@ -191,6 +191,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../api/weighted_degp.html">Weighted DEGP (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/full_ddegp.html">Full DDEGP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/active_learning.html">Active Learning</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/utilities_and_helpers.html">Utilities and Helpers</a></li>
 </ul>
@@ -219,9 +220,10 @@
 <li class="toctree-l2"><a class="reference internal" href="../../JetGP_module_examples/wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../JetGP_module_examples/sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../JetGP_module_examples/active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/active_learning_branin_hoo.html">Cost-Aware Active Learning on the 2D Branin-Hoo Function</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/active_learning_cost_comparison.html">Budgeted Cost-Aware Policy Comparison</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/hypad_naive_vs_costaware.html">Naive Gradient-Enhanced Baseline vs. Cost-Aware Active Learning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../JetGP_module_examples/active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
 </ul>
@@ -724,56 +726,55 @@ how to analyze the performance of a 3D model by taking a <strong>2D slice</stron
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 1: best f=-599.202634694036
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 1: best f=-577.546374314868
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 2: best f=-1028.758535885502
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 2: best f=-1020.3062640077608
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 3: best f=-1028.758535885502
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 3: best f=-1020.3062640077608
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 4: best f=-1036.5167735792845
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 4: best f=-1020.3062640077608
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Local refinement at gen 5: nit=9, nfev=126, f=-1.690938e+03, success=False, message=ABNORMAL_TERMINATION_IN_LNSRCH
-Gen 5: best f=-1690.9377768175698
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Local refinement at gen 5: nit=9, nfev=82, f=-1.712215e+03, success=False, message=ABNORMAL_TERMINATION_IN_LNSRCH
+Gen 5: best f=-1712.2146062919535
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 6: best f=-1690.9377768175698
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 6: best f=-1712.2146062919535
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 7: best f=-1690.9377768175698
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 7: best f=-1712.2146062919535
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 8: best f=-1690.9377768175698
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 8: best f=-1712.2146062919535
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 9: best f=-1690.9377768175698
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 9: best f=-1712.2146062919535
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 10: best f=-1690.9377768175698
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 10: best f=-1712.2146062919535
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 11: best f=-1741.2498375858343
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 11: best f=-1712.2146062919535
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 12: best f=-1741.2498375858343
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 12: best f=-1712.2146062919535
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 13: best f=-1741.2498375858343
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 13: best f=-1712.2146062919535
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 14: best f=-1741.2498375858343
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 14: best f=-1712.2146062919535
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Local refinement at gen 15: nit=10, nfev=88, f=-1.778986e+03, success=True, message=CONVERGENCE: REL_REDUCTION_OF_F_&lt;=_FACTR*EPSMCH
-Gen 15: best f=-1778.985746297649
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 15: best f=-1712.2146062919535
 </pre></div>
 </div>
 <img alt="../../_images/DDEGP_3d_7_15.png" src="../../_images/DDEGP_3d_7_15.png" />
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>  Visualization of slice at x₃=0.5 created.
-Final NRMSE on slice (x₃=0.5): 0.000004
+Final NRMSE on slice (x₃=0.5): 0.000011
 </pre></div>
 </div>
 </div>

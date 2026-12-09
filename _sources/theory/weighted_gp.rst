@@ -160,6 +160,20 @@ The submodel weight coefficients :math:`w_k(\mathbf{x}_*^{(j)})` for the :math:`
 
     w_k(\mathbf{x}_*^{(j)}) = \sum_{i \in \mathcal{I}_k} W_{ij}
 
+In JetGP the index sets :math:`\mathcal{I}_k` must be disjoint (a point's gradient belongs to one
+submodel; overlapping sets raise an error) but need not cover all :math:`n` points: some points may
+have no derivatives. Such a point, :math:`i \in \mathcal{I}_0`, enters every submodel through its
+function value, so its weight is shared equally among the :math:`M` submodels,
+
+.. math::
+
+    w_k(\mathbf{x}_*^{(j)}) = \sum_{i \in \mathcal{I}_k} W_{ij}
+    + \frac{1}{M} \sum_{i \in \mathcal{I}_0} W_{ij},
+
+which keeps :math:`\sum_k w_k = 1` (the partition-of-unity constraint) and the interpolation at
+those points. Leaving their weight out would break both: the columns of :math:`\mathbf{W}` sum to
+one only over all :math:`n` points, and individual weights can be large and of either sign.
+
 The predictive variance is computed following :cite:`HanWeightedGEK` by weighting the submodel standard deviations:
 
 .. math::

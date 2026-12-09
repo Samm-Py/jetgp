@@ -1,13 +1,15 @@
 Active Learning Examples
 ========================
 
-This section collects the active-learning tutorials that demonstrate JetGP's
-adaptive design-of-experiments framework. The theory underlying these
-examples is described in :doc:`/theory/active_learning`.
+Examples for ``jetgp.active_learning``: scoring candidate observations by MSE
+and IMSE, choosing derivative directions, a loop that spends a budget on
+observations with different costs, and a check that its choices follow the
+costs. The theory is in :doc:`/theory/variance_acquisition`.
 
 .. toctree::
    :maxdepth: 2
 
-   active_learning_branin_hoo
-   active_learning_cost_comparison
-   hypad_naive_vs_costaware
+   scoring_mse_imse
+   choosing_directions
+   active_learning_loop
+   cost_regimes

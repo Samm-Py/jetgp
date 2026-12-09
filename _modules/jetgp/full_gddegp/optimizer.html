@@ -177,7 +177,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/derivative_screening.html">Derivative Screening</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../theory/active_learning.html">Cost-Aware Active Learning with Directional Derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/observation_noise.html">Note on Observation Noise</a></li>
@@ -190,6 +190,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../api/weighted_degp.html">Weighted DEGP (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/full_ddegp.html">Full DDEGP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/active_learning.html">Active Learning</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/utilities_and_helpers.html">Utilities and Helpers</a></li>
 </ul>
@@ -218,9 +219,10 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../JetGP_module_examples/wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../JetGP_module_examples/sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/active_learning_branin_hoo.html">Cost-Aware Active Learning on the 2D Branin-Hoo Function</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/active_learning_cost_comparison.html">Budgeted Cost-Aware Policy Comparison</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/hypad_naive_vs_costaware.html">Naive Gradient-Enhanced Baseline vs. Cost-Aware Active Learning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../JetGP_module_examples/active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
 </ul>
@@ -417,6 +419,7 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">_kernel_buf_size</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_W_proj_buf</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_W_proj_shape</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_failed</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># set when the last nll/grad call failed (its Cholesky); read by SDEGP</span>
         <span class="c1"># SE length-scale gradients from the structure of the differences (structured.py);</span>
         <span class="c1"># set to False to use the per-dimension OTI loop instead.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">use_structured_gradient</span> <span class="o">=</span> <span class="kc">True</span>
@@ -557,6 +560,7 @@ document.write(`
 <span class="sd">        float</span>
 <span class="sd">            Value of the negative log marginal likelihood.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_failed</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="n">ell</span> <span class="o">=</span> <span class="n">x0</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
         <span class="n">sigma_n</span> <span class="o">=</span> <span class="n">x0</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
         <span class="n">llhood</span> <span class="o">=</span> <span class="mi">0</span>
@@ -575,7 +579,7 @@ document.write(`
             <span class="n">deriv_order</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">n_order</span>
             <span class="n">phi_exp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_expand_derivs</span><span class="p">(</span><span class="n">phi</span><span class="p">,</span> <span class="n">n_bases</span><span class="p">,</span> <span class="n">deriv_order</span><span class="p">)</span>
         <span class="n">K</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build_K</span><span class="p">(</span><span class="n">phi_exp</span><span class="p">,</span> <span class="n">phi</span><span class="p">,</span> <span class="n">n_bases</span><span class="p">)</span>
-        <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="p">(</span><span class="mi">10</span> <span class="o">**</span> <span class="n">sigma_n</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+        <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="p">(</span><span class="mi">10</span> <span class="o">**</span> <span class="n">sigma_n</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">noise_scale</span>
         <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">sigma_data_sq_diag</span>
 
         <span class="k">try</span><span class="p">:</span>
@@ -599,6 +603,7 @@ document.write(`
             <span class="n">const</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">N</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">data_fit</span> <span class="o">+</span> <span class="n">complexity</span> <span class="o">+</span> <span class="n">const</span>
         <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_failed</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="k">return</span> <span class="mf">1e6</span></div>
 
 
@@ -625,6 +630,7 @@ document.write(`
 <a class="viewcode-back" href="../../../api/full_gddegp.html#jetgp.full_gddegp.optimizer.Optimizer.nll_grad">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">nll_grad</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x0</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Analytic gradient of the NLL w.r.t. log10-scaled hyperparameters.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_failed</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="n">ln10</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">10.0</span><span class="p">)</span>
 
         <span class="n">kernel</span>      <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">kernel</span>
@@ -645,7 +651,7 @@ document.write(`
             <span class="n">phi_exp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_expand_derivs</span><span class="p">(</span><span class="n">phi</span><span class="p">,</span> <span class="n">n_bases</span><span class="p">,</span> <span class="n">deriv_order</span><span class="p">)</span>
 
         <span class="n">K</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build_K</span><span class="p">(</span><span class="n">phi_exp</span><span class="p">,</span> <span class="n">phi</span><span class="p">,</span> <span class="n">n_bases</span><span class="p">)</span>
-        <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="n">sigma_n_sq</span>
+        <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="n">sigma_n_sq</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">noise_scale</span>
         <span class="n">K</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">sigma_data</span> <span class="o">**</span> <span class="mi">2</span>
 
         <span class="k">try</span><span class="p">:</span>
@@ -654,6 +660,7 @@ document.write(`
             <span class="n">N</span>       <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">y_train</span><span class="p">)</span>
             <span class="n">W</span> <span class="o">=</span> <span class="n">inv_minus_outer_from_cholesky</span><span class="p">(</span><span class="n">L</span><span class="p">,</span> <span class="n">alpha_v</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_failed</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x0</span><span class="p">))</span>
 
         <span class="n">grad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x0</span><span class="p">))</span>
@@ -707,7 +714,7 @@ document.write(`
                 <span class="k">return</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">W</span><span class="p">,</span> <span class="n">dK</span><span class="p">)</span>
 
         <span class="n">grad</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">_gc</span><span class="p">(</span><span class="n">oti</span><span class="o">.</span><span class="n">mul</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">ln10</span><span class="p">,</span> <span class="n">phi</span><span class="p">))</span>
-        <span class="n">grad</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">ln10</span> <span class="o">*</span> <span class="n">sigma_n_sq</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">trace</span><span class="p">(</span><span class="n">W</span><span class="p">)</span>
+        <span class="n">grad</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">ln10</span> <span class="o">*</span> <span class="n">sigma_n_sq</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diagonal</span><span class="p">(</span><span class="n">W</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">noise_scale</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">kernel</span> <span class="o">==</span> <span class="s1">&#39;SE&#39;</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">kernel_type</span> <span class="o">==</span> <span class="s1">&#39;anisotropic&#39;</span><span class="p">:</span>
@@ -884,6 +891,7 @@ document.write(`
     <span class="nd">@profile</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">nll_and_grad</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x0</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Compute NLL and its gradient in a single pass, sharing one Cholesky.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_failed</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="n">ln10</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">10.0</span><span class="p">)</span>
 
         <span class="n">kernel</span>      <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">kernel</span>
@@ -905,7 +913,7 @@ document.write(`
             <span class="n">phi_exp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_expand_derivs</span><span class="p">(</span><span class="n">phi</span><span class="p">,</span> <span class="n">n_bases</span><span class="p">,</span> <span class="n">deriv_order</span><span class="p">)</span>
 
         <span class="n">K</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_build_K</span><span class="p">(</span><span class="n">phi_exp</span><span class="p">,</span> <span class="n">phi</span><span class="p">,</span> <span class="n">n_bases</span><span class="p">)</span>
-        <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="n">sigma_n_sq</span>
+        <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="n">sigma_n_sq</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">noise_scale</span>
         <span class="n">K</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">sigma_data</span> <span class="o">**</span> <span class="mi">2</span>
 
         <span class="k">try</span><span class="p">:</span>
@@ -921,6 +929,7 @@ document.write(`
             <span class="c1"># W matrix for gradient (reuse same Cholesky)</span>
             <span class="n">W</span> <span class="o">=</span> <span class="n">inv_minus_outer_from_cholesky</span><span class="p">(</span><span class="n">L</span><span class="p">,</span> <span class="n">alpha_v</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_failed</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="k">return</span> <span class="mf">1e6</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x0</span><span class="p">))</span>
 
         <span class="c1"># Cache for fast prediction (reused by gddegp.predict)</span>
@@ -1000,7 +1009,7 @@ document.write(`
                 <span class="k">return</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">W</span><span class="p">,</span> <span class="n">dK</span><span class="p">)</span>
 
         <span class="n">grad</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">_gc</span><span class="p">(</span><span class="n">oti</span><span class="o">.</span><span class="n">mul</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">ln10</span><span class="p">,</span> <span class="n">phi</span><span class="p">))</span>
-        <span class="n">grad</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">ln10</span> <span class="o">*</span> <span class="n">sigma_n_sq</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">trace</span><span class="p">(</span><span class="n">W</span><span class="p">)</span>
+        <span class="n">grad</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">ln10</span> <span class="o">*</span> <span class="n">sigma_n_sq</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diagonal</span><span class="p">(</span><span class="n">W</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">noise_scale</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">kernel</span> <span class="o">==</span> <span class="s1">&#39;SE&#39;</span> <span class="ow">and</span> <span class="n">G_struct</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">kernel_type</span> <span class="o">==</span> <span class="s1">&#39;anisotropic&#39;</span><span class="p">:</span>

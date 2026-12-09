@@ -179,7 +179,7 @@
 <li class="toctree-l2"><a class="reference internal" href="derivative_screening.html">Derivative Screening</a></li>
 <li class="toctree-l2 current active"><a class="current reference internal" href="#">Weighted Gradient Enchanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="active_learning.html">Cost-Aware Active Learning with Directional Derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mogp.html">Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="gemogp.html">Gradient Enhanced Multi-output Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="observation_noise.html">Note on Observation Noise</a></li>
@@ -192,6 +192,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../api/weighted_degp.html">Weighted DEGP (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/full_ddegp.html">Full DDEGP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/full_gddegp.html">Full GDDEGP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/active_learning.html">Active Learning</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/hyperparameter_optimizers.html">Hyperparameter Optimizers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/utilities_and_helpers.html">Utilities and Helpers</a></li>
 </ul>
@@ -220,9 +221,10 @@
 <li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../JetGP_module_examples/active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/active_learning_branin_hoo.html">Cost-Aware Active Learning on the 2D Branin-Hoo Function</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/active_learning_cost_comparison.html">Budgeted Cost-Aware Policy Comparison</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/hypad_naive_vs_costaware.html">Naive Gradient-Enhanced Baseline vs. Cost-Aware Active Learning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
 </ul>
@@ -579,6 +581,16 @@ D_M &amp;= \left\{\nabla f(\mathbf{x}_i) \mid  i = m_{M-1} + 1, \ldots, n\right\
 <p>The submodel weight coefficients <span class="math notranslate nohighlight">\(w_k(\mathbf{x}_*^{(j)})\)</span> for the <span class="math notranslate nohighlight">\(k\)</span>-th submodel at test point <span class="math notranslate nohighlight">\(\mathbf{x}_*^{(j)}\)</span> are obtained by summing the weight contributions from all training points belonging to partition <span class="math notranslate nohighlight">\(\mathcal{I}_k\)</span>:</p>
 <div class="math notranslate nohighlight" id="equation-eqn-wgek-submodel-weights">
 <span class="eqno">(9)<a class="headerlink" href="#equation-eqn-wgek-submodel-weights" title="Link to this equation">#</a></span>\[w_k(\mathbf{x}_*^{(j)}) = \sum_{i \in \mathcal{I}_k} W_{ij}\]</div>
+<p>In JetGP the index sets <span class="math notranslate nohighlight">\(\mathcal{I}_k\)</span> must be disjoint (a point’s gradient belongs to one
+submodel; overlapping sets raise an error) but need not cover all <span class="math notranslate nohighlight">\(n\)</span> points: some points may
+have no derivatives. Such a point, <span class="math notranslate nohighlight">\(i \in \mathcal{I}_0\)</span>, enters every submodel through its
+function value, so its weight is shared equally among the <span class="math notranslate nohighlight">\(M\)</span> submodels,</p>
+<div class="math notranslate nohighlight">
+\[w_k(\mathbf{x}_*^{(j)}) = \sum_{i \in \mathcal{I}_k} W_{ij}
++ \frac{1}{M} \sum_{i \in \mathcal{I}_0} W_{ij},\]</div>
+<p>which keeps <span class="math notranslate nohighlight">\(\sum_k w_k = 1\)</span> (the partition-of-unity constraint) and the interpolation at
+those points. Leaving their weight out would break both: the columns of <span class="math notranslate nohighlight">\(\mathbf{W}\)</span> sum to
+one only over all <span class="math notranslate nohighlight">\(n\)</span> points, and individual weights can be large and of either sign.</p>
 <p>The predictive variance is computed following <span id="id3">[<a class="reference internal" href="#id8" title="Zhong-Hua Han, Yu Zhang, Chen-Xing Song, and Ke-Shi Zhang. Weighted gradient-enhanced kriging for high-dimensional surrogate modeling and design optimization. AIAA Journal, 55(12):4330-4346, 2017. URL: https://doi.org/10.2514/1.J055842, arXiv:https://doi.org/10.2514/1.J055842, doi:10.2514/1.J055842.">14</a>]</span> by weighting the submodel standard deviations:</p>
 <div class="math notranslate nohighlight" id="equation-eqn-wgek-weighted-variance">
 <span class="eqno">(10)<a class="headerlink" href="#equation-eqn-wgek-weighted-variance" title="Link to this equation">#</a></span>\[\left[\boldsymbol{\Sigma}_{*}\right]_{jj} = \left(\sum_{k=1}^{M} w_k(\mathbf{x}_*^{(j)}) \sqrt{\left[\boldsymbol{\Sigma}^{(k)}_{*}\right]_{jj}}\right)^2\]</div>
