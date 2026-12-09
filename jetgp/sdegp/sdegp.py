@@ -279,7 +279,7 @@ class sdegp:
     normalization : dict, optional
         Fixed normalization statistics ``{"mu_x": (d,), "sigma_x": (d,), "mu_y": float,
         "sigma_y": float}`` to use instead of the training data's global statistics
-        (``normalize=True`` and ``submodel_type='degp'`` only), as in DEGP:
+        (``normalize=True``; ``submodel_type='degp'`` or ``'gddegp'``), as in DEGP:
         ``sdegp(..., normalization=old.normalization)`` keeps the units of ``old``.
     der_indices : list, optional
         Derivative multi-indices, grouped as in DEGP: e.g.
@@ -353,8 +353,9 @@ class sdegp:
         if normalization is not None:
             if not normalize:
                 raise ValueError("normalization needs normalize=True")
-            if submodel_type != 'degp':
-                raise ValueError("normalization is supported for submodel_type='degp' so far")
+            if submodel_type == 'ddegp':
+                raise ValueError("normalization is supported for submodel_type='degp' and "
+                                 "'gddegp' so far")
         self._normalization_stats = (None if normalization is None else
                                      utils.normalization_arrays(normalization,
                                                                 np.shape(x_train)[1]))
@@ -959,6 +960,7 @@ class sdegp:
                 kernel=self.kernel,
                 kernel_type=self.kernel_type,
                 smoothness_parameter=smoothness_param,
+                normalization=self.normalization,    # the global statistics, exactly
             )
 
         if self._predicts_with_ddegp():

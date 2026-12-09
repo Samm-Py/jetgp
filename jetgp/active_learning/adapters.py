@@ -221,17 +221,35 @@ class PredictAdapter:
             start = stop
         return cross, within
 
+    def noise_rule(self):
+        """(c, S): the model's noise of ``prod_t D_{v_t}^{a_t} f`` is
+        ``c * prod_t (v_t^T diag(S) v_t)^{a_t}`` in original units (c = nugget sigma_y^2,
+        S = 1 / sigma_x^2 with normalize=True; c = nugget, S = 1 otherwise)."""
+        nugget = (10.0 ** self.params[-1]) ** 2
+        if getattr(self.model, 'normalize', False):
+            return (nugget * float(np.ravel(self.model.sigma_y)[0]) ** 2,
+                    1.0 / np.ravel(self.model.sigmas_x).astype(float) ** 2)
+        return nugget, np.ones(self.d)
+
     def noise(self, a):
         """
         Noise variance of each observation in original units: the model's noise hyperparameter
-        (normalized units) scaled like the observation, plus the observation's known noise if
-        given (as the models add ``sigma_data``).
+        scaled like the observation, plus the observation's known noise if given (as the models
+        add ``sigma_data``). With known directions (``a.factors``), the models' rule: a
+        derivative along v_t of orders a_t gets ``nugget sigma_y^2 prod_t |v_t / sigma_x|^(2 a_t)``
+        (DEGP's own for partials, GDDEGP's own for directional derivatives). Without, each
+        partial's noise combined like the observation.
         """
         nugget = (10.0 ** self.params[-1]) ** 2
         normalize = getattr(self.model, 'normalize', False)
+        c, S = self.noise_rule()
         known = np.array(a.noise, dtype=float)
         out = np.where(np.isnan(known), 0.0, known)
         for r, functional in enumerate(a.functionals):
+            factors = a.factors[r]
+            if factors is not None:
+                out[r] += c * math.prod(float(v ** 2 @ S) ** p for v, p in factors)
+                continue
             total = 0.0
             for alpha, coef in functional.items():
                 scale = 1.0
@@ -265,11 +283,9 @@ class GDDEGPAdapter(PredictAdapter):
     The model needs at least one ray slot (``n_bases >= 2``) to score derivatives. A model
     trained on values only has none unless built with ``n_bases=2``.
 
-    Noise of new observations: as for every model (``Posterior.noise``), each partial's noise
-    combined like the observation, plus any known noise. That is GDDEGP's own noise at first
-    order and along the coordinate axes; an off-axis directional derivative of order >= 2 gets up
-    to twice GDDEGP's own noise hyperparameter term: small in a well-conditioned check (0.2% of
-    the IMSE reduction at noise std 0.1), possibly larger when K is near-singular.
+    Noise of new observations: as for every model (``Posterior.noise``), the models' rule by
+    the observation's directions, plus any known noise: GDDEGP's own noise for directional
+    derivatives of every order.
 
     Parameters
     ----------
@@ -409,6 +425,9 @@ class ConditionedAdapter:
 
     def noise(self, a):
         return self.base.noise(a)
+
+    def noise_rule(self):
+        return self.base.noise_rule()
 
     def input_scales(self):
         return self.base.input_scales()

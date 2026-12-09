@@ -1039,7 +1039,7 @@ def normalize_y_data(X_train, y_train, sigma_data, der_indices, stats=None):
     return y_train_normalized.flatten(), mean_vec_y, std_vec_y, std_vec_x, mean_vec_x, noise_std_normalized
 
 
-def normalize_y_data_directional(X_train, y_train, sigma_data, der_indices):
+def normalize_y_data_directional(X_train, y_train, sigma_data, der_indices, stats=None):
     """
     Normalize function values and **directional derivatives** for training data.
 
@@ -1057,6 +1057,10 @@ def normalize_y_data_directional(X_train, y_train, sigma_data, der_indices):
         - y_train[1:], if present, contain directional derivative values for each direction.
     der_indices : list of lists
         Directions for directional derivatives (each sublist represents a direction vector).
+
+    stats : tuple, optional
+        Fixed ``(mu_x, sigma_x, mu_y, sigma_y)`` (``normalization_arrays``) to use instead of
+        the statistics of ``X_train`` and ``y_train[0]``.
 
     Returns:
     -------
@@ -1076,11 +1080,14 @@ def normalize_y_data_directional(X_train, y_train, sigma_data, der_indices):
     >>> normalize_y_data_directional(X_train, y_train, der_indices=[[[1, 0.5], [2, 0.5]]])
     (y_train_normalized, mean_vec_y, std_vec_y, std_vec_x, mean_vec_x)
     """
-    mean_vec_x = np.mean(X_train, axis=0).reshape(1, -1)  # shape: (m, 1)
-    std_vec_x = np.std(X_train, axis=0).reshape(1, -1)    # shape: (m, 1)
+    if stats is not None:      # fixed (mu_x, sigma_x, mu_y, sigma_y): normalization_arrays
+        mean_vec_x, std_vec_x, mean_vec_y, std_vec_y = stats
+    else:
+        mean_vec_x = np.mean(X_train, axis=0).reshape(1, -1)  # shape: (m, 1)
+        std_vec_x = np.std(X_train, axis=0).reshape(1, -1)    # shape: (m, 1)
 
-    mean_vec_y = np.mean(y_train[0], axis=0).reshape(-1, 1)  # shape: (m, 1)
-    std_vec_y = np.std(y_train[0], axis=0).reshape(-1, 1)    # shape: (m, 1)
+        mean_vec_y = np.mean(y_train[0], axis=0).reshape(-1, 1)  # shape: (m, 1)
+        std_vec_y = np.std(y_train[0], axis=0).reshape(-1, 1)    # shape: (m, 1)
 
     y_train_normalized = (y_train[0] - mean_vec_y)/std_vec_y
 

@@ -15,8 +15,9 @@ around three calls:
 ``add`` keeps the model's normalization (``normalization=model.normalization``), so the
 hyperparameters keep their meaning: the rebuilt model is the same GP with more data, and its
 covariances equal ``post.condition(bundle)``'s, the ones the scores were computed from. It
-supports DEGP and SDEGP with ``submodel_type='degp'``: function values at new points and partial
-derivatives of any order at training points or new points. Theory:
+supports DEGP, GDDEGP and SDEGP: function values at new points, and derivatives at training
+points or new points (partial derivatives for DEGP; directional derivatives along any direction,
+and jets, for GDDEGP). Theory:
 :doc:`/theory/variance_acquisition`; the earlier examples, :doc:`scoring_mse_imse` and
 :doc:`choosing_directions`, introduce observations, IMSE and actions.
 
@@ -199,11 +200,12 @@ guess is.
 
 Notes
 -----
-- **What ``add`` accepts** (DEGP, SDEGP ``'degp'``): function values at new points; partial
-  derivatives of any order, mixed included, at training points or at new points whose value is
-  in the same bundle (``n_order`` grows as needed); directional derivatives along a coordinate
-  axis (they are partial derivatives). Directional derivatives along other directions need a
-  GDDEGP (planned), and an observation already in the data is refused.
+- **What ``add`` accepts**: function values at new points, and derivatives at training points
+  or at new points whose value is in the same bundle (``n_order`` grows as needed). A DEGP takes
+  partial derivatives of any order (and directional derivatives along a coordinate axis, which
+  are partials); a GDDEGP takes directional derivatives of any order along any direction, and
+  jets, several directions per point (each new direction at a point takes the next ray type).
+  An observation already in the data is refused.
 - **Known noise**: ``Observations.value(x, noise=s**2)`` adds ``s**2`` to the model's noise,
   in scoring and in the rebuilt model (as ``sigma_data``).
 - **Units**: the rebuilt model keeps the first model's normalization through the whole loop,

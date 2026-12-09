@@ -8,8 +8,8 @@ examples: :doc:`/JetGP_module_examples/active_learning/scoring_mse_imse`,
 :doc:`/JetGP_module_examples/active_learning/active_learning_loop`.
 
 Supported models: DEGP and GDDEGP, and SDEGP with ``submodel_type='degp'`` or ``'gddegp'``.
-``Posterior.add`` (rebuild the model with new observations at their values) supports DEGP and
-SDEGP with ``submodel_type='degp'`` so far.
+``Posterior.add`` (rebuild the model with new observations at their values) supports all of
+them.
 
 .. automodule:: jetgp.active_learning
 

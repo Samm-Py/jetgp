@@ -108,20 +108,28 @@ class Posterior:
         ``Posterior(post2.model, ...)``); they stay in the same units across an
         active-learning loop.
 
-        Supported: DEGP and SDEGP with ``submodel_type='degp'`` (rebuilt with the same settings
-        and partitioned again; prediction, and so the posterior, is its full DEGP's). GDDEGP is
-        planned.
+        Supported: DEGP, GDDEGP, and SDEGP with ``submodel_type='degp'`` or ``'gddegp'``
+        (rebuilt with the same settings and partitioned again; prediction, and so the
+        posterior, is its full model's).
 
         Parameters
         ----------
         obs : Observations
-            What a DEGP can hold: function values at new points, and single partial
-            derivatives of any order (mixed included; ``n_order`` and ``der_indices`` grow as
-            needed) at training points or at new points whose value is in ``obs`` too. A
-            directional derivative along a coordinate axis, ``v = c e_j``, is the partial
-            along x_j (value / c^k, noise / c^(2k)); other directions need a GDDEGP. Known
-            ``noise`` becomes ``sigma_data`` of its rows (added to the model's noise, as in
-            scoring).
+            Function values at new points, and derivatives at training points or at new points
+            whose value is in ``obs`` too (``n_order`` and ``der_indices`` grow as needed).
+
+            - **DEGP**: single partial derivatives of any order, mixed included. A directional
+              derivative along a coordinate axis, ``v = c e_j``, is the partial along x_j
+              (value / c^k, noise / c^(2k)); other directions need a GDDEGP.
+            - **GDDEGP**: directional derivatives of any order along any direction, and jets
+              (``Observations.jet``), several directions per point. A point's k-th direction
+              takes ray type k (new types as needed); a direction parallel to a ray already at
+              that point joins it. Higher-order and mixed terms need the first-order derivative
+              along each of their directions at that point (in the data or in ``obs``: GDDEGP
+              places a ray where its first-order derivative is observed).
+
+            Known ``noise`` becomes ``sigma_data`` of its rows (added to the model's noise, as
+            in scoring).
         values : ndarray of shape (len(obs),)
             The observed value of each observation, in original units.
 
@@ -134,8 +142,10 @@ class Posterior:
         Raises
         ------
         ValueError
-            For a directional derivative off the axes, a derivative at a new point without
-            its value, an observation already in the data (replicates are not supported),
+            For a directional derivative off the axes (DEGP), a derivative at a new point
+            without its value, a higher-order or mixed derivative along a direction without
+            its first-order derivative at that point (GDDEGP), an observation already in the
+            data (replicates are not supported),
             ``values`` of the wrong length, and a conditioned posterior (its conditioning
             has no values: add first, condition after).
 
@@ -154,7 +164,7 @@ class Posterior:
         >>> post2.model.predict(X_test, post2.params)                       # doctest: +SKIP
         """
         from jetgp.active_learning.adapters import GDDEGPAdapter, PredictAdapter
-        from jetgp.active_learning.rebuild import add_to_model
+        from jetgp.active_learning.rebuild import add_to_gddegp, add_to_model
         if not isinstance(obs, Observations):
             raise TypeError("add takes Observations")
         if self.conditioned_on is not None:
@@ -171,11 +181,12 @@ class Posterior:
         if len(obs) == 0:
             return self
         adapter = self._adapter
-        if isinstance(adapter, GDDEGPAdapter) or not isinstance(adapter, PredictAdapter):
-            raise NotImplementedError(
-                f"add supports DEGP and SDEGP with submodel_type='degp' so far; "
-                f"{type(self.model).__name__} is planned")
-        model, params = add_to_model(self.model, self.params, adapter.model, obs, values)
+        if isinstance(adapter, GDDEGPAdapter):
+            model, params = add_to_gddegp(self.model, self.params, adapter.model, obs, values)
+        elif isinstance(adapter, PredictAdapter):
+            model, params = add_to_model(self.model, self.params, adapter.model, obs, values)
+        else:
+            raise NotImplementedError(f"add does not support {type(self.model).__name__}")
         return Posterior(model, params)
 
     @property
@@ -202,14 +213,13 @@ class Posterior:
     def noise(self, a):
         """
         Noise variance of each observation in ``a`` (original units): the model's noise
-        hyperparameter scaled like the observation (each partial derivative's noise, as DEGP
-        observes it, combined like the observation), plus the observation's known ``noise`` if
-        given, as the models add ``sigma_data``. For GDDEGP the hyperparameter term is the
-        model's own at first order and along coordinate axes; for an off-axis directional
-        derivative of order k >= 2 it is up to twice GDDEGP's own
-        (``sigma_y^2 * 10^(2 params[-1]) * |v / sigma_x|^(2k)``): small in a well-conditioned
-        check (0.2% of the IMSE reduction at noise std 0.1), possibly larger when K is
-        near-singular.
+        hyperparameter scaled like the observation, plus the observation's known ``noise`` if
+        given, as the models add ``sigma_data``. The hyperparameter term follows the models'
+        rule by the observation's directions (``a.factors``): ``prod_t D_{v_t}^{a_t} f`` gets
+        ``sigma_y^2 10^(2 params[-1]) prod_t |v_t / sigma_x|^(2 a_t)``, DEGP's own noise for
+        partial derivatives and GDDEGP's own for directional derivatives of every order
+        (sigma_y = sigma_x = 1 without normalization). Observations built from coefficients
+        alone (``factors`` None) get each partial's noise combined like the observation.
         """
         return self._adapter.noise(a)
 
@@ -490,10 +500,11 @@ class Reference:
         The reduction from observing D_v^k f(x) after the current data and ``given`` is
         a^T A a / (a^T H a + noise), with a = a(v) the expansion of D_v^k f into order-k
         partials, A = sum_r w_r g(r) g(r)^T, g(r) = Cov_n(f(r), partials | given) and
-        H = Cov_n(partials | given). At first order a = v, the default noise is v^T N v and the
-        maximizer is the top generalized eigenvector of (A, H + N), a closed form; higher
-        orders are maximized numerically on the unit sphere. With the default noise the choice
-        does not depend on the units of the inputs.
+        H = Cov_n(partials | given). The default noise is the model's,
+        ``sigma_y^2 10^(2 params[-1]) |v / sigma_x|^(2k)`` (``Posterior.noise``). At first order
+        a = v and the maximizer is the top generalized eigenvector of (A, H + N), a closed form;
+        higher orders are maximized numerically on the unit sphere. With the default noise the
+        choice does not depend on the units of the inputs.
 
         Parameters
         ----------
@@ -509,8 +520,7 @@ class Reference:
             the coordinate axes, or directions a tool can evaluate.
         noise : float, optional
             Known noise variance of the directional derivative in original units, added to the
-            model's own (the noise of each partial derivative combined like the derivative), as
-            the models add ``sigma_data``. By default none. A fixed variance makes the choice
+            model's own, as the models add ``sigma_data``. By default none. A fixed variance makes the choice
             depend on the units of the inputs.
 
         Returns
@@ -551,11 +561,12 @@ class Reference:
         prior = adapter.cov(*(2 * [_dirs.partials_at(X[:1], alphas)]), prior=True)
         floor = 1e-10 * float(np.mean(np.diag(prior)))
         V, gains = np.empty_like(X), np.empty(len(X))
+        c_rule, S_rule = adapter.noise_rule()          # the model's noise of D_v^k f
         for i, Z in enumerate(bundles):
             noise_Z = adapter.noise(Z)
             g, H = _dirs.condition(cross[i], within[i], noise_Z, n_given[i])
             A = g.T @ (self.weights[:, None] * g)
-            terms = {"num": A, "den": H + np.diag(noise_Z[n_given[i]:]), "floor": floor}
+            terms = {"num": A, "den": H, "den_v": (S_rule, c_rule), "floor": floor}
             if noise is not None:
                 terms["den_const"] = float(noise)
             V[i], gains[i] = _dirs.best_direction(terms, order, alphas, allowed)

@@ -59,6 +59,47 @@ def _drop(ref_a, model_b, params, R):
 
 
 # ------------------------------------------------------------------ observations
+def test_factors_record_the_directions():
+    X = np.array([[0.1, 0.2], [0.3, 0.4]])
+    v = np.array([[0.6, 0.8], [1.0, -2.0]])
+    assert Observations.value(X).factors == [(), ()]
+    (f,) = Observations.partial(X[:1], [[1, 1], [2, 2]]).factors
+    assert [(list(e), a) for e, a in f] == [([1.0, 0.0], 1), ([0.0, 1.0], 2)]
+    d2 = Observations.directional(X, v, order=2)
+    assert all(len(fa) == 1 and fa[0][1] == 2 for fa in d2.factors)
+    np.testing.assert_array_equal(d2.factors[1][0][0], v[1])
+    jet = Observations.jet(X[:1], v[None], 2)                   # D1, D2, D1^2, D1 D2, D2^2
+    assert [[a for _, a in fa] for fa in jet.factors] == [[1], [1], [2], [1, 1], [2]]
+    both = Observations.value(X) + d2
+    assert both.factors[:2] == [(), ()] and both[3].factors[0][0][1] == 2
+    raw = Observations(X[:1], [{(1, 0): 1.0}], ["custom"], [np.nan])
+    assert raw.factors == [None]
+
+
+def test_default_noise_follows_the_directions():
+    """With normalize=True: partials get DEGP's rule, first-order directional derivatives the
+    combined partials' noise (the same), and an off-axis D_v^2 f GDDEGP's sigma_y^2 nu
+    |v / sigma_x|^4 rather than the partials' noise combined (which is larger)."""
+    X, rng = _data(3)
+    y = [_f(X).reshape(-1, 1)] + [rng.normal(size=(N, 1)) for _ in range(D)]
+    m = _model(X, y, 1, FIRST, normalize=True)
+    p = PARAMS["SE"]
+    post = Posterior(m, p)
+    nu = (10.0 ** p[-1]) ** 2
+    sy, sx = float(np.ravel(m.sigma_y)[0]), np.ravel(m.sigmas_x)
+    x, v = X[:1], np.array([[0.6, 0.8]])
+    np.testing.assert_allclose(post.noise(Observations.partial(x, [[1, 1], [2, 1]])),
+                               nu * sy ** 2 / (sx[0] * sx[1]) ** 2, rtol=1e-12)
+    d1, d2 = Observations.directional(x, v), Observations.directional(x, v, order=2)
+    q = float(np.sum((v[0] / sx) ** 2))
+    np.testing.assert_allclose(post.noise(d1), nu * sy ** 2 * q, rtol=1e-12)
+    np.testing.assert_allclose(post.noise(d2), nu * sy ** 2 * q ** 2, rtol=1e-12)
+    combined = Observations(x, d2.functionals, d2.labels, d2.noise)      # directions unknown
+    assert post.noise(combined)[0] > post.noise(d2)[0]
+    np.testing.assert_allclose(post.noise(Observations(x, d1.functionals, d1.labels, d1.noise)),
+                               post.noise(d1), rtol=1e-12)
+
+
 def test_observation_constructors():
     X = np.array([[0.1, 0.2], [0.3, 0.4]])
     assert len(Observations.value(X)) == 2

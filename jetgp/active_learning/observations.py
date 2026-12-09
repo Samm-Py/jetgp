@@ -63,6 +63,11 @@ def _partial_label(alpha):
     return f"{num}f/{den}"
 
 
+def _axis_factors(alpha, d):
+    """Factors of the partial derivative d^alpha f: the coordinate axes with their orders."""
+    return tuple((np.eye(d)[j], int(a)) for j, a in enumerate(alpha) if a > 0)
+
+
 def _points(X, name="X"):
     X = np.asarray(X, dtype=float)
     if X.ndim != 2:
@@ -117,6 +122,12 @@ class Observations:
         Known noise variance of each observation in original units, added to the model's own
         noise (its noise hyperparameter, scaled like the observation), as the models add
         ``sigma_data``; NaN means none (0).
+    factors : list
+        For each observation, its directions as a tuple of ``(v, a)`` pairs (v of shape (d,),
+        original units; a a positive order): the observation is ``prod_t D_{v_t}^{a_t} f``
+        (``()`` for a value, coordinate axes for partial derivatives). None when built from
+        coefficients alone. GDDEGP stores derivatives by these directions, and the model's
+        default noise follows them.
 
     Examples
     --------
@@ -129,7 +140,7 @@ class Observations:
     ['f', 'f', 'df/dx1']
     """
 
-    def __init__(self, points, functionals, labels, noise):
+    def __init__(self, points, functionals, labels, noise, factors=None):
         points = np.asarray(points, dtype=float)
         if len(functionals) == 0:                    # an empty list keeps its (0, d) shape
             self.points = points.reshape(0, points.shape[-1] if points.ndim == 2 else 0)
@@ -138,21 +149,32 @@ class Observations:
         self.functionals = [dict(f) for f in functionals]
         self.labels = list(labels)
         self.noise = np.asarray(noise, dtype=float).reshape(len(functionals))
+        if factors is None:
+            factors = [None] * len(functionals)
+        if len(factors) != len(functionals):
+            raise ValueError("factors needs one entry per observation")
+        self.factors = [None if f is None else
+                        tuple((np.array(v, dtype=float).reshape(-1), int(a)) for v, a in f)
+                        for f in factors]
 
     # ----------------------------------------------------------------- constructors
     @classmethod
     def _build(cls, X, per_point, noise):
-        """per_point(x) -> list of (functional, label); observations ordered point by point."""
+        """per_point(x) -> list of (functional, label) for partial derivatives (factors: the
+        axes of each multi-index); observations ordered point by point."""
         X = _points(X)
-        points, functionals, labels = [], [], []
+        d = X.shape[1]
+        points, functionals, labels, factors = [], [], [], []
         for x in X:
             for functional, label in per_point(x):
                 points.append(x)
                 functionals.append(functional)
                 labels.append(label)
+                (alpha,) = functional
+                factors.append(_axis_factors(alpha, d))
         n = len(functionals)
         noise = np.full(n, np.nan if noise is None else float(noise))
-        return cls(np.reshape(points, (n, X.shape[1])), functionals, labels, noise)
+        return cls(np.reshape(points, (n, d)), functionals, labels, noise, factors)
 
     @classmethod
     def value(cls, X, noise=None):
@@ -242,7 +264,7 @@ class Observations:
             functionals.append(functional)
         n = len(functionals)
         noise = np.full(n, np.nan if noise is None else float(noise))
-        return cls(X, functionals, [label] * n, noise)
+        return cls(X, functionals, [label] * n, noise, [((v, order),) for v in V])
 
     @classmethod
     def jet(cls, X, V, order, noise=None):
@@ -297,7 +319,7 @@ class Observations:
         powers = [_multi_index(dims, m) for k in range(1, order + 1)
                   for dims in combinations_with_replacement(range(m), k)]
         labels = [_jet_label(a) for a in powers]
-        points, functionals = [], []
+        points, functionals, factors = [], [], []
         for x, Vx in zip(X, V):
             for a in powers:
                 poly = {(0,) * d: 1.0}
@@ -306,9 +328,10 @@ class Observations:
                         poly = _times_linear(poly, Vx[i])
                 points.append(x)
                 functionals.append(poly)
+                factors.append(tuple((Vx[i], p) for i, p in enumerate(a) if p > 0))
         n_obs = len(functionals)
         return cls(np.reshape(points, (n_obs, d)), functionals, labels * n,
-                   np.full(n_obs, np.nan if noise is None else float(noise)))
+                   np.full(n_obs, np.nan if noise is None else float(noise)), factors)
 
     @classmethod
     def main_terms(cls, X, order, inputs=None, noise=None):
@@ -372,13 +395,15 @@ class Observations:
             raise ValueError(f"cannot combine observations in {self.d} and {other.d} inputs")
         return Observations(np.vstack([self.points, other.points]),
                             self.functionals + other.functionals, self.labels + other.labels,
-                            np.concatenate([self.noise, other.noise]))
+                            np.concatenate([self.noise, other.noise]),
+                            self.factors + other.factors)
 
     def __getitem__(self, index):
         idx = np.arange(len(self))[index]
         idx = np.atleast_1d(idx)
         return Observations(self.points[idx], [self.functionals[i] for i in idx],
-                            [self.labels[i] for i in idx], self.noise[idx])
+                            [self.labels[i] for i in idx], self.noise[idx],
+                            [self.factors[i] for i in idx])
 
     def components(self):
         """The observations one by one, each as an ``Observations`` of length 1."""

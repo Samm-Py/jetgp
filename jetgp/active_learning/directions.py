@@ -8,9 +8,10 @@ observations given first), its IMSE reduction is
 
     a^T A a / (a^T H a + noise(a)),   A = sum_r w_r g(r) g(r)^T,
 
-and its MSE score is a^T H a / s_k. At first order a = v, the default noise is v^T N v
-(N: the noise of each partial), and the IMSE problem is a generalized Rayleigh quotient whose
-maximizer is the top generalized eigenvector of (A, H + N); MSE's is the top eigenvector of H.
+and its MSE score is a^T H a / s_k. The default noise is the model's, c (v^T S v)^k
+(c = nugget sigma_y^2, S = diag(1 / sigma_x^2)). At first order a = v, the noise is v^T (c S) v,
+and the IMSE problem is a generalized Rayleigh quotient whose maximizer is the top generalized
+eigenvector of (A, H + c S); MSE's is the top eigenvector of H.
 Higher orders are maximized numerically on the unit sphere; a finite set of allowed directions
 is scored directly.
 """
@@ -21,7 +22,7 @@ import numpy as np
 from scipy.linalg import cho_factor, cho_solve, eigh
 from scipy.optimize import minimize
 
-from jetgp.active_learning.observations import Observations, _partial_label
+from jetgp.active_learning.observations import Observations, _axis_factors, _partial_label
 
 
 def order_alphas(d, k):
@@ -49,7 +50,8 @@ def partials_at(x, alphas):
     """``Observations`` of the partial derivatives ``alphas`` at the single point x (1, d)."""
     n = len(alphas)
     return Observations(np.repeat(x, n, axis=0), [{a: 1.0} for a in alphas],
-                        [_partial_label(a) for a in alphas], np.full(n, np.nan))
+                        [_partial_label(a) for a in alphas], np.full(n, np.nan),
+                        [_axis_factors(a, len(a)) for a in alphas])
 
 
 def _solve(S, B):
@@ -112,9 +114,11 @@ def best_direction(score_terms, order, alphas, allowed=None, numerical=False,
     ----------
     score_terms : dict
         ``"num"``: (p, p) matrix of the numerator a^T num a; ``"den"``: (p, p) matrix of the
-        denominator a^T den a (noise included when it is a^T N a); ``"den_const"``: float
-        added to the denominator (a fixed noise variance; 0 by default); ``"scale"``: float
-        dividing the score (MSE's s_k; 1 by default).
+        denominator a^T den a (noise included when it is a^T N a); ``"den_v"``: optional
+        ``(S, c)`` adding c (v^T diag(S) v)^k to the denominator (the model's noise of D_v^k f,
+        S = 1 / sigma_x^2); ``"den_const"``: float added to the denominator (a fixed noise
+        variance; 0 by default); ``"scale"``: float dividing the score (MSE's s_k; 1 by
+        default).
     order : int
     alphas : list of tuple
         The order-k multi-indices (``order_alphas``).
@@ -131,12 +135,18 @@ def best_direction(score_terms, order, alphas, allowed=None, numerical=False,
     num, den = score_terms["num"], score_terms["den"]
     const, scale = score_terms.get("den_const", 0.0), score_terms.get("scale", 1.0)
     floor = score_terms.get("floor", 0.0)
+    den_v = score_terms.get("den_v")
     d = len(alphas[0])
+    if den_v is not None and order == 1:          # c v^T S v: a matrix term, closed form stays
+        den = den + den_v[1] * np.diag(np.asarray(den_v[0], dtype=float))
+        den_v = None
 
     def score(V):
         a = direction_coefficients(V, alphas, order)
         top = np.einsum('im,mn,in->i', a, num, a)
         bottom = np.einsum('im,mn,in->i', a, den, a) + const
+        if den_v is not None:
+            bottom = bottom + den_v[1] * (np.atleast_2d(V) ** 2 @ np.asarray(den_v[0])) ** order
         known = bottom <= floor * np.einsum('im,im->i', a, a)    # nothing measurable to gain
         return np.where(known, 0.0, top / np.where(known, 1.0, bottom)) / scale
 

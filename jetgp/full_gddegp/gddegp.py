@@ -74,6 +74,10 @@ class gddegp:
         Kernel anisotropy ('anisotropic' or 'isotropic').
     smoothness_parameter : float, optional
         Smoothness parameter for Matern kernel.
+    normalization : dict, optional
+        Fixed normalization statistics ``{"mu_x": (d,), "sigma_x": (d,), "mu_y": float,
+        "sigma_y": float}`` to use instead of the training data's (``normalize=True`` only), as
+        in DEGP: ``gddegp(..., normalization=old.normalization)`` keeps the units of ``old``.
 
     Notes
     -----
@@ -87,7 +91,7 @@ class gddegp:
     def __init__(self, x_train, y_train, n_order, rays_list, der_indices,
                  derivative_locations=None, n_bases=None, normalize=True,
                  sigma_data=None, kernel="SE", kernel_type="anisotropic",
-                 smoothness_parameter=None):
+                 smoothness_parameter=None, normalization=None):
 
         if n_order > 0 and derivative_locations is None:
             import warnings
@@ -105,6 +109,15 @@ class gddegp:
             der_indices = []
             derivative_locations = []
 
+        if normalization is not None and not normalize:
+            raise ValueError("normalization needs normalize=True")
+        # the inputs as given (original units); the attributes below are normalized copies
+        self.x_train_input = np.asarray(x_train, dtype=float).copy()
+        self.y_train_input = [np.asarray(y, dtype=float).copy() for y in y_train]
+        self.rays_list_input = (None if rays_list is None
+                                else [np.asarray(r, dtype=float).copy() for r in rays_list])
+        self.sigma_data_input = (None if sigma_data is None
+                                 else np.asarray(sigma_data, dtype=float).ravel().copy())
         self.x_train = x_train
         self.y_train = y_train
         self.sigma_data = sigma_data
@@ -135,11 +148,14 @@ class gddegp:
         self.oti = get_oti_module(self.n_bases, n_order)
 
         if normalize:
+            stats = (None if normalization is None
+                     else utils.normalization_arrays(normalization, x_train.shape[1]))
             self.y_train, self.mu_y, self.sigma_y, self.sigmas_x, self.mus_x, sigma_data = \
                 utils.normalize_y_data_directional(
-                    x_train, y_train, sigma_data, self.flattened_der_indices)
+                    x_train, y_train, sigma_data, self.flattened_der_indices, stats=stats)
             self.rays_list = utils.normalize_directions_2(self.sigmas_x, self.rays_list)
-            self.x_train = utils.normalize_x_data_train(x_train)
+            self.x_train = (utils.normalize_x_data_train(x_train) if stats is None else
+                            utils.normalize_x_data_test(x_train, self.sigmas_x, self.mus_x))
         else:
             self.x_train = x_train
             self.y_train = utils.reshape_y_train(y_train)
@@ -216,6 +232,15 @@ class gddegp:
                     scale *= np.array([lengths.get(int(p), 1.0) for p in locs]) ** (2 * order)
                 parts.append(scale)
         return np.concatenate(parts)
+
+    @property
+    def normalization(self):
+        """The normalization statistics ``{"mu_x", "sigma_x", "mu_y", "sigma_y"}`` (None
+        unless ``normalize=True``), the input form of the ``normalization`` argument."""
+        if not self.normalize:
+            return None
+        return {"mu_x": np.ravel(self.mus_x).copy(), "sigma_x": np.ravel(self.sigmas_x).copy(),
+                "mu_y": float(np.ravel(self.mu_y)[0]), "sigma_y": float(np.ravel(self.sigma_y)[0])}
 
     @blas_limited
     def optimize_hyperparameters(self, *args, **kwargs):
