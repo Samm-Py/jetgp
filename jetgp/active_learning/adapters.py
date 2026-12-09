@@ -223,15 +223,15 @@ class PredictAdapter:
 
     def noise(self, a):
         """
-        Noise variance of each observation in original units: the given one, or the model's
-        noise hyperparameter (normalized units) scaled like the observation.
+        Noise variance of each observation in original units: the model's noise hyperparameter
+        (normalized units) scaled like the observation, plus the observation's known noise if
+        given (as the models add ``sigma_data``).
         """
         nugget = (10.0 ** self.params[-1]) ** 2
         normalize = getattr(self.model, 'normalize', False)
-        out = np.array(a.noise, dtype=float)
+        known = np.array(a.noise, dtype=float)
+        out = np.where(np.isnan(known), 0.0, known)
         for r, functional in enumerate(a.functionals):
-            if not np.isnan(out[r]):
-                continue
             total = 0.0
             for alpha, coef in functional.items():
                 scale = 1.0
@@ -241,7 +241,7 @@ class PredictAdapter:
                     for j, p in enumerate(alpha):
                         scale /= float(sigmas_x[j]) ** p
                 total += coef ** 2 * scale ** 2
-            out[r] = nugget * total
+            out[r] += nugget * total
         return out
 
 
@@ -266,9 +266,9 @@ class GDDEGPAdapter(PredictAdapter):
     trained on values only has none unless built with ``n_bases=2``.
 
     Noise of new observations: as for every model (``Posterior.noise``), each partial's noise
-    combined like the observation. That is GDDEGP's own noise at first order and along the
-    coordinate axes; an off-axis directional derivative of order >= 2 gets up to twice GDDEGP's
-    own (give ``noise=`` for the exact value).
+    combined like the observation, plus any known noise. That is GDDEGP's own noise at first
+    order and along the coordinate axes; an off-axis directional derivative of order >= 2 gets up
+    to twice GDDEGP's own noise hyperparameter term (negligible at trained noise levels).
 
     Parameters
     ----------

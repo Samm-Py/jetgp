@@ -185,9 +185,9 @@ def test_values_only_model_needs_a_ray_slot():
 
 def test_noise_convention_against_the_rebuilt_model():
     """normalize=True: the default noise is GDDEGP's own at first order (IMSE reduction equals the
-    rebuilt model's drop); at second order off-axis it is higher (documented), and noise= with
-    GDDEGP's own value sigma_y^2 nu |v / sigma_x|^4 matches exactly. The bundle D_v f + D_v^2 f,
-    as GDDEGP observes them along one ray at a point."""
+    rebuilt model's drop); at second order off-axis it is higher (documented): between GDDEGP's
+    own value sigma_y^2 nu |v / sigma_x|^4 and twice it. The bundle D_v f + D_v^2 f, as GDDEGP
+    observes them along one ray at a point."""
     rng = np.random.default_rng(3)
     X = rng.uniform(0, 1, (N + 2, D))
     m, rays, y = _one_ray(X, rng, normalize=True)
@@ -212,7 +212,7 @@ def test_noise_convention_against_the_rebuilt_model():
     np.testing.assert_allclose(ref.imse_reduction(first), drop1, rtol=1e-9)
     own2 = (float(np.ravel(m.sigma_y)[0]) ** 2 * (10.0 ** p[-1]) ** 2
             * np.sum((v[0] / np.ravel(m.sigmas_x)) ** 2) ** 2)
-    exact = first + Observations.directional(x, v, order=2, noise=own2)
-    np.testing.assert_allclose(ref.imse_reduction(exact), drop2, rtol=1e-9)
+    engine2 = float(Posterior(m, p).noise(Observations.directional(x, v, order=2))[0])
+    assert own2 < engine2 <= 2 * own2 * (1 + 1e-12)
     default = ref.imse_reduction(first + Observations.directional(x, v, order=2))
     assert 0 < (drop2 - default) / drop2 < 1e-2                # slightly pessimistic, as documented

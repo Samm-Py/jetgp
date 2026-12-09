@@ -70,7 +70,7 @@ class Posterior:
         The posterior as if ``obs`` were observed too (a new ``Posterior``; this one is unchanged).
 
         A rank-k update of every covariance, Cov(a, b) - Cov(a, z) (Cov(z, z) + N)^-1 Cov(z, b),
-        with the observations' noise N (their own ``noise``, else the model's). Hyperparameters
+        with the observations' noise N (the model's, plus their known ``noise``). Hyperparameters
         stay fixed, so no values are needed: scores of a next observation after ``obs``, for
         batches (pick, condition, pick again) and lookahead. Conditioning again extends the list:
         ``post.condition(z1).condition(z2)`` equals ``post.condition(z1 + z2)``. The prior, and
@@ -118,12 +118,14 @@ class Posterior:
 
     def noise(self, a):
         """
-        Noise variance of each observation in ``a`` (original units): its own ``noise`` if
-        given, else the model's noise hyperparameter scaled like the observation: each partial
-        derivative's noise (as DEGP observes it), combined like the observation. For GDDEGP this
-        is the model's own noise at first order and along coordinate axes; an off-axis
-        directional derivative of order k >= 2 gets up to twice GDDEGP's own noise
-        (``sigma_y^2 * 10^(2 params[-1]) * |v / sigma_x|^(2k)``): give ``noise=`` for that value.
+        Noise variance of each observation in ``a`` (original units): the model's noise
+        hyperparameter scaled like the observation (each partial derivative's noise, as DEGP
+        observes it, combined like the observation), plus the observation's known ``noise`` if
+        given, as the models add ``sigma_data``. For GDDEGP the hyperparameter term is the
+        model's own at first order and along coordinate axes; for an off-axis directional
+        derivative of order k >= 2 it is up to twice GDDEGP's own
+        (``sigma_y^2 * 10^(2 params[-1]) * |v / sigma_x|^(2k)``), negligible at trained noise
+        levels.
         """
         return self._adapter.noise(a)
 
@@ -422,8 +424,10 @@ class Reference:
             Score only these directions (rows used as given) and return the best: for example
             the coordinate axes, or directions a tool can evaluate.
         noise : float, optional
-            Noise variance of the directional derivative in original units. By default the
-            model's: the noise of each partial derivative combined like the derivative.
+            Known noise variance of the directional derivative in original units, added to the
+            model's own (the noise of each partial derivative combined like the derivative), as
+            the models add ``sigma_data``. By default none. A fixed variance makes the choice
+            depend on the units of the inputs.
 
         Returns
         -------
@@ -467,9 +471,8 @@ class Reference:
             noise_Z = adapter.noise(Z)
             g, H = _dirs.condition(cross[i], within[i], noise_Z, n_given[i])
             A = g.T @ (self.weights[:, None] * g)
-            if noise is None:
-                terms = {"num": A, "den": H + np.diag(noise_Z[n_given[i]:]), "floor": floor}
-            else:
-                terms = {"num": A, "den": H, "den_const": float(noise), "floor": floor}
+            terms = {"num": A, "den": H + np.diag(noise_Z[n_given[i]:]), "floor": floor}
+            if noise is not None:
+                terms["den_const"] = float(noise)
             V[i], gains[i] = _dirs.best_direction(terms, order, alphas, allowed)
         return V, gains
