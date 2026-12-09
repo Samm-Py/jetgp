@@ -114,8 +114,9 @@ class Observations:
     labels : list of str
         Readable names ("f", "df/dx1", "d2f/dx1dx2", "D_v f", ...).
     noise : ndarray of shape (n,)
-        Noise variance of each observation in original units; NaN means the model's default
-        (its noise hyperparameter, scaled like the observation).
+        Known noise variance of each observation in original units, added to the model's own
+        noise (its noise hyperparameter, scaled like the observation), as the models add
+        ``sigma_data``; NaN means none (0).
 
     Examples
     --------
@@ -163,7 +164,8 @@ class Observations:
         X : ndarray of shape (n, d)
             Points, in original input units.
         noise : float, optional
-            Noise variance of each value in original units; by default the model's.
+            Known noise variance of each value in original units, on top of the model's own
+            noise (as ``sigma_data``); by default none.
         """
         d = _points(X).shape[1]
         return cls._build(X, lambda x: [({(0,) * d: 1.0}, "f")], noise)
@@ -217,6 +219,8 @@ class Observations:
             One direction per point, in original input units.
         order : int, default=1
         noise : float, optional
+            Known noise variance of each observation in original units, on top of the model's
+            own noise (as ``sigma_data``); by default none.
         """
         X, V = _points(X), _points(V, "V")
         if V.shape != X.shape:
@@ -263,7 +267,8 @@ class Observations:
         order : int
             Highest total order, at least 1.
         noise : float, optional
-            Noise variance of each observation in original units; by default the model's.
+            Known noise variance of each observation in original units, on top of the model's
+            own noise (as ``sigma_data``); by default none.
 
         Returns
         -------
@@ -320,6 +325,8 @@ class Observations:
         inputs : list of int, optional
             Inputs, numbered from 1 as in JetGP derivative specs; all by default.
         noise : float, optional
+            Known noise variance of each observation in original units, on top of the model's
+            own noise (as ``sigma_data``); by default none.
 
         Returns
         -------

@@ -133,6 +133,8 @@ def test_second_derivatives_beyond_the_model_order(kernel):
 
 
 def test_given_noise_matches_brute_force():
+    """Known noise is added to the model's own, as sigma_data is: noise=s^2 on a new value
+    equals a model rebuilt with sigma_data = s on that row."""
     X, rng, m = _base()
     p = PARAMS["SE"]
     R = rng.uniform(0, 1, (100, D))
@@ -142,13 +144,36 @@ def test_given_noise_matches_brute_force():
     old = list(range(N))
     y = [_f(Xa).reshape(-1, 1)] + [rng.normal(size=(N, 1)) for _ in range(D)]
     n_obs = N + N * D + 1
-    # known noise: std 0.3 on the new value, the nugget-equivalent elsewhere (normalize=False)
     sigma = np.full(n_obs, 0.0)
-    sigma[N] = np.sqrt(0.3 ** 2 - (10 ** p[-1]) ** 2)       # the nugget is added on top
+    sigma[N] = 0.3                                           # the nugget is added on top
     m_noisy = degp(Xa, y, 1, D, FIRST, derivative_locations=[old, old], normalize=False,
                    kernel="SE", kernel_type="anisotropic", sigma_data=sigma)
     np.testing.assert_allclose(ref.imse_reduction(Observations.value(x, noise=0.3 ** 2)),
                                _drop(ref, m_noisy, p, R), rtol=1e-8)
+
+
+def test_given_noise_adds_like_sigma_data_when_normalized():
+    """normalize=True: known noise on a new derivative (original units) adds to the model's
+    noise exactly as sigma_data does when the model is rebuilt with that row. The derivative is
+    at a training point, so the rebuilt model keeps the same normalization."""
+    X, rng = _data(5)
+    y = [_f(X).reshape(-1, 1), rng.normal(size=(N, 1)), rng.normal(size=(N - 1, 1))]
+    locs = [list(range(N)), list(range(1, N))]               # df/dx2 missing at point 0
+    m = degp(X, y, 1, D, FIRST, derivative_locations=locs, normalize=True, kernel="SE",
+             kernel_type="anisotropic")
+    p = np.array([0.1, 0.0, 0.0, -2.0])
+    post = Posterior(m, p)
+    obs = Observations.partial(X[:1], [[2, 1]], noise=0.2 ** 2)
+    plain = Observations.partial(X[:1], [[2, 1]])
+    np.testing.assert_allclose(post.noise(obs), post.noise(plain) + 0.2 ** 2, rtol=1e-12)
+    y2 = [y[0], y[1], np.vstack([rng.normal(size=(1, 1)), y[2]])]
+    sigma = np.zeros(N + 2 * N)
+    sigma[2 * N] = 0.2                                       # df/dx2 at point 0, first in its list
+    m2 = degp(X, y2, 1, D, FIRST, derivative_locations=[list(range(N)), list(range(N))],
+              normalize=True, kernel="SE", kernel_type="anisotropic", sigma_data=sigma)
+    probe = Observations.value(rng.uniform(0, 1, (5, D))) + Observations.gradient(X[:2])
+    C1, C2 = post.condition(obs).cov(probe), Posterior(m2, p).cov(probe)
+    np.testing.assert_allclose(C1, C2, rtol=1e-8, atol=1e-10 * np.abs(C2).max())
 
 
 def test_units_invariance():
