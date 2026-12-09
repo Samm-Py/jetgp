@@ -179,7 +179,7 @@ def add_to_gddegp(model, params, gddegp_model, obs, values):
                     rays_list=data["rays"], partition_scaling=model.partition_scaling,
                     normalization=model.normalization)
     else:
-        n_bases = max(gddegp_model.n_bases, 2 * sum(len(g) for g in data["der_indices"]))
+        n_bases = max(gddegp_model.n_bases, 2 * len(data["rays"] or []))   # 2 per ray type
         new = gddegp(data["X"], data["y"], data["n_order"], data["rays"], data["der_indices"],
                      derivative_locations=data["locations"], n_bases=n_bases,
                      normalize=gddegp_model.normalize, sigma_data=data["sigma"],
