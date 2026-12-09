@@ -108,20 +108,28 @@ class Posterior:
         ``Posterior(post2.model, ...)``); they stay in the same units across an
         active-learning loop.
 
-        Supported: DEGP and SDEGP with ``submodel_type='degp'`` (rebuilt with the same settings
-        and partitioned again; prediction, and so the posterior, is its full DEGP's). GDDEGP is
-        planned.
+        Supported: DEGP, GDDEGP, and SDEGP with ``submodel_type='degp'`` or ``'gddegp'``
+        (rebuilt with the same settings and partitioned again; prediction, and so the
+        posterior, is its full model's).
 
         Parameters
         ----------
         obs : Observations
-            What a DEGP can hold: function values at new points, and single partial
-            derivatives of any order (mixed included; ``n_order`` and ``der_indices`` grow as
-            needed) at training points or at new points whose value is in ``obs`` too. A
-            directional derivative along a coordinate axis, ``v = c e_j``, is the partial
-            along x_j (value / c^k, noise / c^(2k)); other directions need a GDDEGP. Known
-            ``noise`` becomes ``sigma_data`` of its rows (added to the model's noise, as in
-            scoring).
+            Function values at new points, and derivatives at training points or at new points
+            whose value is in ``obs`` too (``n_order`` and ``der_indices`` grow as needed).
+
+            - **DEGP**: single partial derivatives of any order, mixed included. A directional
+              derivative along a coordinate axis, ``v = c e_j``, is the partial along x_j
+              (value / c^k, noise / c^(2k)); other directions need a GDDEGP.
+            - **GDDEGP**: directional derivatives of any order along any direction, and jets
+              (``Observations.jet``), several directions per point. A point's k-th direction
+              takes ray type k (new types as needed); a direction parallel to a ray already at
+              that point joins it. Higher-order and mixed terms need the first-order derivative
+              along each of their directions at that point (in the data or in ``obs``: GDDEGP
+              places a ray where its first-order derivative is observed).
+
+            Known ``noise`` becomes ``sigma_data`` of its rows (added to the model's noise, as
+            in scoring).
         values : ndarray of shape (len(obs),)
             The observed value of each observation, in original units.
 
@@ -134,8 +142,10 @@ class Posterior:
         Raises
         ------
         ValueError
-            For a directional derivative off the axes, a derivative at a new point without
-            its value, an observation already in the data (replicates are not supported),
+            For a directional derivative off the axes (DEGP), a derivative at a new point
+            without its value, a higher-order or mixed derivative along a direction without
+            its first-order derivative at that point (GDDEGP), an observation already in the
+            data (replicates are not supported),
             ``values`` of the wrong length, and a conditioned posterior (its conditioning
             has no values: add first, condition after).
 
@@ -154,7 +164,7 @@ class Posterior:
         >>> post2.model.predict(X_test, post2.params)                       # doctest: +SKIP
         """
         from jetgp.active_learning.adapters import GDDEGPAdapter, PredictAdapter
-        from jetgp.active_learning.rebuild import add_to_model
+        from jetgp.active_learning.rebuild import add_to_gddegp, add_to_model
         if not isinstance(obs, Observations):
             raise TypeError("add takes Observations")
         if self.conditioned_on is not None:
@@ -171,11 +181,12 @@ class Posterior:
         if len(obs) == 0:
             return self
         adapter = self._adapter
-        if isinstance(adapter, GDDEGPAdapter) or not isinstance(adapter, PredictAdapter):
-            raise NotImplementedError(
-                f"add supports DEGP and SDEGP with submodel_type='degp' so far; "
-                f"{type(self.model).__name__} is planned")
-        model, params = add_to_model(self.model, self.params, adapter.model, obs, values)
+        if isinstance(adapter, GDDEGPAdapter):
+            model, params = add_to_gddegp(self.model, self.params, adapter.model, obs, values)
+        elif isinstance(adapter, PredictAdapter):
+            model, params = add_to_model(self.model, self.params, adapter.model, obs, values)
+        else:
+            raise NotImplementedError(f"add does not support {type(self.model).__name__}")
         return Posterior(model, params)
 
     @property

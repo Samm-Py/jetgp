@@ -207,19 +207,6 @@ def test_refuses_conditioned_posteriors():
         post.condition(Observations.value(xn)).add(Observations.value(xn + 0.1), [0.0])
 
 
-def test_gddegp_is_not_supported_yet():
-    rng = np.random.default_rng(0)
-    X = rng.uniform(0, 1, (N, D))
-    rays = rng.normal(size=(N, D))
-    rays = (rays / np.linalg.norm(rays, axis=1, keepdims=True)).T
-    m = gddegp(X, [_f(X)[:, None], rng.normal(size=(N, 1))], 1, [rays], [[[[1, 1]]]],
-               derivative_locations=[list(range(N))], normalize=False, kernel="SE",
-               kernel_type="anisotropic")
-    with pytest.raises(NotImplementedError):
-        Posterior(m, np.array([0.3, 0.1, 0.0, -2.0])).add(
-            Observations.value(np.array([[0.5, 0.5]])), [0.0])
-
-
 # ------------------------------------------------------------------ SDEGP
 def test_sdegp_rebuilds_with_the_same_settings():
     rng = np.random.default_rng(4)
@@ -311,3 +298,143 @@ def test_gddegp_normalization_option_and_kept_inputs():
     with pytest.raises(ValueError, match="normalize=True"):
         gddegp(X, y, 1, [rays], [[[[1, 1]]]], derivative_locations=[list(range(N))],
                normalize=False, normalization=m.normalization)
+
+
+# ------------------------------------------------------------------ GDDEGP
+def _unit(V):
+    return V / np.linalg.norm(V, axis=1, keepdims=True)
+
+
+def _gddegp_base(normalize, seed=0):
+    """One random ray per point (one ray type)."""
+    rng = np.random.default_rng(seed)
+    X = rng.uniform(0, 1, (N, D))
+    rays = _unit(rng.normal(size=(N, D))).T
+    y = [_f(X)[:, None], rng.normal(size=(N, 1))]
+    m = gddegp(X, y, 1, [rays], [[[[1, 1]]]], derivative_locations=[list(range(N))],
+               normalize=normalize, kernel="SE", kernel_type="anisotropic")
+    return X, y, rays, rng, m
+
+
+@pytest.mark.parametrize("normalize", [False, True])
+def test_gddegp_add_equals_condition_and_the_model_built_by_hand(normalize):
+    """A new point with its value and D_v1 f (type 1 there), a second direction at training
+    point 2 (type 2), and D_v^2 f along point 4's own ray, given as 2 r (joins type 1)."""
+    X, y, rays, rng, m = _gddegp_base(normalize)
+    p = np.array([0.3, 0.1, 0.0, -2.0])
+    post = Posterior(m, p)
+    xn = np.array([[0.45, 1.3]])                              # widens x2's spread
+    v1, v2 = np.array([[0.6, 0.8]]), np.array([[1.0, -0.3]])
+    obs = (Observations.value(xn) + Observations.directional(xn, v1, noise=0.1 ** 2)
+           + Observations.directional(X[2:3], v2)
+           + Observations.directional(X[4:5], 2 * rays[:, 4][None], order=2))
+    vals = rng.normal(size=len(obs))
+    post2 = post.add(obs, vals)
+    new = post2.model
+    assert isinstance(new, gddegp) and new.der_indices == [[[[1, 1]], [[2, 1]]], [[[1, 2]]]]
+    assert new.derivative_locations == [list(range(N + 1)), [2], [4]]
+    np.testing.assert_array_equal(post2.params, p)
+    probe = _probe(rng, X)
+    np.testing.assert_allclose(post2.cov(probe), post.condition(obs).cov(probe), rtol=1e-8,
+                               atol=1e-12 * np.abs(post2.cov(probe)).max())
+    sigma = np.zeros(N + 1 + N + 1 + 1 + 1)
+    sigma[N + 1 + N] = 0.1                                    # D_v1 f at the new point
+    hand = gddegp(np.vstack([X, xn]),
+                  [np.vstack([y[0], [[vals[0]]]]), np.vstack([y[1], [[vals[1]]]]),
+                   np.array([[vals[2]]]), np.array([[vals[3] / 4]])],
+                  2, [np.column_stack([rays, v1[0]]), v2.T], [[[[1, 1]], [[2, 1]]], [[[1, 2]]]],
+                  derivative_locations=[list(range(N + 1)), [2], [4]], n_bases=new.n_bases,
+                  normalize=normalize, sigma_data=sigma, kernel="SE", kernel_type="anisotropic",
+                  normalization=m.normalization)
+    Xt = rng.uniform(0, 1, (7, D))
+    np.testing.assert_allclose(new.predict(Xt, p), hand.predict(Xt, p), rtol=1e-10, atol=1e-12)
+
+
+def test_gddegp_jet_at_a_new_point():
+    """A value and a two-direction jet to order 2 at a new point: D_v1, D_v2 take types 1 and 2
+    there; the mixed term goes along both."""
+    X, y, rays, rng, m = _gddegp_base(normalize=True)
+    post = Posterior(m, np.array([0.3, 0.1, 0.0, -2.0]))
+    xn = np.array([[0.5, 0.5]])
+    V = np.array([[[0.6, 0.8], [1.0, -0.3]]])
+    obs = Observations.value(xn) + Observations.jet(xn, V, 2)
+    post2 = post.add(obs, rng.normal(size=len(obs)))
+    first, second = post2.model.der_indices
+    assert first == [[[1, 1]], [[2, 1]]]
+    assert sorted(second) == sorted([[[1, 2]], [[1, 1], [2, 1]], [[2, 2]]])
+    probe = _probe(rng, X)
+    np.testing.assert_allclose(post2.cov(probe), post.condition(obs).cov(probe), rtol=1e-8,
+                               atol=1e-12 * np.abs(post2.cov(probe)).max())
+
+
+def test_gddegp_directions_one_at_a_time_equal_all_at_once():
+    """Directions added at a point one per round (as an active-learning loop does) pack into
+    ray types 2 and 3 there, as when added together."""
+    X, y, rays, rng, m = _gddegp_base(normalize=True)
+    post = Posterior(m, np.array([0.3, 0.1, 0.0, -2.0]))
+    V = _unit(np.array([[1.0, 0.2], [-0.4, 1.0]]))
+    z1, z2 = (Observations.directional(X[:1], V[i:i + 1]) for i in range(2))
+    vals = rng.normal(size=2)
+    once = post.add(z1 + z2, vals)
+    twice = post.add(z1, vals[:1]).add(z2, vals[1:])
+    assert len(once.model.rays_list_input) == len(twice.model.rays_list_input) == 3
+    probe = _probe(rng, X)
+    np.testing.assert_allclose(twice.cov(probe), once.cov(probe), rtol=1e-9,
+                               atol=1e-12 * np.abs(once.cov(probe)).max())
+
+
+def test_gddegp_raw_first_order_observations_work():
+    X, y, rays, rng, m = _gddegp_base(normalize=False)
+    post = Posterior(m, np.array([0.3, 0.1, 0.0, -2.0]))
+    v = np.array([[0.6, 0.8]])
+    d = Observations.directional(X[1:2], v)
+    raw = Observations(d.points, d.functionals, ["raw"], d.noise)          # no factors
+    a, b = post.add(d, [0.3]), post.add(raw, [0.3])
+    probe = _probe(rng, X)
+    np.testing.assert_allclose(a.cov(probe), b.cov(probe), rtol=1e-12)
+
+
+@pytest.mark.parametrize("case", ["second_order_without_first", "replicate_along_ray",
+                                  "raw_second_order", "derivative_without_value"])
+def test_gddegp_refusals(case):
+    X, y, rays, rng, m = _gddegp_base(normalize=False)
+    post = Posterior(m, np.array([0.3, 0.1, 0.0, -2.0]))
+    v = np.array([[0.6, 0.8]])
+    d2 = Observations.directional(X[1:2], v, order=2)
+    obs = {"second_order_without_first": d2,
+           "replicate_along_ray": Observations.directional(X[1:2], -3 * rays[:, 1][None]),
+           "raw_second_order": Observations(d2.points, d2.functionals, ["raw"], d2.noise),
+           "derivative_without_value": Observations.directional(np.array([[0.5, 0.5]]), v),
+           }[case]
+    with pytest.raises(ValueError):
+        post.add(obs, np.zeros(len(obs)))
+
+
+def test_sdegp_gddegp_rebuilds_with_the_same_settings():
+    rng = np.random.default_rng(8)
+    n = 20
+    X = rng.uniform(0, 1, (n, D))
+    rays = _unit(rng.normal(size=(n, D))).T
+    y = [_f(X)[:, None], rng.normal(size=(n, 1))]
+    s = sdegp(X, y, 1, 4, normalize=True, kernel="SE", kernel_type="anisotropic",
+              submodel_type="gddegp", rays_list=[rays], der_indices=[[[[1, 1]]]],
+              derivative_locations=[list(range(n))])
+    p = np.array([0.3, 0.1, 0.0, -2.0])
+    post = Posterior(s, p)
+    xn = np.array([[0.5, 0.45]])
+    v = np.array([[0.6, 0.8]])
+    obs = (Observations.value(xn) + Observations.directional(xn, v)
+           + Observations.directional(X[3:4], np.array([[1.0, -0.3]])))
+    vals = rng.normal(size=len(obs))
+    post2 = post.add(obs, vals)
+    new = post2.model
+    assert isinstance(new, sdegp) and new.submodel_type == "gddegp"
+    assert (new.num_points, new.m) == (n + 1, 4)
+    for k in s.normalization:
+        np.testing.assert_array_equal(new.normalization[k], s.normalization[k])
+    probe = Observations.value(rng.uniform(0, 1, (6, D))) + Observations.gradient(X[:2])
+    assert _rel(post2.cov(probe), post.condition(obs).cov(probe)) < 1e-8
+    full = Posterior(s._full_predict_model, p).add(obs, vals)
+    Xt = rng.uniform(0, 1, (5, D))
+    np.testing.assert_allclose(new.predict(Xt, p), full.model.predict(Xt, p), rtol=1e-8,
+                               atol=1e-10)
