@@ -202,14 +202,13 @@ class Posterior:
     def noise(self, a):
         """
         Noise variance of each observation in ``a`` (original units): the model's noise
-        hyperparameter scaled like the observation (each partial derivative's noise, as DEGP
-        observes it, combined like the observation), plus the observation's known ``noise`` if
-        given, as the models add ``sigma_data``. For GDDEGP the hyperparameter term is the
-        model's own at first order and along coordinate axes; for an off-axis directional
-        derivative of order k >= 2 it is up to twice GDDEGP's own
-        (``sigma_y^2 * 10^(2 params[-1]) * |v / sigma_x|^(2k)``): small in a well-conditioned
-        check (0.2% of the IMSE reduction at noise std 0.1), possibly larger when K is
-        near-singular.
+        hyperparameter scaled like the observation, plus the observation's known ``noise`` if
+        given, as the models add ``sigma_data``. The hyperparameter term follows the models'
+        rule by the observation's directions (``a.factors``): ``prod_t D_{v_t}^{a_t} f`` gets
+        ``sigma_y^2 10^(2 params[-1]) prod_t |v_t / sigma_x|^(2 a_t)``, DEGP's own noise for
+        partial derivatives and GDDEGP's own for directional derivatives of every order
+        (sigma_y = sigma_x = 1 without normalization). Observations built from coefficients
+        alone (``factors`` None) get each partial's noise combined like the observation.
         """
         return self._adapter.noise(a)
 
@@ -490,10 +489,11 @@ class Reference:
         The reduction from observing D_v^k f(x) after the current data and ``given`` is
         a^T A a / (a^T H a + noise), with a = a(v) the expansion of D_v^k f into order-k
         partials, A = sum_r w_r g(r) g(r)^T, g(r) = Cov_n(f(r), partials | given) and
-        H = Cov_n(partials | given). At first order a = v, the default noise is v^T N v and the
-        maximizer is the top generalized eigenvector of (A, H + N), a closed form; higher
-        orders are maximized numerically on the unit sphere. With the default noise the choice
-        does not depend on the units of the inputs.
+        H = Cov_n(partials | given). The default noise is the model's,
+        ``sigma_y^2 10^(2 params[-1]) |v / sigma_x|^(2k)`` (``Posterior.noise``). At first order
+        a = v and the maximizer is the top generalized eigenvector of (A, H + N), a closed form;
+        higher orders are maximized numerically on the unit sphere. With the default noise the
+        choice does not depend on the units of the inputs.
 
         Parameters
         ----------
@@ -509,8 +509,7 @@ class Reference:
             the coordinate axes, or directions a tool can evaluate.
         noise : float, optional
             Known noise variance of the directional derivative in original units, added to the
-            model's own (the noise of each partial derivative combined like the derivative), as
-            the models add ``sigma_data``. By default none. A fixed variance makes the choice
+            model's own, as the models add ``sigma_data``. By default none. A fixed variance makes the choice
             depend on the units of the inputs.
 
         Returns
@@ -551,11 +550,12 @@ class Reference:
         prior = adapter.cov(*(2 * [_dirs.partials_at(X[:1], alphas)]), prior=True)
         floor = 1e-10 * float(np.mean(np.diag(prior)))
         V, gains = np.empty_like(X), np.empty(len(X))
+        c_rule, S_rule = adapter.noise_rule()          # the model's noise of D_v^k f
         for i, Z in enumerate(bundles):
             noise_Z = adapter.noise(Z)
             g, H = _dirs.condition(cross[i], within[i], noise_Z, n_given[i])
             A = g.T @ (self.weights[:, None] * g)
-            terms = {"num": A, "den": H + np.diag(noise_Z[n_given[i]:]), "floor": floor}
+            terms = {"num": A, "den": H, "den_v": (S_rule, c_rule), "floor": floor}
             if noise is not None:
                 terms["den_const"] = float(noise)
             V[i], gains[i] = _dirs.best_direction(terms, order, alphas, allowed)
