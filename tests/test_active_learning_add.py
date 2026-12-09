@@ -291,3 +291,23 @@ def test_sdegp_normalization_option():
     np.testing.assert_allclose(same.predict(Xt, p), s.predict(Xt, p), rtol=1e-12, atol=1e-14)
     with pytest.raises(ValueError, match="normalize=True"):
         sdegp(X, y, 1, 3, normalize=False, normalization=s.normalization)
+
+
+def test_gddegp_normalization_option_and_kept_inputs():
+    rng = np.random.default_rng(6)
+    X = rng.uniform(0, 1, (N, D))
+    rays = rng.normal(size=(N, D))
+    rays = (rays / np.linalg.norm(rays, axis=1, keepdims=True)).T
+    y = [_f(X)[:, None], rng.normal(size=(N, 1))]
+    kw = dict(derivative_locations=[list(range(N))], normalize=True, kernel="SE",
+              kernel_type="anisotropic")
+    m = gddegp(X, y, 1, [rays], [[[[1, 1]]]], **kw)
+    np.testing.assert_array_equal(m.x_train_input, X)            # originals kept
+    np.testing.assert_array_equal(m.rays_list_input[0], rays)
+    same = gddegp(X, y, 1, [rays], [[[[1, 1]]]], normalization=m.normalization, **kw)
+    p = np.array([0.3, 0.1, 0.0, -2.0])
+    Xt = rng.uniform(0, 1, (5, D))
+    np.testing.assert_allclose(same.predict(Xt, p), m.predict(Xt, p), rtol=1e-12, atol=1e-14)
+    with pytest.raises(ValueError, match="normalize=True"):
+        gddegp(X, y, 1, [rays], [[[[1, 1]]]], derivative_locations=[list(range(N))],
+               normalize=False, normalization=m.normalization)
