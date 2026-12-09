@@ -37,7 +37,7 @@ def adapter_for(model, params):
     from jetgp.sdegp.sdegp import sdegp
 
     if isinstance(model, degp):
-        return PredictAdapter(model, params)
+        return FastDEGPAdapter(model, params)
     if isinstance(model, gddegp):
         return FastGDDEGPAdapter(model, params)
     if isinstance(model, sdegp) and model.submodel_type in ('degp', 'gddegp'):
@@ -367,7 +367,83 @@ class GDDEGPAdapter(PredictAdapter):
         return W @ C @ W.T
 
 
-class FastGDDEGPAdapter(GDDEGPAdapter):
+class _FastScoring:
+    """
+    ``cross_values`` from cached training terms (shared by the fast adapters).
+
+    With D the training data, K = Cov(D, D) + noise = L L^T (normalized units) and
+    V_R = L^-1 Cov(D, f(R)) for the reference points R,
+
+        Cov(f(R), z) = k(f(R), z) - V_R^T V_z,   Cov(z, z) = k(z, z) - V_z^T V_z,
+
+    with V_z = L^-1 k(D, z): L once per posterior, V_R once per reference set, and per
+    candidate only kernel blocks against it. Subclasses provide ``_train_factor()``,
+    ``_train_vs_values(Xn)`` (Cov(D, f) at normalized points) and ``_chunk(P, alphas)``.
+    """
+
+    _CHUNK = 256          # test outputs per chunk of candidates
+
+    def _init_fast(self):
+        self._factor = None
+        self._kernels = {}
+        self._ref_key, self._ref_V = None, None
+
+    def _value_scale(self):
+        return float(np.ravel(self.model.sigma_y)[0]) if self.model.normalize else 1.0
+
+    def _normalized_points(self, X):
+        m = self.model
+        return utils.normalize_x_data_test(X, m.sigmas_x, m.mus_x) if m.normalize else X
+
+    def _reference_V(self, X):
+        """V_R = L^-1 Cov(D, f(X)) for the reference points X, cached for the last X."""
+        key = (X.shape, X.tobytes())
+        if key != self._ref_key:
+            L, low = self._train_factor()
+            self._ref_V = solve_triangular(L, self._train_vs_values(self._normalized_points(X)),
+                                           lower=low)
+            self._ref_key = key
+        return self._ref_V
+
+    def cross_values(self, X, obs_groups):
+        """Cov(f(X), z) and Cov(z, z) for every observation list z in obs_groups (the same
+        results as the predict-based adapter's)."""
+        X = np.asarray(X, dtype=float)
+        V_R = self._reference_V(X)
+        L, low = self._train_factor()
+        Xn_ref = self._normalized_points(X)
+        r_scale = self._value_scale()
+        cross, within = [None] * len(obs_groups), [None] * len(obs_groups)
+        start = 0
+        while start < len(obs_groups):
+            stop, pts, alphas = start, set(), set()
+            while stop < len(obs_groups):
+                g = obs_groups[stop]
+                new_pts = pts | {tuple(x) for x in g.points}
+                new_alphas = alphas | set(self._alphas(g.functionals))
+                if (stop > start
+                        and len(new_pts) * self.copies(sorted(new_alphas)) > self._CHUNK):
+                    break
+                pts, alphas, stop = new_pts, new_alphas, stop + 1
+            alphas = sorted(alphas)
+            P = np.array(sorted(pts))
+            local = {tuple(x): k for k, x in enumerate(P)}
+            K_DP, K_RP, K_PP, c_scale, Wmap = self._chunk(P, alphas, Xn_ref)
+            V_z = solve_triangular(L, K_DP, lower=low)
+            C_RP = (K_RP - V_R.T @ V_z) * (r_scale * c_scale)[None, :]
+            C_PP = (K_PP - V_z.T @ V_z) * np.outer(c_scale, c_scale)
+            if Wmap is not None:
+                C_RP, C_PP = C_RP @ Wmap.T, Wmap @ C_PP @ Wmap.T
+            for k, g in enumerate(obs_groups[start:stop]):
+                Wg = self._weights(g.functionals, [local[tuple(x)] for x in g.points], alphas,
+                                   len(P))
+                cross[start + k] = C_RP @ Wg.T
+                within[start + k] = Wg @ C_PP @ Wg.T
+            start = stop
+        return cross, within
+
+
+class FastGDDEGPAdapter(_FastScoring, GDDEGPAdapter):
     """
     GDDEGP adapter that computes only the covariance blocks scoring needs.
 
@@ -387,9 +463,7 @@ class FastGDDEGPAdapter(GDDEGPAdapter):
 
     def __init__(self, model, params):
         super().__init__(model, params)
-        self._factor = None
-        self._kernels = {}
-        self._ref_key, self._ref_V = None, None
+        self._init_fast()
 
     # ------------------------------------------------------------------ building blocks
     def _kernel_at(self, order):
@@ -483,16 +557,8 @@ class FastGDDEGPAdapter(GDDEGPAdapter):
         m = self.model
         return (m.x_train, m.rays_list, m.derivative_locations, m.flattened_der_indices)
 
-    def _reference_V(self, X):
-        """V_R = L^-1 Cov(D, f(X)) for the reference points X, cached for the last X."""
-        key = (X.shape, X.tobytes())
-        if key != self._ref_key:
-            Xn, _ = self._normalized(X)
-            L, low = self._train_factor()
-            self._ref_V = solve_triangular(L, self._block(self._train_side(), Xn, None, []),
-                                           lower=low)
-            self._ref_key = key
-        return self._ref_V
+    def _train_vs_values(self, Xn):
+        return self._block(self._train_side(), Xn, None, [])
 
     def _candidate_map(self, P, alphas):
         """Test points, rays (original units) and the map W from the predicted outputs
@@ -525,46 +591,120 @@ class FastGDDEGPAdapter(GDDEGPAdapter):
                     W[(1 + i) * n + p, (1 + j) * N + p * mdir:(1 + j) * N + (p + 1) * mdir] = coef
         return X, rays, orders, W
 
-    # ------------------------------------------------------------------ scoring
-    def cross_values(self, X, obs_groups):
-        """Cov(f(X), z) and Cov(z, z) for every observation list z in obs_groups (see the
-        class docstring); the same results as ``GDDEGPAdapter.cross_values``."""
-        X = np.asarray(X, dtype=float)
-        V_R = self._reference_V(X)
-        L, low = self._train_factor()
-        scale = float(np.ravel(self.model.sigma_y)[0]) ** 2 if self.model.normalize else 1.0
-        ref_side = None
-        cross, within = [None] * len(obs_groups), [None] * len(obs_groups)
-        start = 0
-        while start < len(obs_groups):
-            # a chunk of candidates whose polarization copies stay below ~256 test points
-            stop, pts, alphas = start, set(), set()
-            while stop < len(obs_groups):
-                g = obs_groups[stop]
-                new_pts = pts | {tuple(x) for x in g.points}
-                new_alphas = alphas | set(self._alphas(g.functionals))
-                if stop > start and len(new_pts) * self.copies(sorted(new_alphas)) > 256:
-                    break
-                pts, alphas, stop = new_pts, new_alphas, stop + 1
-            alphas = sorted(alphas)
-            P = np.array(sorted(pts))
-            local = {tuple(x): k for k, x in enumerate(P)}
-            Xt, rays, orders, Wmap = self._candidate_map(P, alphas)
-            Xn, raysn = self._normalized(Xt, rays)
-            if ref_side is None:
-                ref_side = (self._normalized(X)[0], None, [], [])
-            V_z = solve_triangular(L, self._block(self._train_side(), Xn, raysn, orders),
-                                   lower=low)
-            C_RP = (self._block(ref_side, Xn, raysn, orders) - V_R.T @ V_z) * scale
-            C_PP = (self._self_block(Xn, raysn, orders) - V_z.T @ V_z) * scale
-            C_RP, C_PP = C_RP @ Wmap.T, Wmap @ C_PP @ Wmap.T
-            for k, g in enumerate(obs_groups[start:stop]):
-                Wg = self._weights(g.functionals, [local[tuple(x)] for x in g.points], alphas,
-                                   len(P))
-                cross[start + k] = C_RP @ Wg.T
-                within[start + k] = Wg @ C_PP @ Wg.T
-            start = stop
-        return cross, within
+    def _chunk(self, P, alphas, Xn_ref):
+        """Normalized blocks for candidate points P: (K_DP, K_RP, K_PP), the output scales and
+        the polarization map onto [f, d^alpha f]."""
+        Xt, rays, orders, Wmap = self._candidate_map(P, alphas)
+        Xn, raysn = self._normalized(Xt, rays)
+        K_DP = self._block(self._train_side(), Xn, raysn, orders)
+        K_RP = self._block((Xn_ref, None, [], []), Xn, raysn, orders)
+        K_PP = self._self_block(Xn, raysn, orders)
+        c_scale = np.full(K_PP.shape[0], self._value_scale())   # every output: sigma_y
+        return K_DP, K_RP, K_PP, c_scale, Wmap
+
+
+class FastDEGPAdapter(_FastScoring, PredictAdapter):
+    """
+    DEGP adapter that computes only the covariance blocks scoring needs (see ``_FastScoring``):
+    the Cholesky factor of K once per posterior, V_R once per reference set, and per candidate
+    only kernel blocks against it, from DEGP's own kernel helpers (every kernel and order).
+    DEGP predicts partial derivatives directly, so no polarization is needed. Also used for
+    SDEGP ``'degp'`` (through its full DEGP). Tested against ``PredictAdapter``.
+    """
+
+    def __init__(self, model, params):
+        super().__init__(model, params)
+        self._init_fast()
+
+    def _kernel_at(self, order):
+        m = self.model
+        order = max(order, m.n_order)
+        if order not in self._kernels:
+            if order == m.n_order:
+                self._kernels[order] = (m.oti, m.kernel_func)
+            else:
+                from jetgp.kernel_funcs.kernel_funcs import KernelFactory, get_oti_module
+                oti = get_oti_module(m.n_bases, order)
+                factory = KernelFactory(dim=m.n_bases, normalize=m.normalize,
+                                        differences_by_dim=m.differences_by_dim, n_order=order,
+                                        smoothness_parameter=getattr(m.kernel_factory, 'alpha',
+                                                                     None),
+                                        oti_module=oti)
+                self._kernels[order] = (oti, factory.create_kernel(kernel_name=m.kernel,
+                                                                   kernel_type=m.kernel_type))
+        return order, self._kernels[order]
+
+    def _train_factor(self):
+        """Cholesky factor of K = Cov(D, D) + noise (normalized units), as predict builds it."""
+        if self._factor is None:
+            from jetgp.full_degp import degp_utils
+            m = self.model
+            ls, sn = self.params[:-1], self.params[-1]
+            phi = m.kernel_func(m.differences_by_dim, ls)
+            phi_exp = (phi.get_all_derivs(m.n_bases, 2 * m.n_order) if m.n_order > 0
+                       else phi.real[np.newaxis, :, :])
+            K = degp_utils.rbf_kernel(phi, phi_exp, m.n_order, m.n_bases,
+                                      m.flattened_der_indices, m.powers,
+                                      index=m.derivative_locations)
+            K.flat[::K.shape[0] + 1] += (10.0 ** sn) ** 2
+            K += m.sigma_data ** 2
+            self._factor = cho_factor(K, lower=True)
+        return self._factor
+
+    def _block(self, side_a, Xb, specs_b, calc_cov=False):
+        """Prior covariance (normalized units) between side_a's observations and the outputs
+        [f, d^spec f for spec in specs_b] at Xb, as DEGP's predict builds it: (n_obs_a, n_out_b),
+        or (n_out_b, n_out_b) among Xb's outputs with calc_cov=True."""
+        from jetgp.full_degp import degp_utils
+        m = self.model
+        Xa, specs_a, powers_a, locs_a = side_a
+        deriv = bool(specs_b)
+        order, (oti, kernel) = self._kernel_at(
+            max([sum(p for _, p in sp) for sp in specs_b] + [0]))
+        if not deriv:
+            order, (oti, kernel) = self._kernel_at(m.n_order)
+        diff = degp_utils.differences_by_dim_func(Xa, Xb, order, oti, return_deriv=deriv)
+        phi = kernel(diff, self.params[:-1])
+        if order > 0:
+            phi_exp = phi.get_all_derivs(m.n_bases, 2 * order if (deriv or calc_cov) else order)
+        else:
+            phi_exp = phi.real[np.newaxis, :, :]
+        powers_predict = (utils.build_companion_array_predict(m.n_bases, order, specs_b)
+                          if deriv else None)
+        if calc_cov:
+            locs = [list(range(len(Xb))) for _ in specs_b] if deriv else None
+            return degp_utils.rbf_kernel_predictions(
+                phi, phi_exp, order, m.n_bases, m.flattened_der_indices, m.powers,
+                return_deriv=deriv, index=locs, common_derivs=specs_b, calc_cov=True,
+                powers_predict=powers_predict)
+        return degp_utils.rbf_kernel_predictions(
+            phi, phi_exp, order, m.n_bases, specs_a, powers_a, return_deriv=deriv,
+            index=locs_a, common_derivs=specs_b, powers_predict=powers_predict)
+
+    def _train_side(self):
+        m = self.model
+        return (m.x_train, m.flattened_der_indices, m.powers, m.derivative_locations)
+
+    def _values_side(self, Xn):
+        return (Xn, [], utils.build_companion_array(self.model.n_bases, self.model.n_order, []),
+                [])
+
+    def _train_vs_values(self, Xn):
+        return self._block(self._train_side(), Xn, [])
+
+    def _chunk(self, P, alphas, Xn_ref):
+        m = self.model
+        specs = [spec_from_alpha(a) for a in alphas]
+        Pn = self._normalized_points(P)
+        K_DP = self._block(self._train_side(), Pn, specs)
+        K_RP = self._block(self._values_side(Xn_ref), Pn, specs)
+        K_PP = self._block((Pn, None, None, None), Pn, specs, calc_cov=True)
+        # output scales to original units: sigma_y / prod sigma_x^alpha (each output at P)
+        sy = self._value_scale()
+        sx = np.ravel(m.sigmas_x) if m.normalize else np.ones(self.d)
+        per_output = [sy] + [sy / float(np.prod(sx ** np.asarray(a))) for a in alphas]
+        c_scale = np.repeat(per_output, len(P))
+        return K_DP, K_RP, K_PP, c_scale, None
 
 
 class ConditionedAdapter:

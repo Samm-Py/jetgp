@@ -341,3 +341,38 @@ def test_unsupported_model():
     m = ddegp(X, y, 1, [[[[1, 1]]]], rays, derivative_locations=[list(range(N))])
     with pytest.raises(NotImplementedError, match="DDEGP"):
         Posterior(m, np.zeros(len(m.bounds)))
+
+
+# ------------------------------------------------------------------ fast adapter
+@pytest.mark.parametrize("normalize, kernel, order", [(False, "SE", 1), (True, "SE", 1),
+                                                      (True, "RQ", 1), (True, "Matern", 1),
+                                                      (True, "SineExp", 1), (True, "SE", 2)])
+def test_fast_adapter_matches_the_reference_adapter(normalize, kernel, order):
+    """FastDEGPAdapter (the default for DEGP and SDEGP 'degp') computes only the blocks
+    scoring needs; its cross_values must equal the predict-based PredictAdapter's, for
+    observations up to third order (above the model's), one bundle at a time and batched."""
+    from jetgp.active_learning.adapters import FastDEGPAdapter, PredictAdapter, adapter_for
+    rng = np.random.default_rng(order)
+    n = 10
+    X = rng.uniform(0, 1, (n, D))
+    der = utils.gen_OTI_indices(D, order)
+    nd = len(utils.flatten_der_indices(der))
+    half = list(range(0, n, 2))                              # derivatives at half the points
+    y = [_f(X).reshape(-1, 1)] + [rng.normal(size=(len(half), 1)) for _ in range(nd)]
+    m = degp(X, y, order, D, der, derivative_locations=[half] * nd, normalize=normalize,
+             kernel=kernel, kernel_type="anisotropic",
+             smoothness_parameter=2 if kernel == "Matern" else None)
+    p = PARAMS.get(kernel, np.array([0.5, 0.3, 0.2, 0.3, 0.0, -2.0]))
+    assert isinstance(adapter_for(m, p), FastDEGPAdapter)
+    ref, fast = PredictAdapter(m, p), FastDEGPAdapter(m, p)
+    R = rng.uniform(0, 1, (30, D))
+    xn = rng.uniform(0, 1, (3, D))
+    groups = [Observations.value(xn[:1]),
+              Observations.value(xn[1:2]) + Observations.gradient(xn[1:2]),
+              Observations.gradient(X[1:2]),
+              Observations.hessian(X[3:4]) + Observations.partial(X[3:4], [[1, 3]]),
+              Observations.value(xn[2:3]) + Observations.directional(xn[2:3], xn[None, 0])]
+    for batch in [[g] for g in groups] + [groups]:
+        (c1, w1), (c2, w2) = ref.cross_values(R, batch), fast.cross_values(R, batch)
+        for a, b in zip(c1 + w1, c2 + w2):
+            np.testing.assert_allclose(b, a, rtol=1e-9, atol=1e-11 * np.abs(a).max())
