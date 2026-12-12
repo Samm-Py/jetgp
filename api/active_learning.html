@@ -30,7 +30,7 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
-    <link rel="stylesheet" type="text/css" href="../_static/jupyter-sphinx.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/jupyter-sphinx.css?v=572af1d6" />
     <link rel="stylesheet" type="text/css" href="../_static/thebelab.css" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
   
@@ -1109,7 +1109,10 @@ unless an action has its own candidates or bounds. Not with <code class="docutil
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">best</span></code> (action, index, x, bundle, gain, cost, score, direction, refined) and
-<code class="docutils literal notranslate"><span class="pre">table</span></code> (per action: points, gains, costs, scores, refined, bundles, directions).</p>
+<code class="docutils literal notranslate"><span class="pre">table</span></code> (per action: points, gains, costs, scores, refined, bundles, directions).
+<code class="docutils literal notranslate"><span class="pre">best</span></code> is the highest score among candidates with a positive gain, and None when
+no candidate has one (the posterior already knows them all): stop the loop, or
+retrain and score again.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="#jetgp.active_learning.ActionResult" title="jetgp.active_learning.ActionResult">ActionResult</a></p>
@@ -1364,13 +1367,16 @@ gain counts both. Observations already made belong in the model, not in <code cl
 <dl class="py attribute">
 <dt class="sig sig-object py" id="jetgp.active_learning.ActionResult.best">
 <span class="sig-name descname"><span class="pre">best</span></span><a class="headerlink" href="#jetgp.active_learning.ActionResult.best" title="Link to this definition">#</a></dt>
-<dd><p>The best (action, point): <code class="docutils literal notranslate"><span class="pre">action</span></code> (name), <code class="docutils literal notranslate"><span class="pre">index</span></code> (in that action’s row of the
-table), <code class="docutils literal notranslate"><span class="pre">x</span></code> (shape (1, d)), <code class="docutils literal notranslate"><span class="pre">bundle</span></code> (Observations), <code class="docutils literal notranslate"><span class="pre">gain</span></code>, <code class="docutils literal notranslate"><span class="pre">cost</span></code>, <code class="docutils literal notranslate"><span class="pre">score</span></code>,
-<code class="docutils literal notranslate"><span class="pre">direction</span></code> for <code class="docutils literal notranslate"><span class="pre">best_directional</span></code> actions (else None), and <code class="docutils literal notranslate"><span class="pre">refined</span></code> (whether a
-point found by refinement in a box).</p>
+<dd><p>The best (action, point): the highest score among the candidates with a positive gain:
+<code class="docutils literal notranslate"><span class="pre">action</span></code> (name), <code class="docutils literal notranslate"><span class="pre">index</span></code> (in that action’s row of the table), <code class="docutils literal notranslate"><span class="pre">x</span></code> (shape (1, d)),
+<code class="docutils literal notranslate"><span class="pre">bundle</span></code> (Observations), <code class="docutils literal notranslate"><span class="pre">gain</span></code>, <code class="docutils literal notranslate"><span class="pre">cost</span></code>, <code class="docutils literal notranslate"><span class="pre">score</span></code>, <code class="docutils literal notranslate"><span class="pre">direction</span></code> for
+<code class="docutils literal notranslate"><span class="pre">best_directional</span></code> actions (else None), and <code class="docutils literal notranslate"><span class="pre">refined</span></code> (whether a point found by
+refinement in a box). None when no candidate has a positive gain: the posterior already
+knows every candidate (to round-off; see <code class="docutils literal notranslate"><span class="pre">imse_reduction</span></code>), so a loop should stop, or
+retrain and score again.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>dict</p>
+<dd class="field-odd"><p>dict or None</p>
 </dd>
 </dl>
 </dd></dl>

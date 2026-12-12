@@ -118,7 +118,8 @@ normalization are unchanged, and the integrated variance after adding equals the
 Step 3: The loop
 ----------------
 Repeat until the budget is spent, retraining the hyperparameters every third round. The loop,
-the budget and the retraining schedule are user code: change any of them.
+the budget and the retraining schedule are user code: change any of them. ``best`` is None when
+no candidate has a positive gain (the posterior already knows them all): the loop stops there.
 
 .. jupyter-execute::
 
@@ -129,6 +130,8 @@ the budget and the retraining schedule are user code: change any of them.
        rnd += 1
        best = post.reference(X_ref).best_action(actions_for(value_only), n_screen=128,
                                                 n_refine=1).best
+       if best is None:                                  # nothing left to gain: stop
+           break
        z = best["bundle"]
        post = post.add(z, simulate(z))                                    # act, add
        spent += best["cost"]

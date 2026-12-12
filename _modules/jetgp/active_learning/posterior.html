@@ -29,7 +29,7 @@
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/sphinx-book-theme.css?v=eba8b062" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/jupyter-sphinx.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/jupyter-sphinx.css?v=572af1d6" />
     <link rel="stylesheet" type="text/css" href="../../../_static/thebelab.css" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=95c83b7e" />
   
@@ -945,6 +945,9 @@ document.write(`
 <span class="sd">        ActionResult</span>
 <span class="sd">            ``best`` (action, index, x, bundle, gain, cost, score, direction, refined) and</span>
 <span class="sd">            ``table`` (per action: points, gains, costs, scores, refined, bundles, directions).</span>
+<span class="sd">            ``best`` is the highest score among candidates with a positive gain, and None when</span>
+<span class="sd">            no candidate has one (the posterior already knows them all): stop the loop, or</span>
+<span class="sd">            retrain and score again.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.active_learning.actions</span><span class="w"> </span><span class="kn">import</span> <span class="n">best_action</span>
         <span class="k">return</span> <span class="n">best_action</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">actions</span><span class="p">,</span> <span class="n">candidates</span><span class="p">,</span> <span class="n">objective</span><span class="p">,</span> <span class="n">bounds</span><span class="p">,</span> <span class="n">n_screen</span><span class="p">,</span> <span class="n">n_refine</span><span class="p">,</span> <span class="n">seed</span><span class="p">)</span></div>

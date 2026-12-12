@@ -30,7 +30,7 @@
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/sphinx-book-theme.css?v=eba8b062" />
-    <link rel="stylesheet" type="text/css" href="../../_static/jupyter-sphinx.css" />
+    <link rel="stylesheet" type="text/css" href="../../_static/jupyter-sphinx.css?v=572af1d6" />
     <link rel="stylesheet" type="text/css" href="../../_static/thebelab.css" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
   
@@ -621,7 +621,8 @@ same hyperparameters: True   same normalization: True
 <section id="step-3-the-loop">
 <h2>Step 3: The loop<a class="headerlink" href="#step-3-the-loop" title="Link to this heading">#</a></h2>
 <p>Repeat until the budget is spent, retraining the hyperparameters every third round. The loop,
-the budget and the retraining schedule are user code: change any of them.</p>
+the budget and the retraining schedule are user code: change any of them. <code class="docutils literal notranslate"><span class="pre">best</span></code> is None when
+no candidate has a positive gain (the posterior already knows them all): the loop stops there.</p>
 <div class="jupyter_cell jupyter_container docutils container">
 <div class="cell_input code_cell docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">post</span><span class="p">,</span> <span class="n">value_only</span> <span class="o">=</span> <span class="n">Posterior</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">params</span><span class="p">),</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">x</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">X0</span><span class="p">)</span> <span class="k">if</span> <span class="n">i</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">with_grad</span><span class="p">]</span>
@@ -631,6 +632,8 @@ the budget and the retraining schedule are user code: change any of them.</p>
     <span class="n">rnd</span> <span class="o">+=</span> <span class="mi">1</span>
     <span class="n">best</span> <span class="o">=</span> <span class="n">post</span><span class="o">.</span><span class="n">reference</span><span class="p">(</span><span class="n">X_ref</span><span class="p">)</span><span class="o">.</span><span class="n">best_action</span><span class="p">(</span><span class="n">actions_for</span><span class="p">(</span><span class="n">value_only</span><span class="p">),</span> <span class="n">n_screen</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span>
                                              <span class="n">n_refine</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">best</span>
+    <span class="k">if</span> <span class="n">best</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>                                  <span class="c1"># nothing left to gain: stop</span>
+        <span class="k">break</span>
     <span class="n">z</span> <span class="o">=</span> <span class="n">best</span><span class="p">[</span><span class="s2">&quot;bundle&quot;</span><span class="p">]</span>
     <span class="n">post</span> <span class="o">=</span> <span class="n">post</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">simulate</span><span class="p">(</span><span class="n">z</span><span class="p">))</span>                                    <span class="c1"># act, add</span>
     <span class="n">spent</span> <span class="o">+=</span> <span class="n">best</span><span class="p">[</span><span class="s2">&quot;cost&quot;</span><span class="p">]</span>
