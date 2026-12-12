@@ -1,7 +1,7 @@
 # JetGP status
 
-Last updated 2026-12-11 (docs republished; noise floor: relative nugget chosen on the dev cases,
-held-out check next). History lives in git, the PR descriptions and earlier versions of this file;
+Last updated 2026-12-11, late evening (docs republished; noise floor: relative nugget chosen on the
+dev cases, prototyped for DEGP, GDDEGP and SDEGP; held-out run launched). History lives in git, the PR descriptions and earlier versions of this file;
 this file is where things stand now.
 
 ## Where we are
@@ -12,8 +12,11 @@ this file is where things stand now.
   sigma_f^2 to ~1e-30 and cond(K) to 1e19. Chosen on the dev cases (12-11): a relative nugget,
   K + 1e-12 diag(K), with cond(H + eps I) <= 1 + n/eps for the diagonally scaled K. Nugget loops:
   0 failures in 54 (baseline 1 of 18); cost: RMSE ~2-4x on Branin mixed, within the run-to-run
-  spread elsewhere. Prototype: branch `fix/relative-nugget` (local), worktree `/root/jetgp-nugget`,
-  DEGP only.
+  spread elsewhere. Prototype: branch `fix/relative-nugget` (local, 3 commits), worktree
+  `/root/jetgp-nugget`: DEGP, GDDEGP and SDEGP, each passing the four checks (EPS = 0 bitwise main,
+  gradient vs FD, cond bound, add == condition); tests/ 586 passed.
+- **Held-out run launched 12-11 23:52** (66 loops, ~1 h, design agreed and fixed before running):
+  `heldout_*.jsonl` in the study folder; read with `python summarize_heldout.py` there.
 
 ## Decisions (recent; older ones in git history of this file and the design records)
 
@@ -24,12 +27,18 @@ this file is where things stand now.
 - (12-11) Keep fitting sigma_n by default; fixing it changed nothing on noise-free cases, so an
   opt-in noise-free option is a candidate once a misfit case agrees.
 - (12-11) The to-do list lives here and in the study READMEs, not in GitHub issues.
+- (12-11) A new observation's nugget is EPS x its prior variance (one rule for every model that stores
+  an observation as one row of K); best_direction adds EPS K_0: exact for every kernel.
+- (12-11) Held-out design: 7 cases (DEGP 2-d x4 incl. Matern and a misfit case, DEGP 5-d, GDDEGP
+  with Kanran's loop, SDEGP 5-d), 3 variants x 3 seeds; accuracy against the pooled PSO-seed spread
+  plus a per-case one-sided flag. Details in the study README.
 
 ## Open (in this order)
 
-1. **Noise floor: the held-out check** (plan: study README, "Next"): extend the nugget to GDDEGP
-   and SDEGP, four checks per model, then runs (other functions incl. a misfit case, d = 5 with
-   gradients, GDDEGP, SDEGP); decide jitter; then ship for every model in small PRs. Start fresh.
+1. **Noise floor: read the held-out results** (fresh session; study README, "Held-out check:
+   design" says how): failures, the bound, stops, accuracy, misfit; decide jitter from them; then
+   ship for every model (DDEGP and WDEGP too: 'ddegp' SDEGP predicts with a DDEGP, which has no
+   nugget yet) in small PRs, with an Observation Noise / conditioning docs section.
 2. **DEGP prediction without the n x n differences** (`/root/Research/jetgp_sdegp_predict_scaling/`).
 3. **A better optimizer** (JADE start dependence; L-BFGS stuck when K fails Cholesky).
 4. **Front-facing docs**: SDEGP API page, README items (pinned).
@@ -54,7 +63,8 @@ this file is where things stand now.
   reach 1e10 x the data's (does modelling work: capping it costs accuracy); SDEGP 'gddegp' with
   `normalize=False` fails its own Cholesky at noise 1e-16; the fast adapters' `_train_factor` has no
   fallback when K does not factorize; DDEGP `normalize=False` training can end on the 1e6 failure
-  penalty; `wdegp_utils.determine_weights` solves K without a nugget.
+  penalty; `wdegp_utils.determine_weights` solves K without a nugget; SDEGP's optimizer counts
+  |NLL_i| > 1e8 as a failure, which a real NLL could pass at tiny noise (unverified).
 - **Crashes and bugs**: GDDEGP with `rays_list=None` and `normalize=True` crashes in the constructor;
   GDDEGP with `n_order=0`, `der_indices=[]` leaves `derivative_locations` None; DDEGP cannot predict
   with `n_order=0`; DEGP `n_order=0` with `derivative_locations=None` crashes in training; DEGP does
