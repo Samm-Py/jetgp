@@ -1237,6 +1237,7 @@ def generate_submodel_noise_matricies_old(sigma_data, index, der_indices, num_po
     return sub_model_matricies
 
 
+@lru_cache(maxsize=None)
 def matern_kernel_builder(nu, oti_module=None):
     """
     Symbolically builds the Matérn kernel function with given smoothness ν.
@@ -1252,6 +1253,11 @@ def matern_kernel_builder(nu, oti_module=None):
     -------
     callable
         A lambdified function that evaluates the Matérn kernel as a function of distance r.
+
+    Notes
+    -----
+    Cached per (nu, oti_module): the symbolic work takes about 0.7 s, and the function keeps
+    no state, so every kernel of that smoothness shares it.
     """
     r = sp.symbols('r')
     nu = sp.Rational(2 * nu, 2)
@@ -1269,6 +1275,7 @@ def matern_kernel_builder(nu, oti_module=None):
     return matern_kernel_func
 
 
+@lru_cache(maxsize=None)
 def matern_kernel_grad_builder(nu, oti_module=None):
     """
     Builds the derivative df/dr of the Matérn kernel function with given smoothness ν.
@@ -1284,6 +1291,10 @@ def matern_kernel_grad_builder(nu, oti_module=None):
     -------
     callable
         A lambdified function evaluating df/dr as a function of scaled distance r.
+
+    Notes
+    -----
+    Cached per (nu, oti_module), like ``matern_kernel_builder``.
     """
     r = sp.symbols('r')
     nu = sp.Rational(2 * nu, 2)
