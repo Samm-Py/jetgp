@@ -2,6 +2,7 @@ import numpy as np
 from line_profiler import profile
 import pyoti.core as coti
 import numba
+from jetgp import nugget
 
 
 # =============================================================================
@@ -1140,6 +1141,13 @@ def determine_weights(diffs_by_dim, diffs_test, length_scales, kernel_func, sigm
     -------
     weights_matrix : ndarray of shape (n_test, n_train)
         Interpolation weights for each test point.
+
+    Notes
+    -----
+    K is the kernel matrix of the training values, without noise, plus the relative nugget
+    (``jetgp.nugget``). At trained length scales K is often numerically singular (cond 1e14 to
+    1e19 from about 40 points in 2-D with the SE kernel); without a nugget the weights are then
+    rounding error, with entries far outside [0, 1].
     """
     # Compute K matrix (training covariance) - same for all test points
     K = kernel_func(diffs_by_dim, length_scales).real
@@ -1152,6 +1160,7 @@ def determine_weights(diffs_by_dim, diffs_test, length_scales, kernel_func, sigm
     # Build augmented system matrix M (same for all test points)
     M = np.zeros((n_train + 1, n_train + 1))
     M[:n_train, :n_train] = K
+    nugget.add(M[:n_train, :n_train])     # the relative nugget, as in every submodel's K
     M[:n_train, n_train] = 1
     M[n_train, :n_train] = 1
     M[n_train, n_train] = 0

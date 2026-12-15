@@ -2,6 +2,7 @@ import weakref
 import numpy as np
 from scipy.linalg import cho_solve, cho_factor
 from jetgp.chol_utils import inv_minus_outer_from_cholesky
+from jetgp import nugget
 from line_profiler import profile
 import jetgp.utils as gen_utils
 from jetgp.hyperparameter_optimizers import OPTIMIZERS
@@ -280,6 +281,7 @@ class Optimizer:
                     self.model.powers[i], index=index[i]
                 )
 
+            nugget.add(K)
             K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2 * self._noise_scale(i)
             self._add_known_noise(K, i)
 
@@ -409,6 +411,7 @@ class Optimizer:
                     self.model.flattened_der_indices[i],
                     self.model.powers[i], index=index[i]
                 )
+            nugget.add(K)
             K.flat[::K.shape[0] + 1] += sigma_n_sq * self._noise_scale(i)
             self._add_known_noise(K, i)
             try:
@@ -418,6 +421,11 @@ class Optimizer:
                 W_list.append(inv_minus_outer_from_cholesky(L, alpha_v))
             except Exception:
                 return np.zeros(len(x0))
+        # the noise's gradient takes each W; the kernel's take the nugget's W~
+        noise_grad = ln10 * sigma_n_sq * sum(np.sum(np.diagonal(W) * self._noise_scale(i))
+                                             for i, W in enumerate(W_list))
+        for W in W_list:
+            nugget.weight_gradient(W)
 
         grad = np.zeros(len(x0))
 
@@ -493,8 +501,7 @@ class Optimizer:
                 return 0.5 * total
 
         grad[-2] = _gc(oti.mul(2.0 * ln10, phi))
-        grad[-1] = ln10 * sigma_n_sq * sum(np.sum(np.diagonal(W) * self._noise_scale(i))
-                                           for i, W in enumerate(W_list))
+        grad[-1] = noise_grad
 
         if kernel == 'SE':
             if kernel_type == 'anisotropic':
@@ -749,6 +756,7 @@ class Optimizer:
                     self.model.flattened_der_indices[i],
                     self.model.powers[i], index=index[i]
                 )
+            nugget.add(K)
             K.flat[::K.shape[0] + 1] += sigma_n_sq * self._noise_scale(i)
             self._add_known_noise(K, i)
 
@@ -768,6 +776,11 @@ class Optimizer:
             except np.linalg.LinAlgError:
                 llhood += 1e6
                 return float(llhood), np.zeros(len(x0))
+        # the noise's gradient takes each W; the kernel's take the nugget's W~
+        noise_grad = ln10 * sigma_n_sq * sum(np.sum(np.diagonal(W) * self._noise_scale(i))
+                                             for i, W in enumerate(W_list))
+        for W in W_list:
+            nugget.weight_gradient(W)
 
         # --- gradient from W_list (no second kernel build / Cholesky) ---
         grad = np.zeros(len(x0))
@@ -846,8 +859,7 @@ class Optimizer:
                 return 0.5 * total
 
         grad[-2] = _gc(oti.mul(2.0 * ln10, phi))
-        grad[-1] = ln10 * sigma_n_sq * sum(np.sum(np.diagonal(W) * self._noise_scale(i))
-                                           for i, W in enumerate(W_list))
+        grad[-1] = noise_grad
 
         if kernel == 'SE':
             if kernel_type == 'anisotropic':
