@@ -1,7 +1,8 @@
 # JetGP status
 
 Last updated 2026-12-15 (noise floor: held-out check read and passed; the relative nugget ships
-alone, switched off first, one model per PR; DEGP, GDDEGP and SDEGP merged, DDEGP open as #84).
+alone, switched off first, one model per PR; DEGP, GDDEGP, SDEGP and DDEGP merged, WDEGP, the
+last, open as #86).
 History lives in git, the PR descriptions and earlier versions of this file; this file is where
 things stand now.
 
@@ -25,7 +26,8 @@ things stand now.
   without), and the bound's worst case up to 8000 rows in plain numpy.
 - **Shipping**: `jetgp/nugget.py` with `EPS = 0` (nothing changes yet). DEGP and the shared
   active-learning rules merged (#79); GDDEGP merged (#80); SDEGP's training merged (#82);
-  DDEGP open (#84). Every PR: bitwise main at `EPS = 0`; tests that switch the nugget on; each
+  DDEGP merged (#84); WDEGP open (#86: every submodel's K in training and weighted predict, and
+  the K of the interpolation weights). Every PR: bitwise main at `EPS = 0`; tests that switch the nugget on; each
   nugget line's removal fails a test (from #84 on, also each line placed on the wrong side of
   the noise: a gradient case with noise as large as the nugget sees it).
 
@@ -46,19 +48,24 @@ things stand now.
   WDEGP), each based on main; a sixth PR sets `EPS = 1e-12` with the evidence and the docs. `EPS`
   stays a module constant (`jetgp.nugget.EPS = 0` restores the old numbers). DDEGP and WDEGP ship
   on the checks alone (no adapters, so no loops).
+- (12-15) **WDEGP's interpolation weights get the nugget too** (#86). Their K (training values,
+  no noise) is numerically singular at trained length scales from ~40 points in 2-D (SE, cond
+  2e14-2e19); the weights are then rounding error (entries up to 310). With the nugget the
+  weighted RMSE is lower in 10 of 10 trained cases with n >= 40 (2.6x-1240x) and equal to
+  three digits in 16 cases with n <= 20. Not a held-out test, SE only (study README).
 
 ## Open (in this order)
 
 1. **Nugget, the remaining PRs** (plan and evidence in the study README):
-   - PR 4, DDEGP: #84, open (641 tests pass; likelihood, both gradients, predict; the 'ddegp'
-     SDEGP now predicts with the nugget). Baseline and comparison:
-     `check_nugget_ddegp.py --compare` in the study folder (bitwise only at equal BLAS limits).
-   - PR 5, WDEGP (new work; `wdegp_utils.determine_weights` solves K without a nugget; its
-     'ddegp' full model is a DDEGP, which has the nugget since #84).
+   - PR 5, WDEGP: #86, open (664 tests pass). Baselines and comparison for DDEGP and WDEGP:
+     `check_nugget_ddegp.py` / `check_nugget_wdegp.py --compare` in the study folder (bitwise
+     only at equal BLAS limits).
    - PR 6, the switch: `EPS = 1e-12`. Before it: nugget-on tests for isotropic kernels, RQ and
-     SineExp (so far SE and Matern 5/2, anisotropic, orders 1-2); both suites and the docs build
-     with the nugget on; the docs section (conditioning, observation noise, the noise-free
-     finding, how to set `EPS = 0`).
+     SineExp (so far SE and Matern 5/2, anisotropic, orders 1-2); a WDEGP row in the evidence
+     (the weights with other kernels and d > 2; trained 'degp' order 2 at n = 12 ends at cond
+     2.7e17 and its mode='full' K fails Cholesky: a case to show); both suites and the docs
+     build with the nugget on; the docs section (conditioning, observation noise, the
+     noise-free finding, how to set `EPS = 0`).
    - Separate small PR: one failure flag on every optimizer (DEGP and DDEGP signal a failed
      factorization only by returning exactly 1e6; GDDEGP and SDEGP set `_failed`; WDEGP adds 1e6).
    - Afterwards: remove the prototype branch `fix/relative-nugget` and its worktree
@@ -78,7 +85,7 @@ things stand now.
 
 ## Waiting on someone
 
-- **Sammie**: merge #84.
+- **Sammie**: merge #86.
 - **Kanran**: does she reuse or warm-start hyperparameters after rebuilding with `normalize=True`? If
   yes, that is the likely cause of her poor hyperparameter updates (`add` / `normalization=` fix it);
   if no, the other suspects remain (#49, #50 directional noise with normalization; WDEGP #52, #53).
@@ -99,15 +106,17 @@ things stand now.
   10^4.2); SDEGP 'gddegp' with `normalize=False` fails its own Cholesky at noise 1e-16; the fast
   adapters' `_train_factor` has no fallback when K does not factorize (no jitter, decided 12-15:
   not produced with the nugget up to 4020 rows); DDEGP `normalize=False` training can end on the
-  1e6 failure penalty; `wdegp_utils.determine_weights` solves K without a nugget (PR 5); SDEGP's
+  1e6 failure penalty; SDEGP's
   optimizer counts |NLL_i| > 1e8 as a failure, which a real NLL could pass at tiny noise
   (unverified); the scope probe did not cover SDEGP's submodel matrices, DDEGP or WDEGP.
 - **Crashes and bugs**: GDDEGP with `rays_list=None` and `normalize=True` crashes in the constructor;
   GDDEGP with `n_order=0`, `der_indices=[]` leaves `derivative_locations` None; DDEGP cannot predict
   with `n_order=0`; DEGP `n_order=0` with `derivative_locations=None` crashes in training; DEGP does
   not check derivative data lengths against `derivative_locations`; WDEGP `n_order=0` with several
-  submodels returns a standard deviation; Matern `smoothness_parameter` must be an integer;
-  isotropic RQ reads alpha with `np.exp`, anisotropic with `10**`.
+  submodels returns a standard deviation; WDEGP `mode='full'` ignores `sigma_data` (the full
+  model is built without it: predictions with and without known noise are bitwise equal);
+  Matern `smoothness_parameter` must be an integer; isotropic RQ reads alpha with `np.exp`,
+  anisotropic with `10**`.
 - **Speed**: WDEGP prediction slow; SDEGP prediction ~2x DEGP's; lower-order OTI modules for
   value-only predictions; SDEGP sizes its own OTI space by 2 x entries; scoring time grows as ray
   types accumulate in long GDDEGP loops (unverified cause).
@@ -119,7 +128,9 @@ things stand now.
   `docs/source/coverage/` and stale `jupyter_execute/` files (the build also leaves new untracked
   coverage files); three sparse getting-started pages in no toctree; 146 docs warnings (12-11);
   about a dozen merged local branches to delete; the old-checkout backup bundle (400 MB,
-  `/root/Research/old_jetgp_checkout_backup/`) can go once its WDEGP stash is checked.
+  `/root/Research/old_jetgp_checkout_backup/`) can go once its WDEGP stash is checked;
+  `determine_weights` is three identical copies (`wdegp_utils`, `wddegp_utils`,
+  `wgddegp_utils`): one shared function.
 
 ## Parked
 
@@ -138,5 +149,9 @@ things stand now.
   **higher-order structured gradients**; **pyoti's virtual-memory reservation**; **streaming
   SDEGP**; **GPU support**; **DDEGP and WDEGP `Posterior` adapters**; **cost-ratio sweep** for the
   cost-regime page.
+- **Does WDEGP's noise make sense?** (Sammie, 12-15; not now.) Every submodel holds all n values
+  with its own independent sigma_n^2, so the summed NLL is a composite likelihood that counts
+  each value once per submodel; the weights use a noise-free K (plus the nugget); mode='full'
+  reuses that sigma_n. Related: the weights decision of 12-15.
 - **Reading the l^2 invariant-subspace paper** (free time, not project work): notes in the corner's
   `open_threads.md`.
