@@ -16,6 +16,7 @@ import numpy as np
 from scipy.linalg import eigh
 
 from jetgp.active_learning import directions as _dirs
+from jetgp import nugget as _nugget
 from jetgp.active_learning.adapters import adapter_for
 from jetgp.active_learning.observations import Observations, _points
 
@@ -597,6 +598,10 @@ class Reference:
             g, H = _dirs.condition(cross[i], within[i], noise_Z, n_given[i],
                                    self.posterior._prior_variances(Z) if n_given[i] else None)
             A = g.T @ (self.weights[:, None] * g)
+            if _nugget.EPS:
+                # the relative nugget of D_v^k f = a^T P: EPS a^T K_0 a, K_0 = prior
+                # covariance of the partials P (any kernel)
+                H = H + _nugget.EPS * prior
             terms = {"num": A, "den": H, "den_v": (S_rule, c_rule), "floor": floor}
             if noise is not None:
                 terms["den_const"] = float(noise)

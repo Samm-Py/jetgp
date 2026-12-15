@@ -2,6 +2,7 @@ import weakref
 import numpy as np
 from scipy.linalg import cho_solve, cho_factor
 from jetgp.chol_utils import inv_minus_outer_from_cholesky
+from jetgp import nugget
 from jetgp.full_degp import degp_utils as utils
 from line_profiler import profile
 import jetgp.utils as gen_utils
@@ -197,16 +198,10 @@ class Optimizer:
                 index=self.model.derivative_locations,
             )
         noise_var = (10 ** sigma_n) ** 2
+        nugget.add(K)
         K.flat[::K.shape[0] + 1] += noise_var
         K.flat[::K.shape[0] + 1] += self.model.sigma_data_sq_diag
-        
-        # Debug: check kernel matrix sparsity
-        # near_zero = np.sum(np.abs(K) < 1e-10)
-        # total = K.size
-        # sparsity = near_zero / total
-        # if sparsity > 0.5:
-        #     print(f"  WARNING: K is {sparsity*100:.1f}% sparse | ell={10**np.array(ell)} | sigma_n={10**sigma_n:.2e} | cond={np.linalg.cond(K.real):.2e}")
-        #     input('i')
+
         try:
             L, low = cho_factor(K, lower=True)
             alpha = cho_solve(
@@ -267,6 +262,8 @@ class Optimizer:
         kernel_type = self.model.kernel_type
         D           = len(diffs)
         sigma_n_sq  = (10.0 ** x0[-1]) ** 2
+        trace_W     = np.trace(W)       # the noise's gradient takes W, not the nugget's W~
+        nugget.weight_gradient(W)
 
         grad = np.zeros(len(x0))
         use_fast = self._kernel_plan is not None
@@ -344,7 +341,7 @@ class Optimizer:
         grad[-2] = _gc(oti.mul(2.0 * ln10, phi))
 
         # ── noise variance (common: dK/d log_sn = diag(2*ln10*σ_n²)) ────
-        grad[-1] = ln10 * sigma_n_sq * np.trace(W)
+        grad[-1] = ln10 * sigma_n_sq * trace_W
 
         # ── kernel-specific hyperparameter gradients ──────────────────────
 
@@ -669,6 +666,7 @@ class Optimizer:
                 self.model.flattened_der_indices, self.model.powers,
                 index=self.model.derivative_locations,
             )
+        nugget.add(K)
         K.flat[::K.shape[0] + 1] += sigma_n_sq
         K.flat[::K.shape[0] + 1] += self.model.sigma_data_sq_diag
 
@@ -716,6 +714,7 @@ class Optimizer:
                 self.model.flattened_der_indices, self.model.powers,
                 index=self.model.derivative_locations,
             )
+        nugget.add(K)
         K.flat[::K.shape[0] + 1] += sigma_n_sq
         K.flat[::K.shape[0] + 1] += self.model.sigma_data_sq_diag
 
