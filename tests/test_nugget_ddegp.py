@@ -37,7 +37,7 @@ def _points():
     return np.random.default_rng(0).uniform(0, 1, (N, D)) * SCALE
 
 
-def _model(kernel="SE", smooth=None, order=1):
+def _model(kernel="SE", smooth=None, order=1, kernel_type="anisotropic"):
     X = _points()
     r1, r2 = RAYS[:, 0], RAYS[:, 1]
     G = np.column_stack([3 * np.cos(3 * X[:, 0]) + 0.5 * X[:, 2],
@@ -57,7 +57,7 @@ def _model(kernel="SE", smooth=None, order=1):
         y = y + [np.einsum("i,nij,j->n", r1, H[pure], r1)[:, None],
                  np.einsum("i,nij,j->n", r1, H[mixed], r2)[:, None]]
     return ddegp(X, y, order, der, RAYS, derivative_locations=locs, normalize=True,
-                 kernel=kernel, kernel_type="anisotropic", smoothness_parameter=smooth)
+                 kernel=kernel, kernel_type=kernel_type, smoothness_parameter=smooth)
 
 
 @pytest.mark.parametrize("kernel, smooth, order, p", [

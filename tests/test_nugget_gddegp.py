@@ -11,6 +11,10 @@ nugget:
   covariances of the predict-based one;
 - adding directional observations must equal conditioning on them, and a direction's gain the
   IMSE reduction of that directional derivative.
+
+The adapter, adding and direction tests run for SE, RQ and SineExp, anisotropic and isotropic;
+the others use the anisotropic SE (``test_nugget_kernels.py`` has the gradient and the bound
+for every kernel).
 """
 import warnings
 
@@ -24,6 +28,7 @@ from jetgp.full_gddegp.gddegp import gddegp
 from jetgp.threads import limit_blas_threads
 
 warnings.filterwarnings("ignore")
+from nugget_kernels import CHEAP, SMOOTHNESS, point  # noqa: E402
 
 D, N = 2, 10
 SCALE = np.array([1.0, 10.0])                    # badly scaled inputs
@@ -41,7 +46,7 @@ def _points():
     return np.random.default_rng(0).uniform(0, 1, (N, D)) * SCALE
 
 
-def _model(kernel="SE", smooth=None, order=1):
+def _model(kernel="SE", smooth=None, order=1, kernel_type="anisotropic"):
     X = _points()
     rng = np.random.default_rng(1)
     G = np.column_stack([3 * np.cos(3 * X[:, 0]), -0.2 * np.sin(0.2 * X[:, 1])])
@@ -57,7 +62,7 @@ def _model(kernel="SE", smooth=None, order=1):
         locs = locs + [third]
         y = y + [rng.normal(size=(len(third), 1))]
     return gddegp(X, y, order, [R1, R2], der, derivative_locations=locs, normalize=True,
-                  kernel=kernel, kernel_type="anisotropic", smoothness_parameter=smooth)
+                  kernel=kernel, kernel_type=kernel_type, smoothness_parameter=smooth)
 
 
 @pytest.mark.parametrize("kernel, smooth, order, p", [
@@ -119,7 +124,8 @@ def test_predict_factors_the_same_matrix_as_training(set_eps):
     assert np.abs(np.ravel(mean_own) - np.ravel(mean_none)).max() > 1e-4
 
 
-def test_fast_adapter_matches_predict_adapter(set_eps):
+@pytest.mark.parametrize("kernel, kernel_type", CHEAP)
+def test_fast_adapter_matches_predict_adapter(set_eps, kernel, kernel_type):
     X = _points()
     rng = np.random.default_rng(5)
     R = rng.uniform(0, 1, (30, D)) * SCALE
@@ -130,8 +136,11 @@ def test_fast_adapter_matches_predict_adapter(set_eps):
               Observations.directional(X[[1]], v[:1]),
               Observations.directional(X[[3]], v[:1], order=2)]
 
+    kw = dict(kernel=kernel, smooth=SMOOTHNESS[kernel], kernel_type=kernel_type)
+    p = point(kernel, kernel_type, D)
+
     def covariances(adapter):
-        cross, within = adapter(_model(), P).cross_values(R, groups)
+        cross, within = adapter(_model(**kw), p).cross_values(R, groups)
         return cross + within
 
     set_eps(1e-2)
@@ -143,11 +152,13 @@ def test_fast_adapter_matches_predict_adapter(set_eps):
     assert max(np.abs(a - b).max() / np.abs(b).max() for a, b in zip(fast, plain)) > 1e-4
 
 
+@pytest.mark.parametrize("kernel, kernel_type", CHEAP)
 @pytest.mark.parametrize("eps", [1e-8, 1e-4])
-def test_add_equals_condition(set_eps, eps):
+def test_add_equals_condition(set_eps, eps, kernel, kernel_type):
     X = _points()
     rng = np.random.default_rng(3)
-    p = np.array([0.2, 0.1, 0.0, -6.0])
+    p = point(kernel, kernel_type, D, sigma_n=-6.0)
+    kw = dict(kernel=kernel, smooth=SMOOTHNESS[kernel], kernel_type=kernel_type)
     xn = np.array([[0.45, 5.5], [0.9, 2.0]])
     v = np.array([[0.6, 0.8], [1.0, -0.3]])
     w = np.array([[0.3, -1.0]])                   # a new direction at a training point
@@ -156,22 +167,24 @@ def test_add_equals_condition(set_eps, eps):
     probe = (Observations.value(rng.uniform(0, 1, (6, D)) * SCALE) + Observations.gradient(X[:2])
              + Observations.directional(xn[:1], v[1:], order=2))
     set_eps(eps)
-    post = Posterior(_model(), p)
+    post = Posterior(_model(**kw), p)
     added = post.add(obs, rng.normal(size=len(obs))).cov(probe)
     conditioned = post.condition(obs).cov(probe)
     scale = np.abs(conditioned).max()
     assert np.abs(added - conditioned).max() < 1e-10 * scale
     set_eps(0.0)
-    plain = Posterior(_model(), p).condition(obs).cov(probe)
+    plain = Posterior(_model(**kw), p).condition(obs).cov(probe)
     assert np.abs(added - plain).max() > 0.01 * eps * np.abs(plain).max()
 
 
+@pytest.mark.parametrize("kernel, kernel_type", CHEAP)
 @pytest.mark.parametrize("order", [1, 2])
-def test_direction_gain_equals_imse_reduction(set_eps, order):
+def test_direction_gain_equals_imse_reduction(set_eps, order, kernel, kernel_type):
     X = _points()
     rng = np.random.default_rng(4)
     set_eps(1e-3)
-    ref = Posterior(_model(), np.array([0.2, 0.1, 0.0, -2.0])).reference(
+    kw = dict(kernel=kernel, smooth=SMOOTHNESS[kernel], kernel_type=kernel_type)
+    ref = Posterior(_model(**kw), point(kernel, kernel_type, D, sigma_n=-2.0)).reference(
         rng.uniform(0, 1, (200, D)) * SCALE)
     dirs = rng.normal(size=(6, D))
     dirs /= np.linalg.norm(dirs, axis=1, keepdims=True)

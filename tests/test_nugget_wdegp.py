@@ -42,13 +42,13 @@ def set_eps(monkeypatch):
     return lambda value: monkeypatch.setattr(nugget, "EPS", value)
 
 
-def _model(kind="degp", kernel="SE", smooth=None, order=1):
+def _model(kind="degp", kernel="SE", smooth=None, order=1, kernel_type="anisotropic"):
     X = np.random.default_rng(0).uniform(0, 1, (N, D))
     f = (np.sin(3 * X[:, 0]) + np.cos(2 * X[:, 1]))[:, None]
     G = np.column_stack([3 * np.cos(3 * X[:, 0]), -2 * np.sin(2 * X[:, 1])])
     H = np.zeros((N, D, D))
     H[:, 0, 0], H[:, 1, 1] = -9 * np.sin(3 * X[:, 0]), -4 * np.cos(2 * X[:, 1])
-    kw = dict(normalize=True, kernel=kernel, kernel_type="anisotropic",
+    kw = dict(normalize=True, kernel=kernel, kernel_type=kernel_type,
               smoothness_parameter=smooth)
     if kind == "gddegp":                         # the gradient direction and the one across it
         r1 = G.T / np.linalg.norm(G, axis=1)
