@@ -2,6 +2,7 @@ import numpy as np
 from jetgp.threads import blas_limited
 from numpy.linalg import cholesky, solve
 import jetgp.utils as utils
+from jetgp import nugget
 from jetgp.kernel_funcs.kernel_funcs import KernelFactory, get_oti_module
 from jetgp.full_ddegp.optimizer import Optimizer
 from jetgp.full_ddegp import ddegp_utils
@@ -282,6 +283,7 @@ class ddegp:
                 self.flattened_der_indices, self.powers,
                 index=self.derivative_locations
             )
+            nugget.add(K)
             K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2 * self.noise_scale
             K += self.sigma_data ** 2
 

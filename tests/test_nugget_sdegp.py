@@ -1,15 +1,16 @@
 """The relative nugget K + EPS diag(K) (jetgp.nugget) in SDEGP's training.
 
-SDEGP trains on submodels (slices) and predicts and scores through a full DEGP or GDDEGP over
-every observation. Its own optimizer builds the submodel matrices of the 'degp' and 'ddegp'
-types; 'gddegp' trains through GDDEGP blocks. ``nugget.EPS`` is 0 for now, so these tests set
+SDEGP trains on submodels (slices) and predicts through a full DEGP, DDEGP or GDDEGP over
+every observation (and scores through the DEGP or GDDEGP). Its own optimizer builds the
+submodel matrices of the 'degp' and 'ddegp' types; 'gddegp' trains through GDDEGP blocks. ``nugget.EPS`` is 0 for now, so these tests set
 it for their duration (see ``test_nugget_degp.py``). With a nugget:
 
 - both gradient paths (``nll_and_grad``, ``nll_grad``) must match finite differences, for
   every submodel type;
 - every submodel matrix K_i must satisfy cond(D^-1/2 K_i D^-1/2) <= 1 + n_i / EPS at
   hyperparameters where it is numerically singular;
-- adding observations must equal conditioning on them (through the full model's adapter).
+- adding observations must equal conditioning on them (through the full model's adapter);
+- the 'ddegp' type must predict with the nugget too (through the full DDEGP).
 
 n = 24 points, m = 4 slices, normalize=True.
 """
@@ -21,6 +22,7 @@ import pytest
 import jetgp.sdegp.optimizer as sdegp_optimizer
 from jetgp import nugget
 from jetgp.active_learning import Observations, Posterior
+from jetgp.full_ddegp.ddegp import ddegp
 from jetgp.sdegp.sdegp import sdegp
 from jetgp.threads import limit_blas_threads
 
@@ -131,3 +133,21 @@ def test_add_equals_condition(set_eps, eps):
     set_eps(0.0)
     plain = Posterior(_model(), p).condition(obs).cov(probe)
     assert np.abs(added - plain).max() > 0.01 * eps * np.abs(plain).max()
+
+
+def test_ddegp_type_predicts_with_the_nugget(set_eps):
+    X = _points()
+    Xt = np.random.default_rng(2).uniform(0, 1, (7, D))
+    G = np.column_stack([3 * np.cos(3 * X[:, 0]), -2 * np.sin(2 * X[:, 1])])
+    y = [(np.sin(3 * X[:, 0]) + np.cos(2 * X[:, 1]))[:, None]] + [G @ DIRS[:, [j]] for j in (0, 1)]
+    set_eps(1e-2)
+    mean, var = _model("ddegp").predict(Xt, P, calc_cov=True)
+    # the DDEGP over every observation (test_nugget_ddegp.py: it factors training's matrix)
+    full = ddegp(X, y, 1, [[[[1, 1]], [[2, 1]]]], DIRS,
+                 derivative_locations=[list(range(N))] * 2, normalize=True)
+    mean_full, var_full = full.predict(Xt, P, calc_cov=True)
+    np.testing.assert_allclose(mean, mean_full, rtol=1e-12, atol=1e-14)
+    np.testing.assert_allclose(var, var_full, rtol=1e-12, atol=1e-14)
+    set_eps(0.0)
+    mean_none, _ = _model("ddegp").predict(Xt, P, calc_cov=True)
+    assert np.abs(np.ravel(mean) - np.ravel(mean_none)).max() > 1e-4     # measured 0.04
