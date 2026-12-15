@@ -1,7 +1,7 @@
 # JetGP status
 
 Last updated 2026-12-15 (noise floor: held-out check read and passed; the relative nugget ships
-alone, switched off first, one model per PR; DEGP and GDDEGP merged, SDEGP open as #82).
+alone, switched off first, one model per PR; DEGP, GDDEGP and SDEGP merged, DDEGP open as #84).
 History lives in git, the PR descriptions and earlier versions of this file; this file is where
 things stand now.
 
@@ -24,9 +24,10 @@ things stand now.
   factorizes in 48 of 48 cases up to 4020 rows (DEGP orders 1-2, Matern, GDDEGP; 15 of 48
   without), and the bound's worst case up to 8000 rows in plain numpy.
 - **Shipping**: `jetgp/nugget.py` with `EPS = 0` (nothing changes yet). DEGP and the shared
-  active-learning rules merged (#79); GDDEGP merged (#80); SDEGP's training open (#82).
-  Every PR: bitwise main at `EPS = 0`; tests that switch the nugget on; each nugget line's
-  removal fails a test.
+  active-learning rules merged (#79); GDDEGP merged (#80); SDEGP's training merged (#82);
+  DDEGP open (#84). Every PR: bitwise main at `EPS = 0`; tests that switch the nugget on; each
+  nugget line's removal fails a test (from #84 on, also each line placed on the wrong side of
+  the noise: a gradient case with noise as large as the nugget sees it).
 
 ## Decisions (recent; older ones in git history of this file and the design records)
 
@@ -49,9 +50,11 @@ things stand now.
 ## Open (in this order)
 
 1. **Nugget, the remaining PRs** (plan and evidence in the study README):
-   - PR 3, SDEGP training: #82, open (629 tests pass).
-   - PR 4, DDEGP (new work: likelihood, gradient, predict; 'ddegp' SDEGP predicts through it).
-   - PR 5, WDEGP (new work; `wdegp_utils.determine_weights` solves K without a nugget).
+   - PR 4, DDEGP: #84, open (641 tests pass; likelihood, both gradients, predict; the 'ddegp'
+     SDEGP now predicts with the nugget). Baseline and comparison:
+     `check_nugget_ddegp.py --compare` in the study folder (bitwise only at equal BLAS limits).
+   - PR 5, WDEGP (new work; `wdegp_utils.determine_weights` solves K without a nugget; its
+     'ddegp' full model is a DDEGP, which has the nugget since #84).
    - PR 6, the switch: `EPS = 1e-12`. Before it: nugget-on tests for isotropic kernels, RQ and
      SineExp (so far SE and Matern 5/2, anisotropic, orders 1-2); both suites and the docs build
      with the nugget on; the docs section (conditioning, observation noise, the noise-free
@@ -66,14 +69,16 @@ things stand now.
 5. **A better optimizer** (JADE start dependence; L-BFGS stuck when K fails Cholesky). New
    evidence 12-15: on camel_mixed the likelihood has two modes (sigma_f ~10^0.5, poor fit;
    sigma_f 10^3.3-10^4.2, RMSE ~100x lower), and which retrain finds the second depends on the
-   PSO seed.
+   PSO seed. Also 12-15: on DDEGP (30-38 rows, PSO pop 100, 15 generations) a rounding-level
+   change (BLAS limit 8 vs 1, <= 3e-13 relative) moves the optimum: RQ by 1.7 in one log10
+   hyperparameter, Matern's NLL by 0.78.
 6. **Front-facing docs**: SDEGP API page, README items (pinned).
 7. **Observation Noise page** (all models), `sigma_data` units-invariance test (#16); the
    conditioning section of PR 6 belongs with it.
 
 ## Waiting on someone
 
-- **Sammie**: merge #82.
+- **Sammie**: merge #84.
 - **Kanran**: does she reuse or warm-start hyperparameters after rebuilding with `normalize=True`? If
   yes, that is the likely cause of her poor hyperparameter updates (`add` / `normalization=` fix it);
   if no, the other suspects remain (#49, #50 directional noise with normalization; WDEGP #52, #53).
