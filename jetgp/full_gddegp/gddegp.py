@@ -6,6 +6,7 @@ from jetgp.full_gddegp.optimizer import Optimizer
 from jetgp.full_gddegp import gddegp_utils
 from jetgp.full_gddegp.structured import TrainingStructure
 from scipy.linalg import cho_solve, cho_factor, solve_triangular
+from jetgp import nugget
 import warnings
 
 def check_ray_locations(flattened_der_indices, derivative_locations, n_ray_types, where=""):
@@ -446,6 +447,7 @@ class gddegp:
                 self.flattened_der_indices,
                 index=self.derivative_locations
             )
+            nugget.add(K)
             K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2 * self.noise_scale
             K += self.sigma_data ** 2
             self.K_train = K

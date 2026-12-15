@@ -5,6 +5,7 @@ from jetgp.full_gddegp import gddegp_utils as utils
 import jetgp.utils as gen_utils
 from scipy.linalg import cho_solve, cho_factor
 from jetgp.chol_utils import inv_minus_outer_from_cholesky
+from jetgp import nugget
 from jetgp.hyperparameter_optimizers import OPTIMIZERS
 from line_profiler import profile
 from jetgp.utils import matern_kernel_grad_builder, matern_from_sqdist
@@ -195,6 +196,7 @@ class Optimizer:
             deriv_order = 2 * self.model.n_order
             phi_exp = self._expand_derivs(phi, n_bases, deriv_order)
         K = self._build_K(phi_exp, phi, n_bases)
+        nugget.add(K)
         K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2 * self.model.noise_scale
         K.flat[::K.shape[0] + 1] += self.model.sigma_data_sq_diag
 
@@ -261,6 +263,7 @@ class Optimizer:
             phi_exp = self._expand_derivs(phi, n_bases, deriv_order)
 
         K = self._build_K(phi_exp, phi, n_bases)
+        nugget.add(K)
         K.flat[::K.shape[0] + 1] += sigma_n_sq * self.model.noise_scale
         K += self.model.sigma_data ** 2
 
@@ -272,6 +275,9 @@ class Optimizer:
         except Exception:
             self._failed = True
             return np.zeros(len(x0))
+        # the noise's gradient takes W; the kernel's take the nugget's W~
+        noise_grad = ln10 * sigma_n_sq * np.dot(np.diagonal(W), self.model.noise_scale)
+        nugget.weight_gradient(W)
 
         grad = np.zeros(len(x0))
         use_fast = self._kernel_plan is not None
@@ -324,7 +330,7 @@ class Optimizer:
                 return 0.5 * np.vdot(W, dK)
 
         grad[-2] = _gc(oti.mul(2.0 * ln10, phi))
-        grad[-1] = ln10 * sigma_n_sq * np.dot(np.diagonal(W), self.model.noise_scale)
+        grad[-1] = noise_grad
 
         if kernel == 'SE':
             if kernel_type == 'anisotropic':
@@ -520,6 +526,7 @@ class Optimizer:
             phi_exp = self._expand_derivs(phi, n_bases, deriv_order)
 
         K = self._build_K(phi_exp, phi, n_bases)
+        nugget.add(K)
         K.flat[::K.shape[0] + 1] += sigma_n_sq * self.model.noise_scale
         K += self.model.sigma_data ** 2
 
@@ -538,6 +545,9 @@ class Optimizer:
         except Exception:
             self._failed = True
             return 1e6, np.zeros(len(x0))
+        # the noise's gradient takes W; the kernel's take the nugget's W~
+        noise_grad = ln10 * sigma_n_sq * np.dot(np.diagonal(W), self.model.noise_scale)
+        nugget.weight_gradient(W)
 
         # Cache for fast prediction (reused by gddegp.predict)
         self.model._cached_L = L
@@ -616,7 +626,7 @@ class Optimizer:
                 return 0.5 * np.vdot(W, dK)
 
         grad[-2] = _gc(oti.mul(2.0 * ln10, phi))
-        grad[-1] = ln10 * sigma_n_sq * np.dot(np.diagonal(W), self.model.noise_scale)
+        grad[-1] = noise_grad
 
         if kernel == 'SE' and G_struct is not None:
             if kernel_type == 'anisotropic':

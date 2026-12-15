@@ -7,8 +7,8 @@ number is at most 1 + n / EPS for n rows, whatever the hyperparameters and whate
 value and derivative rows. The noise hyperparameter is fitted as before; the nugget is what
 keeps K factorizable when training drives the noise to its lower bound.
 
-EPS = 0 (the current value) leaves every model unchanged. Applied by: DEGP (likelihood,
-gradient, prediction) and the active-learning rules for new observations.
+EPS = 0 (the current value) leaves every model unchanged. Applied by: DEGP and GDDEGP
+(likelihood, gradient, prediction) and the active-learning rules for new observations.
 
 Models read EPS when they build K, so set it before training: factors cached at the old value
 (a model's after training, a Posterior's) are not rebuilt.
