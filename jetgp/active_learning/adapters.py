@@ -527,6 +527,7 @@ class FastGDDEGPAdapter(_FastScoring, GDDEGPAdapter):
                 nb, phi_exp = m.n_bases, phi.get_all_derivs(m.n_bases, 2 * m.n_order)
             K = gddegp_utils.rbf_kernel(phi, phi_exp, m.n_order, nb, m.flattened_der_indices,
                                         index=m.derivative_locations)
+            _nugget.add(K)
             K.flat[::K.shape[0] + 1] += (10.0 ** sn) ** 2 * m.noise_scale
             K += m.sigma_data ** 2
             self._factor = cho_factor(K, lower=True)
