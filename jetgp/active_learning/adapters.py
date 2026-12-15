@@ -22,7 +22,8 @@ from scipy.linalg import cho_factor, solve_triangular
 
 import jetgp.utils as utils
 from jetgp.active_learning.directions import direction_coefficients, order_alphas
-from jetgp.active_learning.observations import spec_from_alpha
+from jetgp.active_learning.observations import Observations, spec_from_alpha
+from jetgp import nugget as _nugget
 
 # Noise standard deviation (log10, normalized units) that makes the training data irrelevant:
 # with K + 1e16 I, the data term K_s^T (K + 1e16 I)^-1 K_s is ~1e-16 of the prior, so predict
@@ -222,6 +223,27 @@ class PredictAdapter:
             start = stop
         return cross, within
 
+    def prior_variances(self, a):
+        """
+        Prior variance of each observation in a (original units, noise excluded): c^T K_0 c
+        for its coefficients c over the partials, K_0 their prior covariance at one point
+        (stationary kernels: the same at every point; cached per set of partials).
+        """
+        alphas = sorted({al for functional in a.functionals for al in functional})
+        cache = self.__dict__.setdefault('_prior_partials_cache', {})
+        key = tuple(alphas)
+        if key not in cache:
+            x = np.zeros((1, self.d))
+            P = Observations(np.repeat(x, len(alphas), axis=0), [{al: 1.0} for al in alphas],
+                             [str(al) for al in alphas], np.full(len(alphas), np.nan))
+            cache[key] = self.cov(P, P, prior=True)
+        index = {al: j for j, al in enumerate(alphas)}
+        C = np.zeros((len(a), len(alphas)))
+        for r, functional in enumerate(a.functionals):
+            for al, c in functional.items():
+                C[r, index[al]] += c
+        return np.einsum('ij,jk,ik->i', C, cache[key], C)
+
     def noise_rule(self):
         """(c, S): the model's noise of ``prod_t D_{v_t}^{a_t} f`` is
         ``c * prod_t (v_t^T diag(S) v_t)^{a_t}`` in original units (c = nugget sigma_y^2,
@@ -246,6 +268,13 @@ class PredictAdapter:
         c, S = self.noise_rule()
         known = np.array(a.noise, dtype=float)
         out = np.where(np.isnan(known), 0.0, known)
+        if _nugget.EPS:
+            # DEGP and GDDEGP store each observation as one row of K (a partial, or a
+            # derivative along rays, times a constant), and K + EPS diag(K) gives that row EPS
+            # x its prior variance: in any units, EPS x the observation's prior variance.
+            # Observations a model cannot store (DEGP: directional derivatives) get the same,
+            # as one row would, so condition and best_direction agree.
+            out += _nugget.EPS * self.prior_variances(a)
         for r, functional in enumerate(a.functionals):
             factors = a.factors[r]
             if factors is not None:
@@ -646,6 +675,7 @@ class FastDEGPAdapter(_FastScoring, PredictAdapter):
             K = degp_utils.rbf_kernel(phi, phi_exp, m.n_order, m.n_bases,
                                       m.flattened_der_indices, m.powers,
                                       index=m.derivative_locations)
+            _nugget.add(K)
             K.flat[::K.shape[0] + 1] += (10.0 ** sn) ** 2
             K += m.sigma_data ** 2
             self._factor = cho_factor(K, lower=True)
