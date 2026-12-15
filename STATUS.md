@@ -2,7 +2,7 @@
 
 Last updated 2026-12-15 (noise floor: held-out check read and passed; the relative nugget ships
 alone, switched off first; the plumbing is merged for all five models, #79-#86, and so are
-the kernel tests for the switch, #88).
+the kernel tests for the switch, #88; the Matern builder cache is merged too, #90).
 History lives in git, the PR descriptions and earlier versions of this file; this file is where
 things stand now.
 
@@ -59,6 +59,11 @@ things stand now.
   2e14-2e19); the weights are then rounding error (entries up to 310). With the nugget the
   weighted RMSE is lower in 10 of 10 trained cases with n >= 40 (2.6x-1240x) and equal to
   three digits in 16 cases with n <= 20. Not a held-out test, SE only (study README).
+- (12-15) **Matern needs nu > n_order, and the constructors refuse anything else.** Found by
+  the cache's baseline: `smoothness_parameter=1` (nu = 1.5) is accepted at order 2 in DEGP,
+  DDEGP, GDDEGP and WDEGP 'degp', both kernel types, although the process has no second
+  derivative: K never factorizes, training returns the 1e6 penalty and predict falls back to
+  `np.linalg.solve` with a printed warning. nu = 2.5 and 3.5 are fine at order 2.
 
 ## Open (in this order)
 
@@ -69,11 +74,16 @@ things stand now.
      nugget on; the docs section (conditioning, observation noise, the noise-free finding, how
      to set `EPS = 0`). Baselines and comparison for DDEGP and WDEGP: `check_nugget_ddegp.py` /
      `check_nugget_wdegp.py --compare` in the study folder (bitwise only at equal BLAS limits).
-   - Separate small PR: cache the two Matern builders (`matern_kernel_builder`,
-     `matern_kernel_grad_builder`: ~0.7 s of sympy per call, once per kernel function, per
-     slice in SDEGP). Checked 12-15 with a monkeypatched `lru_cache`, 14 models: construction +
-     first gradient 75.9 s -> 0.3 s, results bitwise equal. Then Matern can join every kernel
-     row of the nugget tests (now one kind per model, none in the active-learning rows).
+   - The Matern builder cache: #90, merged (`lru_cache` on `matern_kernel_builder` and
+     `matern_kernel_grad_builder`, ~0.7 s of sympy per call before). 78 Matern models:
+     construction 78.9 s -> 6.5 s, first gradient 73.2 s -> 9.1 s, 0 of 400 entries differ from
+     main; quiet machine: `tests/` 226.7 s -> 76.3 s, `unit_tests` 99.1 s -> 38.4 s (CLAUDE.md's
+     times corrected there). Then, a small tests PR: Matern in every kernel row of the nugget
+     tests (now one kind per model, none in the active-learning rows).
+   - Small fix PR (decision 12-15): the constructors refuse Matern with nu <= n_order. The
+     natural place is `KernelFactory` (it has `n_order` and the smoothness); check what the
+     active-learning adapters do when they build a higher-order kernel for a model
+     (`best_direction(order=2)` on a Matern 3/2 model), and order 1 with nu = 0.5.
    - Separate small PR: one failure flag on every optimizer (DEGP and DDEGP signal a failed
      factorization only by returning exactly 1e6; GDDEGP and SDEGP set `_failed`; WDEGP adds 1e6).
      Found 12-15, for this PR: SDEGP's `|NLL_i| > 1e8` guard trips on a real NLL (SE, long
@@ -121,7 +131,8 @@ things stand now.
   1e6 failure penalty; SDEGP's optimizer counts |NLL_i| > 1e8 as a failure, which a real NLL
   passes (verified 12-15: Open item 1, the failure-flag PR); the scope probe did not cover
   SDEGP's submodel matrices, DDEGP or WDEGP.
-- **Crashes and bugs**: GDDEGP with `rays_list=None` and `normalize=True` crashes in the constructor;
+- **Crashes and bugs**: Matern with nu <= n_order is accepted (Open item 1: the fix PR);
+  GDDEGP with `rays_list=None` and `normalize=True` crashes in the constructor;
   GDDEGP with `n_order=0`, `der_indices=[]` leaves `derivative_locations` None; DDEGP cannot predict
   with `n_order=0`; DEGP `n_order=0` with `derivative_locations=None` crashes in training; DEGP does
   not check derivative data lengths against `derivative_locations`; WDEGP `n_order=0` with several
@@ -144,8 +155,7 @@ things stand now.
   `determine_weights` is three identical copies (`wdegp_utils`, `wddegp_utils`,
   `wgddegp_utils`): one shared function; the `SI` kernel has a branch in the factory and in
   every optimizer's gradient but no test and no docs page (test and document it, or remove
-  it); re-time `tests/` on a quiet machine and correct CLAUDE.md's "~2-3 min" (12-15, with
-  other jobs running: 4.5 min without the nugget files, 10 min with; those files alone 77 s).
+  it).
 
 ## Parked
 
