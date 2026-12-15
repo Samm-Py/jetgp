@@ -15,6 +15,7 @@ from jetgp.threads import blas_limited
 from numpy.linalg import cholesky
 from scipy.linalg import cho_solve, cho_factor, solve_triangular
 import jetgp.utils as utils
+from jetgp import nugget
 from jetgp.kernel_funcs.kernel_funcs import KernelFactory, get_oti_module
 
 
@@ -990,6 +991,7 @@ class wdegp:
                 self.flattened_der_indices[i], self.powers[i],
                 index=self.derivative_locations[i]
             )
+            nugget.add(K)
             K.flat[::K.shape[0] + 1] += (10 ** sigma_n) ** 2 * (
                 1.0 if self.submodel_noise_scale is None else self.submodel_noise_scale[i])
             if self.submodel_noise_sq is not None:
