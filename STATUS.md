@@ -1,7 +1,7 @@
 # JetGP status
 
 Last updated 2026-12-15 (noise floor: held-out check read and passed; the relative nugget ships
-alone, switched off first, one model per PR; DEGP merged, GDDEGP open, SDEGP ready locally).
+alone, switched off first, one model per PR; DEGP and GDDEGP merged, SDEGP open as #82).
 History lives in git, the PR descriptions and earlier versions of this file; this file is where
 things stand now.
 
@@ -24,8 +24,7 @@ things stand now.
   factorizes in 48 of 48 cases up to 4020 rows (DEGP orders 1-2, Matern, GDDEGP; 15 of 48
   without), and the bound's worst case up to 8000 rows in plain numpy.
 - **Shipping**: `jetgp/nugget.py` with `EPS = 0` (nothing changes yet). DEGP and the shared
-  active-learning rules merged (#79); GDDEGP open (#80); SDEGP committed on the local branch
-  `fix/nugget-sdegp` (on top of #80's branch: rebase onto main and open once #80 is merged).
+  active-learning rules merged (#79); GDDEGP merged (#80); SDEGP's training open (#82).
   Every PR: bitwise main at `EPS = 0`; tests that switch the nugget on; each nugget line's
   removal fails a test.
 
@@ -50,7 +49,7 @@ things stand now.
 ## Open (in this order)
 
 1. **Nugget, the remaining PRs** (plan and evidence in the study README):
-   - PR 3, SDEGP training: ready on `fix/nugget-sdegp` (629 tests pass); open after #80.
+   - PR 3, SDEGP training: #82, open (629 tests pass).
    - PR 4, DDEGP (new work: likelihood, gradient, predict; 'ddegp' SDEGP predicts through it).
    - PR 5, WDEGP (new work; `wdegp_utils.determine_weights` solves K without a nugget).
    - PR 6, the switch: `EPS = 1e-12`. Before it: nugget-on tests for isotropic kernels, RQ and
@@ -74,7 +73,7 @@ things stand now.
 
 ## Waiting on someone
 
-- **Sammie**: merge #80.
+- **Sammie**: merge #82.
 - **Kanran**: does she reuse or warm-start hyperparameters after rebuilding with `normalize=True`? If
   yes, that is the likely cause of her poor hyperparameter updates (`add` / `normalization=` fix it);
   if no, the other suspects remain (#49, #50 directional noise with normalization; WDEGP #52, #53).
