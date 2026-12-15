@@ -9,7 +9,9 @@ it for their duration (see ``test_nugget_degp.py``). With a nugget:
   every submodel type;
 - every submodel matrix K_i must satisfy cond(D^-1/2 K_i D^-1/2) <= 1 + n_i / EPS at
   hyperparameters where it is numerically singular;
-- adding observations must equal conditioning on them (through the full model's adapter);
+- adding observations must equal conditioning on them (through the full model's adapter),
+  for SE, RQ and SineExp, anisotropic and isotropic (the other tests use the anisotropic SE;
+  ``test_nugget_kernels.py`` has the gradient and the bound for every kernel);
 - the 'ddegp' type must predict with the nugget too (through the full DDEGP).
 
 n = 24 points, m = 4 slices, normalize=True.
@@ -27,6 +29,7 @@ from jetgp.sdegp.sdegp import sdegp
 from jetgp.threads import limit_blas_threads
 
 warnings.filterwarnings("ignore")
+from nugget_kernels import CHEAP, SMOOTHNESS, point  # noqa: E402
 
 D, N, M = 2, 24, 4
 P = np.array([0.2, 0.1, 0.0, -3.0])              # log10: two length parameters, sigma_f, sigma_n
@@ -43,11 +46,11 @@ def _points():
     return np.random.default_rng(0).uniform(0, 1, (N, D))
 
 
-def _model(kind="degp", kernel="SE", smooth=None):
+def _model(kind="degp", kernel="SE", smooth=None, kernel_type="anisotropic"):
     X = _points()
     f = (np.sin(3 * X[:, 0]) + np.cos(2 * X[:, 1]))[:, None]
     G = np.column_stack([3 * np.cos(3 * X[:, 0]), -2 * np.sin(2 * X[:, 1])])
-    kw = dict(normalize=True, kernel=kernel, kernel_type="anisotropic",
+    kw = dict(normalize=True, kernel=kernel, kernel_type=kernel_type,
               smoothness_parameter=smooth, partition_seed=3)
     if kind == "degp":
         return sdegp(X, [f, G[:, :1], G[:, 1:]], 1, M, **kw)
@@ -113,17 +116,19 @@ def test_every_submodel_stays_under_the_bound(set_eps, monkeypatch, eps, kind):
     assert worst > 1e-3                           # and the point really is near singular
 
 
+@pytest.mark.parametrize("kernel, kernel_type", CHEAP)
 @pytest.mark.parametrize("eps", [1e-8, 1e-4])
-def test_add_equals_condition(set_eps, eps):
+def test_add_equals_condition(set_eps, eps, kernel, kernel_type):
     X = _points()
     rng = np.random.default_rng(3)
-    p = np.array([0.2, 0.1, 0.0, -6.0])
+    p = point(kernel, kernel_type, D, sigma_n=-6.0)
+    kw = dict(kernel=kernel, smooth=SMOOTHNESS[kernel], kernel_type=kernel_type)
     xn = np.array([[0.5, 0.45], [0.95, 0.1]])
     obs = (Observations.value(xn) + Observations.gradient(xn[:1])
            + Observations.partial(X[:1], [[1, 2]]))
     probe = Observations.value(rng.uniform(0, 1, (6, D))) + Observations.gradient(X[:2])
     set_eps(eps)
-    post = Posterior(_model(), p)
+    post = Posterior(_model("degp", **kw), p)
     added = post.add(obs, rng.normal(size=len(obs))).cov(probe)
     conditioned = post.condition(obs).cov(probe)
     scale = np.abs(conditioned).max()
@@ -131,7 +136,7 @@ def test_add_equals_condition(set_eps, eps):
     # the nugget in a new observation's noise the two differ by more than 1e-3
     assert np.abs(added - conditioned).max() < 1e-7 * scale
     set_eps(0.0)
-    plain = Posterior(_model(), p).condition(obs).cov(probe)
+    plain = Posterior(_model("degp", **kw), p).condition(obs).cov(probe)
     assert np.abs(added - plain).max() > 0.01 * eps * np.abs(plain).max()
 
 
