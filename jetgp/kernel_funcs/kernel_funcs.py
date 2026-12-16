@@ -787,7 +787,9 @@ class KernelFactory:
             self._add_bounds([(-1, 5), sigma_n_bound])
             return self.se_kernel_anisotropic
         elif kernel == "RQ":
-            self._add_bounds([(-1, 5), (-1, 5), sigma_n_bound])
+            # alpha (first pair) up to 1e3: pow(1 + s / (2 alpha), -alpha) rounds K by about
+            # alpha x 1.1e-16 relative, which has to stay below the nugget (jetgp.nugget)
+            self._add_bounds([(-1, 3), (-1, 5), sigma_n_bound])
             return self.rq_kernel_anisotropic
         elif kernel == "SineExp":
             self._add_bounds([(0.0, 5)] * self.dim + [(-1, 5), sigma_n_bound])
