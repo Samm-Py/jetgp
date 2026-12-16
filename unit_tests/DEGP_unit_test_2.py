@@ -9,6 +9,7 @@ derivatives for f(x,y) = sin(x)cos(y).
 import unittest
 import numpy as np
 from jetgp.full_degp.degp import degp
+import jetgp.nugget as nugget
 import sys
 
 class TestDEGP2DSecondOrderV2(unittest.TestCase):
@@ -81,6 +82,12 @@ class TestDEGP2DSecondOrderV2(unittest.TestCase):
         )
         
         cls.n_train = len(cls.X_train)
+        # A training value carries the fitted noise plus the relative nugget (jetgp.nugget: EPS
+        # times its prior variance), and its residual's standard deviation is at most that
+        # noise's: sqrt(EPS sigma_f^2 + sigma_n^2) with normalize=False. Three of them are
+        # allowed, and never less than the tolerances from before the nugget.
+        sigma_f, sigma_n = 10.0 ** cls.params[-2], 10.0 ** cls.params[-1]
+        cls.value_noise = 3 * np.sqrt(nugget.EPS * sigma_f ** 2 + sigma_n ** 2)
     
     def test_training_data_shape(self):
         """Test that training data has correct shape."""
@@ -98,12 +105,12 @@ class TestDEGP2DSecondOrderV2(unittest.TestCase):
         abs_error = np.abs(y_func_pred - self.y_func)
         max_error = np.max(abs_error)
         
-        self.assertLess(max_error, 1e-6,
+        self.assertLess(max_error, max(1e-6, self.value_noise),
                        f"Function interpolation error too large: {max_error}")
         
         # Also check mean error
         mean_error = np.mean(abs_error)
-        self.assertLess(mean_error, 1e-7,
+        self.assertLess(mean_error, max(1e-7, self.value_noise),
                        f"Mean function interpolation error too large: {mean_error}")
     
     def test_first_derivative_x_interpolation(self):

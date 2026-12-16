@@ -2,8 +2,9 @@
 
 SDEGP trains on submodels (slices) and predicts through a full DEGP, DDEGP or GDDEGP over
 every observation (and scores through the DEGP or GDDEGP). Its own optimizer builds the
-submodel matrices of the 'degp' and 'ddegp' types; 'gddegp' trains through GDDEGP blocks. ``nugget.EPS`` is 0 for now, so these tests set
-it for their duration (see ``test_nugget_degp.py``). With a nugget:
+submodel matrices of the 'degp' and 'ddegp' types; 'gddegp' trains through GDDEGP blocks.
+These tests set ``nugget.EPS`` themselves for their duration (see ``test_nugget_degp.py``).
+With a nugget:
 
 - both gradient paths (``nll_and_grad``, ``nll_grad``) must match finite differences, for
   every submodel type;

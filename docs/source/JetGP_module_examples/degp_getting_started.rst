@@ -138,7 +138,7 @@ Step 6: Validate predictions at training points
    print("Absolute error (derivative) at training points:", abs_error_deriv)
 
 **Explanation:**  
-We first check predictions at training points to ensure that the DEGP model exactly interpolates function values and derivatives, as expected for noiseless training data. The output has shape ``[n_derivatives + 1, n_points]`` where row 0 contains function predictions and subsequent rows contain derivative predictions.
+We first check predictions at training points to ensure that the DEGP model interpolates function values and derivatives to within the relative nugget, as expected for noiseless training data. JetGP adds a small relative nugget to the kernel matrix to keep it well conditioned, so a model reproduces each training value and derivative to about a millionth of its prior standard deviation, not exactly (see :ref:`the relative nugget <relative_nugget>`). The output has shape ``[n_derivatives + 1, n_points]`` where row 0 contains function predictions and subsequent rows contain derivative predictions.
 
 ---
 
@@ -186,7 +186,7 @@ Summary
 ~~~~~~~
 This example demonstrates **first-order DEGP** on a 1D function. By incorporating derivative information at training points, the GP achieves:
 
-- Exact interpolation of both function values and slopes at training locations
+- Interpolation of both function values and slopes at training locations, to within the relative nugget
 - Improved accuracy between training points
 - Better extrapolation behavior near boundaries
 
@@ -508,7 +508,7 @@ Step 7: Compute absolute errors
    print("Absolute error (deriv y) at training points:", abs_error_dy)
 
 **Explanation:**  
-Verification that the model exactly interpolates training data.
+Verification that the model interpolates training data to within the relative nugget.
 
 ---
 

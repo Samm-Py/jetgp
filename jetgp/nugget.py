@@ -7,7 +7,9 @@ number is at most 1 + n / EPS for n rows, whatever the hyperparameters and whate
 value and derivative rows. The noise hyperparameter is fitted as before; the nugget is what
 keeps K factorizable when training drives the noise to its lower bound.
 
-EPS = 0 (the current value) leaves every model unchanged. Applied by: DEGP, DDEGP and GDDEGP
+EPS = 0 switches the nugget off and leaves every model as it was without it. With the nugget,
+training values are reproduced to about its noise standard deviation, sqrt(EPS) sigma_f in the
+data's units, not exactly. Applied by: DEGP, DDEGP and GDDEGP
 (likelihood, gradient, prediction), SDEGP (every submodel's K in training; it predicts
 through a full DEGP, DDEGP or GDDEGP), WDEGP (every submodel's K in training and prediction,
 and the K of its interpolation weights) and the active-learning rules for new observations.
@@ -16,7 +18,7 @@ Models read EPS when they build K, so set it before training: factors cached at 
 (a model's after training, a Posterior's) are not rebuilt.
 """
 
-EPS = 0.0
+EPS = 1e-12
 
 
 def add(K):

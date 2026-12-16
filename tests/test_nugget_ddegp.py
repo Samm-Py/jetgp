@@ -1,6 +1,6 @@
 """The relative nugget K + EPS diag(K) (jetgp.nugget) in DDEGP.
 
-``nugget.EPS`` is 0 for now, so these tests set it for their duration (see
+These tests set ``nugget.EPS`` themselves for their duration (see
 ``test_nugget_degp.py``). The model: d = 3 with two global rays that are neither unit length
 nor orthogonal (so ``noise_scale`` is not 1), the second ray's derivative at half the points,
 normalize=True, badly scaled inputs (x2 in [0, 10]). With a nugget:

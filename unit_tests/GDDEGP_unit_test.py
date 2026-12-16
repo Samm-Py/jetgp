@@ -12,6 +12,7 @@ import numpy as np
 import sympy as sp
 from jetgp.full_gddegp.gddegp import gddegp
 from scipy.stats import qmc
+import jetgp.nugget as nugget
 import jetgp.utils
 import warnings
 from unittest.mock import patch
@@ -185,6 +186,14 @@ class TestGDDEGPBraninGradientAligned(unittest.TestCase):
             cls.X_train, cls.params, rays_predict = [cls.rays_array], calc_cov=True, return_deriv=True, derivs_to_predict = derivs_to_predict
         )
         cls.N = cls.num_training_pts
+        # A training value carries the fitted noise plus the relative nugget (jetgp.nugget: EPS
+        # times its prior variance), and its residual's standard deviation is at most that
+        # noise's: sigma_y sqrt(EPS sigma_f^2 + sigma_n^2) in the data's units. Three of them
+        # are allowed, and never less than the 1e-2 from before the nugget. Here training
+        # inflates sigma_f to about 650 sigma_y: one is 4e-2, on values up to 222.
+        sigma_f, sigma_n = 10.0 ** cls.params[-2], 10.0 ** cls.params[-1]
+        cls.value_tol = max(1e-2, 3 * float(np.ravel(cls.model.sigma_y)[0])
+                            * np.sqrt(nugget.EPS * sigma_f ** 2 + sigma_n ** 2))
 
     def test_configuration(self):
         """Verify model configuration is correct."""
@@ -233,7 +242,7 @@ class TestGDDEGPBraninGradientAligned(unittest.TestCase):
         max_err = np.max(abs_err)
         mean_err = np.mean(abs_err)
 
-        self.assertLess(max_err, 1e-2, f"Function max error too large: {max_err}")
+        self.assertLess(max_err, self.value_tol, f"Function max error too large: {max_err}")
         self.assertLess(mean_err, 1e-2, f"Function mean error too large: {mean_err}")
 
     def test_directional_derivative_interpolation(self):
@@ -337,7 +346,7 @@ class TestGDDEGPBraninGradientAligned(unittest.TestCase):
         abs_error = np.abs(y_func_pred - self.y_func.flatten())
         max_error = np.max(abs_error)
         
-        self.assertLess(max_error, 1e-2,
+        self.assertLess(max_error, self.value_tol,
                        f"Function interpolation error with default rays: {max_error}")
         
         # The derivative prediction should correspond to df/dx (first coordinate axis)
@@ -487,7 +496,7 @@ class TestGDDEGPBraninGradientAligned(unittest.TestCase):
         abs_error = np.abs(y_func_pred - self.y_func.flatten())
         max_error = np.max(abs_error)
         
-        self.assertLess(max_error, 1e-2,
+        self.assertLess(max_error, self.value_tol,
                        f"Function interpolation error (no deriv): {max_error}")
         
         # Variance at training points should be small (interpolation)
@@ -516,7 +525,7 @@ class TestGDDEGPBraninGradientAligned(unittest.TestCase):
         abs_error = np.abs(y_func_pred - self.y_func.flatten())
         max_error = np.max(abs_error)
         
-        self.assertLess(max_error, 1e-2,
+        self.assertLess(max_error, self.value_tol,
                        f"Function interpolation error (no deriv, no cov): {max_error}")
 
     def test_predict_with_deriv_no_cov(self):
@@ -542,7 +551,7 @@ class TestGDDEGPBraninGradientAligned(unittest.TestCase):
         abs_error = np.abs(y_func_pred - self.y_func.flatten())
         max_error = np.max(abs_error)
         
-        self.assertLess(max_error, 1e-2,
+        self.assertLess(max_error, self.value_tol,
                        f"Function interpolation error (with deriv, no cov): {max_error}")
 
     def test_comprehensive_summary(self):
@@ -563,7 +572,7 @@ class TestGDDEGPBraninGradientAligned(unittest.TestCase):
         print("-" * 80)
         max_func_err = np.max(func_err)
         mean_func_err = np.mean(func_err)
-        passed = max_func_err < 1e-2
+        passed = max_func_err < self.value_tol
         all_tests_passed = all_tests_passed and passed
         status = "✓ PASS" if passed else "✗ FAIL"
         print(f"{status} | Function values | Max: {max_func_err:.2e} | Mean: {mean_func_err:.2e}")

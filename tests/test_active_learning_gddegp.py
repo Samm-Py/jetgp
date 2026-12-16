@@ -12,6 +12,7 @@ import warnings
 import numpy as np
 import pytest
 
+import jetgp.nugget as nugget
 import jetgp.utils as utils
 from jetgp.active_learning import Observations, Posterior
 from jetgp.active_learning.adapters import GDDEGPAdapter
@@ -183,11 +184,13 @@ def test_values_only_model_needs_a_ray_slot():
     assert np.all(Posterior(m2, PARAMS).var(Observations.gradient(x)) > 0)
 
 
-def test_noise_convention_against_the_rebuilt_model():
+def test_noise_convention_against_the_rebuilt_model(monkeypatch):
     """normalize=True: the default noise is GDDEGP's own, sigma_y^2 nu |v / sigma_x|^(2k), at
     first and at second order off-axis (the engine follows the observation's direction), so the
     IMSE reduction of D_v f + D_v^2 f equals the rebuilt model's drop. (Before 2026-12-08 the
     second-order default combined the partials' noise: up to twice GDDEGP's own.)"""
+    # The noise rule alone: the nugget's share (EPS x the prior variance) is in test_nugget_*.py
+    monkeypatch.setattr(nugget, "EPS", 0.0)
     rng = np.random.default_rng(3)
     X = rng.uniform(0, 1, (N + 2, D))
     m, rays, y = _one_ray(X, rng, normalize=True)
