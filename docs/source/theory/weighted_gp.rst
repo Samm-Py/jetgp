@@ -1,4 +1,4 @@
-Weighted Gradient Enchanced Gaussian Processes
+Weighted Gradient Enhanced Gaussian Processes
 ===============================================
 
 .. math::
@@ -100,7 +100,7 @@ and the test covariance block :math:`\boldsymbol{\Sigma}^{(k)}_{22} = K(\mathbf{
 Weighted Combination of Submodels
 ----------------------------------
 
-By construction, each submodel prediction :math:`\boldsymbol{\mu}_*^{(k)}` exactly interpolates its training observations: :math:`\boldsymbol{\mu}_*^{(k)}(\mathbf{x}_i) = f(\mathbf{x}_i)` for all :math:`i`, and :math:`\nabla \boldsymbol{\mu}_*^{(k)}(\mathbf{x}_i) = \nabla f(\mathbf{x}_i)` for :math:`i \in \mathcal{I}_k`. The :math:`M` submodel predictions are then combined through a weighted summation to obtain the global prediction :math:`\boldsymbol{\mu}_*` at test locations :math:`\mathbf{X}_*`:
+By construction, each submodel prediction :math:`\boldsymbol{\mu}_*^{(k)}` interpolates its training observations: :math:`\boldsymbol{\mu}_*^{(k)}(\mathbf{x}_i) = f(\mathbf{x}_i)` for all :math:`i`, and :math:`\nabla \boldsymbol{\mu}_*^{(k)}(\mathbf{x}_i) = \nabla f(\mathbf{x}_i)` for :math:`i \in \mathcal{I}_k`. In JetGP every submodel's kernel matrix carries the relative nugget next to the fitted noise, so these conditions hold to within the nugget rather than exactly (see :ref:`the relative nugget <relative_nugget>`). The :math:`M` submodel predictions are then combined through a weighted summation to obtain the global prediction :math:`\boldsymbol{\mu}_*` at test locations :math:`\mathbf{X}_*`:
 
 .. math::
     :label: eqn_wgek_weighted_prediction
@@ -173,6 +173,19 @@ function value, so its weight is shared equally among the :math:`M` submodels,
 which keeps :math:`\sum_k w_k = 1` (the partition-of-unity constraint) and the interpolation at
 those points. Leaving their weight out would break both: the columns of :math:`\mathbf{W}` sum to
 one only over all :math:`n` points, and individual weights can be large and of either sign.
+
+In JetGP the matrix :math:`K(\mathbf{X}, \mathbf{X}')` of this system carries the relative nugget
+too (see :ref:`the relative nugget <relative_nugget>`), so the weights at a training point are one
+and zero only approximately, and how closely depends on the conditioning of that matrix. In our
+tests with the SE kernel in two dimensions, at trained length scales, the weights at 20 training
+points were within :math:`6 \times 10^{-4}` of one and zero. At 40 and 80 points the matrix was
+numerically singular (condition numbers of :math:`10^{14}` to :math:`10^{19}`), and the weights
+differed from one and zero by 0.4 to 0.8: the weighted model then blends several submodels at a
+training point instead of selecting one. The function values are still reproduced, because every
+submodel holds all of them and the weights sum to one. The gradients are reproduced only as well
+as the other submodels predict them: to within :math:`10^{-4}` of their standard deviation in
+these tests. Without the nugget the weights at 80 points were rounding error, with entries up to
+47.
 
 The predictive variance is computed following :cite:`HanWeightedGEK` by weighting the submodel standard deviations:
 

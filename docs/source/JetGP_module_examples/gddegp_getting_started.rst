@@ -392,7 +392,7 @@ Step 8: Verify interpolation of training data
    
    print("\n" + "=" * 80)
    print("Interpolation verification complete!")
-   print("Relative errors should be close to machine precision (< 1e-6)")
+   print("Errors should be small but not zero: training data are reproduced to within the relative nugget")
    print("\n" + "=" * 80)
    print("SUMMARY:")
    print(f"  - Function values: enforced at all {num_training_pts} training points")
@@ -406,6 +406,7 @@ Step 8: Verify interpolation of training data
 **Explanation:**  
 This verification step ensures that the GDDEGP model correctly interpolates both the
 **function values** and **pointwise directional derivatives** at all training points.
+JetGP adds a small relative nugget to the kernel matrix to keep it well conditioned, so a model reproduces each training value and derivative to about a millionth of its prior standard deviation, not exactly (see :ref:`the relative nugget <relative_nugget>`).
 
 Step 9: Visualize results with gradient-aligned rays
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -961,7 +962,7 @@ Step 8: Verify interpolation of training data
    
    print("\n" + "=" * 80)
    print("Interpolation verification complete!")
-   print("Relative errors should be close to machine precision (< 1e-6)")
+   print("Errors should be small but not zero: training data are reproduced to within the relative nugget")
    print("\n" + "=" * 80)
    print("SUMMARY:")
    print(f"  - Function values: enforced at all {num_training_pts} training points")
@@ -979,7 +980,7 @@ This verification confirms that the GDDEGP model correctly interpolates:
 2. **Gradient direction derivatives** (Ray 1) at all points
 3. **Perpendicular direction derivatives** (Ray 2) at all points
 
-The verification shows that relative errors are near machine precision (< 10⁻⁶), confirming accurate interpolation of all constraints.
+The verification shows that the errors are small next to the data, confirming interpolation of all constraints to within the relative nugget.
 
 ---
 

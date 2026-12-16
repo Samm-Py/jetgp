@@ -26,7 +26,7 @@ The global prediction is formed as a weighted combination of the submodels:
 
 where :math:`M` is the number of submodels and :math:`1 \leq M \leq N`
 
-**Global Interpolation Guarantee:**
+**Global Interpolation:**
 
 The weighting functions :math:`w_k(\mathbf{x})` are constructed to satisfy a partition of unity with the Kronecker delta property:
 
@@ -38,7 +38,9 @@ This means that at each training point :math:`\mathbf{x}_i`:
 - Only the corresponding submodel :math:`j=i` contributes (with weight :math:`w_i(\mathbf{x}_i) = 1`)
 - All other submodels have zero weight (:math:`w_k(\mathbf{x}_i) = 0` for :math:`k \neq i`)
 
-**Consequence:** Since each submodel interpolates its training data, and the weighting scheme ensures that only submodel :math:`i` contributes at training point :math:`\mathbf{x}_i`, the global WDEGP model inherits the interpolation properties of the individual submodels. Therefore, the global model is **mathematically guaranteed** to interpolate both function values and derivatives at all training points where these constraints are imposed.
+**Consequence:** Since each submodel interpolates its training data, and the weighting scheme ensures that only submodel :math:`i` contributes at training point :math:`\mathbf{x}_i`, the global WDEGP model inherits the interpolation properties of the individual submodels. In exact arithmetic, the global model therefore interpolates both function values and derivatives at all training points where these constraints are imposed.
+
+In JetGP this holds approximately. Every submodel reproduces its training data to within the relative nugget (see :ref:`the relative nugget <relative_nugget>`), and the weights are one and zero only while the matrix behind them is well conditioned. With many training points the weights blend several submodels at a training point; the function values are still reproduced, and the derivatives only as well as the other submodels predict them (see :doc:`/theory/weighted_gp`).
 
 This formulation enables:
 

@@ -101,6 +101,8 @@ If distinct observation types have different noise levels (e.g., function values
 
 and the substitution becomes :math:`\Sigma_{11} \to \Sigma_{11} + N`.
 
+.. _relative_nugget:
+
 Conditioning: the relative nugget
 ---------------------------------
 
@@ -159,6 +161,15 @@ one of the unit tests, a GDDEGP on the Branin function, training makes :math:`\s
 650 times the data's standard deviation. One noise standard deviation is then 0.04, on values
 up to 222; the largest residual is 0.013, and the model's error away from its training points
 is 0.16 (RMSE).
+
+The nugget can also cost accuracy away from the training points when a model is very accurate.
+On seven of the examples in this documentation we compared predictions with and without it at
+the same hyperparameters. In four, the error changed by 15% or less. In the other three it rose:
+by up to 1.9 times for a GDDEGP on the Branin function, by up to 7 times for a DDEGP on the same
+function, and by up to 10 times for a DDEGP on a quadratic (up to 113 times for a directional
+derivative that model was not trained on). Without the nugget these three had errors below
+:math:`10^{-4}` of the function's range; with it they stay below :math:`2 \times 10^{-4}`. A
+DEGP example that was just as accurate did not change.
 
 Data from a deterministic simulation carry no noise, and it is tempting to fix
 :math:`\sigma_n` at zero. There is no need. With the nugget in place, fitting :math:`\sigma_n`

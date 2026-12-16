@@ -365,7 +365,7 @@ Step 7: Verify interpolation of training data
 
     print("=" * 70)
     print("Interpolation verification complete!")
-    print("Relative errors should be close to machine precision (< 1e-6)")
+    print("Errors should be small but not zero: training data are reproduced to within the relative nugget")
     print("\n" + "=" * 70)
     print("SUMMARY:")
     print(f"  - Function values: enforced at all {num_training_pts} training points")
@@ -409,10 +409,12 @@ Key verification steps:
 
 The verification confirms that:
 
-- Function values interpolate to machine precision at training points
+- Function values interpolate to within the relative nugget at training points
 - Directional derivatives along each ray match the analytical values
 - The GP correctly learned the directional derivative information
-- Relative errors should be near machine precision (< :math:`10^{-6}`)
+- Errors should be small but not zero, to within the relative nugget
+
+JetGP adds a small relative nugget to the kernel matrix to keep it well conditioned, so a model reproduces each training value and derivative to about a millionth of its prior standard deviation, not exactly (see :ref:`the relative nugget <relative_nugget>`).
 
 ---
 
