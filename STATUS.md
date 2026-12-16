@@ -3,7 +3,8 @@
 Last updated 2026-12-15 (noise floor: held-out check read and passed; the relative nugget ships
 alone, switched off first; the plumbing is merged for all five models, #79-#86, and so are
 the kernel tests for the switch, #88; the Matern builder cache is merged too, #90, and a
-Matern kernel rougher than the derivative order is refused, #92).
+Matern kernel rougher than the derivative order, or with a smoothness that is not a
+non-negative integer, is refused, #92 and #94).
 History lives in git, the PR descriptions and earlier versions of this file; this file is where
 things stand now.
 
@@ -67,6 +68,9 @@ things stand now.
   kinds), in the active-learning scores and in `add`. Above a valid model's order the numbers
   had been silently wrong: prior variance of f_xx -3193 on a Matern 3/2 model, `mse` 2.05 and
   3.60 (a relative variance), and predict's mean jumps at training points with gradients.
+  The same place refuses a smoothness that is not a non-negative integer (#94, merged; 2.0
+  and numpy integers pass): such a model used to build and fail inside sympy at its first
+  likelihood evaluation.
 - (12-15) **The rule reads `n_order`, not the derivatives present**: `n_order=2` with gradients
   only and Matern 3/2 is refused, although it ran on main (same NLL as the order-1 model).
 - (12-15) **No check of a loop's plan at construction**: the refusal at the first `best_action`
@@ -90,10 +94,6 @@ things stand now.
      main; quiet machine: `tests/` 226.7 s -> 76.3 s, `unit_tests` 99.1 s -> 38.4 s (CLAUDE.md's
      times corrected there). Then, a small tests PR: Matern in every kernel row of the nugget
      tests (now one kind per model, none in the active-learning rows).
-   - Small fix PR: with a non-integer `smoothness_parameter` (1.5, 0.7) the model builds and its
-     first likelihood evaluation fails inside sympy (`TypeError: Cannot convert expression to
-     float`); raise a clear `ValueError` next to the order check of #92
-     (`KernelFactory.create_kernel`).
    - Separate small PR: one failure flag on every optimizer (DEGP and DDEGP signal a failed
      factorization only by returning exactly 1e6; GDDEGP and SDEGP set `_failed`; WDEGP adds 1e6).
      Found 12-15, for this PR: SDEGP's `|NLL_i| > 1e8` guard trips on a real NLL (SE, long
@@ -147,8 +147,7 @@ things stand now.
   not check derivative data lengths against `derivative_locations`; WDEGP `n_order=0` with several
   submodels returns a standard deviation; WDEGP `mode='full'` ignores `sigma_data` (the full
   model is built without it: predictions with and without known noise are bitwise equal);
-  a non-integer Matern `smoothness_parameter` crashes with a `TypeError` (Open item 1: the
-  fix PR); isotropic RQ reads alpha with `np.exp`,
+  isotropic RQ reads alpha with `np.exp`,
   anisotropic with `10**`.
 - **Speed**: WDEGP prediction slow; SDEGP prediction ~2x DEGP's; lower-order OTI modules for
   value-only predictions; SDEGP sizes its own OTI space by 2 x entries; scoring time grows as ray
