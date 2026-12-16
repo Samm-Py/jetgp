@@ -90,9 +90,10 @@ things stand now.
      main; quiet machine: `tests/` 226.7 s -> 76.3 s, `unit_tests` 99.1 s -> 38.4 s (CLAUDE.md's
      times corrected there). Then, a small tests PR: Matern in every kernel row of the nugget
      tests (now one kind per model, none in the active-learning rows).
-   - Small fix PR: a non-integer `smoothness_parameter` (1.5, 0.7) crashes in the constructor
-     with `TypeError: Cannot convert expression to float`; raise a clear `ValueError` next to
-     the order check of #92 (`KernelFactory.create_kernel`).
+   - Small fix PR: with a non-integer `smoothness_parameter` (1.5, 0.7) the model builds and its
+     first likelihood evaluation fails inside sympy (`TypeError: Cannot convert expression to
+     float`); raise a clear `ValueError` next to the order check of #92
+     (`KernelFactory.create_kernel`).
    - Separate small PR: one failure flag on every optimizer (DEGP and DDEGP signal a failed
      factorization only by returning exactly 1e6; GDDEGP and SDEGP set `_failed`; WDEGP adds 1e6).
      Found 12-15, for this PR: SDEGP's `|NLL_i| > 1e8` guard trips on a real NLL (SE, long
