@@ -243,8 +243,10 @@ class sdegp:
         Type of kernel to use: 'SE', 'RQ', 'Matern', or 'SineExp'.
     kernel_type : str, default='anisotropic'
         Whether kernel is 'anisotropic' or 'isotropic'.
-    smoothness_parameter : float, optional
-        Smoothness parameter for Matern kernel.
+    smoothness_parameter : int, optional
+        Smoothness p of the Matern kernel (nu = p + 1/2); default 1. Must be at least
+        ``n_order``: the process has derivatives up to order p only (``ValueError``
+        otherwise).
     partition : {"balanced_kmeans", "slice"} or callable, default="balanced_kmeans"
         How training points are grouped:
 

@@ -17,7 +17,9 @@ hyperparameters keep their meaning: the rebuilt model is the same GP with more d
 covariances equal ``post.condition(bundle)``'s, the ones the scores were computed from. It
 supports DEGP, GDDEGP and SDEGP: function values at new points, and derivatives at training
 points or new points (partial derivatives for DEGP; directional derivatives along any direction,
-and jets, for GDDEGP). Theory:
+and jets, for GDDEGP). The kernel stays the same through a loop, so with a Matern kernel choose
+``smoothness_parameter`` for the highest derivative order the loop may add, not only for the
+initial data: scoring or adding an observation of higher order raises a ``ValueError``. Theory:
 :doc:`/theory/variance_acquisition`; the earlier examples, :doc:`scoring_mse_imse` and
 :doc:`choosing_directions`, introduce observations, IMSE and actions.
 

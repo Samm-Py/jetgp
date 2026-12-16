@@ -361,7 +361,8 @@ def test_fast_adapter_matches_the_reference_adapter(normalize, kernel, order):
     y = [_f(X).reshape(-1, 1)] + [rng.normal(size=(len(half), 1)) for _ in range(nd)]
     m = degp(X, y, order, D, der, derivative_locations=[half] * nd, normalize=normalize,
              kernel=kernel, kernel_type="anisotropic",
-             smoothness_parameter=2 if kernel == "Matern" else None)
+             # Matern 7/2: the third-order partial below needs nu > 3
+             smoothness_parameter=3 if kernel == "Matern" else None)
     p = PARAMS.get(kernel, np.array([0.5, 0.3, 0.2, 0.3, 0.0, -2.0]))
     assert isinstance(adapter_for(m, p), FastDEGPAdapter)
     ref, fast = PredictAdapter(m, p), FastDEGPAdapter(m, p)
