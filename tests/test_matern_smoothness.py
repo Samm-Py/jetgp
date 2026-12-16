@@ -13,6 +13,10 @@ came out negative. ``KernelFactory.create_kernel`` now raises, which covers:
 
 The smallest allowed smoothness, p = order, must keep working: K factorizes, and the prior
 covariance of the order-p derivatives is positive definite.
+
+The smoothness must also be a non-negative integer: the kernel is built for half-integer nu
+only. Any other value built a model whose first likelihood evaluation failed inside sympy
+(``TypeError: Cannot convert expression to float``); ``create_kernel`` raises for it too.
 """
 import warnings
 
@@ -87,26 +91,26 @@ def test_default_smoothness_is_one():
         degp_tests._model("Matern", None, 2)
 
 
+def _factory_kernel(name, smooth, order):
+    """The kernel function a factory creates for one input (no model around it)."""
+    oti = get_oti_module(1, 1)
+    factory = KernelFactory(dim=1, normalize=True, differences_by_dim=[oti.zeros((2, 2))],
+                            n_order=order, smoothness_parameter=smooth, oti_module=oti)
+    return factory.create_kernel(kernel_name=name, kernel_type="anisotropic")
+
+
 @pytest.mark.parametrize("smooth, order, allowed", [
     (0, 0, True), (0, 1, False), (1, 1, True), (1, 2, False), (2, 2, True), (2, 3, False),
     (3, 3, True), (3, 1, True)])
 def test_factory_rule_is_nu_above_order(smooth, order, allowed):
     """The rule itself, on the factory: allowed exactly when smoothness_parameter >= order, for
     a Matern kernel only (the others are infinitely differentiable)."""
-    oti = get_oti_module(1, 1)
-    diffs = [oti.zeros((2, 2))]
-
-    def kernel(name):
-        factory = KernelFactory(dim=1, normalize=True, differences_by_dim=diffs, n_order=order,
-                                smoothness_parameter=smooth, oti_module=oti)
-        return factory.create_kernel(kernel_name=name, kernel_type="anisotropic")
-
-    assert callable(kernel("SE"))
+    assert callable(_factory_kernel("SE", smooth, order))
     if allowed:
-        assert callable(kernel("Matern"))
+        assert callable(_factory_kernel("Matern", smooth, order))
     else:
         with pytest.raises(ValueError, match=_message(smooth, order)):
-            kernel("Matern")
+            _factory_kernel("Matern", smooth, order)
 
 
 # --- a valid model asked for a derivative its kernel is too rough for -----------------------
@@ -182,3 +186,33 @@ def test_second_derivatives_of_matern_five_halves_have_a_prior_covariance(tests)
     assert 0 < score <= 1
     _, best = post.best_direction(x, order=2)
     assert score <= best <= 1 + 1e-9
+
+
+# --- a smoothness that is not a non-negative integer ----------------------------------------
+
+NOT_AN_INTEGER = r"smoothness_parameter to be a non-negative integer p .*; got {}\."
+
+
+@pytest.mark.parametrize("smooth", [1.5, 0.7])
+@pytest.mark.parametrize("kind", list(MODELS))
+def test_constructor_refuses_a_smoothness_that_is_not_an_integer(kind, smooth):
+    """Every model, at order 1 (where 1.5 passes the order rule: nu = 2 > 1)."""
+    with pytest.raises(ValueError, match=NOT_AN_INTEGER.format(smooth)):
+        MODELS[kind][0](smooth, 1, "anisotropic")
+
+
+@pytest.mark.parametrize("smooth", [1.5, -1, -0.5, float("nan"), float("inf")])
+def test_factory_refuses_an_invalid_smoothness_for_matern_only(smooth):
+    """At order 0, where the order rule has nothing to say about a positive value. The other
+    kernels ignore the parameter."""
+    assert callable(_factory_kernel("SE", smooth, 0))
+    with pytest.raises(ValueError, match=NOT_AN_INTEGER.format(smooth)):
+        _factory_kernel("Matern", smooth, 0)
+
+
+@pytest.mark.parametrize("smooth", [2.0, np.int64(2), np.float64(2.0)])
+def test_an_integer_of_any_numeric_type_is_the_same_kernel(smooth):
+    """2.0 and numpy scalars are the integer 2: the same likelihood, to the last bit."""
+    reference, model = degp_tests._model("Matern", 2, 1), degp_tests._model("Matern", smooth, 1)
+    with limit_blas_threads():       # (an optimizer holds its model weakly: keep both alive)
+        assert float(model.optimizer.nll_wrapper(P)) == float(reference.optimizer.nll_wrapper(P))
