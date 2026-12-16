@@ -1,11 +1,13 @@
 # JetGP status
 
-Last updated 2026-12-16 (noise floor: the RQ alpha bound is merged, #97; the switch is written
-on the local branch `fix/nugget-switch`, code, tests and its docs section, and needs one more
-docs sweep before its PR; the unit-test check collects all 340 tests, #98, merged. 12-15: the
-WDEGP row; the switch covers every kernel; the SineExp bounds become a study after it;
-held-out check passed; plumbing merged for all five models, #79-#86; kernel tests #88; Matern
-builder cache #90; too-rough or non-integer Matern smoothness refused, #92 and #94).
+Last updated 2026-12-16, second session (noise floor: the switch branch `fix/nugget-switch` is
+complete locally, three commits: code and tests, the docs section, and the docs sweep; left:
+the PR description and the PR. The sweep found an accuracy floor on very accurate models,
+stated as a limit; EPS stays 1e-12. Earlier 12-16: the RQ alpha bound, #97, and the unit-test
+check, #98, merged. 12-15: the WDEGP row; the switch covers every kernel; the SineExp bounds
+become a study after it; held-out check passed; plumbing merged for all five models, #79-#86;
+kernel tests #88; Matern builder cache #90; too-rough or non-integer Matern smoothness refused,
+#92 and #94).
 History lives in git, the PR descriptions and earlier versions of this file; this file is where
 things stand now.
 
@@ -51,17 +53,42 @@ things stand now.
   seeds differ by up to 144x): the kernel with the optimizer, not WDEGP (a plain DEGP shows
   it; SE does not show the harm). With the periods capped at 10 the switch and main agree in
   18 of 18 runs, but Friedman collapses: the bound is the lever, a fixed cap is not the fix.
-- **The switch, written 12-16** (local branch `fix/nugget-switch`, based on main with #97
-  and #98: `0714951` code and tests, `a418c27` docs; not pushed). `nugget.EPS = 1e-12`. Training data are no
-  longer reproduced exactly: a residual's standard deviation is at most its row's noise
-  standard deviation, fitted noise plus nugget (1e-6 sigma_f sigma_y for a value at the
-  noise floor). Four tests in tests/ assumed EPS = 0, and three unit-test classes compared
-  training residuals with a fixed tolerance (Branin GDDEGP: residual 1.35e-2 where sigma_f
-  is 650 sigma_y). With the changes: tests/ 1011 passed, 5 skipped; unit_tests 340 passed,
-  as shipped and with EPS = 0 (the standard commands, after the rebase onto main: 1011
-  passed, 5 skipped; 340 passed). Two full docs builds, nugget on and off: 269 warnings each,
-  no page fails. Docs: a new section, "Conditioning: the relative nugget", on the
-  Observation Noise theory page (seven paragraphs, each agreed).
+- **The switch, complete locally 12-16** (branch `fix/nugget-switch` on main `ea11b73`, not
+  pushed: `7a94b4c` code and tests, `81e5039` the docs section, `0b73669` the docs sweep).
+  `nugget.EPS = 1e-12`. Training data are no longer reproduced exactly: a residual's standard
+  deviation is at most its row's noise standard deviation, fitted noise plus nugget (1e-6
+  sigma_f sigma_y for a value at the noise floor). Four tests in tests/ assumed EPS = 0, and
+  three unit-test classes compared training residuals with a fixed tolerance (Branin GDDEGP:
+  residual 1.35e-2 where sigma_f is 650 sigma_y). On `0b73669`: tests/ 1011 passed, 5 skipped;
+  unit_tests 340 passed (in the docs build; as shipped and with EPS = 0 on 12-16 morning).
+  Docs: the section "Conditioning: the relative nugget" on the Observation Noise theory page
+  (eight paragraphs, each agreed), labelled `relative_nugget`.
+- **The docs pages with the nugget on, 12-16** (study README, "The docs pages with the nugget
+  on, and the accuracy floor"). Three full builds kept in the study folder's `docs_builds/`
+  (main at EPS = 0; the switch; the switch with the sweep): 269 warnings each, 340 unit tests.
+  - **Eleven statements on five pages** said training data are interpolated exactly, to
+    machine precision or by guarantee (seven were listed; one more prose line and three
+    printed lines turned up). All reworded: "to within the relative nugget", one sentence per
+    page giving the size (a millionth of the prior standard deviation), linked to the section.
+    "< 1e-6" was false on the DDEGP and GDDEGP pages before the nugget (1.8e-5, 6.2e-6).
+  - **An accuracy floor.** Seven docs examples, three PSO seeds per setting, every optimum
+    evaluated with and without the nugget: at the same hyperparameters the error changes by
+    15% or less in four; in three it rises, by up to 1.9x (GDDEGP, Branin), 6.7x (DDEGP,
+    Branin) and 10.5x (DDEGP, a quadratic; 113x for an untrained directional derivative).
+    Those three are below 1e-4 of the function's range without the nugget and below 2e-4
+    with it; a DEGP example as accurate does not change. At 9 of the 20 nugget-on optima K
+    does not factorize without the nugget. One paragraph on the Observation Noise page.
+  - **WDEGP's weights at the training points** (12 cases, SE, d = 2): within 6e-4 of one and
+    zero at 20 points; 0.4 to 0.8 off at 40 and 80 points (cond(K) 1e14-1e19), where the
+    weighted model still reproduces values and gradients to within 1e-4 of their standard
+    deviation; rounding error without the nugget (entries up to 47 at 80 points). One
+    paragraph on the theory page; the getting-started page's "guarantee" is now "in exact
+    arithmetic".
+  - **The DDEGP and WDEGP comparisons** against main's baselines: at fixed hyperparameters
+    within 3.4e-12 (DDEGP, 9 cases) and 1.0e-11 (WDEGP, 10 of 12) relative, more only where
+    cond(K) is larger (normalize=False: 9.3e-9 and 3.2e-8; WDEGP order 2: 4.4e-10); in
+    training (one seed) no run ends on the failure penalty, and the optimum moves for RQ,
+    SineExp and two order-2 cases.
 - **The unit-test check ran 150 of 340 tests** until #98 (merged 12-16; `pytest.ini`): pytest's default file names skip
   ten files (`DEGP_unit_test_2.py` and the like); only the docs build ran them. Found because
   the nugget-on docs build reported 4 failures the check could not show.
@@ -130,6 +157,15 @@ things stand now.
   noise-free finding says that its 12 loops were all DEGP; in the Heteroscedastic Noise
   formula the block noises are sigma_{n,f}^2 and sigma_{n,g}^2 (sigma_f^2 is the signal
   variance everywhere else).
+- (12-16) **EPS stays 1e-12; the accuracy floor is stated as a limit**, in the Observation
+  Noise section and the PR description (Sammie, on the DDEGP numbers: "this is fine keeping
+  eps"). No sentence on lowering EPS: one example's re-score only.
+- (12-16) **One wording for the claims**: "to within the relative nugget" for "exactly" and
+  "to machine precision"; once per page the sentence with the size; the printed line "Errors
+  should be small but not zero: ...". WDEGP: the submodels "to within the nugget rather than
+  exactly", the weights get their own paragraph with the measurements, the getting-started
+  page says "in exact arithmetic" and what holds in JetGP. Lines 110 and 126 of the theory
+  page still say the weights "ensure" interpolation (left as the method's design).
 
 ## Open (in this order)
 
@@ -139,19 +175,23 @@ things stand now.
      changes. With the nugget on, rejected training factorizations 1.90% -> 0.02% (8 WDEGP
      RQ cases, three seeds). A build that ran every unit test on its commit: 340 passed.
    - **The unit-test check: #98, merged 12-16.**
-   - **The switch** (`fix/nugget-switch`, local; above). **Next, in a fresh session: the
-     interpolation claims.** Seven statements on five pages say that training data are
-     interpolated exactly or to machine precision (the list, with line numbers, is in the
-     study README): read each page's executed output with the nugget on, agree one wording,
-     change all at once with a was/now table. `gddegp_getting_started` line 982 becomes
-     false (relative error 7.7e-5 at a training point, 1.2e-7 without). Then the PR
-     description with the evidence, and the PR into main. Open on the new
-     docs section: no citation for the sentence that the scaled matrix's condition number
-     decides whether Cholesky succeeds (the design record names Higham, Accuracy and
-     Stability, Thm 10.7; unchecked). Seen, not examined: `ddegp_getting_started`'s test
-     NRMSE is 0.00068 without and 0.0021 with the nugget (one build each). Not run: the
-     DDEGP and WDEGP comparisons (`check_nugget_ddegp.py` / `check_nugget_wdegp.py
-     --compare`, study folder; bitwise only at equal BLAS limits).
+   - **The switch** (`fix/nugget-switch`, local, three commits; above). **Next: the PR
+     description**, with the evidence (held-out loops, scope probe, the WDEGP row, the RQ
+     and SineExp limits, the accuracy floor, the DDEGP and WDEGP comparisons, the suites and
+     the docs builds: all in the study README), **then push and the PR into main** (ask
+     first). Open on the docs section: no citation for the sentence that the scaled matrix's
+     condition number decides whether Cholesky succeeds (the design record names Higham,
+     Accuracy and Stability, Thm 10.7; unchecked). Done 12-16: the interpolation claims (11),
+     the DDEGP page's accuracy (examined: example 1 is mostly the page's PSO seed, examples
+     2 and 3 are the nugget's floor), the DDEGP and WDEGP comparisons.
+   - **Separate small docs PR, after the switch: page bugs that both builds show.**
+     `gddegp_getting_started.rst` 352 and 894: the "Maximum absolute function value error"
+     lines subtract an (n, 1) array from an (n,) array and print the largest difference
+     between any two training values (2.20e+02, 1.93e+02); the derivative maxima next to them
+     look the same (not read). The same page's second example prints relative errors of
+     1e5-1e8 for the perpendicular ray, whose exact derivative is zero.
+     `wdegp_getting_started.rst` 1329: "Max 2nd deriv error: 4.65e+02" probably takes its
+     maximum over all ten points while six carry a second derivative (read, not run).
    - The Matern builder cache: #90, merged (`lru_cache` on `matern_kernel_builder` and
      `matern_kernel_grad_builder`, ~0.7 s of sympy per call before). 78 Matern models:
      construction 78.9 s -> 6.5 s, first gradient 73.2 s -> 9.1 s, 0 of 400 entries differ from
@@ -185,6 +225,10 @@ things stand now.
    seeds differ by up to 144x in RMSE within a case; removing the failure penalty changes
    where it ends; 60 generations instead of 15 is not better (main ends at a worse NLL than
    its own 15-generation run in 3 of 8 cases).
+   12-16, docs examples (study README): without the nugget the PSO's three seeds differ by 4x
+   and 8x in NRMSE on two DDEGP examples (under 4% with it), and the page's seed is the best
+   of three at a worse likelihood; L-BFGS on a third ends elsewhere with 8 BLAS threads than
+   with 2 (an untrained ray's RMSE 2.5e-7 against 9.5e-7).
 6. **Front-facing docs**: SDEGP API page, README items (pinned).
 7. **Observation Noise page** (all models), `sigma_data` units-invariance test (#16); the
    conditioning section of PR 6 belongs with it.
