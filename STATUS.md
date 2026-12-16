@@ -1,10 +1,11 @@
 # JetGP status
 
-Last updated 2026-12-15, evening (noise floor: the WDEGP row of the evidence is in; the switch
-will cover every kernel; anisotropic RQ's alpha gets an upper bound first, as its own small PR;
-the SineExp bounds become a study after the switch. Earlier the same day: held-out check read
-and passed; plumbing merged for all five models, #79-#86; kernel tests #88; Matern builder
-cache #90; too-rough or non-integer Matern smoothness refused, #92 and #94).
+Last updated 2026-12-16 (noise floor: the RQ alpha bound is merged, #97; the switch is written
+on the local branch `fix/nugget-switch`, code, tests and its docs section, and needs one more
+docs sweep before its PR; the unit-test check collects all 340 tests, #98, merged. 12-15: the
+WDEGP row; the switch covers every kernel; the SineExp bounds become a study after it;
+held-out check passed; plumbing merged for all five models, #79-#86; kernel tests #88; Matern
+builder cache #90; too-rough or non-integer Matern smoothness refused, #92 and #94).
 History lives in git, the PR descriptions and earlier versions of this file; this file is where
 things stand now.
 
@@ -50,6 +51,20 @@ things stand now.
   seeds differ by up to 144x): the kernel with the optimizer, not WDEGP (a plain DEGP shows
   it; SE does not show the harm). With the periods capped at 10 the switch and main agree in
   18 of 18 runs, but Friedman collapses: the bound is the lever, a fixed cap is not the fix.
+- **The switch, written 12-16** (local branch `fix/nugget-switch`, based on main with #97
+  and #98: `0714951` code and tests, `a418c27` docs; not pushed). `nugget.EPS = 1e-12`. Training data are no
+  longer reproduced exactly: a residual's standard deviation is at most its row's noise
+  standard deviation, fitted noise plus nugget (1e-6 sigma_f sigma_y for a value at the
+  noise floor). Four tests in tests/ assumed EPS = 0, and three unit-test classes compared
+  training residuals with a fixed tolerance (Branin GDDEGP: residual 1.35e-2 where sigma_f
+  is 650 sigma_y). With the changes: tests/ 1011 passed, 5 skipped; unit_tests 340 passed,
+  as shipped and with EPS = 0 (the standard commands, after the rebase onto main: 1011
+  passed, 5 skipped; 340 passed). Two full docs builds, nugget on and off: 269 warnings each,
+  no page fails. Docs: a new section, "Conditioning: the relative nugget", on the
+  Observation Noise theory page (seven paragraphs, each agreed).
+- **The unit-test check ran 150 of 340 tests** until #98 (merged 12-16; `pytest.ini`): pytest's default file names skip
+  ten files (`DEGP_unit_test_2.py` and the like); only the docs build ran them. Found because
+  the nugget-on docs build reported 4 failures the check could not show.
 
 ## Decisions (recent; older ones in git history of this file and the design records)
 
@@ -98,20 +113,45 @@ things stand now.
 - (12-15) **Anisotropic RQ's alpha gets the upper bound 1e3 (log10 3, was 5), as its own small
   PR before the switch.** DEGP, 18 switch runs: rejected training factorizations 3.9% -> 0.1%,
   no measurable accuracy cost. Not a held-out test; DEGP only.
+- (12-16) **Unit tests that compare training residuals allow three noise standard deviations
+  of the row, fitted noise plus nugget, and never less than before** (r = N (K + N)^-1 y has
+  a covariance of at most N). Three classes: GDDEGP Branin, DEGP order 2 with RQ, WDEGP with
+  GDDEGP submodels (there the fitted noise alone is 2.3e-6 on rows tested to 1e-6, and the
+  residual sits at 0.78 of one standard deviation: why three and not one).
+- (12-16) **Tests in tests/ that assumed EPS = 0**: `test_add_scales_the_diagonal_only`
+  asserts the shipped 1e-12 and still checks that 0 leaves K untouched; the two tests of the
+  default noise's sigma_n rule and `test_a_failing_block_fails_the_likelihood` run with
+  EPS = 0 (the nugget's share of the default noise is tested elsewhere: removing its line
+  fails 59 of 275 nugget tests).
+- (12-16) **#97 records its one flagged case as it came out**, with the fresh-seed result
+  beside it (Friedman n = 80: 1.75x on three seeds; 0.91, p = 0.83 on ten).
+- (12-16) **A `pytest.ini` widens the test-file pattern** (#98), rather than a longer command.
+- (12-16) **Docs wording**: training data are reproduced to within the row's noise; the
+  noise-free finding says that its 12 loops were all DEGP; in the Heteroscedastic Noise
+  formula the block noises are sigma_{n,f}^2 and sigma_{n,g}^2 (sigma_f^2 is the signal
+  variance everywhere else).
 
 ## Open (in this order)
 
 1. **Nugget, the remaining PRs** (plan and evidence in the study README):
-   - **Next: the RQ alpha bound**, branch `fix/rq-alpha-bound`: one line in
-     `kernel_funcs.py` (`_create_anisotropic`), every model, anisotropic RQ only; nothing at
-     fixed hyperparameters changes. The six-step plan is in the study README's Decisions
-     (12-15): the row's 8 WDEGP RQ cases from the PR's working copy, two tests that fail with
-     the line reverted, alpha's range in the docs.
-   - PR 6, the switch: `EPS = 1e-12`. The WDEGP row is done (above). Before it: both suites
-     and the docs build with the nugget on; the docs section (conditioning, observation noise,
-     the noise-free finding, how to set `EPS = 0`, and the SineExp limit). Baselines and
-     comparison for DDEGP and WDEGP: `check_nugget_ddegp.py` /
-     `check_nugget_wdegp.py --compare` in the study folder (bitwise only at equal BLAS limits).
+   - **The RQ alpha bound: #97, merged 12-16.** Anisotropic RQ's log10 alpha box is (-1, 3),
+     was (-1, 5); every model; nothing at fixed hyperparameters
+     changes. With the nugget on, rejected training factorizations 1.90% -> 0.02% (8 WDEGP
+     RQ cases, three seeds). A build that ran every unit test on its commit: 340 passed.
+   - **The unit-test check: #98, merged 12-16.**
+   - **The switch** (`fix/nugget-switch`, local; above). **Next, in a fresh session: the
+     interpolation claims.** Seven statements on five pages say that training data are
+     interpolated exactly or to machine precision (the list, with line numbers, is in the
+     study README): read each page's executed output with the nugget on, agree one wording,
+     change all at once with a was/now table. `gddegp_getting_started` line 982 becomes
+     false (relative error 7.7e-5 at a training point, 1.2e-7 without). Then the PR
+     description with the evidence, and the PR into main. Open on the new
+     docs section: no citation for the sentence that the scaled matrix's condition number
+     decides whether Cholesky succeeds (the design record names Higham, Accuracy and
+     Stability, Thm 10.7; unchecked). Seen, not examined: `ddegp_getting_started`'s test
+     NRMSE is 0.00068 without and 0.0021 with the nugget (one build each). Not run: the
+     DDEGP and WDEGP comparisons (`check_nugget_ddegp.py` / `check_nugget_wdegp.py
+     --compare`, study folder; bitwise only at equal BLAS limits).
    - The Matern builder cache: #90, merged (`lru_cache` on `matern_kernel_builder` and
      `matern_kernel_grad_builder`, ~0.7 s of sympy per call before). 78 Matern models:
      construction 78.9 s -> 6.5 s, first gradient 73.2 s -> 9.1 s, 0 of 400 entries differ from
@@ -125,6 +165,12 @@ things stand now.
      returns 1e6, below the real 3.5e6 and 2.0e8 nearby); SDEGP's outer `_failed` is never set
      when a submodel's optimizer fails, so the assertion on it in `test_nugget_sdegp.py`
      cannot fail (the count of factored matrices next to it does the work).
+     Found 12-16, for this PR: the `|NLL_i| > 1e8` guard exists only in SDEGP's own 'degp'
+     path; 'ddegp' and 'gddegp' blocks go to their own optimizers, which have none (a
+     duplicated point returns its real 1.15e9 there with the nugget on). With the shipped
+     EPS a singular block K is tested only at EPS = 0; what stays tested at the shipped
+     setting is the sum's failure branch with a stubbed submodel ('degp', `nll_wrapper`
+     only).
    - Afterwards: remove the prototype branch `fix/relative-nugget` and its worktree
      `/root/jetgp-nugget`.
 2. **Kanran follow-up**, after the switch: #74, #76 (`if best is None: break`) and the nugget.
@@ -196,8 +242,8 @@ things stand now.
 - **Housekeeping**: auto-compile should use the env's `cmake` and clean up after a failure;
   `utils.py` docstring underlines one dash short; reorganize `tests/`; untrack
   `docs/source/coverage/` and stale `jupyter_execute/` files (the build also leaves new untracked
-  coverage files); three sparse getting-started pages in no toctree; 146 docs warnings (12-11;
-  an incremental build of 11 pages reported 237 on 12-15, not examined), among them broken
+  coverage files); three sparse getting-started pages in no toctree; 269 docs warnings in a
+  full build (12-16, the same with and without the nugget; 146 on 12-11), among them broken
   cross-references on the two getting-started pages (`predictions`, `initialization`,
   `normalize_argument`) and bare `np.ix_` in `*_utils.py` docstrings (RST reads it as a link
   target: double backticks);
@@ -209,7 +255,9 @@ things stand now.
   `determine_weights` is three identical copies (`wdegp_utils`, `wddegp_utils`,
   `wgddegp_utils`): one shared function; the `SI` kernel has a branch in the factory and in
   every optimizer's gradient but no test and no docs page (test and document it, or remove
-  it).
+  it); the example page `4d_WDEGP_sparse_ders` is not reproducible run to run (its clusters
+  differed between two builds, 12-16); the "144x" of SineExp's seed spread (above and in
+  Open item 5) has no source in the study README or its logs (12-16): trace it or drop it.
 
 ## Parked
 
