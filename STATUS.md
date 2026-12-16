@@ -1,10 +1,12 @@
 # JetGP status
 
-Last updated 2026-12-16, second session (noise floor: the switch branch `fix/nugget-switch` is
-complete locally, three commits: code and tests, the docs section, and the docs sweep; left:
-the PR description and the PR. The sweep found an accuracy floor on very accurate models,
-stated as a limit; EPS stays 1e-12. Earlier 12-16: the RQ alpha bound, #97, and the unit-test
-check, #98, merged. 12-15: the WDEGP row; the switch covers every kernel; the SineExp bounds
+Last updated 2026-12-16, third session (noise floor: **the switch is PR #101**, open:
+`fix/nugget-switch`, three commits, `EPS = 1e-12` with its tests and docs. Its description was
+reviewed section by section, every number against its log; the held-out loops and the scope
+probe had run on the prototype, were run again on the branch and repeat bit for bit. After the
+merge: a small docs PR (page bugs, one citation, one sentence), the docs republish, the failure
+flag. Earlier 12-16: the docs sweep found an accuracy floor on very accurate models, stated as
+a limit, EPS stays 1e-12; the RQ alpha bound, #97, and the unit-test check, #98, merged. 12-15: the WDEGP row; the switch covers every kernel; the SineExp bounds
 become a study after it; held-out check passed; plumbing merged for all five models, #79-#86;
 kernel tests #88; Matern builder cache #90; too-rough or non-integer Matern smoothness refused,
 #92 and #94).
@@ -53,14 +55,17 @@ things stand now.
   seeds differ by up to 144x): the kernel with the optimizer, not WDEGP (a plain DEGP shows
   it; SE does not show the harm). With the periods capped at 10 the switch and main agree in
   18 of 18 runs, but Friedman collapses: the bound is the lever, a fixed cap is not the fix.
-- **The switch, complete locally 12-16** (branch `fix/nugget-switch` on main `ea11b73`, not
-  pushed: `7a94b4c` code and tests, `81e5039` the docs section, `0b73669` the docs sweep).
+- **The switch, PR #101, open since 12-16** (branch `fix/nugget-switch` on main `ea11b73`:
+  `7a94b4c` code and tests, `81e5039` the docs section, `0b73669` the docs sweep; main has
+  moved since only in this file, and the merge is clean).
   `nugget.EPS = 1e-12`. Training data are no longer reproduced exactly: a residual's standard
   deviation is at most its row's noise standard deviation, fitted noise plus nugget (1e-6
   sigma_f sigma_y for a value at the noise floor). Four tests in tests/ assumed EPS = 0, and
   three unit-test classes compared training residuals with a fixed tolerance (Branin GDDEGP:
-  residual 1.35e-2 where sigma_f is 650 sigma_y). On `0b73669`: tests/ 1011 passed, 5 skipped;
-  unit_tests 340 passed (in the docs build; as shipped and with EPS = 0 on 12-16 morning).
+  residual 1.35e-2 where sigma_f is 650 sigma_y). On `0b73669` (12-16, third session): tests/
+  1011 passed, 5 skipped; unit_tests 340 passed, and 340 with EPS = 0; with EPS = 0 the DDEGP
+  and WDEGP baseline checks give #97's counts (107 of 111 and 198 of 204 entries bitwise, the
+  rest RQ training).
   Docs: the section "Conditioning: the relative nugget" on the Observation Noise theory page
   (eight paragraphs, each agreed), labelled `relative_nugget`.
 - **The docs pages with the nugget on, 12-16** (study README, "The docs pages with the nugget
@@ -89,6 +94,26 @@ things stand now.
     cond(K) is larger (normalize=False: 9.3e-9 and 3.2e-8; WDEGP order 2: 4.4e-10); in
     training (one seed) no run ends on the failure penalty, and the optimum moves for RQ,
     SineExp and two order-2 cases.
+- **The evidence on the code that ships, 12-16 third session** (study README, "The PR
+  description, and the evidence on the code that ships"; the description itself is
+  `switch_pr_description.md` there).
+  - The held-out loops and the scope probe had run on the prototype worktree (`b829c48`).
+    On `0b73669`: the 24 nugget loops repeat the prototype's records bit for bit (913 of 913
+    records, every field but the run time); the probe's 48 cases give the same outcomes and
+    condition numbers. The WDEGP row and the DEGP kernel check ran on main `9ceab9c` with
+    EPS set in-process: no re-run needed (since then `jetgp/` changed only in #97).
+  - Corrections found while checking each sentence against its log (all in the description
+    and the study README): held-out "reproduces main" is "within 0.03%" (three cases) and
+    "within 0.5%" (two Franke loops); camel's fall at one retrain is 11x-259x, not "~100x";
+    the weights' largest RMSE increase in 102 comparisons is 0.03%, and every comparison
+    above cond 1e14 is SineExp; RQ's moved optimum in the DDEGP and WDEGP comparisons is
+    #97's box (it differs at EPS = 0 too); one of the eight trainings behind "below 1e-4
+    without the nugget" is 1.88e-4.
+  - The citation for "the scaled matrix decides whether Cholesky succeeds": Demmel, LAPACK
+    Working Note 14 (1989), read in its restatement (arXiv:2006.02753, Theorem 3.7): success
+    is guaranteed when lambda_min of the scaled matrix exceeds about n^2 x roundoff, which
+    eps = 1e-12 gives only up to 67-94 rows; beyond that the evidence is the probes. The
+    working note itself and Higham's Thm 10.7 are still unread.
 - **The unit-test check ran 150 of 340 tests** until #98 (merged 12-16; `pytest.ini`): pytest's default file names skip
   ten files (`DEGP_unit_test_2.py` and the like); only the docs build ran them. Found because
   the nugget-on docs build reported 4 failures the check could not show.
@@ -166,6 +191,13 @@ things stand now.
   exactly", the weights get their own paragraph with the measurements, the getting-started
   page says "in exact arithmetic" and what holds in JetGP. Lines 110 and 126 of the theory
   page still say the weights "ensure" interpolation (left as the method's design).
+- (12-16) **The switch's description**: reviewed section by section in chat. The `SI` kernel
+  and the sparse variants are experimental and are not mentioned in it (Sammie); a new limit
+  says that the bound on the condition number is not a proof that Cholesky succeeds, with
+  Demmel's theorem; a line "Decided against" names the jitter and the noise-free option.
+- (12-16) **The branch stays at `0b73669`**: the citation and the reworded sentence (Open
+  item 1, the docs PR) go into the follow-up docs PR, before the docs are republished. The
+  commit message of `0b73669` keeps the sentence; the PR description has the exact statement.
 
 ## Open (in this order)
 
@@ -175,16 +207,20 @@ things stand now.
      changes. With the nugget on, rejected training factorizations 1.90% -> 0.02% (8 WDEGP
      RQ cases, three seeds). A build that ran every unit test on its commit: 340 passed.
    - **The unit-test check: #98, merged 12-16.**
-   - **The switch** (`fix/nugget-switch`, local, three commits; above). **Next: the PR
-     description**, with the evidence (held-out loops, scope probe, the WDEGP row, the RQ
-     and SineExp limits, the accuracy floor, the DDEGP and WDEGP comparisons, the suites and
-     the docs builds: all in the study README), **then push and the PR into main** (ask
-     first). Open on the docs section: no citation for the sentence that the scaled matrix's
-     condition number decides whether Cholesky succeeds (the design record names Higham,
-     Accuracy and Stability, Thm 10.7; unchecked). Done 12-16: the interpolation claims (11),
+   - **The switch: PR #101, open** (`fix/nugget-switch`, three commits; above). Sammie
+     merges. The description carries the evidence (held-out loops, scope probe, the WDEGP
+     row, the RQ and SineExp limits, the accuracy floor, the DDEGP and WDEGP comparisons, the
+     suites and the docs builds: all in the study README). Done 12-16: the interpolation claims (11),
      the DDEGP page's accuracy (examined: example 1 is mostly the page's PSO seed, examples
      2 and 3 are the nugget's floor), the DDEGP and WDEGP comparisons.
-   - **Separate small docs PR, after the switch: page bugs that both builds show.**
+   - **Separate small docs PR, after the switch and before the republish: two sentences of
+     the new section, and page bugs that both builds show.** (i) Cite Demmel's working note
+     (above) at "the condition number of this scaled matrix ... decides whether a Cholesky
+     factorization succeeds" (`theory/observation_noise.rst`; the page's bibliography already
+     emits 20 duplicate-citation warnings: read the page's warnings). (ii) Reword "Without
+     the nugget these three had errors below 10^-4 of the function's range" in the accuracy
+     paragraph: GDDEGP example 3 at PSO seed 44 is 1.88e-4; the new sentence gets its own
+     review. (iii) The page bugs:
      `gddegp_getting_started.rst` 352 and 894: the "Maximum absolute function value error"
      lines subtract an (n, 1) array from an (n,) array and print the largest difference
      between any two training values (2.20e+02, 1.93e+02); the derivative maxima next to them
@@ -301,7 +337,8 @@ things stand now.
   every optimizer's gradient but no test and no docs page (test and document it, or remove
   it); the example page `4d_WDEGP_sparse_ders` is not reproducible run to run (its clusters
   differed between two builds, 12-16); the "144x" of SineExp's seed spread (above and in
-  Open item 5) has no source in the study README or its logs (12-16): trace it or drop it.
+  Open item 5) has no source in the study README or its logs (12-16): trace it or drop it (sourced on DEGP, `compare_bounds.log`: max / min over three
+  seeds up to 20x on main and 36x with the switch).
 
 ## Parked
 
