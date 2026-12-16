@@ -729,20 +729,28 @@ class KernelFactory:
         Raises
         ------
         ValueError
-            For a Matern kernel with nu <= n_order: the process has no derivative of
-            order n_order.
+            For a Matern kernel whose smoothness_parameter is not a non-negative integer,
+            or with nu <= n_order: the process has no derivative of order n_order.
         """
-        if kernel_name == "Matern" and self.nu <= self.n_order:
+        if kernel_name == "Matern":
+            # The kernel is built for half-integer nu = p + 1/2 only (a polynomial times an
+            # exponential). For any other nu the Bessel function stays symbolic: the model
+            # was built, and its first likelihood evaluation failed inside sympy.
+            if not (float(self.alpha).is_integer() and self.alpha >= 0):
+                raise ValueError(
+                    "kernel='Matern' needs smoothness_parameter to be a non-negative integer p "
+                    f"(nu = p + 1/2: 0, 1, 2 give Matern 1/2, 3/2, 5/2); got {self.alpha}.")
             # A Matern process has derivatives of order k only when nu > k. Beyond that the
             # covariances of its derivatives do not exist: the kernel's even Taylor terms
             # still give numbers, but K is not positive definite and a variance comes out
             # negative. Every model, predict at a higher order and the active-learning
             # adapters build their kernels here, so this covers them all.
-            raise ValueError(
-                f"kernel='Matern' with smoothness_parameter={self.alpha} (nu = {self.nu}) "
-                f"supports derivatives up to order {int(np.ceil(self.nu)) - 1}; order "
-                f"{self.n_order} (n_order, or a derivative to predict) needs "
-                f"smoothness_parameter >= {self.n_order}.")
+            if self.nu <= self.n_order:
+                raise ValueError(
+                    f"kernel='Matern' with smoothness_parameter={self.alpha} (nu = {self.nu}) "
+                    f"supports derivatives up to order {int(np.ceil(self.nu)) - 1}; order "
+                    f"{self.n_order} (n_order, or a derivative to predict) needs "
+                    f"smoothness_parameter >= {self.n_order}.")
 
         # Clear caches when creating a new kernel
         self.clear_caches()
