@@ -1,6 +1,6 @@
 """The relative nugget K + EPS diag(K) (jetgp.nugget) in GDDEGP.
 
-``nugget.EPS`` is 0 for now, so these tests set it for their duration (see
+These tests set ``nugget.EPS`` themselves for their duration (see
 ``test_nugget_degp.py``). The model: gradient-direction rays at every point plus an orthogonal
 second ray type at half the points, normalize=True, badly scaled inputs (x2 in [0, 10]). With a
 nugget:

@@ -12,6 +12,7 @@ Test function: f(x,y) = sin(x)cos(y)
 import unittest
 import numpy as np
 from jetgp.wdegp.wdegp import wdegp
+import jetgp.nugget as nugget
 import sys
 import warnings
 from unittest.mock import patch
@@ -150,6 +151,21 @@ class TestWDEGPWithGDDEGPSubmodels(unittest.TestCase):
             derivs_to_predict=[[[1, 1]], [[2, 1]]]
         )
 
+        # Training data carry the fitted noise plus the relative nugget (jetgp.nugget: EPS times
+        # the row's prior variance), and a residual's standard deviation is at most its row's
+        # noise's. In the data's units, with the isotropic SE kernel: a value has
+        # sigma_y sqrt(EPS sigma_f^2 + sigma_n^2), a derivative along v has
+        # sigma_y |v / sigma_x| sqrt(EPS sigma_f^2 l^2 + sigma_n^2). Three of them are allowed,
+        # and never less than the 1e-6 from before the nugget.
+        length, sigma_f, sigma_n = 10.0 ** np.asarray(cls.params, dtype=float)
+        sigma_y = float(np.ravel(cls.model.sigma_y)[0])
+        sigma_x = np.ravel(cls.model.sigmas_x).astype(float)
+        ray_scale = max(np.linalg.norm(rays / sigma_x[:, None], axis=0).max()
+                        for rays in cls.rays_predict)
+        cls.value_tol = max(1e-6, 3 * sigma_y * np.sqrt(nugget.EPS * sigma_f ** 2 + sigma_n ** 2))
+        cls.deriv_tol = max(1e-6, 3 * sigma_y * ray_scale
+                            * np.sqrt(nugget.EPS * (sigma_f * length) ** 2 + sigma_n ** 2))
+
     def test_submodels_are_disjoint(self):
         """Test that submodel derivative locations are disjoint."""
         overlap = set(self.sm1_indices) & set(self.sm2_indices)
@@ -222,7 +238,7 @@ class TestWDEGPWithGDDEGPSubmodels(unittest.TestCase):
         abs_error = np.abs(y_func_pred - self.y_func_all)
         max_error = np.max(abs_error)
         
-        self.assertLess(max_error, 1e-6,
+        self.assertLess(max_error, self.value_tol,
                        f"Function interpolation error too large: {max_error}")
     
     def test_directional_derivative_dir1_sm1(self):
@@ -232,7 +248,7 @@ class TestWDEGPWithGDDEGPSubmodels(unittest.TestCase):
         abs_error = np.abs(y_deriv_pred - y_deriv_true)
         max_error = np.max(abs_error)
         
-        self.assertLess(max_error, 1e-6,
+        self.assertLess(max_error, self.deriv_tol,
                        f"Gradient-direction derivative at SM1 error: {max_error}")
     
     def test_directional_derivative_dir2_sm1(self):
@@ -242,7 +258,7 @@ class TestWDEGPWithGDDEGPSubmodels(unittest.TestCase):
         abs_error = np.abs(y_deriv_pred - y_deriv_true)
         max_error = np.max(abs_error)
         
-        self.assertLess(max_error, 1e-6,
+        self.assertLess(max_error, self.deriv_tol,
                        f"Perpendicular-direction derivative at SM1 error: {max_error}")
     
     def test_directional_derivative_dir1_sm2(self):
@@ -252,7 +268,7 @@ class TestWDEGPWithGDDEGPSubmodels(unittest.TestCase):
         abs_error = np.abs(y_deriv_pred - y_deriv_true)
         max_error = np.max(abs_error)
         
-        self.assertLess(max_error, 1e-6,
+        self.assertLess(max_error, self.deriv_tol,
                        f"Gradient-direction derivative at SM2 error: {max_error}")
     
     def test_directional_derivative_dir2_sm2(self):
@@ -262,7 +278,7 @@ class TestWDEGPWithGDDEGPSubmodels(unittest.TestCase):
         abs_error = np.abs(y_deriv_pred - y_deriv_true)
         max_error = np.max(abs_error)
         
-        self.assertLess(max_error, 1e-6,
+        self.assertLess(max_error, self.deriv_tol,
                        f"Perpendicular-direction derivative at SM2 error: {max_error}")
 
     # =========================================================================
@@ -292,7 +308,7 @@ class TestWDEGPWithGDDEGPSubmodels(unittest.TestCase):
         abs_error = np.abs(y_func_pred - self.y_func_all)
         max_error = np.max(abs_error)
         
-        self.assertLess(max_error, 1e-6,
+        self.assertLess(max_error, self.value_tol,
                        f"Function interpolation error (no deriv): {max_error}")
 
     def test_predict_no_deriv_no_cov(self):
@@ -315,7 +331,7 @@ class TestWDEGPWithGDDEGPSubmodels(unittest.TestCase):
         abs_error = np.abs(y_func_pred - self.y_func_all)
         max_error = np.max(abs_error)
         
-        self.assertLess(max_error, 1e-6,
+        self.assertLess(max_error, self.value_tol,
                        f"Function interpolation error (no deriv, no cov): {max_error}")
 
     def test_predict_with_deriv_no_cov(self):
@@ -340,7 +356,7 @@ class TestWDEGPWithGDDEGPSubmodels(unittest.TestCase):
         abs_error = np.abs(y_func_pred - self.y_func_all)
         max_error = np.max(abs_error)
 
-        self.assertLess(max_error, 1e-6,
+        self.assertLess(max_error, self.value_tol,
                        f"Function interpolation error (with deriv, no cov): {max_error}")
 
     # =========================================================================
@@ -598,7 +614,7 @@ class TestWDEGPWithGDDEGPSubmodels(unittest.TestCase):
         for name, error in errors.items():
             max_err = np.max(error)
             mean_err = np.mean(error)
-            passed = max_err < 1e-6
+            passed = max_err < (self.value_tol if name.startswith('Function') else self.deriv_tol)
             all_passed = all_passed and passed
             
             status = "✓ PASS" if passed else "✗ FAIL"

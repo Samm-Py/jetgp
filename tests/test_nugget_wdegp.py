@@ -2,8 +2,8 @@
 
 WDEGP trains on submodels, each holding every value and the derivatives at its own points, and
 predicts with their weighted sum (mode='full' predicts through a DEGP, DDEGP or GDDEGP instead,
-which have their own tests). ``nugget.EPS`` is 0 for now, so these tests set it for their
-duration (see ``test_nugget_degp.py``). With a nugget:
+which have their own tests). These tests set ``nugget.EPS`` themselves for their duration
+(see ``test_nugget_degp.py``). With a nugget:
 
 - both gradient paths (``nll_and_grad``, ``nll_grad``) must match finite differences, for
   every submodel type;

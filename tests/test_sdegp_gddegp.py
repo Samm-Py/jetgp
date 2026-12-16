@@ -15,6 +15,7 @@ import numpy as np
 import pytest
 
 warnings.filterwarnings("ignore")
+import jetgp.nugget as nugget  # noqa: E402
 from jetgp.full_gddegp.gddegp import gddegp  # noqa: E402
 from jetgp.sdegp.sdegp import sdegp  # noqa: E402
 from sdegp_lists import as_list  # noqa: E402
@@ -155,7 +156,8 @@ def test_prediction_equals_direct_gddegp(normalize):
             np.testing.assert_array_equal(s, f)
 
 
-def test_a_failing_block_fails_the_likelihood():
+def test_a_failing_block_fails_the_likelihood(monkeypatch):
+    monkeypatch.setattr(nugget, "EPS", 0.0)         # with the nugget this K factorizes
     X, y, rays, vals = _data()
     X[1] = X[0]                                     # a duplicated point: K singular without noise
     model = sdegp(X, _ylist(y, vals), n_order=1, m=4, submodel_type="gddegp", rays_list=rays,

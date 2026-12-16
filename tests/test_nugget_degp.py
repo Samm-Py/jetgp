@@ -1,7 +1,7 @@
 """The relative nugget K + EPS diag(K) (jetgp.nugget): DEGP and the active-learning rules.
 
-``nugget.EPS`` is 0 for now, which leaves every model unchanged, so these tests set it for
-their duration. With a nugget:
+The shipped ``nugget.EPS`` is 1e-12. These tests set their own value for their duration (a
+large one where a missing nugget term has to show). With a nugget:
 
 - the likelihood's gradient must still match finite differences (a large EPS, so a missing
   nugget term shows far above the differencing error);
@@ -63,7 +63,8 @@ def _model(kernel="SE", smooth=None, order=1, kernel_type="anisotropic"):
 def test_add_scales_the_diagonal_only(set_eps):
     K = np.random.default_rng(0).normal(size=(5, 5))
     K0 = K.copy()
-    assert nugget.EPS == 0.0                      # the shipped value, for now
+    assert nugget.EPS == 1e-12                    # the shipped value
+    set_eps(0.0)                                  # switched off: K is left as it is
     assert nugget.add(K) is K and np.array_equal(K, K0)
     assert nugget.weight_gradient(K) is K and np.array_equal(K, K0)
     set_eps(1e-3)

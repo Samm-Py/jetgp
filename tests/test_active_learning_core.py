@@ -11,6 +11,7 @@ import warnings
 import numpy as np
 import pytest
 
+import jetgp.nugget as nugget
 import jetgp.utils as utils
 from jetgp.active_learning import Observations, Posterior
 from jetgp.full_ddegp.ddegp import ddegp
@@ -76,10 +77,12 @@ def test_factors_record_the_directions():
     assert raw.factors == [None]
 
 
-def test_default_noise_follows_the_directions():
+def test_default_noise_follows_the_directions(monkeypatch):
     """With normalize=True: partials get DEGP's rule, first-order directional derivatives the
     combined partials' noise (the same), and an off-axis D_v^2 f GDDEGP's sigma_y^2 nu
     |v / sigma_x|^4 rather than the partials' noise combined (which is larger)."""
+    # The noise rule alone: the nugget's share (EPS x the prior variance) is in test_nugget_*.py
+    monkeypatch.setattr(nugget, "EPS", 0.0)
     X, rng = _data(3)
     y = [_f(X).reshape(-1, 1)] + [rng.normal(size=(N, 1)) for _ in range(D)]
     m = _model(X, y, 1, FIRST, normalize=True)
