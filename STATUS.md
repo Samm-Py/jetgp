@@ -2,7 +2,8 @@
 
 Last updated 2026-12-15 (noise floor: held-out check read and passed; the relative nugget ships
 alone, switched off first; the plumbing is merged for all five models, #79-#86, and so are
-the kernel tests for the switch, #88; the Matern builder cache is merged too, #90).
+the kernel tests for the switch, #88; the Matern builder cache is merged too, #90, and a
+Matern kernel rougher than the derivative order is refused, #92).
 History lives in git, the PR descriptions and earlier versions of this file; this file is where
 things stand now.
 
@@ -59,11 +60,20 @@ things stand now.
   2e14-2e19); the weights are then rounding error (entries up to 310). With the nugget the
   weighted RMSE is lower in 10 of 10 trained cases with n >= 40 (2.6x-1240x) and equal to
   three digits in 16 cases with n <= 20. Not a held-out test, SE only (study README).
-- (12-15) **Matern needs nu > n_order, and the constructors refuse anything else.** Found by
-  the cache's baseline: `smoothness_parameter=1` (nu = 1.5) is accepted at order 2 in DEGP,
-  DDEGP, GDDEGP and WDEGP 'degp', both kernel types, although the process has no second
-  derivative: K never factorizes, training returns the 1e6 penalty and predict falls back to
-  `np.linalg.solve` with a printed warning. nu = 2.5 and 3.5 are fine at order 2.
+- (12-15) **Matern needs nu > the derivative order, everywhere** (#92, merged). One check in
+  `KernelFactory.create_kernel` raises for `smoothness_parameter` < order: in every model's
+  constructor (28 of 28 too-rough cases; on main they built, never factorized and returned the
+  1e6 penalty), in `predict` asked for a derivative above the kernel's order (all nine model
+  kinds), in the active-learning scores and in `add`. Above a valid model's order the numbers
+  had been silently wrong: prior variance of f_xx -3193 on a Matern 3/2 model, `mse` 2.05 and
+  3.60 (a relative variance), and predict's mean jumps at training points with gradients.
+- (12-15) **The rule reads `n_order`, not the derivatives present**: `n_order=2` with gradients
+  only and Matern 3/2 is refused, although it ran on main (same NLL as the order-1 model).
+- (12-15) **No check of a loop's plan at construction**: the refusal at the first `best_action`
+  comes before anything is bought (0 expensive calls); only the first training is spent. The
+  loop page says to choose the smoothness for the highest order a loop may add.
+- (12-15) **Docs rule: `smoothness_parameter >= n_order`.** The `>= 2 * n_order` in three
+  passages was an error (p = n_order trains and predicts in 28 of 28 cases).
 
 ## Open (in this order)
 
@@ -80,10 +90,10 @@ things stand now.
      main; quiet machine: `tests/` 226.7 s -> 76.3 s, `unit_tests` 99.1 s -> 38.4 s (CLAUDE.md's
      times corrected there). Then, a small tests PR: Matern in every kernel row of the nugget
      tests (now one kind per model, none in the active-learning rows).
-   - Small fix PR (decision 12-15): the constructors refuse Matern with nu <= n_order. The
-     natural place is `KernelFactory` (it has `n_order` and the smoothness); check what the
-     active-learning adapters do when they build a higher-order kernel for a model
-     (`best_direction(order=2)` on a Matern 3/2 model), and order 1 with nu = 0.5.
+   - Small fix PR: with a non-integer `smoothness_parameter` (1.5, 0.7) the model builds and its
+     first likelihood evaluation fails inside sympy (`TypeError: Cannot convert expression to
+     float`); raise a clear `ValueError` next to the order check of #92
+     (`KernelFactory.create_kernel`).
    - Separate small PR: one failure flag on every optimizer (DEGP and DDEGP signal a failed
      factorization only by returning exactly 1e6; GDDEGP and SDEGP set `_failed`; WDEGP adds 1e6).
      Found 12-15, for this PR: SDEGP's `|NLL_i| > 1e8` guard trips on a real NLL (SE, long
@@ -131,14 +141,14 @@ things stand now.
   1e6 failure penalty; SDEGP's optimizer counts |NLL_i| > 1e8 as a failure, which a real NLL
   passes (verified 12-15: Open item 1, the failure-flag PR); the scope probe did not cover
   SDEGP's submodel matrices, DDEGP or WDEGP.
-- **Crashes and bugs**: Matern with nu <= n_order is accepted (Open item 1: the fix PR);
-  GDDEGP with `rays_list=None` and `normalize=True` crashes in the constructor;
+- **Crashes and bugs**: GDDEGP with `rays_list=None` and `normalize=True` crashes in the constructor;
   GDDEGP with `n_order=0`, `der_indices=[]` leaves `derivative_locations` None; DDEGP cannot predict
   with `n_order=0`; DEGP `n_order=0` with `derivative_locations=None` crashes in training; DEGP does
   not check derivative data lengths against `derivative_locations`; WDEGP `n_order=0` with several
   submodels returns a standard deviation; WDEGP `mode='full'` ignores `sigma_data` (the full
   model is built without it: predictions with and without known noise are bitwise equal);
-  Matern `smoothness_parameter` must be an integer; isotropic RQ reads alpha with `np.exp`,
+  a non-integer Matern `smoothness_parameter` crashes with a `TypeError` (Open item 1: the
+  fix PR); isotropic RQ reads alpha with `np.exp`,
   anisotropic with `10**`.
 - **Speed**: WDEGP prediction slow; SDEGP prediction ~2x DEGP's; lower-order OTI modules for
   value-only predictions; SDEGP sizes its own OTI space by 2 x entries; scoring time grows as ray
@@ -149,7 +159,11 @@ things stand now.
 - **Housekeeping**: auto-compile should use the env's `cmake` and clean up after a failure;
   `utils.py` docstring underlines one dash short; reorganize `tests/`; untrack
   `docs/source/coverage/` and stale `jupyter_execute/` files (the build also leaves new untracked
-  coverage files); three sparse getting-started pages in no toctree; 146 docs warnings (12-11);
+  coverage files); three sparse getting-started pages in no toctree; 146 docs warnings (12-11;
+  an incremental build of 11 pages reported 237 on 12-15, not examined), among them broken
+  cross-references on the two getting-started pages (`predictions`, `initialization`,
+  `normalize_argument`) and bare `np.ix_` in `*_utils.py` docstrings (RST reads it as a link
+  target: double backticks);
   about a dozen merged local branches to delete; the old-checkout backup bundle (400 MB,
   `/root/Research/old_jetgp_checkout_backup/`) can go once its WDEGP stash is checked;
   `determine_weights` is three identical copies (`wdegp_utils`, `wddegp_utils`,
