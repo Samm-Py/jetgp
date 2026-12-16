@@ -63,7 +63,11 @@ The hyperparameters optimized depend on the kernel and kernel type selected duri
 
 **Kernel-specific hyperparameters:**
 
-- **Rational Quadratic (RQ)**: Shape parameter :math:`\alpha` controlling the mixture of length scales
+- **Rational Quadratic (RQ)**: Shape parameter :math:`\alpha` controlling the mixture of length scales.
+  Training searches :math:`\alpha` between 0.1 and 1000 with the anisotropic kernel and between
+  0.37 and 148 with the isotropic one. At :math:`\alpha = 1000` the kernel is within
+  :math:`3 \times 10^{-4}\,\sigma_f^2` of SE; larger values change it by less than that and cost
+  accuracy in its evaluation (a relative rounding error of about :math:`\alpha \times 10^{-16}`).
 - **Matern**: Smoothness parameter :math:`\nu` (typically fixed via ``smoothness_parameter``)
 - **SineExp**: Period parameters :math:`p_j` for periodic structure
 
