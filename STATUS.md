@@ -1,10 +1,10 @@
 # JetGP status
 
-Last updated 2026-12-15 (noise floor: held-out check read and passed; the relative nugget ships
-alone, switched off first; the plumbing is merged for all five models, #79-#86, and so are
-the kernel tests for the switch, #88; the Matern builder cache is merged too, #90, and a
-Matern kernel rougher than the derivative order, or with a smoothness that is not a
-non-negative integer, is refused, #92 and #94).
+Last updated 2026-12-15, evening (noise floor: the WDEGP row of the evidence is in; the switch
+will cover every kernel; anisotropic RQ's alpha gets an upper bound first, as its own small PR;
+the SineExp bounds become a study after the switch. Earlier the same day: held-out check read
+and passed; plumbing merged for all five models, #79-#86; kernel tests #88; Matern builder
+cache #90; too-rough or non-integer Matern smoothness refused, #92 and #94).
 History lives in git, the PR descriptions and earlier versions of this file; this file is where
 things stand now.
 
@@ -38,6 +38,18 @@ things stand now.
   finite differences, the bound at `EPS = 1e-12`, the active-learning rules), and Matern 5/2
   in one kind per model. No defect; 45 of 45 mutations fail a new test; 895 tests pass.
   Evidence and scripts: the study README, `kernel_tests/`.
+- **The WDEGP row, 12-15 evening** (study README, "The WDEGP row and the kernel check": 43
+  cases new to the weights decision, four kernels, all three submodel types). With the switch
+  0 of 988 matrices fail at the optimum (main: the mode='full' K in 7 of 43 cases per seed);
+  the nugget on the weights does no harm in 102 comparisons; end to end no harm in the 35
+  cases that are not SineExp; the order-2 case's full K factorizes at 0.21 of the bound.
+- **What it turned up** (same section). RQ's K carries a relative error of alpha x 1.1e-16,
+  so with the switch some training factorizations are still rejected (0.5% on WDEGP, all in
+  RQ cases; 3.9% of RQ's on DEGP; none at an optimum). SineExp: the switch changes where the
+  PSO ends, both ways (9 of 42 runs worse than every main run of the case, 7 better; main's
+  seeds differ by up to 144x): the kernel with the optimizer, not WDEGP (a plain DEGP shows
+  it; SE does not show the harm). With the periods capped at 10 the switch and main agree in
+  18 of 18 runs, but Friedman collapses: the bound is the lever, a fixed cap is not the fix.
 
 ## Decisions (recent; older ones in git history of this file and the design records)
 
@@ -78,15 +90,27 @@ things stand now.
   loop page says to choose the smoothness for the highest order a loop may add.
 - (12-15) **Docs rule: `smoothness_parameter >= n_order`.** The `>= 2 * n_order` in three
   passages was an error (p = n_order trains and predicts in 28 of 28 cases).
+- (12-15) **The switch covers every kernel, SineExp included; no kernel exception.** PR 6
+  states the SineExp spread as a limit, with the numbers, and points to the optimizer item and
+  the bounds.
+- (12-15) **The SineExp bounds are their own study after the switch, not a blocker** (main
+  suffers from the same box).
+- (12-15) **Anisotropic RQ's alpha gets the upper bound 1e3 (log10 3, was 5), as its own small
+  PR before the switch.** DEGP, 18 switch runs: rejected training factorizations 3.9% -> 0.1%,
+  no measurable accuracy cost. Not a held-out test; DEGP only.
 
 ## Open (in this order)
 
 1. **Nugget, the remaining PRs** (plan and evidence in the study README):
-   - PR 6, the switch: `EPS = 1e-12`. Before it: a WDEGP row in the evidence (the weights with
-     other kernels and d > 2; trained 'degp' order 2 at n = 12 ends at cond 2.7e17 and its
-     mode='full' K fails Cholesky: a case to show); both suites and the docs build with the
-     nugget on; the docs section (conditioning, observation noise, the noise-free finding, how
-     to set `EPS = 0`). Baselines and comparison for DDEGP and WDEGP: `check_nugget_ddegp.py` /
+   - **Next: the RQ alpha bound**, branch `fix/rq-alpha-bound`: one line in
+     `kernel_funcs.py` (`_create_anisotropic`), every model, anisotropic RQ only; nothing at
+     fixed hyperparameters changes. The six-step plan is in the study README's Decisions
+     (12-15): the row's 8 WDEGP RQ cases from the PR's working copy, two tests that fail with
+     the line reverted, alpha's range in the docs.
+   - PR 6, the switch: `EPS = 1e-12`. The WDEGP row is done (above). Before it: both suites
+     and the docs build with the nugget on; the docs section (conditioning, observation noise,
+     the noise-free finding, how to set `EPS = 0`, and the SineExp limit). Baselines and
+     comparison for DDEGP and WDEGP: `check_nugget_ddegp.py` /
      `check_nugget_wdegp.py --compare` in the study folder (bitwise only at equal BLAS limits).
    - The Matern builder cache: #90, merged (`lru_cache` on `matern_kernel_builder` and
      `matern_kernel_grad_builder`, ~0.7 s of sympy per call before). 78 Matern models:
@@ -111,10 +135,23 @@ things stand now.
    sigma_f 10^3.3-10^4.2, RMSE ~100x lower), and which retrain finds the second depends on the
    PSO seed. Also 12-15: on DDEGP (30-38 rows, PSO pop 100, 15 generations) a rounding-level
    change (BLAS limit 8 vs 1, <= 3e-13 relative) moves the optimum: RQ by 1.7 in one log10
-   hyperparameter, Matern's NLL by 0.78.
+   hyperparameter, Matern's NLL by 0.78. 12-15 evening, SineExp (study README): the PSO's
+   seeds differ by up to 144x in RMSE within a case; removing the failure penalty changes
+   where it ends; 60 generations instead of 15 is not better (main ends at a worse NLL than
+   its own 15-generation run in 3 of 8 cases).
 6. **Front-facing docs**: SDEGP API page, README items (pinned).
 7. **Observation Noise page** (all models), `sigma_data` units-invariance test (#16); the
    conditioning section of PR 6 belongs with it.
+8. **Kernel bounds study** (after the switch; Sammie, 12-15: needed for a while). SineExp:
+   periods up to 1e5 (anisotropic) where the normalized data spans about 3.5; for a long
+   period the kernel is an SE with inverse length 2 pi l / p (two hyperparameters for one
+   quantity, and flatter than SE's own bound allows); tie the bound to the data's range; test
+   on a periodic function (none of the cases so far is). Also: RQ after its alpha bound;
+   with `normalize=False` the anisotropic length bound's upper end is `np.log(max
+   difference)` (a natural log in a log10 box), the isotropic length bounds are the raw
+   smallest and largest differences, and the period and alpha bounds ignore the data's scale
+   (read in the code, not tested); isotropic SineExp's period bound is 1e3, anisotropic 1e5.
+   Evidence so far: study README, "The bounds".
 
 ## Waiting on someone
 
@@ -140,7 +177,8 @@ things stand now.
   not produced with the nugget up to 4020 rows); DDEGP `normalize=False` training can end on the
   1e6 failure penalty; SDEGP's optimizer counts |NLL_i| > 1e8 as a failure, which a real NLL
   passes (verified 12-15: Open item 1, the failure-flag PR); the scope probe did not cover
-  SDEGP's submodel matrices, DDEGP or WDEGP.
+  SDEGP's submodel matrices, DDEGP or WDEGP (WDEGP now has the row: trained optima, submodels
+  to 360 rows and a full K to 960, not forced-singular points).
 - **Crashes and bugs**: GDDEGP with `rays_list=None` and `normalize=True` crashes in the constructor;
   GDDEGP with `n_order=0`, `der_indices=[]` leaves `derivative_locations` None; DDEGP cannot predict
   with `n_order=0`; DEGP `n_order=0` with `derivative_locations=None` crashes in training; DEGP does
@@ -163,8 +201,11 @@ things stand now.
   cross-references on the two getting-started pages (`predictions`, `initialization`,
   `normalize_argument`) and bare `np.ix_` in `*_utils.py` docstrings (RST reads it as a link
   target: double backticks);
-  about a dozen merged local branches to delete; the old-checkout backup bundle (400 MB,
-  `/root/Research/old_jetgp_checkout_backup/`) can go once its WDEGP stash is checked;
+  74 merged local branches to delete (counted 12-15), and two whose PRs merged (#17, #63)
+  with one stray commit each that never reached main (an old STATUS rewrite; a docstring
+  note whose passage is gone from main: look before deleting); the old-checkout backup
+  bundle (400 MB, `/root/Research/old_jetgp_checkout_backup/`) can go once its WDEGP stash is
+  checked;
   `determine_weights` is three identical copies (`wdegp_utils`, `wddegp_utils`,
   `wgddegp_utils`): one shared function; the `SI` kernel has a branch in the factory and in
   every optimizer's gradient but no test and no docs page (test and document it, or remove
