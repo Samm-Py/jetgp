@@ -39,8 +39,10 @@ class degp:
         Kernel type ('SE', 'RQ', 'Matern', 'SI', etc.).
     kernel_type : str, default='anisotropic'
         Kernel anisotropy ('anisotropic' or 'isotropic').
-    smoothness_parameter : float, optional
-        Smoothness parameter for Matern kernel.
+    smoothness_parameter : int, optional
+        Smoothness p of the Matern kernel (nu = p + 1/2); default 1. Must be at least
+        ``n_order``: the process has derivatives up to order p only (``ValueError``
+        otherwise).
     normalization : dict, optional
         Fixed normalization statistics ``{"mu_x": (d,), "sigma_x": (d,), "mu_y": float,
         "sigma_y": float}`` to use instead of the training data's (``normalize=True`` only).

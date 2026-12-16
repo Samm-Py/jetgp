@@ -725,7 +725,25 @@ class KernelFactory:
         -------
         callable
             The selected kernel function.
+
+        Raises
+        ------
+        ValueError
+            For a Matern kernel with nu <= n_order: the process has no derivative of
+            order n_order.
         """
+        if kernel_name == "Matern" and self.nu <= self.n_order:
+            # A Matern process has derivatives of order k only when nu > k. Beyond that the
+            # covariances of its derivatives do not exist: the kernel's even Taylor terms
+            # still give numbers, but K is not positive definite and a variance comes out
+            # negative. Every model, predict at a higher order and the active-learning
+            # adapters build their kernels here, so this covers them all.
+            raise ValueError(
+                f"kernel='Matern' with smoothness_parameter={self.alpha} (nu = {self.nu}) "
+                f"supports derivatives up to order {int(np.ceil(self.nu)) - 1}; order "
+                f"{self.n_order} (n_order, or a derivative to predict) needs "
+                f"smoothness_parameter >= {self.n_order}.")
+
         # Clear caches when creating a new kernel
         self.clear_caches()
 
