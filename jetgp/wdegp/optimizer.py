@@ -59,6 +59,7 @@ class Optimizer:
         self.use_structured_gradient = True
         self._structured = None
         self._W_proj_shape = None
+        self._failed = False  # set when a submodel of the last nll/grad call failed (its Cholesky)
 
     def _add_known_noise(self, K, i):
         """Add submodel i's known observation noise variances (sigma_data) to K's diagonal."""
@@ -234,6 +235,7 @@ class Optimizer:
         float
             The computed negative log marginal likelihood.
         """
+        self._failed = False
         ell = x0[:-1]
         sigma_n = x0[-1]
         llhood = 0
@@ -298,6 +300,7 @@ class Optimizer:
 
                 llhood += data_fit + log_det + const
             except np.linalg.LinAlgError:
+                self._failed = True
                 llhood += 1e6  # Penalize badly conditioned matrices
 
         return llhood
@@ -365,6 +368,7 @@ class Optimizer:
 
     def nll_grad(self, x0):
         """Analytic gradient of the NLL w.r.t. log10-scaled hyperparameters."""
+        self._failed = False
         ln10 = np.log(10.0)
 
         kernel      = self.model.kernel
@@ -420,6 +424,7 @@ class Optimizer:
                 N       = len(y_train_sub)
                 W_list.append(inv_minus_outer_from_cholesky(L, alpha_v))
             except Exception:
+                self._failed = True
                 return np.zeros(len(x0))
         # the noise's gradient takes each W; the kernel's take the nugget's W~
         noise_grad = ln10 * sigma_n_sq * sum(np.sum(np.diagonal(W) * self._noise_scale(i))
@@ -707,6 +712,7 @@ class Optimizer:
     def nll_and_grad(self, x0):
         
         """Compute NLL and its gradient in a single pass, sharing one Cholesky per submodel."""
+        self._failed = False
         ln10 = np.log(10.0)
 
         kernel      = self.model.kernel
@@ -774,6 +780,7 @@ class Optimizer:
                 # W matrix for gradient (reuse same Cholesky)
                 W_list.append(inv_minus_outer_from_cholesky(L, alpha_v))
             except np.linalg.LinAlgError:
+                self._failed = True
                 llhood += 1e6
                 return float(llhood), np.zeros(len(x0))
         # the noise's gradient takes each W; the kernel's take the nugget's W~
