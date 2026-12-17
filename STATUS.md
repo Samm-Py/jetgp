@@ -1,12 +1,17 @@
 # JetGP status
 
-Last updated 2026-12-17, second session (**the failure flag's first part is merged, #107**:
-`_failed` on all five optimizers, no returned value changed. **One failure rule for all five
-optimizers is agreed** (Open item 1); its first step, dropping SDEGP's 1e8 threshold, is
-**held**: a held-out check showed that PSO's final refinement leans on the threshold, and the
-refinement itself discards improvements in a third of the runs. **Next: the optimizer study,
-Open item 5, to design together in a fresh session**; scoping note
-`/root/Research/jetgp_optimizer/README.md`. Earlier that day, a docs day. **The docs are republished**: gh-pages `9a1cb99` holds main through #105, the
+Last updated 2026-12-17, third session (**the optimizer study is designed, Open item 5**: the
+yardstick, the candidates and the order are agreed, and **the search space comes before the
+searchers**: the noise box has a dead range below the nugget, and with its floor at -7
+instead of -16 L-BFGS ends at the best NLL known in 38 of 42 runs on the morning's SDEGP
+designs, was 30 (PSO 16, was 11; not a held-out result). **Next: build the held-out test of
+that noise floor**, five models and four kernels on new cases; its design is in the study
+README, `/root/Research/jetgp_optimizer/README.md`. Second session: **the failure flag's
+first part is merged, #107**: `_failed` on all five optimizers, no returned value changed;
+**one failure rule for all five optimizers is agreed** (Open item 1); its first step,
+dropping SDEGP's 1e8 threshold, is **held**: a held-out check showed that PSO's final
+refinement leans on the threshold, and the refinement itself discards improvements in a
+third of the runs. Earlier that day, a docs day. **The docs are republished**: gh-pages `9a1cb99` holds main through #105, the
 switch's pages and the follow-up, #103, included (#107 changes no docstring). **The reference
 lists, #105, are merged**: one list per page with footnote citations, 15 cited bib entries
 corrected; a full build gives 128 warnings, was 276. New in Parked: structure in the
@@ -281,6 +286,23 @@ things stand now.
 - (12-17, second session) **PSO's acceptance rule is the first candidate of the optimizer
   study, not a patch of its own** (it moves training results for every model; one round of
   changed baselines instead of two).
+- (12-17, third session) **The optimizer study's yardstick**: per training problem, the NLL
+  gap to a brute-force reference; cost in value-call equivalents, a gradient call at its
+  measured cost for the model kind; test RMSE beside it.
+- (12-17, third session) **Its candidates**, whole families first: main's PSO and L-BFGS as
+  baselines; A, screening then multi-start L-BFGS; B, today's PSO repaired; C, a swarm with a
+  gradient step in the velocity update (Sammie's idea; Noel and Jannett 2004). Toal et
+  al.'s additions only if a swarm is in the race; the other five optimizers get one
+  reference pass against the frozen winner. Whatever comes out best gets a deeper look
+  afterwards (Sammie).
+- (12-17, third session) **The search space is stage 1, before the candidates compete**
+  (after the noise-floor check): three reshapes, one at a time: the noise floor, on the
+  other four models; noise as a ratio to sigma_f; sigma_f in closed form. Sammie: the
+  problem is not "solved"; approach it creatively, something genuinely new is possible.
+- (12-17, third session) **The noise floor's test design** (study README, "Stage 1, first
+  reshape"): the claim frozen at -7 for every model and kernel; new cases, half of them
+  built to have a noisy optimum; a brute-force reference at each floor; the readings
+  written before the run.
 
 ## Open (in this order)
 
@@ -370,8 +392,29 @@ things stand now.
 3. **Docs**: published 12-17 through #105, nothing pending; publish again after the next docs
    change.
 4. **DEGP prediction without the n x n differences** (`/root/Research/jetgp_sdegp_predict_scaling/`).
-5. **A better optimizer: next, as its own study** (scoping note 12-17:
-   `/root/Research/jetgp_optimizer/README.md`; no run yet, to design together). Found 12-17
+5. **A better optimizer: its own study, designed 12-17** (design record:
+   `/root/Research/jetgp_optimizer/README.md`). **Next: build the held-out test of the noise
+   floor** (section "Stage 1, first reshape" there), smoke-test every case type, write the
+   readings into the run script, run it; then the second reshape (noise as a ratio to
+   sigma_f), the third (sigma_f in closed form), and only then the candidates.
+   Third session, 12-17 (same README, "What others do" and "The shape of the search space"):
+   three papers read in full (Basak et al. 2021, Butler et al. 2013, Toal et al. 2011): with
+   a gradient, nearly everyone uses a quasi-Newton method from several starts or after a
+   cheap global stage; none has derivative data, none compares a swarm with multi-start
+   quasi-Newton at equal cost. `nll_and_grad` costs 2.2 to 3.8 `nll_wrapper` calls on DEGP
+   (60 to 360 rows), whatever the number of hyperparameters. From the morning's saved optima:
+   below the nugget (sigma_n - sigma_f < -6) the noise coordinate is dead (equal NLL with
+   sigma_n up to 8.3 decades apart; L-BFGS never moves it from its start); in 8 of 21
+   designs the best optimum has visible noise, and PSO reached it in 0 of 24 runs (L-BFGS
+   15 of 24); on the Matern 5/2 case PSO's end points lie on a ridge whose slope, -2.2 to
+   -2.5, is the one theory gives (sigma_f^2 theta^(2 nu) fixed: -2.5); in 8 of 21 designs
+   the best optimum has a coordinate on its bound. The check: with the noise floor at -7,
+   runs within 0.01 of the best NLL known: L-BFGS 38 of 42 (was 30; its four misses all
+   SineExp), PSO 16 of 42 (was 11; "unclear" by the reading written beforehand; it still
+   misses the Franke optima at the upper noise bound, and its NLL is worse in 5 of 6
+   Friedman runs); no RMSE gain (PSO x0.995). SDEGP only, and the idea came from these
+   designs: not a held-out result.
+   Found in the second session
    on SDEGP models, 21 held-out training designs (noise-floor README, the held-out results):
    PSO throws its final L-BFGS refinement away when the line search ends abnormally,
    although it lowered the NLL (33 of 105 runs, up to 71 NLL units; one condition in
@@ -407,7 +450,9 @@ things stand now.
    difference)` (a natural log in a log10 box), the isotropic length bounds are the raw
    smallest and largest differences, and the period and alpha bounds ignore the data's scale
    (read in the code, not tested); isotropic SineExp's period bound is 1e3, anisotropic 1e5.
-   Evidence so far: study README, "The bounds".
+   Evidence so far: study README, "The bounds". The noise bounds, (-16, -3), are now part of
+   the optimizer study's stage 1 (Open item 5): the range below the nugget is dead, and three
+   of eight noisy optima sit on the upper bound -3 (12-17; SDEGP).
 
 ## Waiting on someone
 
@@ -450,7 +495,10 @@ things stand now.
   hyperparameter cannot be fixed through its bounds (a 0.01-wide bound works: the noise-free
   recipe); `utils.nrmse` subtracts its two arguments without flattening them, so (n, 1)
   against (n,) silently gives every pair's difference (read 12-16; none of the docs pages'
-  20 calls does it).
+  20 calls does it); the docstring of `hyperparameter_optimizers.lbfgs` promises the
+  strategies 'exclusion', 'adaptive' and 'clustering' and a default 'adaptive': only 'lhs'
+  (the default) and 'sobol' exist, and any other name silently gives unseeded uniform
+  random starts (read 12-17; the optimizer study may replace the function).
 - **Housekeeping**: auto-compile should use the env's `cmake` and clean up after a failure;
   `utils.py` docstring underlines one dash short; reorganize `tests/`; untrack
   `docs/source/coverage/` and stale `jupyter_execute/` files (the build also leaves new untracked
@@ -531,5 +579,9 @@ things stand now.
   the gradient Gram matrix, fewer points than dimensions), Chen, Owhadi and Schäfer 2023
   (sparse Cholesky with derivative rows), Padidar et al. 2021 (variational; already in
   `GP_bib.bib`).
+- **Several likelihood optima instead of one** (Wren, 12-17; optimizer study README, "Ideas
+  kept for later"): a multi-start search ends at several optima; weight their predictions
+  instead of choosing the lowest NLL, and use their disagreement as a signal for where to
+  sample next. A new feature: not now.
 - **Reading the l^2 invariant-subspace paper** (free time, not project work): notes in the corner's
   `open_threads.md`.
