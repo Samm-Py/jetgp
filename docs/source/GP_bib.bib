@@ -20,13 +20,6 @@
 	
 	
 	},
-	eprint = { 
-	
-	
-	https://www.tandfonline.com/doi/pdf/10.1080/00401706.1992.10485229
-	
-	
-	}
 	
 }
 @inproceedings{improved_gek,
@@ -35,7 +28,6 @@
 	keywords = {Aerodynamic modeling, High-dimensional problem, Surrogate model, Weighted gradient-enhanced kriging},
 	author = {Chen Zhou Xu and Zhong Hua Han and Ke Shi Zhang and Wen Ping Song},
 	year = {2021},
-	series = {32nd Congress of the International Council of the Aeronautical Sciences, ICAS 2021},
 	publisher = {International Council of the Aeronautical Sciences},
 	booktitle = {32nd Congress of the International Council of the Aeronautical Sciences, ICAS 2021}
 }
@@ -59,14 +51,6 @@
 	
 	
 	},
-	eprint = { 
-	
-	https://doi.org/10.2514/1.J055842
-	
-	
-	
-	}
-	,
 	abstract = { A novel formulation of gradient-enhanced surrogate model, called weighted gradient-enhanced kriging, is proposed and used in combination with the cheap gradients obtained by the adjoint method to ameliorate the “curse of dimensionality”. The core idea is to build a series of submodels with much smaller correlation matrices and then sum them up with appropriate weight coefficients, aiming to avoid the prohibitive cost associated with decomposing the large correlation matrix of a gradient-enhanced kriging. A self-contained derivation of the proposed method is presented, and then it is verified by surrogate modeling test cases. The present method is integrated into a surrogate-based optimizer and tested for design optimizations. It is further demonstrated for inverse design of a transonic wing, parameterized with a number of design variables in the range from 36 to 108, using Reynolds-averaged Navier–Stokes flow and adjoint solvers. It is observed that, for the wing design with 36 and 54 variables, the weighted and conventional gradient-enhanced kriging are comparable, and both are much more efficient than kriging without using any gradient. For the wing design with 72 and 108 variables, the cost of training a gradient-enhanced kriging increases rapidly and becomes prohibitive. In contrast, the cost of training a weighted gradient-enhanced kriging is kept in an acceptable level, which makes it more practical for higher-dimensional problems. }
 }
 
@@ -80,7 +64,7 @@
 	number = {1},
 	pages = {18--18},
 	publisher = {Operational Research Society},
-	title = {A Statistical Approach to Some Basic Mine Valuation Problems on the Witwatersrand},
+	title = {A Statistical Approach to Some Basic Mine Valuation Problems on the {W}itwatersrand},
 	urldate = {2025-02-20},
 	volume = {4},
 	year = {1953}
@@ -99,7 +83,7 @@
   publisher  = "American Institute of Aeronautics and Astronautics",
   month      =  sep,
   year       =  2002,
-  address    = "Reston, Virigina",
+  address    = "Reston, Virginia",
   conference = "9th AIAA/ISSMO Symposium on Multidisciplinary Analysis and
                 Optimization",
   location   = "Atlanta, Georgia"
@@ -114,7 +98,7 @@ number = {1},
 pages = {50-79},
 year = {2009},
 issn = {0376-0421},
-doi = {https://doi.org/10.1016/j.paerosci.2008.11.001},
+doi = {10.1016/j.paerosci.2008.11.001},
 url = {https://www.sciencedirect.com/science/article/pii/S0376042108000766},
 author = {Alexander I.J. Forrester and Andy J. Keane},
 abstract = {The evaluation of aerospace designs is synonymous with the use of long running and computationally intensive simulations. This fuels the desire to harness the efficiency of surrogate-based methods in aerospace design optimization. Recent advances in surrogate-based design methodology bring the promise of efficient global optimization closer to reality. We review the present state of the art of constructing surrogate models and their use in optimization strategies. We make extensive use of pictorial examples and, since no method is truly universal, give guidance as to each method's strengths and weaknesses.}
@@ -160,7 +144,7 @@ year = {2023},
 
 
 @INPROCEEDINGS{GHEK,
-  title      = "Design optimization utilizing gradient/hessian enhanced
+  title      = "Design optimization utilizing gradient/{H}essian enhanced
                 surrogate model",
   booktitle  = "28th {AIAA} Applied Aerodynamics Conference",
   author     = "Yamazaki, Wataru and Rumpfkeil, Markus and Mavriplis, Dimitri",
@@ -179,7 +163,7 @@ year = {2023},
   publisher  = "American Institute of Aeronautics and Astronautics",
   month      =  jun,
   year       =  2010,
-  address    = "Reston, Virigina",
+  address    = "Reston, Virginia",
   conference = "28th AIAA Applied Aerodynamics Conference",
   location   = "Chicago, Illinois"
 }
@@ -199,7 +183,7 @@ year = {2023},
 
 @article{georges1963principles,
   title={Principles of geostatistics},
-  author={Georges, Matheron},
+  author={Matheron, Georges},
   journal={Economic geology},
   volume={58},
   number={8},
@@ -207,18 +191,17 @@ year = {2023},
   year={1963}
 }
 
-@proceedings{10.1115/DETC2019-97499,
+@inproceedings{10.1115/DETC2019-97499,
 	author = {Xu, Yanwen and Wang, Pingfeng},
 	title = {A Comparison of Numerical Optimizers in Developing High Dimensional Surrogate Models},
-	volume = {Volume 2B: 45th Design Automation Conference},
-	series = {International Design Engineering Technical Conferences and Computers and Information in Engineering Conference},
+	volume = {2B: 45th Design Automation Conference},
+	booktitle = {International Design Engineering Technical Conferences and Computers and Information in Engineering Conference},
 	pages = {V02BT03A037},
 	year = {2019},
-	month = {08},
+	month = aug,
 	abstract = {The Gaussian Process (GP) model has become one of the most popular methods to develop computationally efficient surrogate models in many engineering design applications, including simulation-based design optimization and uncertainty analysis. When more observations are used for high dimensional problems, estimating the best model parameters of Gaussian Process model is still an essential yet challenging task due to considerable computation cost. One of the most commonly used methods to estimate model parameters is Maximum Likelihood Estimation (MLE). A common bottleneck arising in MLE is computing a log determinant and inverse over a large positive definite matrix. In this paper, a comparison of five commonly used gradient based and non-gradient based optimizers including Sequential Quadratic Programming (SQP), Quasi-Newton method, Interior Point method, Trust Region method and Pattern Line Search for likelihood function optimization of high dimension GP surrogate modeling problem is conducted. The comparison has been focused on the accuracy of estimation, the efficiency of computation and robustness of the method for different types of Kernel functions.},
 	doi = {10.1115/DETC2019-97499},
 	url = {https://doi.org/10.1115/DETC2019-97499},
-	eprint = {https://asmedigitalcollection.asme.org/IDETC-CIE/proceedings-pdf/IDETC-CIE2019/59193/V02BT03A037/6452976/v02bt03a037-detc2019-97499.pdf},
 }
 
 
@@ -261,7 +244,7 @@ title = { Dual-Number Methods in Kinematics, Statics and Dynamics},
 publisher = {Routledge},
 year = {1999},
 edition = {1st},
-doi = {https://doi-org.libweb.lib.utsa.edu/10.1201/9781315141473},
+doi = {10.1201/9781315141473},
 ISBN = {9781315141473}}
 
 @article{CTSE,
@@ -274,7 +257,7 @@ ISBN = {9781315141473}}
 	volume = {29},
 	number = {3},
 	issn = {0098-3500},
-	url = {https://doi-org.libweb.lib.utsa.edu/10.1145/838250.838251},
+	url = {https://doi.org/10.1145/838250.838251},
 	doi = {10.1145/838250.838251},
 	abstract = {The complex-step derivative approximation and its application to numerical algorithms are presented. Improvements to the basic method are suggested that further increase its accuracy and robustness and unveil the connection to algorithmic differentiation theory. A general procedure for the implementation of the complex-step method is described in detail and a script is developed that automates its implementation. Automatic implementations of the complex-step method for Fortran and C/C++ are presented and compared to existing algorithmic differentiation tools. The complex-step method is tested in two large multidisciplinary solvers and the resulting sensitivities are compared to results given by finite differences. The resulting sensitivities are shown to be as accurate as the analyses. Accuracy, robustness, ease of implementation and maintainability make these complex-step derivative approximation tools very attractive options for sensitivity analysis.},
 	journal = {ACM Trans. Math. Softw.},
@@ -314,7 +297,6 @@ ISBN = {9781315141473}}
 	pages = {},
 	doi = {10.2514/6.2011-886},
 	URL = {https://arc.aiaa.org/doi/abs/10.2514/6.2011-886},
-	eprint = {https://arc.aiaa.org/doi/pdf/10.2514/6.2011-886}
 }
 
 @software{Aristizabal2024mauriaristi,
@@ -335,7 +317,7 @@ number = {3},
 pages = {707-716},
 year = {2009},
 issn = {0377-2217},
-doi = {https://doi.org/10.1016/j.ejor.2007.10.013},
+doi = {10.1016/j.ejor.2007.10.013},
 url = {https://www.sciencedirect.com/science/article/pii/S0377221707010090},
 author = {Jack P.C. Kleijnen},
 keywords = {Kriging, Metamodel, Response surface, Interpolation, Optimization, Design},
@@ -364,7 +346,7 @@ number = {4},
 pages = {86-112},
 year = {1967},
 issn = {0041-5553},
-doi = {https://doi.org/10.1016/0041-5553(67)90144-9},
+doi = {10.1016/0041-5553(67)90144-9},
 url = {https://www.sciencedirect.com/science/article/pii/0041555367901449},
 author = {I.M Sobol'}
 }
@@ -382,35 +364,36 @@ author = {I.M Sobol'}
 	keywords={Finite element method; High order derivatives; Hypercomplex algebras; Numerical differentiation; Order truncated imaginary numbers; Mechanical engineering; Engineering; Computational physics; 0216:Computational physics; 0548:Mechanical engineering; 0537:Engineering},
 	isbn={9798357564382},
 	language={English},
-	url={https://login.libweb.lib.utsa.edu/login?url=https://www.proquest.com/dissertations-theses/order-truncated-imaginary-algebra-computation/docview/2749270507/se-2},
+	url={https://www.proquest.com/dissertations-theses/order-truncated-imaginary-algebra-computation/docview/2749270507/se-2},
 }
 
 
 @article{LIU2018102,
-title = {Remarks on multi-output Gaussian process regression},
+title = {Remarks on multi-output {G}aussian process regression},
 journal = {Knowledge-Based Systems},
 volume = {144},
 pages = {102-121},
 year = {2018},
 issn = {0950-7051},
-doi = {https://doi.org/10.1016/j.knosys.2017.12.034},
+doi = {10.1016/j.knosys.2017.12.034},
 url = {https://www.sciencedirect.com/science/article/pii/S0950705117306123},
 author = {Haitao Liu and Jianfei Cai and Yew-Soon Ong},
 keywords = {Multi-output Gaussian process, Symmetric/asymmetric MOGP, Multi-fidelity, Output correlation, Knowledge transfer},
 abstract = {Multi-output regression problems have extensively arisen in modern engineering community. This article investigates the state-of-the-art multi-output Gaussian processes (MOGPs) that can transfer the knowledge across related outputs in order to improve prediction quality. We classify existing MOGPs into two main categories as (1) symmetric MOGPs that improve the predictions for all the outputs, and (2) asymmetric MOGPs, particularly the multi-fidelity MOGPs, that focus on the improvement of high fidelity output via the useful information transferred from related low fidelity outputs. We review existing symmetric/asymmetric MOGPs and analyze their characteristics, e.g., the covariance functions (separable or non-separable), the modeling process (integrated or decomposed), the information transfer (bidirectional or unidirectional), and the hyperparameter inference (joint or separate). Besides, we assess the performance of ten representative MOGPs thoroughly on eight examples in symmetric/asymmetric scenarios by considering, e.g., different training data (heterotopic or isotopic), different training sizes (small, moderate and large), different output correlations (low or high), and different output sizes (up to four outputs). Based on the qualitative and quantitative analysis, we give some recommendations regarding the usage of MOGPs and highlight potential research directions.}
 }
 
-@article{MOGP_MS,
-author = {Rakitsch, B. and Lippert, Christoph and Borgwardt, K. and Stegle, Oliver},
-year = {2013},
-month = {01},
-pages = {},
-title = {It is all in the noise: Efficient multi-task Gaussian process inference with structured residuals},
-journal = {Advances in Neural Information Processing Systems}
+@inproceedings{MOGP_MS,
+ author = {Rakitsch, Barbara and Lippert, Christoph and Borgwardt, Karsten and Stegle, Oliver},
+ booktitle = {Advances in Neural Information Processing Systems},
+ editor = {C.J. Burges and L. Bottou and M. Welling and Z. Ghahramani and K. Weinberger},
+ publisher = {Curran Associates, Inc.},
+ title = {It is all in the noise: Efficient multi-task {G}aussian process inference with structured residuals},
+ url = {https://proceedings.neurips.cc/paper_files/paper/2013/file/59c33016884a62116be975a9bb8257e3-Paper.pdf},
+ volume = {26},
+ year = {2013}
 }
-
 @INPROCEEDINGS{Yao2024-hp,
-  title           = "{High-Throughput} {Multi-Objective} Bayesian Optimization
+  title           = "{High-Throughput} {Multi-Objective} {B}ayesian Optimization
                      using Gradients",
   booktitle       = "2024 {IEEE} Congress on Evolutionary Computation ({CEC})",
   author          = "Yao, Yiming and Liu, Fei and Zhang, Qingfu",
@@ -425,7 +408,7 @@ journal = {Advances in Neural Information Processing Systems}
 
 
 @ARTICLE{Padidar2021-fr,
-  title        = "Scaling Gaussian processes with derivative information using
+  title        = "Scaling {G}aussian processes with derivative information using
                   variational inference",
   author       = "Padidar, Misha and Zhu, Xinran and Huang, Leo and Gardner,
                   Jacob R and Bindel, David",
@@ -485,7 +468,7 @@ volume = {69},
 pages = {15-31},
 year = {2019},
 issn = {0307-904X},
-doi = {https://doi.org/10.1016/j.apm.2018.11.048},
+doi = {10.1016/j.apm.2018.11.048},
 url = {https://www.sciencedirect.com/science/article/pii/S0307904X18305900},
 author = {Liming Chen and Haobo Qiu and Liang Gao and Chen Jiang and Zan Yang},
 keywords = {Surrogate, Gradient-enhanced Kriging, Feature selection, High-dimensional problems},
@@ -498,7 +481,7 @@ abstract = {By exploring the auxiliary information from gradients, the accuracy 
  editor = {J. Platt and D. Koller and Y. Singer and S. Roweis},
  pages = {},
  publisher = {Curran Associates, Inc.},
- title = {Multi-task Gaussian Process Prediction},
+ title = {Multi-task {G}aussian Process Prediction},
  url = {https://proceedings.neurips.cc/paper_files/paper/2007/file/66368270ffd51418ec58bd793f2d9b1b-Paper.pdf},
  volume = {20},
  year = {2007}
