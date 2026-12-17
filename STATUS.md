@@ -4,7 +4,8 @@ Last updated 2026-12-16, fourth session (noise floor: **the switch is merged, #1
 `EPS = 1e-12` is on main. **The docs follow-up is PR #103, open**: `docs/nugget-followup`, one
 commit, page bugs, the Demmel citation, one reworded sentence. After its merge: the docs
 republish, then the failure flag. New: the theory pages' reference lists need their own small
-PR; a parked research direction on the training likelihoods of WDEGP and SDEGP. Earlier 12-16:
+PR; two parked research directions (the training likelihoods of WDEGP and SDEGP; the accuracy
+double precision leaves behind), and Sammie has more ideas to discuss next session. Earlier 12-16:
 the switch's description was reviewed section by section, every number against its log; the
 docs sweep found an accuracy floor on very accurate models, stated as
 a limit, EPS stays 1e-12; the RQ alpha bound, #97, and the unit-test check, #98, merged. 12-15: the WDEGP row; the switch covers every kernel; the SineExp bounds
@@ -396,5 +397,15 @@ things stand now.
   matters for training (1.7x in the estimate's spread at a short length scale); making
   WDEGP's sum a density does not help; a hybrid (all values in every block, derivative groups
   joined in a chain) stays within 15% of the exact likelihood's spread, with larger blocks.
+- **How much accuracy does double precision leave behind?** (12-16, from Sammie's question
+  on making derivative-enhanced GPs better; he has more ideas to discuss next session.) A 1-D
+  toy (SE, 12 points with a value and a derivative each, fixed length scales 0.2 / 0.4 / 0.8;
+  noise-floor study README, the section of that name): solved without a nugget in 60-digit
+  arithmetic the model's RMSE is 1.7e-9 / 3.1e-14 / 4.8e-14; in double with the nugget it is
+  2.3e-8 / 1.1e-6 / 1.6e-3. Refining the nugget solution against K gains 1.4x-7.5x only. Not
+  tested: trained hyperparameters, more dimensions, a function the kernel fits less well.
+  First check: the same comparison on a docs example (Branin, 20 points with gradients, 60
+  rows). If the gap is real there: a stable basis for long length scales, or extended
+  precision for small budgets.
 - **Reading the l^2 invariant-subspace paper** (free time, not project work): notes in the corner's
   `open_threads.md`.
