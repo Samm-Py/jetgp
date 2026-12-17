@@ -1,17 +1,19 @@
 # JetGP status
 
-Last updated 2026-12-16, fourth session (noise floor: **the switch is merged, #101**:
-`EPS = 1e-12` is on main. **The docs follow-up is PR #103, open**: `docs/nugget-followup`, one
-commit, page bugs, the Demmel citation, one reworded sentence. After its merge: the docs
-republish, then the failure flag. New: the theory pages' reference lists need their own small
-PR; two parked research directions (the training likelihoods of WDEGP and SDEGP; the accuracy
-double precision leaves behind), and Sammie has more ideas to discuss next session. Earlier 12-16:
-the switch's description was reviewed section by section, every number against its log; the
-docs sweep found an accuracy floor on very accurate models, stated as
-a limit, EPS stays 1e-12; the RQ alpha bound, #97, and the unit-test check, #98, merged. 12-15: the WDEGP row; the switch covers every kernel; the SineExp bounds
-become a study after it; held-out check passed; plumbing merged for all five models, #79-#86;
-kernel tests #88; Matern builder cache #90; too-rough or non-integer Matern smoothness refused,
-#92 and #94).
+Last updated 2026-12-17 (a docs day. **The docs are republished**: gh-pages `9a1cb99` holds
+everything on main, the switch's pages and the follow-up, #103, included. **The reference
+lists, #105, are merged**: one list per page with footnote citations, 15 cited bib entries
+corrected; a full build gives 128 warnings, was 276. **Next: the failure flag**, scoped under
+Open item 1 as three small PRs, to start in a fresh session. New in Parked: structure in the
+derivative-enhanced covariance matrix (Sammie's idea; four papers to read first). 12-16: the
+switch, #101, `EPS = 1e-12` on main, its description reviewed section by section, every number
+against its log; the docs sweep found an accuracy floor on very accurate models, stated as a
+limit, EPS stays 1e-12; the docs follow-up, #103; the RQ alpha bound, #97; the unit-test
+check, #98; two parked research directions (the training likelihoods of WDEGP and SDEGP; the
+accuracy double precision leaves behind). 12-15: the WDEGP row; the switch covers every
+kernel; the SineExp bounds become a study after it; held-out check passed; plumbing merged for
+all five models, #79-#86; kernel tests #88; Matern builder cache #90; too-rough or non-integer
+Matern smoothness refused, #92 and #94).
 History lives in git, the PR descriptions and earlier versions of this file; this file is where
 things stand now.
 
@@ -120,8 +122,8 @@ things stand now.
 - **The unit-test check ran 150 of 340 tests** until #98 (merged 12-16; `pytest.ini`): pytest's default file names skip
   ten files (`DEGP_unit_test_2.py` and the like); only the docs build ran them. Found because
   the nugget-on docs build reported 4 failures the check could not show.
-- **The docs follow-up, PR #103, open since 12-16** (`docs/nugget-followup`, `f8a509b`, four
-  files under `docs/source`; study README, "The docs follow-up").
+- **The docs follow-up, #103, merged 12-16** (`f8a509b`, four files under `docs/source`; study
+  README, "The docs follow-up").
   - **The broadcasting bug sat on five lines, not two, and on no other page.** A checker ran
     all 388 cells of the 20 pages with executed cells and recorded the operand shapes of
     every subtraction and every `utils.nrmse` call: the five GDDEGP lines, (n,) - (n, 1),
@@ -138,6 +140,27 @@ things stand now.
     10^-4".
   - **Build** of the commit's tree: 340 unit tests, 276 warnings (269 + 7, the new citation
     repeated in the other theory pages' lists); no new warnings on the changed pages.
+- **The reference lists, #105, merged 12-17** (`22ca552` the lists, `f271eea` the bib entries;
+  study README, "The reference lists"; scripts in the study's `reference_lists/`).
+  - **One list per page.** Every theory page used to end with the same 21 entries, every work
+    cited anywhere. Now `:footcite:` roles and one `.. footbibliography::` under a "References"
+    heading: 23 entries on eight pages (6, 5, 3, 1, 2, 3, 1 on the theory pages, 2 on the
+    module overview, which had no list); `gemogp.rst` cites nothing and has none. Citations
+    are small raised numbers, neighbours not merged; five that are the noun of their sentence
+    name the authors (`:footcite:t:`). Chosen among four schemes built as trials (a prefix per
+    page, author-year labels, footnotes, one global page), all without bibliography warnings.
+  - **The bib file**: all 32 entries rendered with the docs' style; 19 renderings change, 15
+    of them cited (an entry type that hid the authors, a reversed name, publisher links
+    printed as arXiv, DOI fields holding whole links, "Virigina", proper names in lower case,
+    Rakitsch 2013 replaced by the proceedings' own BibTeX, a congress named twice). On the
+    site three DOI links and three "arXiv" links had been malformed.
+  - **Builds**: main before, 276 warnings; with the lists 128; with the bib entries 128, the
+    same lines (340 unit tests each). The 148 that are gone: 147 duplicate citations and a
+    directive that failed in every build.
+- **Docs published 12-17, twice**: gh-pages `8cecb9e` (main `aac7405`: the switch's pages and
+  the follow-up) and `9a1cb99` (main `62289ef`, through #105; built from the identical tree of
+  `f271eea`). Live pages checked both times (the nugget section, the corrected maxima, the
+  lists, no malformed DOI or arXiv link).
 
 ## Decisions (recent; older ones in git history of this file and the design records)
 
@@ -227,6 +250,18 @@ things stand now.
   its own PR** (Sammie: "an old todo that I never got around to"). It needs a label scheme.
 - (12-16, fourth session) **Training likelihoods of WDEGP and SDEGP: a future research
   direction** (Sammie's question; Parked).
+- (12-17) **Reference lists: the footnote scheme** (`:footcite:`, `.. footbibliography::`),
+  chosen over a prefix per page, author-year labels and one global page: no options, and
+  nothing special when a work is cited on two pages. Its cost was stated first: raised
+  numbers, neighbours not merged. `CLAUDE.md` states the convention.
+- (12-17) **For the lists**: `gemogp.rst` has none (it cites nothing); every list sits under
+  a "References" heading; the directive at the top of `gaussian_processes.rst` that failed in
+  every build is gone; five citations that are the noun of their sentence name the authors.
+- (12-17) **The bib entries were fixed in the same PR** (Sammie), every kind of flaw in every
+  entry that has it. Not changed: "kriging" stays lower case; which publication the Krige
+  entry points to (open, Sammie's call).
+- (12-17) **Structure in the derivative-enhanced covariance matrix: after the JetGP work, in
+  a new folder under `/root/Research`** (Sammie; Parked).
 
 ## Open (in this order)
 
@@ -239,19 +274,10 @@ things stand now.
    - **The switch: #101, merged 12-16.** Its description carries the evidence (held-out
      loops, scope probe, the WDEGP row, the RQ and SineExp limits, the accuracy floor, the
      DDEGP and WDEGP comparisons, the suites and the docs builds: all in the study README).
-   - **The docs follow-up: PR #103, open** (above). Sammie merges. It holds everything the
-     plan listed: the Demmel citation, the reworded accuracy sentence, the GDDEGP page's
-     maxima (five lines) and its perpendicular ray, the WDEGP maximum.
-   - **Separate small docs PR: the theory pages' reference lists** (study README, "The docs
-     follow-up"; not a blocker for the republish). Each of the eight pages ends with
-     `.. bibliography:: :cited:`, which lists every work cited anywhere in the docs (21 with
-     Demmel; `gemogp.rst` cites nothing): 147 of the build's 276 warnings. Trial with
-     `:filter: docname in docnames` on all eight: lists of 0 to 6 entries, duplicate
-     citations 147 -> 1, but 15 new duplicate-label warnings (every list numbers from [1]):
-     choose a label scheme (a prefix per page, or author-year labels). Also:
-     `getting_started/module_overview.rst` cites `improved_gek`, which no theory page cites,
-     and has no list (read, not built); `gaussian_processes.rst` line 9 has a
-     `.. bibliography:: GP_bib.bib` with `:all:` that fails ("not found or not configured").
+   - **The docs follow-up: #103, merged 12-16** (above): the Demmel citation, the reworded
+     accuracy sentence, the GDDEGP page's maxima (five lines) and its perpendicular ray, the
+     WDEGP maximum.
+   - **The reference lists: #105, merged 12-17** (above), the bib entries with them.
    - The Matern builder cache: #90, merged (`lru_cache` on `matern_kernel_builder` and
      `matern_kernel_grad_builder`, ~0.7 s of sympy per call before). 78 Matern models:
      construction 78.9 s -> 6.5 s, first gradient 73.2 s -> 9.1 s, 0 of 400 entries differ from
@@ -271,10 +297,25 @@ things stand now.
      EPS a singular block K is tested only at EPS = 0; what stays tested at the shipped
      setting is the sum's failure branch with a stubbed submodel ('degp', `nll_wrapper`
      only).
+     Read 12-17 (code read, nothing run), for the plan. Three signals today: DEGP and DDEGP
+     return exactly 1e6 (zeros for a gradient) from `except Exception` and set no flag;
+     GDDEGP does the same and sets `_failed`, cleared at the start of each call; WDEGP catches
+     `LinAlgError` only, adds 1e6 per failed submodel to the sum, and its `nll_and_grad`
+     returns at the first failed submodel; SDEGP sets `_failed` on its own 'degp' path and
+     reads `opt._failed` of its inner optimizers (the DDEGP optimizer has no such attribute;
+     not checked whether it can be an inner one). `cho_factor` raises `LinAlgError` for a
+     matrix that is not positive definite and `ValueError` for NaN or inf: WDEGP lets a
+     non-finite K raise, the others turn any exception, a programming error included, into
+     the penalty. Proposed as three small PRs (not yet agreed): (a) `_failed` on all five,
+     set and cleared as GDDEGP does, returned values unchanged, bitwise main, a test per
+     model with the delete-a-line check; (b) SDEGP: the outer flag when a submodel fails,
+     and the `|NLL_i| > 1e8` guard; (c) the penalty against real NLLs above 1e6, and which
+     exceptions count as a failed factorization (both change training: evidence first).
    - Afterwards: remove the prototype branch `fix/relative-nugget` and its worktree
      `/root/jetgp-nugget`.
 2. **Kanran follow-up**, after the switch: #74, #76 (`if best is None: break`) and the nugget.
-3. **Publish the docs again** after #103 (the switch's pages are not online yet).
+3. **Docs**: published 12-17 through #105, nothing pending; publish again after the next docs
+   change.
 4. **DEGP prediction without the n x n differences** (`/root/Research/jetgp_sdegp_predict_scaling/`).
 5. **A better optimizer** (JADE start dependence; L-BFGS stuck when K fails Cholesky). New
    evidence 12-15: on camel_mixed the likelihood has two modes (sigma_f ~10^0.5, poor fit;
@@ -348,12 +389,15 @@ things stand now.
 - **Housekeeping**: auto-compile should use the env's `cmake` and clean up after a failure;
   `utils.py` docstring underlines one dash short; reorganize `tests/`; untrack
   `docs/source/coverage/` and stale `jupyter_execute/` files (the build also leaves new untracked
-  coverage files); three sparse getting-started pages in no toctree; 269 docs warnings in a
-  full build (12-16, the same with and without the nugget; 146 on 12-11; 276 with #103, of
-  which 147 are duplicate citations: Open item 1, the reference lists), among them broken
-  cross-references on the two getting-started pages (`predictions`, `initialization`,
-  `normalize_argument`) and bare `np.ix_` in `*_utils.py` docstrings (RST reads it as a link
-  target: double backticks);
+  coverage files); three sparse getting-started pages in no toctree; 128 docs warnings in a
+  full build (12-17, after #105; 276 before it, 147 of them duplicate citations; 146 on
+  12-11), among them broken cross-references on the two getting-started pages (`predictions`,
+  `initialization`, `normalize_argument`), bare `np.ix_` in `*_utils.py` docstrings (RST
+  reads it as a link target: double backticks) and five equation labels that `gemogp.rst`
+  shares with `derivative_enhanced_gaussian_processes.rst` (no `:eq:` role uses them, so no
+  link is wrong); the bib file: the Krige entry points to a one-page item in "OR" (1953), not
+  to the original paper (which to cite is Sammie's call), and two uncited entries cannot be
+  rendered (`multi-dual` has no publisher, `OTI` no school);
   74 merged local branches to delete (counted 12-15), and two whose PRs merged (#17, #63)
   with one stray commit each that never reached main (an old STATUS rewrite; a docstring
   note whose passage is gone from main: look before deleting); the old-checkout backup
@@ -398,7 +442,7 @@ things stand now.
   WDEGP's sum a density does not help; a hybrid (all values in every block, derivative groups
   joined in a chain) stays within 15% of the exact likelihood's spread, with larger blocks.
 - **How much accuracy does double precision leave behind?** (12-16, from Sammie's question
-  on making derivative-enhanced GPs better; he has more ideas to discuss next session.) A 1-D
+  on making derivative-enhanced GPs better; his idea of 12-17 is the structure entry below.) A 1-D
   toy (SE, 12 points with a value and a derivative each, fixed length scales 0.2 / 0.4 / 0.8;
   noise-floor study README, the section of that name): solved without a nugget in 60-digit
   arithmetic the model's RMSE is 1.7e-9 / 3.1e-14 / 4.8e-14; in double with the nugget it is
@@ -407,5 +451,20 @@ things stand now.
   First check: the same comparison on a docs example (Branin, 20 points with gradients, 60
   rows). If the gap is real there: a stable basis for long length scales, or extended
   precision for small budgets.
+- **Structure in the derivative-enhanced covariance matrix** (Sammie, 12-17: every method,
+  partitioned, sparse or variational, still optimizes a likelihood through a factorization of
+  a matrix whose size is the problem, and "there is no way this is the best that can be
+  done"; he cannot yet say where the gap is). After the JetGP work, in a new folder under
+  `/root/Research`. Threads from the chat (Wren's, not decisions): the big matrix is a small
+  one in disguise (every entry is a derivative of one scalar kernel at the same n^2 point
+  pairs; for SE each block is the value matrix times a polynomial in the differences); size
+  and near-singularity may be one fact (cond(K) 1e19 means fewer independent directions than
+  rows); Cholesky is the chain rule of the likelihood. First cheap check: on a saved trained
+  model, count the eigenvalues above the nugget. Before any experiment, read four papers
+  (cited from memory 12-17, none read yet; remind Sammie to grab them): Eriksson et al. 2018
+  (iterative solvers for GPs with derivatives), de Roos, Gessner and Hennig 2021 (structure of
+  the gradient Gram matrix, fewer points than dimensions), Chen, Owhadi and Schäfer 2023
+  (sparse Cholesky with derivative rows), Padidar et al. 2021 (variational; already in
+  `GP_bib.bib`).
 - **Reading the l^2 invariant-subspace paper** (free time, not project work): notes in the corner's
   `open_threads.md`.
