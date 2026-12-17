@@ -1,7 +1,7 @@
 Derivative-Enhanced Gaussian Processes
 ======================================
 
-When derivative information is available, it can be incorporated to improve model accuracy in high-dimensional or highly nonlinear problems :cite:`GEK,GHEK`. The most common approach involves including first-order gradient information, which has been shown to significantly improve the accuracy of GP models, particularly for functions with a high number of dimensions :math:`(d \geq 8)` :cite:`Ulaganathan2016-xq`.
+When derivative information is available, it can be incorporated to improve model accuracy in high-dimensional or highly nonlinear problems :footcite:`GEK,GHEK`. The most common approach involves including first-order gradient information, which has been shown to significantly improve the accuracy of GP models, particularly for functions with a high number of dimensions :math:`(d \geq 8)` :footcite:`Ulaganathan2016-xq`.
 
 This is achieved by augmenting the observation vector to include the partial derivatives of the function at each training point. The observation vector :math:`\mathbf{y}` is expanded into an augmented vector, :math:`\mathbf{y}^{G}`. In the general case, the predictions at the test locations :math:`\mathbf{X}_*` are also augmented to include derivatives, forming a vector :math:`\mathbf{y}^{G}_*`:
 
@@ -67,12 +67,12 @@ Similar to the standard GP, the kernel hyperparameters :math:`\boldsymbol{\psi}`
 
     \log p(\mathbf{y}^{G}|\mathbf{X}, \boldsymbol{\psi}) = -\frac{1}{2} \left(\mathbf{y}^{G}\right)^\top \left(\boldsymbol{\Sigma}^{G}_{11}\right)^{-1} \mathbf{y}^{G} - \frac{1}{2}\log|\boldsymbol{\Sigma}^{G}_{11}| - \frac{n(d+1)}{2}\log 2\pi
 
-Evaluating this function during optimization is computationally demanding. The primary bottleneck is computing the inverse of :math:`\boldsymbol{\Sigma}^{G}_{11}` and the log-determinant :math:`\log|\boldsymbol{\Sigma}^{G}_{11}|`, typically via Cholesky decomposition. The cost of this decomposition is approximately :math:`\mathcal{O}(M^3)`, where :math:`M` is the matrix dimension. For the gradient-enhanced case, :math:`M=n(d + 1)`, resulting in a cost of :math:`\mathcal{O}\left((n(d + 1))^3\right)`. This cubic scaling with respect to both *n* and *d* makes hyperparameter optimization prohibitively expensive for problems with many data points or high dimensionality :cite:`FORRESTER200950,HeYouwei2023Aegk`.
+Evaluating this function during optimization is computationally demanding. The primary bottleneck is computing the inverse of :math:`\boldsymbol{\Sigma}^{G}_{11}` and the log-determinant :math:`\log|\boldsymbol{\Sigma}^{G}_{11}|`, typically via Cholesky decomposition. The cost of this decomposition is approximately :math:`\mathcal{O}(M^3)`, where :math:`M` is the matrix dimension. For the gradient-enhanced case, :math:`M=n(d + 1)`, resulting in a cost of :math:`\mathcal{O}\left((n(d + 1))^3\right)`. This cubic scaling with respect to both *n* and *d* makes hyperparameter optimization prohibitively expensive for problems with many data points or high dimensionality :footcite:`FORRESTER200950,HeYouwei2023Aegk`.
 
 Hessian-Enhanced Gaussian Processes
 ------------------------------------
 
-The framework can be further extended to include second-order derivative information (Hessians), which is particularly useful for capturing behavior in highly nonlinear problems :cite:`GHEK`. This is achieved by further augmenting the observation vectors to include all function values, gradients, and unique Hessian components.
+The framework can be further extended to include second-order derivative information (Hessians), which is particularly useful for capturing behavior in highly nonlinear problems :footcite:`GHEK`. This is achieved by further augmenting the observation vectors to include all function values, gradients, and unique Hessian components.
 
 The augmented training vector, now denoted :math:`\mathbf{y}^{H}`, concatenates the function values, gradients, and the :math:`n\times d(d+1)/2` unique components of the Hessian matrix from each of the :math:`n` training points. For a general model that also predicts these quantities, the test vector :math:`\mathbf{y}^{H}_*` is augmented similarly.
 
@@ -141,6 +141,7 @@ which reduces to
 
 This simplification significantly reduces the computational cost of making predictions while still benefiting from derivative information during training.
 
-.. bibliography::
-   :cited:
-   :style: unsrt
+References
+----------
+
+.. footbibliography::

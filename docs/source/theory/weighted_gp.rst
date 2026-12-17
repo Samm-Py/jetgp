@@ -7,7 +7,7 @@ Weighted Gradient Enhanced Gaussian Processes
    \DeclareMathOperator*{\argmin}{arg\,min}
 
 
-As previously outlined in the derivative-enhanced GPs section, operating with a large correlation matrix that includes all cross-correlations between function values and derivatives becomes computationally prohibitive for large datasets. An alternative strategy, known as weighted gradient-enhanced kriging (WGEK), alleviates this burden by decomposing the problem into multiple smaller submodels :cite:`HanWeightedGEK`. Rather than training a single GP on all derivative data, WGEK constructs submodels, each incorporating only a subset of the available derivatives. These submodels are then combined through a weighted sum that preserves the full set of interpolation conditions. The key advantage is that each submodel operates on a much smaller correlation matrix, avoiding the computational cost of decomposing the full gradient-enhanced covariance matrix.
+As previously outlined in the derivative-enhanced GPs section, operating with a large correlation matrix that includes all cross-correlations between function values and derivatives becomes computationally prohibitive for large datasets. An alternative strategy, known as weighted gradient-enhanced kriging (WGEK), alleviates this burden by decomposing the problem into multiple smaller submodels :footcite:`HanWeightedGEK`. Rather than training a single GP on all derivative data, WGEK constructs submodels, each incorporating only a subset of the available derivatives. These submodels are then combined through a weighted sum that preserves the full set of interpolation conditions. The key advantage is that each submodel operates on a much smaller correlation matrix, avoiding the computational cost of decomposing the full gradient-enhanced covariance matrix.
 
 Problem Formulation
 -------------------
@@ -128,7 +128,7 @@ That is, at each training point :math:`\mathbf{x}_i`, only the submodel containi
 Computing Weight Functions
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-To compute the weight functions satisfying these constraints, we follow the methodology outlined in :cite:`HanWeightedGEK`. For a given test set :math:`\mathbf{X}_*`, the weights are determined by solving the following constrained linear system:
+To compute the weight functions satisfying these constraints, we follow the methodology outlined in :footcite:t:`HanWeightedGEK`. For a given test set :math:`\mathbf{X}_*`, the weights are determined by solving the following constrained linear system:
 
 .. math::
     :label: eqn_wgek_weight_system
@@ -187,7 +187,7 @@ as the other submodels predict them: to within :math:`10^{-4}` of their standard
 these tests. Without the nugget the weights at 80 points were rounding error, with entries up to
 47.
 
-The predictive variance is computed following :cite:`HanWeightedGEK` by weighting the submodel standard deviations:
+The predictive variance is computed following :footcite:t:`HanWeightedGEK` by weighting the submodel standard deviations:
 
 .. math::
     :label: eqn_wgek_weighted_variance
@@ -206,7 +206,7 @@ As with the previous models, the kernel hyperparameters :math:`\boldsymbol{\psi}
 
     \log p(\mathbf{y}^{(k)}|\mathbf{X}, \boldsymbol{\psi}) = -\frac{1}{2} \left(\mathbf{y}^{(k)}\right)^\top \left(\boldsymbol{\Sigma}^{(k)}_{11}\right)^{-1} \mathbf{y}^{(k)} - \frac{1}{2}\log|\boldsymbol{\Sigma}^{(k)}_{11}| - \frac{n + d|\mathcal{I}_k|}{2}\log 2\pi
 
-Following :cite:`HanWeightedGEK`, the shared hyperparameters are determined by maximizing an aggregated log-likelihood function:
+Following :footcite:t:`HanWeightedGEK`, the shared hyperparameters are determined by maximizing an aggregated log-likelihood function:
 
 .. math::
     :label: eqn_wgek_jll
@@ -228,6 +228,4 @@ This decomposition reduces the total training complexity from :math:`\mathcal{O}
 References
 ----------
 
-.. bibliography::
-   :cited:
-   :style: unsrt
+.. footbibliography::

@@ -51,6 +51,10 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
 - Docstrings: put formulas with `|x|` (norms, multi-index orders) in double backticks; RST reads
   `|r_t|` as a substitution reference and the API build warns. After a build, check warnings for every
   changed page and docstring (incremental builds re-emit a page's old warnings only when it changes).
+- Citations: `:footcite:` after a statement, `:footcite:t:` where the citation is a noun in the
+  sentence ("Following Han et al. [1], ..."), and one `.. footbibliography::` under a "References"
+  heading at the end of the page, so that each page lists the works it cites. Not `:cite:` with
+  `.. bibliography::`: that list repeats every cited work on every page and warns about duplicates.
 
 ## Conventions
 
