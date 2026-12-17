@@ -1,11 +1,12 @@
 # JetGP status
 
-Last updated 2026-12-16, third session (noise floor: **the switch is PR #101**, open:
-`fix/nugget-switch`, three commits, `EPS = 1e-12` with its tests and docs. Its description was
-reviewed section by section, every number against its log; the held-out loops and the scope
-probe had run on the prototype, were run again on the branch and repeat bit for bit. After the
-merge: a small docs PR (page bugs, one citation, one sentence), the docs republish, the failure
-flag. Earlier 12-16: the docs sweep found an accuracy floor on very accurate models, stated as
+Last updated 2026-12-16, fourth session (noise floor: **the switch is merged, #101**:
+`EPS = 1e-12` is on main. **The docs follow-up is PR #103, open**: `docs/nugget-followup`, one
+commit, page bugs, the Demmel citation, one reworded sentence. After its merge: the docs
+republish, then the failure flag. New: the theory pages' reference lists need their own small
+PR; a parked research direction on the training likelihoods of WDEGP and SDEGP. Earlier 12-16:
+the switch's description was reviewed section by section, every number against its log; the
+docs sweep found an accuracy floor on very accurate models, stated as
 a limit, EPS stays 1e-12; the RQ alpha bound, #97, and the unit-test check, #98, merged. 12-15: the WDEGP row; the switch covers every kernel; the SineExp bounds
 become a study after it; held-out check passed; plumbing merged for all five models, #79-#86;
 kernel tests #88; Matern builder cache #90; too-rough or non-integer Matern smoothness refused,
@@ -31,7 +32,8 @@ things stand now.
 - **Scope probe 12-15**: with eps 1e-12, JetGP's own K at forced singular hyperparameters
   factorizes in 48 of 48 cases up to 4020 rows (DEGP orders 1-2, Matern, GDDEGP; 15 of 48
   without), and the bound's worst case up to 8000 rows in plain numpy.
-- **Shipping**: `jetgp/nugget.py` with `EPS = 0` (nothing changes yet). The plumbing is merged
+- **Shipping**: `jetgp/nugget.py` with `EPS = 1e-12` since #101 (merged 12-16);
+  `jetgp.nugget.EPS = 0` restores the old numbers. The plumbing is merged
   for all five models: DEGP and the shared active-learning rules (#79), GDDEGP (#80), SDEGP's
   training (#82), DDEGP (#84), WDEGP (#86: every submodel's K in training and weighted predict,
   and the K of the interpolation weights). Every PR: bitwise main at `EPS = 0`; tests that
@@ -55,9 +57,8 @@ things stand now.
   seeds differ by up to 144x): the kernel with the optimizer, not WDEGP (a plain DEGP shows
   it; SE does not show the harm). With the periods capped at 10 the switch and main agree in
   18 of 18 runs, but Friedman collapses: the bound is the lever, a fixed cap is not the fix.
-- **The switch, PR #101, open since 12-16** (branch `fix/nugget-switch` on main `ea11b73`:
-  `7a94b4c` code and tests, `81e5039` the docs section, `0b73669` the docs sweep; main has
-  moved since only in this file, and the merge is clean).
+- **The switch, #101, merged 12-16** (`7a94b4c` code and tests, `81e5039` the docs section,
+  `0b73669` the docs sweep).
   `nugget.EPS = 1e-12`. Training data are no longer reproduced exactly: a residual's standard
   deviation is at most its row's noise standard deviation, fitted noise plus nugget (1e-6
   sigma_f sigma_y for a value at the noise floor). Four tests in tests/ assumed EPS = 0, and
@@ -113,10 +114,29 @@ things stand now.
     Working Note 14 (1989), read in its restatement (arXiv:2006.02753, Theorem 3.7): success
     is guaranteed when lambda_min of the scaled matrix exceeds about n^2 x roundoff, which
     eps = 1e-12 gives only up to 67-94 rows; beyond that the evidence is the probes. The
-    working note itself and Higham's Thm 10.7 are still unread.
+    working note itself was read in full 12-16 (fourth session): its Theorem 3.2 has the
+    constant n^2 + n, which gives 66-94 rows. Higham's Thm 10.7 is still unread.
 - **The unit-test check ran 150 of 340 tests** until #98 (merged 12-16; `pytest.ini`): pytest's default file names skip
   ten files (`DEGP_unit_test_2.py` and the like); only the docs build ran them. Found because
   the nugget-on docs build reported 4 failures the check could not show.
+- **The docs follow-up, PR #103, open since 12-16** (`docs/nugget-followup`, `f8a509b`, four
+  files under `docs/source`; study README, "The docs follow-up").
+  - **The broadcasting bug sat on five lines, not two, and on no other page.** A checker ran
+    all 388 cells of the 20 pages with executed cells and recorded the operand shapes of
+    every subtraction and every `utils.nrmse` call: the five GDDEGP lines, (n,) - (n, 1),
+    are the only ones. Fixed: 2.20e+02 -> 1.01e-02, 9.27e+01 -> 3.66e-04, 1.93e+02 ->
+    1.37e-05, 8.57e+01 -> 1.48e-06 (Ray 2 unchanged at 1.00e-06: its exact value is zero).
+    The perpendicular ray's lines print the absolute error only (relative errors of 1e6 to
+    4e8 against an exact zero).
+  - **WDEGP example 3**: the maximum second-derivative error ran over ten points, six of
+    which carry one: 4.65e+02 -> 1.16e-09 over those six. At the other four the predicted
+    second derivative is off by about its own size (114-465 on values of 112-485): a
+    prediction, not a defect; the explanation says so.
+  - **Demmel's working note is cited** on the Observation Noise page (read in full), and the
+    accuracy sentence reads "at most 2 x 10^-4 of the function's range, most of them below
+    10^-4".
+  - **Build** of the commit's tree: 340 unit tests, 276 warnings (269 + 7, the new citation
+    repeated in the other theory pages' lists); no new warnings on the changed pages.
 
 ## Decisions (recent; older ones in git history of this file and the design records)
 
@@ -198,6 +218,14 @@ things stand now.
 - (12-16) **The branch stays at `0b73669`**: the citation and the reworded sentence (Open
   item 1, the docs PR) go into the follow-up docs PR, before the docs are republished. The
   commit message of `0b73669` keeps the sentence; the PR description has the exact statement.
+- (12-16, fourth session) **The follow-up's wording**: the accuracy sentence as above; under
+  WDEGP example 3, "reproduces every derivative it was trained on ... At the other four
+  points the second derivative is a prediction, and a poor one here (off by about its own
+  size)"; the perpendicular ray prints no relative error.
+- (12-16, fourth session) **The reference lists stay as they are in #103; their cleanup is
+  its own PR** (Sammie: "an old todo that I never got around to"). It needs a label scheme.
+- (12-16, fourth session) **Training likelihoods of WDEGP and SDEGP: a future research
+  direction** (Sammie's question; Parked).
 
 ## Open (in this order)
 
@@ -207,27 +235,22 @@ things stand now.
      changes. With the nugget on, rejected training factorizations 1.90% -> 0.02% (8 WDEGP
      RQ cases, three seeds). A build that ran every unit test on its commit: 340 passed.
    - **The unit-test check: #98, merged 12-16.**
-   - **The switch: PR #101, open** (`fix/nugget-switch`, three commits; above). Sammie
-     merges. The description carries the evidence (held-out loops, scope probe, the WDEGP
-     row, the RQ and SineExp limits, the accuracy floor, the DDEGP and WDEGP comparisons, the
-     suites and the docs builds: all in the study README). Done 12-16: the interpolation claims (11),
-     the DDEGP page's accuracy (examined: example 1 is mostly the page's PSO seed, examples
-     2 and 3 are the nugget's floor), the DDEGP and WDEGP comparisons.
-   - **Separate small docs PR, after the switch and before the republish: two sentences of
-     the new section, and page bugs that both builds show.** (i) Cite Demmel's working note
-     (above) at "the condition number of this scaled matrix ... decides whether a Cholesky
-     factorization succeeds" (`theory/observation_noise.rst`; the page's bibliography already
-     emits 20 duplicate-citation warnings: read the page's warnings). (ii) Reword "Without
-     the nugget these three had errors below 10^-4 of the function's range" in the accuracy
-     paragraph: GDDEGP example 3 at PSO seed 44 is 1.88e-4; the new sentence gets its own
-     review. (iii) The page bugs:
-     `gddegp_getting_started.rst` 352 and 894: the "Maximum absolute function value error"
-     lines subtract an (n, 1) array from an (n,) array and print the largest difference
-     between any two training values (2.20e+02, 1.93e+02); the derivative maxima next to them
-     look the same (not read). The same page's second example prints relative errors of
-     1e5-1e8 for the perpendicular ray, whose exact derivative is zero.
-     `wdegp_getting_started.rst` 1329: "Max 2nd deriv error: 4.65e+02" probably takes its
-     maximum over all ten points while six carry a second derivative (read, not run).
+   - **The switch: #101, merged 12-16.** Its description carries the evidence (held-out
+     loops, scope probe, the WDEGP row, the RQ and SineExp limits, the accuracy floor, the
+     DDEGP and WDEGP comparisons, the suites and the docs builds: all in the study README).
+   - **The docs follow-up: PR #103, open** (above). Sammie merges. It holds everything the
+     plan listed: the Demmel citation, the reworded accuracy sentence, the GDDEGP page's
+     maxima (five lines) and its perpendicular ray, the WDEGP maximum.
+   - **Separate small docs PR: the theory pages' reference lists** (study README, "The docs
+     follow-up"; not a blocker for the republish). Each of the eight pages ends with
+     `.. bibliography:: :cited:`, which lists every work cited anywhere in the docs (21 with
+     Demmel; `gemogp.rst` cites nothing): 147 of the build's 276 warnings. Trial with
+     `:filter: docname in docnames` on all eight: lists of 0 to 6 entries, duplicate
+     citations 147 -> 1, but 15 new duplicate-label warnings (every list numbers from [1]):
+     choose a label scheme (a prefix per page, or author-year labels). Also:
+     `getting_started/module_overview.rst` cites `improved_gek`, which no theory page cites,
+     and has no list (read, not built); `gaussian_processes.rst` line 9 has a
+     `.. bibliography:: GP_bib.bib` with `:all:` that fails ("not found or not configured").
    - The Matern builder cache: #90, merged (`lru_cache` on `matern_kernel_builder` and
      `matern_kernel_grad_builder`, ~0.7 s of sympy per call before). 78 Matern models:
      construction 78.9 s -> 6.5 s, first gradient 73.2 s -> 9.1 s, 0 of 400 entries differ from
@@ -250,7 +273,7 @@ things stand now.
    - Afterwards: remove the prototype branch `fix/relative-nugget` and its worktree
      `/root/jetgp-nugget`.
 2. **Kanran follow-up**, after the switch: #74, #76 (`if best is None: break`) and the nugget.
-3. **Publish the docs again** after the switch.
+3. **Publish the docs again** after #103 (the switch's pages are not online yet).
 4. **DEGP prediction without the n x n differences** (`/root/Research/jetgp_sdegp_predict_scaling/`).
 5. **A better optimizer** (JADE start dependence; L-BFGS stuck when K fails Cholesky). New
    evidence 12-15: on camel_mixed the likelihood has two modes (sigma_f ~10^0.5, poor fit;
@@ -318,12 +341,15 @@ things stand now.
   types accumulate in long GDDEGP loops (unverified cause).
 - **API**: `rays_list` vs `rays_array` naming; `utils.pso` asserts upper > lower bound, so a
   hyperparameter cannot be fixed through its bounds (a 0.01-wide bound works: the noise-free
-  recipe).
+  recipe); `utils.nrmse` subtracts its two arguments without flattening them, so (n, 1)
+  against (n,) silently gives every pair's difference (read 12-16; none of the docs pages'
+  20 calls does it).
 - **Housekeeping**: auto-compile should use the env's `cmake` and clean up after a failure;
   `utils.py` docstring underlines one dash short; reorganize `tests/`; untrack
   `docs/source/coverage/` and stale `jupyter_execute/` files (the build also leaves new untracked
   coverage files); three sparse getting-started pages in no toctree; 269 docs warnings in a
-  full build (12-16, the same with and without the nugget; 146 on 12-11), among them broken
+  full build (12-16, the same with and without the nugget; 146 on 12-11; 276 with #103, of
+  which 147 are duplicate citations: Open item 1, the reference lists), among them broken
   cross-references on the two getting-started pages (`predictions`, `initialization`,
   `normalize_argument`) and bare `np.ix_` in `*_utils.py` docstrings (RST reads it as a link
   target: double backticks);
@@ -361,5 +387,14 @@ things stand now.
   with its own independent sigma_n^2, so the summed NLL is a composite likelihood that counts
   each value once per submodel; the weights use a noise-free K (plus the nugget); mode='full'
   reuses that sigma_n. Related: the weights decision of 12-15.
+- **Training likelihoods for WDEGP and SDEGP** (Sammie, 12-16: a future research direction;
+  record: `/root/Research/jetgp_composite_likelihood/README.md`). With `mode='full'` the two
+  are the same predictor and differ only in the likelihood they train on: SDEGP's signed
+  tree sum is a density, WDEGP's plain sum counts the values once per submodel. The ablation:
+  WDEGP `mode='full'` against SDEGP at matched block cost, with neighbouring and interleaved
+  derivative groups. A 16-point toy (not JetGP): neither wins everywhere; the grouping
+  matters for training (1.7x in the estimate's spread at a short length scale); making
+  WDEGP's sum a density does not help; a hybrid (all values in every block, derivative groups
+  joined in a chain) stays within 15% of the exact likelihood's spread, with larger blocks.
 - **Reading the l^2 invariant-subspace paper** (free time, not project work): notes in the corner's
   `open_threads.md`.
