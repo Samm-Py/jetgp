@@ -2,11 +2,13 @@
 
 Last updated 2026-12-17, third session (**the optimizer study is designed, Open item 5**: the
 yardstick, the candidates and the order are agreed, and **the search space comes before the
-searchers**: the noise box has a dead range below the nugget, and with its floor at -7
-instead of -16 L-BFGS ends at the best NLL known in 38 of 42 runs on the morning's SDEGP
-designs, was 30 (PSO 16, was 11; not a held-out result). **Next: build the held-out test of
-that noise floor**, five models and four kernels on new cases; its design is in the study
-README, `/root/Research/jetgp_optimizer/README.md`. Second session: **the failure flag's
+searchers**: the noise box has a dead range (at the 21 best optima of the morning's SDEGP
+designs the NLL does not change at all for sigma_n from -16 to -9), and with its floor at -9
+L-BFGS ends at the best NLL known in 36 of 42 runs, was 30 (at -7: 38; PSO 11, 15 and 16;
+not a held-out result). **Next: agree the amended test design** (the claim at -9, not -7:
+the -7 was derived from the value rows alone, corrected the same day after a side agent's
+note), **then build the held-out test of the noise floor**, five models and four kernels on
+new cases; the design is in the study README, `/root/Research/jetgp_optimizer/README.md`. Second session: **the failure flag's
 first part is merged, #107**: `_failed` on all five optimizers, no returned value changed;
 **one failure rule for all five optimizers is agreed** (Open item 1); its first step,
 dropping SDEGP's 1e8 threshold, is **held**: a held-out check showed that PSO's final
@@ -302,7 +304,8 @@ things stand now.
 - (12-17, third session) **The noise floor's test design** (study README, "Stage 1, first
   reshape"): the claim frozen at -7 for every model and kernel; new cases, half of them
   built to have a noisy optimum; a brute-force reference at each floor; the readings
-  written before the run.
+  written before the run. Amendments proposed the same day and not yet agreed (the claim
+  at -9; the noisy optimum defined by the NLL; order 2 and long lengths among the cases).
 
 ## Open (in this order)
 
@@ -403,17 +406,25 @@ things stand now.
    cheap global stage; none has derivative data, none compares a swarm with multi-start
    quasi-Newton at equal cost. `nll_and_grad` costs 2.2 to 3.8 `nll_wrapper` calls on DEGP
    (60 to 360 rows), whatever the number of hyperparameters. From the morning's saved optima:
-   below the nugget (sigma_n - sigma_f < -6) the noise coordinate is dead (equal NLL with
-   sigma_n up to 8.3 decades apart; L-BFGS never moves it from its start); in 8 of 21
-   designs the best optimum has visible noise, and PSO reached it in 0 of 24 runs (L-BFGS
-   15 of 24); on the Matern 5/2 case PSO's end points lie on a ridge whose slope, -2.2 to
+   the noise coordinate has a dead range (runs with equal NLL differ in sigma_n by up to
+   8.3 decades; L-BFGS never moves it from its start; at the 21 best optima the NLL is the
+   same to the last digit from -16 to -9); the noise starts to count, by 0.01 NLL units,
+   between -7 and -3.5, which is 3.9 to 8.1 decades below sigma_f: no single offset
+   describes it, and it is lowest for order 2 and for Friedman's long lengths; in 9 of 21
+   designs the noise at the best optimum is worth more than 0.01 units (8 by the rule first
+   used, sigma_n - sigma_f > -6, which compares with a value row's nugget only), and PSO
+   reached that optimum in 0 of 24 runs on the 8 (L-BFGS 15 of 24); on the Matern 5/2 case PSO's end points lie on a ridge whose slope, -2.2 to
    -2.5, is the one theory gives (sigma_f^2 theta^(2 nu) fixed: -2.5); in 8 of 21 designs
-   the best optimum has a coordinate on its bound. The check: with the noise floor at -7,
-   runs within 0.01 of the best NLL known: L-BFGS 38 of 42 (was 30; its four misses all
-   SineExp), PSO 16 of 42 (was 11; "unclear" by the reading written beforehand; it still
-   misses the Franke optima at the upper noise bound, and its NLL is worse in 5 of 6
-   Friedman runs); no RMSE gain (PSO x0.995). SDEGP only, and the idea came from these
-   designs: not a held-out result.
+   the best optimum has a coordinate on its bound. The checks, runs within 0.01 of the best
+   NLL known, floors -16 / -9 / -7: L-BFGS 30 / 36 / 38 of 42 (at -7 its four misses are all
+   SineExp), PSO 11 / 15 / 16 of 42 ("unclear" at -7 by the reading written beforehand; it
+   still misses the Franke optima at the upper noise bound, and its NLL is worse in 5 of 6
+   Friedman runs); no RMSE gain at -7 (PSO x0.995). A floor of -7 costs at most 0.002 NLL
+   units at the 21 optima, with no margin at order 2 (-6.5 would cost 0.02 on one order-2 design); -9
+   costs nothing there. SDEGP only, and the idea came from these designs: not a held-out
+   result. Proposed, not yet agreed (README, under the test design): the claim at -9, a
+   noisy optimum defined by the NLL, cases with order 2 and long lengths, the sweep in the
+   runs.
    Found in the second session
    on SDEGP models, 21 held-out training designs (noise-floor README, the held-out results):
    PSO throws its final L-BFGS refinement away when the line search ends abnormally,
@@ -451,8 +462,8 @@ things stand now.
    smallest and largest differences, and the period and alpha bounds ignore the data's scale
    (read in the code, not tested); isotropic SineExp's period bound is 1e3, anisotropic 1e5.
    Evidence so far: study README, "The bounds". The noise bounds, (-16, -3), are now part of
-   the optimizer study's stage 1 (Open item 5): the range below the nugget is dead, and three
-   of eight noisy optima sit on the upper bound -3 (12-17; SDEGP).
+   the optimizer study's stage 1 (Open item 5): from -16 to -9 nothing changes at any of 21
+   optima, and three of the noisy optima sit on the upper bound -3 (12-17; SDEGP).
 
 ## Waiting on someone
 
