@@ -26,7 +26,7 @@ The global prediction is formed as a weighted combination of the submodels:
 
 where :math:`M` is the number of submodels and :math:`1 \leq M \leq N`
 
-**Global Interpolation Guarantee:**
+**Global Interpolation:**
 
 The weighting functions :math:`w_k(\mathbf{x})` are constructed to satisfy a partition of unity with the Kronecker delta property:
 
@@ -38,7 +38,9 @@ This means that at each training point :math:`\mathbf{x}_i`:
 - Only the corresponding submodel :math:`j=i` contributes (with weight :math:`w_i(\mathbf{x}_i) = 1`)
 - All other submodels have zero weight (:math:`w_k(\mathbf{x}_i) = 0` for :math:`k \neq i`)
 
-**Consequence:** Since each submodel interpolates its training data, and the weighting scheme ensures that only submodel :math:`i` contributes at training point :math:`\mathbf{x}_i`, the global WDEGP model inherits the interpolation properties of the individual submodels. Therefore, the global model is **mathematically guaranteed** to interpolate both function values and derivatives at all training points where these constraints are imposed.
+**Consequence:** Since each submodel interpolates its training data, and the weighting scheme ensures that only submodel :math:`i` contributes at training point :math:`\mathbf{x}_i`, the global WDEGP model inherits the interpolation properties of the individual submodels. In exact arithmetic, the global model therefore interpolates both function values and derivatives at all training points where these constraints are imposed.
+
+In JetGP this holds approximately. Every submodel reproduces its training data to within the relative nugget (see :ref:`the relative nugget <relative_nugget>`), and the weights are one and zero only while the matrix behind them is well conditioned. With many training points the weights blend several submodels at a training point; the function values are still reproduced, and the derivatives only as well as the other submodels predict them (see :doc:`/theory/weighted_gp`).
 
 This formulation enables:
 
@@ -1326,7 +1328,10 @@ Step 8: Evaluate and verify
     print("=" * 70)
     print(f"Max function error: {np.max(np.abs(pred_func - analytic_func)):.2e}")
     print(f"Max 1st deriv error: {np.max(np.abs(pred_d1 - analytic_d1)):.2e}")
-    print(f"Max 2nd deriv error: {np.max(np.abs(pred_d2 - analytic_d2)):.2e}")
+    # Second derivatives are observed at six of the ten points: compare there only
+    d2_points = sorted(set(d2_sm0_indices) | set(d2_sm1_indices))
+    print(f"Max 2nd deriv error (points {d2_points}): "
+          f"{np.max(np.abs(pred_d2 - analytic_d2)[d2_points]):.2e}")
     
     print("\nSubmodel 0 derivative verification:")
     print(f"  1st order at {d1_sm0_indices}:")
@@ -1349,7 +1354,7 @@ Step 8: Evaluate and verify
         print(f"    Point {idx}: Rel Error = {rel_err:.2e}")
 
 **Explanation:**
-Since both submodels share the same derivative types (``[[1,1]]`` and ``[[1,2]]``), we can use ``return_deriv=True`` for direct verification. The weighted model correctly interpolates all derivatives at all training points.
+Since both submodels share the same derivative types (``[[1,1]]`` and ``[[1,2]]``), we can use ``return_deriv=True`` for direct verification. The weighted model reproduces every derivative it was trained on: first derivatives at all ten points, and second derivatives at the six points that carry one. At the other four points the second derivative is a prediction, and a poor one here (off by about its own size), so the comparison leaves those points out.
 
 ---
 

@@ -349,7 +349,7 @@ Step 8: Verify interpolation of training data
        print(f"Point {i} (x={X_train[i, 0]:.4f}, y={X_train[i, 1]:.4f}): "
              f"Abs Error = {error_abs:.2e}, Rel Error = {error_rel:.2e}")
    
-   max_func_error = np.max(np.abs(y_pred_train_func - y_func_values))
+   max_func_error = np.max(np.abs(y_pred_train_func - y_func_values[:, 0]))
    print(f"\nMaximum absolute function value error: {max_func_error:.2e}")
    
    # ------------------------------------------------------------
@@ -385,14 +385,14 @@ Step 8: Verify interpolation of training data
        print(f"  Analytic: {analytic_derivs[i, 0]:+.6f}, Predicted: {y_pred_train_derivs[i]:+.6f}")
        print(f"  Abs Error: {error_abs:.2e}, Rel Error: {error_rel:.2e}")
    
-   max_deriv_error = np.max(np.abs(y_pred_train_derivs - analytic_derivs))
+   max_deriv_error = np.max(np.abs(y_pred_train_derivs - analytic_derivs[:, 0]))
    print(f"\n{'='*80}")
    print(f"Maximum absolute derivative error: {max_deriv_error:.2e}")
    
    
    print("\n" + "=" * 80)
    print("Interpolation verification complete!")
-   print("Relative errors should be close to machine precision (< 1e-6)")
+   print("Errors should be small but not zero: training data are reproduced to within the relative nugget")
    print("\n" + "=" * 80)
    print("SUMMARY:")
    print(f"  - Function values: enforced at all {num_training_pts} training points")
@@ -406,6 +406,7 @@ Step 8: Verify interpolation of training data
 **Explanation:**  
 This verification step ensures that the GDDEGP model correctly interpolates both the
 **function values** and **pointwise directional derivatives** at all training points.
+JetGP adds a small relative nugget to the kernel matrix to keep it well conditioned, so a model reproduces each training value and derivative to about a millionth of its prior standard deviation, not exactly (see :ref:`the relative nugget <relative_nugget>`).
 
 Step 9: Visualize results with gradient-aligned rays
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -891,7 +892,7 @@ Step 8: Verify interpolation of training data
        print(f"Point {i} (x={X_train[i, 0]:.4f}, y={X_train[i, 1]:.4f}): "
              f"Abs Error = {error_abs:.2e}, Rel Error = {error_rel:.2e}")
    
-   max_func_error = np.max(np.abs(y_pred_train_func - y_func_values))
+   max_func_error = np.max(np.abs(y_pred_train_func - y_func_values[:, 0]))
    print(f"\nMaximum absolute function value error: {max_func_error:.2e}")
    
    # ------------------------------------------------------------
@@ -935,7 +936,7 @@ Step 8: Verify interpolation of training data
        print(f"  Analytic: {analytic_deriv_ray1[i, 0]:+.6f}, Predicted: {pred_deriv_ray1[i]:+.6f}")
        print(f"  Abs Error: {error_abs:.2e}, Rel Error: {error_rel:.2e}")
    
-   max_deriv_error_ray1 = np.max(np.abs(pred_deriv_ray1 - analytic_deriv_ray1))
+   max_deriv_error_ray1 = np.max(np.abs(pred_deriv_ray1 - analytic_deriv_ray1[:, 0]))
    print(f"\nMaximum absolute error for Ray 1 (gradient): {max_deriv_error_ray1:.2e}")
    
    # Verify perpendicular direction derivatives (Ray 2)
@@ -948,20 +949,21 @@ Step 8: Verify interpolation of training data
        angle_deg = np.arctan2(ray_direction[1], ray_direction[0]) * 180 / np.pi
        
        error_abs = abs(pred_deriv_ray2[i] - analytic_deriv_ray2[i, 0])
-       error_rel = error_abs / abs(analytic_deriv_ray2[i, 0]) if analytic_deriv_ray2[i, 0] != 0 else error_abs
+       # The exact derivative along this ray is zero (the ray is perpendicular to the
+       # gradient), so a relative error has no meaning: only the absolute error is printed
        
        print(f"\nPoint {i} (x={X_train[i, 0]:.4f}, y={X_train[i, 1]:.4f}):")
        print(f"  Ray direction: [{ray_direction[0]:+.6f}, {ray_direction[1]:+.6f}] (angle: {angle_deg:.1f}°)")
        print(f"  Analytic: {analytic_deriv_ray2[i, 0]:+.6f}, Predicted: {pred_deriv_ray2[i]:+.6f}")
-       print(f"  Abs Error: {error_abs:.2e}, Rel Error: {error_rel:.2e}")
+       print(f"  Abs Error: {error_abs:.2e}")
    
-   max_deriv_error_ray2 = np.max(np.abs(pred_deriv_ray2 - analytic_deriv_ray2))
+   max_deriv_error_ray2 = np.max(np.abs(pred_deriv_ray2 - analytic_deriv_ray2[:, 0]))
    print(f"\nMaximum absolute error for Ray 2 (perpendicular): {max_deriv_error_ray2:.2e}")
    
    
    print("\n" + "=" * 80)
    print("Interpolation verification complete!")
-   print("Relative errors should be close to machine precision (< 1e-6)")
+   print("Errors should be small but not zero: training data are reproduced to within the relative nugget")
    print("\n" + "=" * 80)
    print("SUMMARY:")
    print(f"  - Function values: enforced at all {num_training_pts} training points")
@@ -979,7 +981,7 @@ This verification confirms that the GDDEGP model correctly interpolates:
 2. **Gradient direction derivatives** (Ray 1) at all points
 3. **Perpendicular direction derivatives** (Ray 2) at all points
 
-The verification shows that relative errors are near machine precision (< 10⁻⁶), confirming accurate interpolation of all constraints.
+The verification shows that the errors are small next to the data, confirming interpolation of all constraints to within the relative nugget.
 
 ---
 

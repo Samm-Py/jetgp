@@ -82,7 +82,8 @@ The Matern kernel family controls smoothness with the ``smoothness_parameter``
 - ``smoothness_parameter=1`` gives :math:`\nu=1.5` (Matern-3/2, once differentiable)
 - ``smoothness_parameter=2`` gives :math:`\nu=2.5` (Matern-5/2, twice differentiable)
 
-We use ``smoothness_parameter=2`` here since our training includes first derivatives.
+We use ``smoothness_parameter=2`` here; the first derivatives in the training data need
+``smoothness_parameter >= 1`` (in general, ``smoothness_parameter >= n_order``).
 
 .. jupyter-execute::
 

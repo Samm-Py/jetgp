@@ -30,7 +30,7 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
-    <link rel="stylesheet" type="text/css" href="../_static/jupyter-sphinx.css?v=572af1d6" />
+    <link rel="stylesheet" type="text/css" href="../_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="../_static/thebelab.css" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
   
@@ -176,7 +176,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../theory/gaussian_processes.html">Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_screening.html">Derivative Screening</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/mogp.html">Multi-output Gaussian Processes</a></li>
@@ -550,6 +550,7 @@ document.write(`
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.noise"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.noise()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.noise_rule"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.noise_rule()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.points_per_call"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.points_per_call()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.prior_variances"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.prior_variances()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.value_variance"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.value_variance()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.var"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.var()</span></code></a></li>
 </ul>
@@ -1598,6 +1599,14 @@ S = 1 / sigma_x^2 with normalize=True; c = nugget, S = 1 otherwise).</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="jetgp.active_learning.adapters.PredictAdapter.prior_variances">
+<span class="sig-name descname"><span class="pre">prior_variances</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">a</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/adapters.html#PredictAdapter.prior_variances"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.adapters.PredictAdapter.prior_variances" title="Link to this definition">#</a></dt>
+<dd><p>Prior variance of each observation in a (original units, noise excluded): c^T K_0 c
+for its coefficients c over the partials, K_0 their prior covariance at one point
+(stationary kernels: the same at every point; cached per set of partials).</p>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="jetgp.active_learning.adapters.PredictAdapter.value_variance">
 <span class="sig-name descname"><span class="pre">value_variance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/active_learning/adapters.html#PredictAdapter.value_variance"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.active_learning.adapters.PredictAdapter.value_variance" title="Link to this definition">#</a></dt>
 <dd><p>Posterior variance of f at the points X (predict’s fast diagonal path).</p>
@@ -1759,6 +1768,7 @@ S = 1 / sigma_x^2 with normalize=True; c = nugget, S = 1 otherwise).</p>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.noise"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.noise()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.noise_rule"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.noise_rule()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.points_per_call"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.points_per_call()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.prior_variances"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.prior_variances()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.value_variance"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.value_variance()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.active_learning.adapters.PredictAdapter.var"><code class="docutils literal notranslate"><span class="pre">PredictAdapter.var()</span></code></a></li>
 </ul>

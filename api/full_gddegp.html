@@ -176,7 +176,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../theory/gaussian_processes.html">Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_screening.html">Derivative Screening</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/mogp.html">Multi-output Gaussian Processes</a></li>
@@ -545,7 +545,9 @@ and you want a ray slot reserved, e.g. <code class="docutils literal notranslate
 <li><p><strong>sigma_data</strong> (<em>float</em><em> or </em><em>array-like</em><em>, </em><em>optional</em>) – Observation noise standard deviation or diagonal noise values.</p></li>
 <li><p><strong>kernel</strong> (<em>str</em><em>, </em><em>default='SE'</em>) – Kernel type (‘SE’, ‘RQ’, ‘Matern’, etc.).</p></li>
 <li><p><strong>kernel_type</strong> (<em>str</em><em>, </em><em>default='anisotropic'</em>) – Kernel anisotropy (‘anisotropic’ or ‘isotropic’).</p></li>
-<li><p><strong>smoothness_parameter</strong> (<em>float</em><em>, </em><em>optional</em>) – Smoothness parameter for Matern kernel.</p></li>
+<li><p><strong>smoothness_parameter</strong> (<em>int</em><em>, </em><em>optional</em>) – Smoothness p of the Matern kernel (nu = p + 1/2); default 1. Must be at least
+<code class="docutils literal notranslate"><span class="pre">n_order</span></code>: the process has derivatives up to order p only (<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>
+otherwise).</p></li>
 <li><p><strong>normalization</strong> (<em>dict</em><em>, </em><em>optional</em>) – Fixed normalization statistics <code class="docutils literal notranslate"><span class="pre">{&quot;mu_x&quot;:</span> <span class="pre">(d,),</span> <span class="pre">&quot;sigma_x&quot;:</span> <span class="pre">(d,),</span> <span class="pre">&quot;mu_y&quot;:</span> <span class="pre">float,</span>
 <span class="pre">&quot;sigma_y&quot;:</span> <span class="pre">float}</span></code> to use instead of the training data’s (<code class="docutils literal notranslate"><span class="pre">normalize=True</span></code> only), as
 in DEGP: <code class="docutils literal notranslate"><span class="pre">gddegp(...,</span> <span class="pre">normalization=old.normalization)</span></code> keeps the units of <code class="docutils literal notranslate"><span class="pre">old</span></code>.</p></li>

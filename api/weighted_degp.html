@@ -176,7 +176,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../theory/gaussian_processes.html">Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_screening.html">Derivative Screening</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/mogp.html">Multi-output Gaussian Processes</a></li>
@@ -542,7 +542,9 @@ derivative at its derivative_locations), or a scalar for all. Each submodel adds
 block to its own covariance.</p></li>
 <li><p><strong>kernel</strong> (<em>str</em><em>, </em><em>default='SE'</em>) – Type of kernel to use: ‘SE’, ‘RQ’, ‘Matern’, or ‘SineExp’.</p></li>
 <li><p><strong>kernel_type</strong> (<em>str</em><em>, </em><em>default='anisotropic'</em>) – Whether kernel is ‘anisotropic’ or ‘isotropic’.</p></li>
-<li><p><strong>smoothness_parameter</strong> (<em>float</em><em>, </em><em>optional</em>) – Smoothness parameter for Matern kernel.</p></li>
+<li><p><strong>smoothness_parameter</strong> (<em>int</em><em>, </em><em>optional</em>) – Smoothness p of the Matern kernel (nu = p + 1/2); default 1. Must be at least
+<code class="docutils literal notranslate"><span class="pre">n_order</span></code>: the process has derivatives up to order p only (<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>
+otherwise).</p></li>
 </ul>
 </dd>
 </dl>
@@ -639,6 +641,11 @@ Shape: each array is (n_test, n_train) or similar batch dimension.</p></li>
 <dd class="field-odd"><p>ndarray of shape (n_test, n_train)</p>
 </dd>
 </dl>
+<p class="rubric">Notes</p>
+<p>K is the kernel matrix of the training values, without noise, plus the relative nugget
+(<code class="docutils literal notranslate"><span class="pre">jetgp.nugget</span></code>). At trained length scales K is often numerically singular (cond 1e14 to
+1e19 from about 40 points in 2-D with the SE kernel); without a nugget the weights are then
+rounding error, with entries far outside [0, 1].</p>
 </dd></dl>
 
 <dl class="py function">

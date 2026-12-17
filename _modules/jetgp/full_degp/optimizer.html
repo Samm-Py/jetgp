@@ -175,7 +175,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/gaussian_processes.html">Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/derivative_screening.html">Derivative Screening</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../theory/weighted_gp.html">Weighted Gradient Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
@@ -382,6 +382,7 @@ document.write(`
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.linalg</span><span class="w"> </span><span class="kn">import</span> <span class="n">cho_solve</span><span class="p">,</span> <span class="n">cho_factor</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.chol_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">inv_minus_outer_from_cholesky</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">jetgp</span><span class="w"> </span><span class="kn">import</span> <span class="n">nugget</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.full_degp</span><span class="w"> </span><span class="kn">import</span> <span class="n">degp_utils</span> <span class="k">as</span> <span class="n">utils</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">line_profiler</span><span class="w"> </span><span class="kn">import</span> <span class="n">profile</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">jetgp.utils</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gen_utils</span>
@@ -581,16 +582,10 @@ document.write(`
                 <span class="n">index</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="n">noise_var</span> <span class="o">=</span> <span class="p">(</span><span class="mi">10</span> <span class="o">**</span> <span class="n">sigma_n</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+        <span class="n">nugget</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">K</span><span class="p">)</span>
         <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="n">noise_var</span>
         <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">sigma_data_sq_diag</span>
-        
-        <span class="c1"># Debug: check kernel matrix sparsity</span>
-        <span class="c1"># near_zero = np.sum(np.abs(K) &lt; 1e-10)</span>
-        <span class="c1"># total = K.size</span>
-        <span class="c1"># sparsity = near_zero / total</span>
-        <span class="c1"># if sparsity &gt; 0.5:</span>
-        <span class="c1">#     print(f&quot;  WARNING: K is {sparsity*100:.1f}% sparse | ell={10**np.array(ell)} | sigma_n={10**sigma_n:.2e} | cond={np.linalg.cond(K.real):.2e}&quot;)</span>
-        <span class="c1">#     input(&#39;i&#39;)</span>
+
         <span class="k">try</span><span class="p">:</span>
             <span class="n">L</span><span class="p">,</span> <span class="n">low</span> <span class="o">=</span> <span class="n">cho_factor</span><span class="p">(</span><span class="n">K</span><span class="p">,</span> <span class="n">lower</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             <span class="n">alpha</span> <span class="o">=</span> <span class="n">cho_solve</span><span class="p">(</span>
@@ -655,6 +650,8 @@ document.write(`
         <span class="n">kernel_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">kernel_type</span>
         <span class="n">D</span>           <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">diffs</span><span class="p">)</span>
         <span class="n">sigma_n_sq</span>  <span class="o">=</span> <span class="p">(</span><span class="mf">10.0</span> <span class="o">**</span> <span class="n">x0</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">**</span> <span class="mi">2</span>
+        <span class="n">trace_W</span>     <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">trace</span><span class="p">(</span><span class="n">W</span><span class="p">)</span>       <span class="c1"># the noise&#39;s gradient takes W, not the nugget&#39;s W~</span>
+        <span class="n">nugget</span><span class="o">.</span><span class="n">weight_gradient</span><span class="p">(</span><span class="n">W</span><span class="p">)</span>
 
         <span class="n">grad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x0</span><span class="p">))</span>
         <span class="n">use_fast</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_kernel_plan</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
@@ -732,7 +729,7 @@ document.write(`
         <span class="n">grad</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">_gc</span><span class="p">(</span><span class="n">oti</span><span class="o">.</span><span class="n">mul</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">ln10</span><span class="p">,</span> <span class="n">phi</span><span class="p">))</span>
 
         <span class="c1"># ── noise variance (common: dK/d log_sn = diag(2*ln10*σ_n²)) ────</span>
-        <span class="n">grad</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">ln10</span> <span class="o">*</span> <span class="n">sigma_n_sq</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">trace</span><span class="p">(</span><span class="n">W</span><span class="p">)</span>
+        <span class="n">grad</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">ln10</span> <span class="o">*</span> <span class="n">sigma_n_sq</span> <span class="o">*</span> <span class="n">trace_W</span>
 
         <span class="c1"># ── kernel-specific hyperparameter gradients ──────────────────────</span>
 
@@ -1059,6 +1056,7 @@ document.write(`
                 <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">powers</span><span class="p">,</span>
                 <span class="n">index</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">,</span>
             <span class="p">)</span>
+        <span class="n">nugget</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">K</span><span class="p">)</span>
         <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="n">sigma_n_sq</span>
         <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">sigma_data_sq_diag</span>
 
@@ -1109,6 +1107,7 @@ document.write(`
                 <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">powers</span><span class="p">,</span>
                 <span class="n">index</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">,</span>
             <span class="p">)</span>
+        <span class="n">nugget</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">K</span><span class="p">)</span>
         <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="n">sigma_n_sq</span>
         <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">sigma_data_sq_diag</span>
 

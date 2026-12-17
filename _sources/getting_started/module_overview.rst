@@ -157,8 +157,9 @@ Example::
 
 .. note::
    The ``n_order`` parameter should be consistent with the derivatives specified in ``der_indices``.  
-   When using the Matern kernel, ensure that ``smoothness_parameter >= 2 * n_order``  
-   so the kernel is sufficiently smooth to support the highest-order derivatives.
+   The Matern kernel needs ``smoothness_parameter >= n_order``: a Matern process with
+   ``smoothness_parameter = p`` has derivatives up to order ``p`` only, and the models raise a
+   ``ValueError`` otherwise.
 
 **der_indices**  
 Specifies which derivatives are included in the model.  
@@ -496,7 +497,7 @@ This parameter controls the differentiability of functions sampled from the Gaus
 
 - Denoted as :math:`\nu = \text{smoothness\_parameter} + 0.5`.  
 - Only **integer values** of ``smoothness_parameter`` are supported.  
-- This parameter **must be provided** when ``kernel="Matern"``.  
+- Defaults to 1 (Matern 3/2) when ``kernel="Matern"`` and no value is given.  
 
 **Interpretation of integer smoothness values:**
 
@@ -522,9 +523,11 @@ This parameter controls the differentiability of functions sampled from the Gaus
 
 .. note::  
   - For kernels other than Matern, this parameter is ignored.  
-  - When using **derivative-enhanced GPs**, it is recommended that  
-    ``smoothness_parameter >= 2 * n_order``  
-    to ensure that the kernel is sufficiently smooth to support the highest-order derivatives.
+  - With derivative data the Matern kernel needs  
+    ``smoothness_parameter >= n_order``:  
+    the process must have derivatives of the highest order in the data (the table above).
+    The models raise a ``ValueError`` otherwise, and ``predict`` does too when asked for a
+    derivative of higher order than the kernel supports.
 
 ------------------------------------------------------------
 

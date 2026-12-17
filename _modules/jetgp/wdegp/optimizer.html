@@ -175,7 +175,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/gaussian_processes.html">Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/derivative_screening.html">Derivative Screening</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../theory/weighted_gp.html">Weighted Gradient Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
@@ -382,6 +382,7 @@ document.write(`
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.linalg</span><span class="w"> </span><span class="kn">import</span> <span class="n">cho_solve</span><span class="p">,</span> <span class="n">cho_factor</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.chol_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">inv_minus_outer_from_cholesky</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">jetgp</span><span class="w"> </span><span class="kn">import</span> <span class="n">nugget</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">line_profiler</span><span class="w"> </span><span class="kn">import</span> <span class="n">profile</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">jetgp.utils</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gen_utils</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.hyperparameter_optimizers</span><span class="w"> </span><span class="kn">import</span> <span class="n">OPTIMIZERS</span>
@@ -664,6 +665,7 @@ document.write(`
                     <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">powers</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">index</span><span class="o">=</span><span class="n">index</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
                 <span class="p">)</span>
 
+            <span class="n">nugget</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">K</span><span class="p">)</span>
             <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="p">(</span><span class="mi">10</span> <span class="o">**</span> <span class="n">sigma_n</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_noise_scale</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_add_known_noise</span><span class="p">(</span><span class="n">K</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span>
 
@@ -799,6 +801,7 @@ document.write(`
                     <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">[</span><span class="n">i</span><span class="p">],</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">powers</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">index</span><span class="o">=</span><span class="n">index</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
                 <span class="p">)</span>
+            <span class="n">nugget</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">K</span><span class="p">)</span>
             <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="n">sigma_n_sq</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_noise_scale</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_add_known_noise</span><span class="p">(</span><span class="n">K</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span>
             <span class="k">try</span><span class="p">:</span>
@@ -808,6 +811,11 @@ document.write(`
                 <span class="n">W_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">inv_minus_outer_from_cholesky</span><span class="p">(</span><span class="n">L</span><span class="p">,</span> <span class="n">alpha_v</span><span class="p">))</span>
             <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
                 <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x0</span><span class="p">))</span>
+        <span class="c1"># the noise&#39;s gradient takes each W; the kernel&#39;s take the nugget&#39;s W~</span>
+        <span class="n">noise_grad</span> <span class="o">=</span> <span class="n">ln10</span> <span class="o">*</span> <span class="n">sigma_n_sq</span> <span class="o">*</span> <span class="nb">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diagonal</span><span class="p">(</span><span class="n">W</span><span class="p">)</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_noise_scale</span><span class="p">(</span><span class="n">i</span><span class="p">))</span>
+                                             <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">W</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">W_list</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">W</span> <span class="ow">in</span> <span class="n">W_list</span><span class="p">:</span>
+            <span class="n">nugget</span><span class="o">.</span><span class="n">weight_gradient</span><span class="p">(</span><span class="n">W</span><span class="p">)</span>
 
         <span class="n">grad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x0</span><span class="p">))</span>
 
@@ -883,8 +891,7 @@ document.write(`
                 <span class="k">return</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">total</span>
 
         <span class="n">grad</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">_gc</span><span class="p">(</span><span class="n">oti</span><span class="o">.</span><span class="n">mul</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">ln10</span><span class="p">,</span> <span class="n">phi</span><span class="p">))</span>
-        <span class="n">grad</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">ln10</span> <span class="o">*</span> <span class="n">sigma_n_sq</span> <span class="o">*</span> <span class="nb">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diagonal</span><span class="p">(</span><span class="n">W</span><span class="p">)</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_noise_scale</span><span class="p">(</span><span class="n">i</span><span class="p">))</span>
-                                           <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">W</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">W_list</span><span class="p">))</span>
+        <span class="n">grad</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">noise_grad</span>
 
         <span class="k">if</span> <span class="n">kernel</span> <span class="o">==</span> <span class="s1">&#39;SE&#39;</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">kernel_type</span> <span class="o">==</span> <span class="s1">&#39;anisotropic&#39;</span><span class="p">:</span>
@@ -1142,6 +1149,7 @@ document.write(`
                     <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">[</span><span class="n">i</span><span class="p">],</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">powers</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">index</span><span class="o">=</span><span class="n">index</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
                 <span class="p">)</span>
+            <span class="n">nugget</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">K</span><span class="p">)</span>
             <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="n">sigma_n_sq</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_noise_scale</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_add_known_noise</span><span class="p">(</span><span class="n">K</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span>
 
@@ -1161,6 +1169,11 @@ document.write(`
             <span class="k">except</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">LinAlgError</span><span class="p">:</span>
                 <span class="n">llhood</span> <span class="o">+=</span> <span class="mf">1e6</span>
                 <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">llhood</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x0</span><span class="p">))</span>
+        <span class="c1"># the noise&#39;s gradient takes each W; the kernel&#39;s take the nugget&#39;s W~</span>
+        <span class="n">noise_grad</span> <span class="o">=</span> <span class="n">ln10</span> <span class="o">*</span> <span class="n">sigma_n_sq</span> <span class="o">*</span> <span class="nb">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diagonal</span><span class="p">(</span><span class="n">W</span><span class="p">)</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_noise_scale</span><span class="p">(</span><span class="n">i</span><span class="p">))</span>
+                                             <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">W</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">W_list</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">W</span> <span class="ow">in</span> <span class="n">W_list</span><span class="p">:</span>
+            <span class="n">nugget</span><span class="o">.</span><span class="n">weight_gradient</span><span class="p">(</span><span class="n">W</span><span class="p">)</span>
 
         <span class="c1"># --- gradient from W_list (no second kernel build / Cholesky) ---</span>
         <span class="n">grad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x0</span><span class="p">))</span>
@@ -1239,8 +1252,7 @@ document.write(`
                 <span class="k">return</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">total</span>
 
         <span class="n">grad</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">_gc</span><span class="p">(</span><span class="n">oti</span><span class="o">.</span><span class="n">mul</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">ln10</span><span class="p">,</span> <span class="n">phi</span><span class="p">))</span>
-        <span class="n">grad</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">ln10</span> <span class="o">*</span> <span class="n">sigma_n_sq</span> <span class="o">*</span> <span class="nb">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diagonal</span><span class="p">(</span><span class="n">W</span><span class="p">)</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_noise_scale</span><span class="p">(</span><span class="n">i</span><span class="p">))</span>
-                                           <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">W</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">W_list</span><span class="p">))</span>
+        <span class="n">grad</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">noise_grad</span>
 
         <span class="k">if</span> <span class="n">kernel</span> <span class="o">==</span> <span class="s1">&#39;SE&#39;</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">kernel_type</span> <span class="o">==</span> <span class="s1">&#39;anisotropic&#39;</span><span class="p">:</span>

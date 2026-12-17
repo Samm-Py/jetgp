@@ -177,7 +177,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../theory/gaussian_processes.html">Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_screening.html">Derivative Screening</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/mogp.html">Multi-output Gaussian Processes</a></li>
@@ -530,7 +530,11 @@ Set to a small value (or fixed) for noise-free simulations.</p></li>
 </ul>
 <p><strong>Kernel-specific hyperparameters:</strong></p>
 <ul class="simple">
-<li><p><strong>Rational Quadratic (RQ)</strong>: Shape parameter <span class="math notranslate nohighlight">\(\alpha\)</span> controlling the mixture of length scales</p></li>
+<li><p><strong>Rational Quadratic (RQ)</strong>: Shape parameter <span class="math notranslate nohighlight">\(\alpha\)</span> controlling the mixture of length scales.
+Training searches <span class="math notranslate nohighlight">\(\alpha\)</span> between 0.1 and 1000 with the anisotropic kernel and between
+0.37 and 148 with the isotropic one. At <span class="math notranslate nohighlight">\(\alpha = 1000\)</span> the kernel is within
+<span class="math notranslate nohighlight">\(3 \times 10^{-4}\,\sigma_f^2\)</span> of SE; larger values change it by less than that and cost
+accuracy in its evaluation (a relative rounding error of about <span class="math notranslate nohighlight">\(\alpha \times 10^{-16}\)</span>).</p></li>
 <li><p><strong>Matern</strong>: Smoothness parameter <span class="math notranslate nohighlight">\(\nu\)</span> (typically fixed via <code class="docutils literal notranslate"><span class="pre">smoothness_parameter</span></code>)</p></li>
 <li><p><strong>SineExp</strong>: Period parameters <span class="math notranslate nohighlight">\(p_j\)</span> for periodic structure</p></li>
 </ul>

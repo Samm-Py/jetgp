@@ -175,7 +175,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/gaussian_processes.html">Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/derivative_screening.html">Derivative Screening</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../theory/weighted_gp.html">Weighted Gradient Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
@@ -1118,7 +1118,33 @@ document.write(`
 <span class="sd">        -------</span>
 <span class="sd">        callable</span>
 <span class="sd">            The selected kernel function.</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        ValueError</span>
+<span class="sd">            For a Matern kernel whose smoothness_parameter is not a non-negative integer,</span>
+<span class="sd">            or with nu &lt;= n_order: the process has no derivative of order n_order.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">kernel_name</span> <span class="o">==</span> <span class="s2">&quot;Matern&quot;</span><span class="p">:</span>
+            <span class="c1"># The kernel is built for half-integer nu = p + 1/2 only (a polynomial times an</span>
+            <span class="c1"># exponential). For any other nu the Bessel function stays symbolic: the model</span>
+            <span class="c1"># was built, and its first likelihood evaluation failed inside sympy.</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">alpha</span><span class="p">)</span><span class="o">.</span><span class="n">is_integer</span><span class="p">()</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">alpha</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="s2">&quot;kernel=&#39;Matern&#39; needs smoothness_parameter to be a non-negative integer p &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;(nu = p + 1/2: 0, 1, 2 give Matern 1/2, 3/2, 5/2); got </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alpha</span><span class="si">}</span><span class="s2">.&quot;</span><span class="p">)</span>
+            <span class="c1"># A Matern process has derivatives of order k only when nu &gt; k. Beyond that the</span>
+            <span class="c1"># covariances of its derivatives do not exist: the kernel&#39;s even Taylor terms</span>
+            <span class="c1"># still give numbers, but K is not positive definite and a variance comes out</span>
+            <span class="c1"># negative. Every model, predict at a higher order and the active-learning</span>
+            <span class="c1"># adapters build their kernels here, so this covers them all.</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">nu</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_order</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;kernel=&#39;Matern&#39; with smoothness_parameter=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alpha</span><span class="si">}</span><span class="s2"> (nu = </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">nu</span><span class="si">}</span><span class="s2">) &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;supports derivatives up to order </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nu</span><span class="p">))</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">; order &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_order</span><span class="si">}</span><span class="s2"> (n_order, or a derivative to predict) needs &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;smoothness_parameter &gt;= </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">n_order</span><span class="si">}</span><span class="s2">.&quot;</span><span class="p">)</span>
+
         <span class="c1"># Clear caches when creating a new kernel</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">clear_caches</span><span class="p">()</span>
 
@@ -1155,7 +1181,9 @@ document.write(`
             <span class="bp">self</span><span class="o">.</span><span class="n">_add_bounds</span><span class="p">([(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">sigma_n_bound</span><span class="p">])</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">se_kernel_anisotropic</span>
         <span class="k">elif</span> <span class="n">kernel</span> <span class="o">==</span> <span class="s2">&quot;RQ&quot;</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_add_bounds</span><span class="p">([(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">sigma_n_bound</span><span class="p">])</span>
+            <span class="c1"># alpha (first pair) up to 1e3: pow(1 + s / (2 alpha), -alpha) rounds K by about</span>
+            <span class="c1"># alpha x 1.1e-16 relative, which has to stay below the nugget (jetgp.nugget)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_add_bounds</span><span class="p">([(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">sigma_n_bound</span><span class="p">])</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">rq_kernel_anisotropic</span>
         <span class="k">elif</span> <span class="n">kernel</span> <span class="o">==</span> <span class="s2">&quot;SineExp&quot;</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_add_bounds</span><span class="p">([(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mi">5</span><span class="p">)]</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">dim</span> <span class="o">+</span> <span class="p">[(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">sigma_n_bound</span><span class="p">])</span>

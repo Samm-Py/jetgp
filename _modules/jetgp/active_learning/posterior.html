@@ -29,7 +29,7 @@
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/sphinx-book-theme.css?v=eba8b062" />
-    <link rel="stylesheet" type="text/css" href="../../../_static/jupyter-sphinx.css?v=572af1d6" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="../../../_static/thebelab.css" />
     <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=95c83b7e" />
   
@@ -175,7 +175,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/gaussian_processes.html">Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/derivative_screening.html">Derivative Screening</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../theory/weighted_gp.html">Weighted Gradient Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
@@ -396,6 +396,7 @@ document.write(`
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.linalg</span><span class="w"> </span><span class="kn">import</span> <span class="n">eigh</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.active_learning</span><span class="w"> </span><span class="kn">import</span> <span class="n">directions</span> <span class="k">as</span> <span class="n">_dirs</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">jetgp</span><span class="w"> </span><span class="kn">import</span> <span class="n">nugget</span> <span class="k">as</span> <span class="n">_nugget</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.active_learning.adapters</span><span class="w"> </span><span class="kn">import</span> <span class="n">adapter_for</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.active_learning.observations</span><span class="w"> </span><span class="kn">import</span> <span class="n">Observations</span><span class="p">,</span> <span class="n">_points</span>
 
@@ -1032,6 +1033,10 @@ document.write(`
             <span class="n">g</span><span class="p">,</span> <span class="n">H</span> <span class="o">=</span> <span class="n">_dirs</span><span class="o">.</span><span class="n">condition</span><span class="p">(</span><span class="n">cross</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">within</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">noise_Z</span><span class="p">,</span> <span class="n">n_given</span><span class="p">[</span><span class="n">i</span><span class="p">],</span>
                                    <span class="bp">self</span><span class="o">.</span><span class="n">posterior</span><span class="o">.</span><span class="n">_prior_variances</span><span class="p">(</span><span class="n">Z</span><span class="p">)</span> <span class="k">if</span> <span class="n">n_given</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
             <span class="n">A</span> <span class="o">=</span> <span class="n">g</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">weights</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">g</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">_nugget</span><span class="o">.</span><span class="n">EPS</span><span class="p">:</span>
+                <span class="c1"># the relative nugget of D_v^k f = a^T P: EPS a^T K_0 a, K_0 = prior</span>
+                <span class="c1"># covariance of the partials P (any kernel)</span>
+                <span class="n">H</span> <span class="o">=</span> <span class="n">H</span> <span class="o">+</span> <span class="n">_nugget</span><span class="o">.</span><span class="n">EPS</span> <span class="o">*</span> <span class="n">prior</span>
             <span class="n">terms</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;num&quot;</span><span class="p">:</span> <span class="n">A</span><span class="p">,</span> <span class="s2">&quot;den&quot;</span><span class="p">:</span> <span class="n">H</span><span class="p">,</span> <span class="s2">&quot;den_v&quot;</span><span class="p">:</span> <span class="p">(</span><span class="n">S_rule</span><span class="p">,</span> <span class="n">c_rule</span><span class="p">),</span> <span class="s2">&quot;floor&quot;</span><span class="p">:</span> <span class="n">floor</span><span class="p">}</span>
             <span class="k">if</span> <span class="n">noise</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">terms</span><span class="p">[</span><span class="s2">&quot;den_const&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">noise</span><span class="p">)</span>

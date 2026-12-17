@@ -832,7 +832,8 @@ Best Practices
    must exactly correspond to the structure defined in ``der_indices``.
 
 3. **Choose appropriate smoothness**: When using the Matern kernel with derivative-enhanced GPs,
-   set ``smoothness_parameter ≥ 2 × n_order`` to ensure the kernel is sufficiently smooth.
+   set ``smoothness_parameter ≥ n_order``: the process must have derivatives of the highest
+   order in the data (the models raise a ``ValueError`` otherwise).
 
 4. **WDEGP submodel design**: 
    

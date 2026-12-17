@@ -177,7 +177,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../theory/gaussian_processes.html">Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_screening.html">Derivative Screening</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/mogp.html">Multi-output Gaussian Processes</a></li>
@@ -876,9 +876,9 @@ The full DEGP kernel matrix has size <span class="math notranslate nohighlight">
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>SDEGP optimized params: [-0.04456075 -0.91884079  1.29664953 -5.65988865]  (0.75s)
-DEGP  optimized params: [ -0.11166775  -1.24003943   2.08221974 -10.98302403]   (0.17s)
-Speedup: 0.23x
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>SDEGP optimized params: [-0.02091201 -0.71922168  0.99992819 -8.27245899]  (0.66s)
+DEGP  optimized params: [ -0.07604925  -1.07054623   1.58940357 -11.03402023]   (0.17s)
+Speedup: 0.26x
 </pre></div>
 </div>
 </div>
@@ -970,8 +970,8 @@ Both models use the same optimizer settings for a fair comparison. On a problem 
 </div>
 <div class="cell_output docutils container">
 <img alt="../_images/sdegp_getting_started_7_0.png" src="../_images/sdegp_getting_started_7_0.png" />
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>DEGP  NRMSE: 0.000688
-SDEGP NRMSE: 0.002396
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>DEGP  NRMSE: 0.001128
+SDEGP NRMSE: 0.004779
 </pre></div>
 </div>
 </div>
@@ -1056,8 +1056,8 @@ Both models reproduce the function closely: the predictions are visually indisti
 </div>
 <div class="cell_output docutils container">
 <img alt="../_images/sdegp_getting_started_8_0.png" src="../_images/sdegp_getting_started_8_0.png" />
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>DEGP minimum   at (log10 theta1, log10 theta2) = (-0.138, -1.362)
-SDEGP minimum  at (log10 theta1, log10 theta2) = (-0.215, -1.310)
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>DEGP minimum   at (log10 theta1, log10 theta2) = (-0.062, -1.131)
+SDEGP minimum  at (log10 theta1, log10 theta2) = (-0.113, -1.079)
 Failed grid points (blank): 0
 </pre></div>
 </div>
@@ -1238,9 +1238,9 @@ The SDEGP constructor accepts all derivative observations stacked column-wise: f
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>SDEGP optimized: [-0.11556004 -1.30134045  2.23846826 -5.17182077]  (0.50s)
-DEGP  optimized: [-0.05503746 -0.97611665  1.30569638 -6.36028415]   (0.19s)
-Speedup: 0.38x
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>SDEGP optimized: [ -0.06945299  -1.05858141   1.56312972 -14.38167074]  (0.66s)
+DEGP  optimized: [ -0.1034184   -1.29324354   1.93457734 -13.78380457]   (0.20s)
+Speedup: 0.30x
 </pre></div>
 </div>
 </div>
@@ -1325,8 +1325,8 @@ Speedup: 0.38x
 <img alt="../_images/sdegp_getting_started_13_0.png" src="../_images/sdegp_getting_started_13_0.png" />
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>
 Second-order results:
-  DEGP  NRMSE: 0.000040
-  SDEGP NRMSE: 0.000035
+  DEGP  NRMSE: 0.000059
+  SDEGP NRMSE: 0.000100
 </pre></div>
 </div>
 </div>
@@ -1353,8 +1353,8 @@ Second-order derivatives add curvature information, and both models become much 
 </div>
 <div class="cell_output docutils container">
 <img alt="../_images/sdegp_getting_started_14_0.png" src="../_images/sdegp_getting_started_14_0.png" />
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>DEGP minimum   at (log10 theta1, log10 theta2) = (-0.058, -0.927)
-SDEGP minimum  at (log10 theta1, log10 theta2) = (-0.045, -0.945)
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>DEGP minimum   at (log10 theta1, log10 theta2) = (-0.096, -1.250)
+SDEGP minimum  at (log10 theta1, log10 theta2) = (-0.109, -1.250)
 Failed grid points (blank): 0
 </pre></div>
 </div>
@@ -1514,8 +1514,8 @@ Both models receive the same <code class="docutils literal notranslate"><span cl
 </div>
 <div class="cell_output docutils container">
 <img alt="../_images/sdegp_getting_started_17_0.png" src="../_images/sdegp_getting_started_17_0.png" />
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>DEGP  NRMSE: 0.001435
-SDEGP NRMSE: 0.003992
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>DEGP  NRMSE: 0.003602
+SDEGP NRMSE: 0.007448
 </pre></div>
 </div>
 </div>

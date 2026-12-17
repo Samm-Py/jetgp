@@ -177,7 +177,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../theory/gaussian_processes.html">Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_screening.html">Derivative Screening</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/mogp.html">Multi-output Gaussian Processes</a></li>
@@ -651,7 +651,7 @@ document.write(`
 <div class="math notranslate nohighlight">
 \[y(\mathbf{x}) = \sum_{k=1}^{M} w_k(\mathbf{x}) \, y_k(\mathbf{x})\]</div>
 <p>where <span class="math notranslate nohighlight">\(M\)</span> is the number of submodels and <span class="math notranslate nohighlight">\(1 \leq M \leq N\)</span></p>
-<p><strong>Global Interpolation Guarantee:</strong></p>
+<p><strong>Global Interpolation:</strong></p>
 <p>The weighting functions <span class="math notranslate nohighlight">\(w_k(\mathbf{x})\)</span> are constructed to satisfy a partition of unity with the Kronecker delta property:</p>
 <div class="math notranslate nohighlight">
 \[\sum_{k=1}^{M} w_k(\mathbf{x}_i) = 1 \quad \text{and} \quad w_j(\mathbf{x}_i) = \delta_{ij}\]</div>
@@ -660,7 +660,8 @@ document.write(`
 <li><p>Only the corresponding submodel <span class="math notranslate nohighlight">\(j=i\)</span> contributes (with weight <span class="math notranslate nohighlight">\(w_i(\mathbf{x}_i) = 1\)</span>)</p></li>
 <li><p>All other submodels have zero weight (<span class="math notranslate nohighlight">\(w_k(\mathbf{x}_i) = 0\)</span> for <span class="math notranslate nohighlight">\(k \neq i\)</span>)</p></li>
 </ul>
-<p><strong>Consequence:</strong> Since each submodel interpolates its training data, and the weighting scheme ensures that only submodel <span class="math notranslate nohighlight">\(i\)</span> contributes at training point <span class="math notranslate nohighlight">\(\mathbf{x}_i\)</span>, the global WDEGP model inherits the interpolation properties of the individual submodels. Therefore, the global model is <strong>mathematically guaranteed</strong> to interpolate both function values and derivatives at all training points where these constraints are imposed.</p>
+<p><strong>Consequence:</strong> Since each submodel interpolates its training data, and the weighting scheme ensures that only submodel <span class="math notranslate nohighlight">\(i\)</span> contributes at training point <span class="math notranslate nohighlight">\(\mathbf{x}_i\)</span>, the global WDEGP model inherits the interpolation properties of the individual submodels. In exact arithmetic, the global model therefore interpolates both function values and derivatives at all training points where these constraints are imposed.</p>
+<p>In JetGP this holds approximately. Every submodel reproduces its training data to within the relative nugget (see <a class="reference internal" href="../theory/observation_noise.html#relative-nugget"><span class="std std-ref">the relative nugget</span></a>), and the weights are one and zero only while the matrix behind them is well conditioned. With many training points the weights blend several submodels at a training point; the function values are still reproduced, and the derivatives only as well as the other submodels predict them (see <a class="reference internal" href="../theory/weighted_gp.html"><span class="doc">Weighted Gradient Enhanced Gaussian Processes</span></a>).</p>
 <p>This formulation enables:</p>
 <ul class="simple">
 <li><p><strong>Improved scalability with problem dimension</strong>: Each submodel is trained on a localized subset of data rather than the full global dataset, significantly reducing computational cost in high-dimensional problems</p></li>
@@ -1045,7 +1046,7 @@ The <strong>WDEGP model</strong> is constructed with:</p>
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [ 7.95171037e-01 -8.13824973e-03 -1.59311933e+01]
+Optimized hyperparameters: [ 7.95171035e-01 -8.13826664e-03 -1.56331679e+01]
 </pre></div>
 </div>
 </div>
@@ -1140,46 +1141,46 @@ Interpolation verification using return_deriv=True:
 ======================================================================
 
 Function value interpolation:
-  Point 0 (x=0.500): Abs Error = 5.55e-17
-  Point 1 (x=0.722): Abs Error = 3.33e-16
-  Point 2 (x=0.944): Abs Error = 5.55e-16
-  Point 3 (x=1.167): Abs Error = 6.66e-16
-  Point 4 (x=1.389): Abs Error = 1.39e-16
-  Point 5 (x=1.611): Abs Error = 1.67e-16
-  Point 6 (x=1.833): Abs Error = 5.55e-16
-  Point 7 (x=2.056): Abs Error = 4.44e-16
-  Point 8 (x=2.278): Abs Error = 4.44e-16
-  Point 9 (x=2.500): Abs Error = 8.88e-16
+  Point 0 (x=0.500): Abs Error = 3.57e-13
+  Point 1 (x=0.722): Abs Error = 1.98e-12
+  Point 2 (x=0.944): Abs Error = 2.22e-12
+  Point 3 (x=1.167): Abs Error = 1.22e-12
+  Point 4 (x=1.389): Abs Error = 2.54e-13
+  Point 5 (x=1.611): Abs Error = 1.49e-12
+  Point 6 (x=1.833): Abs Error = 1.90e-12
+  Point 7 (x=2.056): Abs Error = 1.13e-12
+  Point 8 (x=2.278): Abs Error = 6.09e-13
+  Point 9 (x=2.500): Abs Error = 6.19e-12
 
 First derivative interpolation:
-  Point 0 (x=0.500): Pred=-31.915927, Analytic=-31.915927, Rel Error=2.23e-16
-  Point 1 (x=0.722): Pred=-16.130645, Analytic=-16.130645, Rel Error=0.00e+00
-  Point 2 (x=0.944): Pred=-2.336758, Analytic=-2.336758, Rel Error=5.70e-16
-  Point 3 (x=1.167): Pred=7.068635, Analytic=7.068635, Rel Error=1.26e-16
-  Point 4 (x=1.389): Pred=10.951579, Analytic=10.951579, Rel Error=1.62e-16
-  Point 5 (x=1.611): Pred=10.008799, Analytic=10.008799, Rel Error=0.00e+00
-  Point 6 (x=1.833): Pred=6.469975, Analytic=6.469975, Rel Error=1.37e-16
-  Point 7 (x=2.056): Pred=3.260883, Analytic=3.260883, Rel Error=1.36e-16
-  Point 8 (x=2.278): Pred=3.000267, Analytic=3.000267, Rel Error=0.00e+00
-  Point 9 (x=2.500): Pred=7.216815, Analytic=7.216815, Rel Error=7.38e-16
+  Point 0 (x=0.500): Pred=-31.915927, Analytic=-31.915927, Rel Error=1.92e-12
+  Point 1 (x=0.722): Pred=-16.130645, Analytic=-16.130645, Rel Error=2.20e-12
+  Point 2 (x=0.944): Pred=-2.336758, Analytic=-2.336758, Rel Error=2.06e-12
+  Point 3 (x=1.167): Pred=7.068635, Analytic=7.068635, Rel Error=2.23e-12
+  Point 4 (x=1.389): Pred=10.951579, Analytic=10.951579, Rel Error=2.17e-12
+  Point 5 (x=1.611): Pred=10.008799, Analytic=10.008799, Rel Error=2.04e-12
+  Point 6 (x=1.833): Pred=6.469975, Analytic=6.469975, Rel Error=1.56e-12
+  Point 7 (x=2.056): Pred=3.260883, Analytic=3.260883, Rel Error=2.36e-13
+  Point 8 (x=2.278): Pred=3.000267, Analytic=3.000267, Rel Error=3.78e-12
+  Point 9 (x=2.500): Pred=7.216815, Analytic=7.216815, Rel Error=2.34e-12
 
 Second derivative interpolation:
-  Point 0 (x=0.500): Pred=128.663706, Analytic=128.663706, Rel Error=2.21e-16
-  Point 1 (x=0.722): Pred=484.562101, Analytic=484.562101, Rel Error=3.52e-16
-  Point 2 (x=0.944): Pred=519.554404, Analytic=519.554404, Rel Error=0.00e+00
-  Point 3 (x=1.167): Pred=354.561483, Analytic=354.561483, Rel Error=4.81e-16
-  Point 4 (x=1.389): Pred=107.905034, Analytic=107.905034, Rel Error=3.95e-16
-  Point 5 (x=1.611): Pred=-111.570095, Analytic=-111.570095, Rel Error=6.37e-16
-  Point 6 (x=1.833): Pred=-229.308517, Analytic=-229.308517, Rel Error=1.24e-16
-  Point 7 (x=2.056): Pred=-221.649371, Analytic=-221.649371, Rel Error=1.28e-16
-  Point 8 (x=2.278): Pred=-114.974318, Analytic=-114.974318, Rel Error=3.71e-16
-  Point 9 (x=2.500): Pred=32.026548, Analytic=32.026548, Rel Error=1.77e-15
+  Point 0 (x=0.500): Pred=128.663706, Analytic=128.663706, Rel Error=1.30e-12
+  Point 1 (x=0.722): Pred=484.562101, Analytic=484.562101, Rel Error=2.55e-12
+  Point 2 (x=0.944): Pred=519.554404, Analytic=519.554404, Rel Error=2.55e-12
+  Point 3 (x=1.167): Pred=354.561483, Analytic=354.561483, Rel Error=2.50e-12
+  Point 4 (x=1.389): Pred=107.905034, Analytic=107.905034, Rel Error=2.07e-12
+  Point 5 (x=1.611): Pred=-111.570095, Analytic=-111.570095, Rel Error=3.25e-12
+  Point 6 (x=1.833): Pred=-229.308517, Analytic=-229.308517, Rel Error=2.92e-12
+  Point 7 (x=2.056): Pred=-221.649371, Analytic=-221.649371, Rel Error=2.76e-12
+  Point 8 (x=2.278): Pred=-114.974318, Analytic=-114.974318, Rel Error=3.01e-12
+  Point 9 (x=2.500): Pred=32.026548, Analytic=32.026548, Rel Error=2.95e-11
 
 ======================================================================
 Summary:
-  Max function error: 8.88e-16
-  Max 1st deriv error: 7.11e-15
-  Max 2nd deriv error: 1.71e-13
+  Max function error: 6.19e-12
+  Max 1st deriv error: 6.14e-11
+  Max 2nd deriv error: 1.32e-09
 ======================================================================
 </pre></div>
 </div>
@@ -1451,7 +1452,7 @@ Function values are computed at all training points, while derivatives are only 
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
 
-Optimized hyperparameters: [  0.8663892   -0.05256763 -15.29422093]
+Optimized hyperparameters: [  0.86638928  -0.05256755 -15.93034983]
 </pre></div>
 </div>
 </div>
@@ -1540,16 +1541,16 @@ NRMSE: 0.055107
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Function value interpolation errors:
 ======================================================================
-Point 0 (x=0.500, no derivs): Abs Error = 5.55e-17
-Point 1 (x=0.722, no derivs): Abs Error = 1.67e-16
-Point 2 (x=0.944, WITH derivs): Abs Error = 1.11e-16
-Point 3 (x=1.167, WITH derivs): Abs Error = 2.22e-16
-Point 4 (x=1.389, WITH derivs): Abs Error = 3.05e-16
-Point 5 (x=1.611, WITH derivs): Abs Error = 1.67e-16
-Point 6 (x=1.833, no derivs): Abs Error = 0.00e+00
-Point 7 (x=2.056, no derivs): Abs Error = 0.00e+00
-Point 8 (x=2.278, no derivs): Abs Error = 4.44e-16
-Point 9 (x=2.500, no derivs): Abs Error = 0.00e+00
+Point 0 (x=0.500, no derivs): Abs Error = 7.68e-13
+Point 1 (x=0.722, no derivs): Abs Error = 1.70e-12
+Point 2 (x=0.944, WITH derivs): Abs Error = 3.19e-13
+Point 3 (x=1.167, WITH derivs): Abs Error = 5.15e-13
+Point 4 (x=1.389, WITH derivs): Abs Error = 5.13e-13
+Point 5 (x=1.611, WITH derivs): Abs Error = 2.25e-12
+Point 6 (x=1.833, no derivs): Abs Error = 2.38e-14
+Point 7 (x=2.056, no derivs): Abs Error = 5.20e-13
+Point 8 (x=2.278, no derivs): Abs Error = 1.74e-12
+Point 9 (x=2.500, no derivs): Abs Error = 4.10e-12
 
 Prediction shape with return_deriv=True: (3, 4)
   Row 0: function values
@@ -1561,16 +1562,16 @@ Derivative verification at sparse points [2, 3, 4, 5] using return_deriv=True:
 ======================================================================
 
 First derivative interpolation (direct from GP):
-  Point 2 (x=0.944): Pred=-2.336758, Analytic=-2.336758, Rel Error=1.14e-15
-  Point 3 (x=1.167): Pred=7.068635, Analytic=7.068635, Rel Error=6.28e-16
-  Point 4 (x=1.389): Pred=10.951579, Analytic=10.951579, Rel Error=4.87e-16
-  Point 5 (x=1.611): Pred=10.008799, Analytic=10.008799, Rel Error=0.00e+00
+  Point 2 (x=0.944): Pred=-2.336758, Analytic=-2.336758, Rel Error=1.38e-12
+  Point 3 (x=1.167): Pred=7.068635, Analytic=7.068635, Rel Error=2.67e-12
+  Point 4 (x=1.389): Pred=10.951579, Analytic=10.951579, Rel Error=2.65e-12
+  Point 5 (x=1.611): Pred=10.008799, Analytic=10.008799, Rel Error=1.67e-12
 
 Second derivative interpolation (direct from GP):
-  Point 2 (x=0.944): Pred=519.554404, Analytic=519.554404, Rel Error=0.00e+00
-  Point 3 (x=1.167): Pred=354.561483, Analytic=354.561483, Rel Error=1.60e-16
-  Point 4 (x=1.389): Pred=107.905034, Analytic=107.905034, Rel Error=2.63e-16
-  Point 5 (x=1.611): Pred=-111.570095, Analytic=-111.570095, Rel Error=6.37e-16
+  Point 2 (x=0.944): Pred=519.554404, Analytic=519.554404, Rel Error=1.29e-12
+  Point 3 (x=1.167): Pred=354.561483, Analytic=354.561483, Rel Error=9.98e-13
+  Point 4 (x=1.389): Pred=107.905034, Analytic=107.905034, Rel Error=1.13e-12
+  Point 5 (x=1.611): Pred=-111.570095, Analytic=-111.570095, Rel Error=4.68e-12
 
 ======================================================================
 Note: Derivative predictions can be obtained at any test point using
@@ -1847,7 +1848,7 @@ We partition the training points into two groups: even indices for Submodel 0, o
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [ 0.82714653 -0.02419425 -9.26248706]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [ 0.82714655 -0.02419394 -9.56928406]
 </pre></div>
 </div>
 </div>
@@ -1938,50 +1939,50 @@ Interpolation verification using return_deriv=True:
 ======================================================================
 
 Function value interpolation (all points):
-  Point 0 (SM0, x=0.500): Error = 5.55e-17
-  Point 1 (SM1, x=0.722): Error = 1.67e-16
-  Point 2 (SM0, x=0.944): Error = 5.55e-16
-  Point 3 (SM1, x=1.167): Error = 2.22e-16
-  Point 4 (SM0, x=1.389): Error = 1.39e-16
-  Point 5 (SM1, x=1.611): Error = 5.00e-16
-  Point 6 (SM0, x=1.833): Error = 5.55e-16
-  Point 7 (SM1, x=2.056): Error = 0.00e+00
-  Point 8 (SM0, x=2.278): Error = 4.44e-16
-  Point 9 (SM1, x=2.500): Error = 8.88e-16
+  Point 0 (SM0, x=0.500): Error = 2.37e-13
+  Point 1 (SM1, x=0.722): Error = 1.18e-12
+  Point 2 (SM0, x=0.944): Error = 1.13e-12
+  Point 3 (SM1, x=1.167): Error = 5.54e-13
+  Point 4 (SM0, x=1.389): Error = 4.57e-13
+  Point 5 (SM1, x=1.611): Error = 1.28e-12
+  Point 6 (SM0, x=1.833): Error = 1.47e-12
+  Point 7 (SM1, x=2.056): Error = 5.48e-13
+  Point 8 (SM0, x=2.278): Error = 1.07e-12
+  Point 9 (SM1, x=2.500): Error = 6.06e-12
 
 First derivative interpolation:
   Submodel 0 points (even indices):
-    Point 0: Pred=-31.915927, Analytic=-31.915927, Rel Error=2.23e-16
-    Point 2: Pred=-2.336758, Analytic=-2.336758, Rel Error=0.00e+00
-    Point 4: Pred=10.951579, Analytic=10.951579, Rel Error=0.00e+00
-    Point 6: Pred=6.469975, Analytic=6.469975, Rel Error=0.00e+00
-    Point 8: Pred=3.000267, Analytic=3.000267, Rel Error=8.88e-16
+    Point 0: Pred=-31.915927, Analytic=-31.915927, Rel Error=1.70e-12
+    Point 2: Pred=-2.336758, Analytic=-2.336758, Rel Error=1.32e-12
+    Point 4: Pred=10.951579, Analytic=10.951579, Rel Error=2.17e-12
+    Point 6: Pred=6.469975, Analytic=6.469975, Rel Error=1.49e-12
+    Point 8: Pred=3.000267, Analytic=3.000267, Rel Error=3.84e-12
   Submodel 1 points (odd indices):
-    Point 1: Pred=-16.130645, Analytic=-16.130645, Rel Error=2.20e-16
-    Point 3: Pred=7.068635, Analytic=7.068635, Rel Error=1.26e-16
-    Point 5: Pred=10.008799, Analytic=10.008799, Rel Error=1.77e-16
-    Point 7: Pred=3.260883, Analytic=3.260883, Rel Error=2.72e-16
-    Point 9: Pred=7.216815, Analytic=7.216815, Rel Error=1.23e-16
+    Point 1: Pred=-16.130645, Analytic=-16.130645, Rel Error=2.17e-12
+    Point 3: Pred=7.068635, Analytic=7.068635, Rel Error=2.29e-12
+    Point 5: Pred=10.008799, Analytic=10.008799, Rel Error=2.01e-12
+    Point 7: Pred=3.260883, Analytic=3.260883, Rel Error=7.37e-14
+    Point 9: Pred=7.216815, Analytic=7.216815, Rel Error=1.77e-12
 
 Second derivative interpolation:
   Submodel 0 points (even indices):
-    Point 0: Pred=128.663706, Analytic=128.663706, Rel Error=0.00e+00
-    Point 2: Pred=519.554404, Analytic=519.554404, Rel Error=0.00e+00
-    Point 4: Pred=107.905034, Analytic=107.905034, Rel Error=0.00e+00
-    Point 6: Pred=-229.308517, Analytic=-229.308517, Rel Error=1.24e-16
-    Point 8: Pred=-114.974318, Analytic=-114.974318, Rel Error=1.24e-16
+    Point 0: Pred=128.663706, Analytic=128.663706, Rel Error=5.33e-13
+    Point 2: Pred=519.554404, Analytic=519.554404, Rel Error=1.79e-12
+    Point 4: Pred=107.905034, Analytic=107.905034, Rel Error=1.25e-12
+    Point 6: Pred=-229.308517, Analytic=-229.308517, Rel Error=2.19e-12
+    Point 8: Pred=-114.974318, Analytic=-114.974318, Rel Error=1.98e-12
   Submodel 1 points (odd indices):
-    Point 1: Pred=484.562101, Analytic=484.562101, Rel Error=1.17e-16
-    Point 3: Pred=354.561483, Analytic=354.561483, Rel Error=1.60e-16
-    Point 5: Pred=-111.570095, Analytic=-111.570095, Rel Error=2.55e-16
-    Point 7: Pred=-221.649371, Analytic=-221.649371, Rel Error=1.28e-16
-    Point 9: Pred=32.026548, Analytic=32.026548, Rel Error=6.66e-16
+    Point 1: Pred=484.562101, Analytic=484.562101, Rel Error=1.97e-12
+    Point 3: Pred=354.561483, Analytic=354.561483, Rel Error=1.75e-12
+    Point 5: Pred=-111.570095, Analytic=-111.570095, Rel Error=2.56e-12
+    Point 7: Pred=-221.649371, Analytic=-221.649371, Rel Error=1.84e-12
+    Point 9: Pred=32.026548, Analytic=32.026548, Rel Error=2.87e-11
 
 ======================================================================
 Summary:
-  Max function error: 8.88e-16
-  Max 1st deriv error: 7.11e-15
-  Max 2nd deriv error: 5.68e-14
+  Max function error: 6.06e-12
+  Max 1st deriv error: 5.44e-11
+  Max 2nd deriv error: 9.53e-10
 ======================================================================
 </pre></div>
 </div>
@@ -2278,7 +2279,7 @@ This example shows that within a single submodel, <strong>different derivative t
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [ 7.98000800e-01 -3.45130368e-03 -1.11182806e+01]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [ 7.98000702e-01 -3.45120468e-03 -1.45567084e+01]
 </pre></div>
 </div>
 </div>
@@ -2313,7 +2314,10 @@ This example shows that within a single submodel, <strong>different derivative t
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;=&quot;</span> <span class="o">*</span> <span class="mi">70</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Max function error: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">pred_func</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">analytic_func</span><span class="p">))</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Max 1st deriv error: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">pred_d1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">analytic_d1</span><span class="p">))</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Max 2nd deriv error: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">pred_d2</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">analytic_d2</span><span class="p">))</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="c1"># Second derivatives are observed at six of the ten points: compare there only</span>
+<span class="n">d2_points</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">d2_sm0_indices</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">d2_sm1_indices</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Max 2nd deriv error (points </span><span class="si">{</span><span class="n">d2_points</span><span class="si">}</span><span class="s2">): &quot;</span>
+      <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">pred_d2</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">analytic_d2</span><span class="p">)[</span><span class="n">d2_points</span><span class="p">])</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Submodel 0 derivative verification:&quot;</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  1st order at </span><span class="si">{</span><span class="n">d1_sm0_indices</span><span class="si">}</span><span class="s2">:&quot;</span><span class="p">)</span>
@@ -2343,39 +2347,39 @@ This example shows that within a single submodel, <strong>different derivative t
 ======================================================================
 Verification using return_deriv=True:
 ======================================================================
-Max function error: 8.88e-16
-Max 1st deriv error: 4.44e-15
-Max 2nd deriv error: 4.65e+02
+Max function error: 6.01e-12
+Max 1st deriv error: 4.77e-11
+Max 2nd deriv error (points [2, 3, 4, 6, 7, 9]): 1.16e-09
 
 Submodel 0 derivative verification:
   1st order at [0, 2, 4, 6, 8]:
-    Point 0: Rel Error = 0.00e+00
-    Point 2: Rel Error = 9.50e-16
-    Point 4: Rel Error = 1.62e-16
-    Point 6: Rel Error = 0.00e+00
-    Point 8: Rel Error = 4.44e-16
+    Point 0: Rel Error = 1.49e-12
+    Point 2: Rel Error = 4.69e-12
+    Point 4: Rel Error = 2.04e-12
+    Point 6: Rel Error = 1.94e-12
+    Point 8: Rel Error = 4.70e-12
   2nd order at [2, 4, 6]:
-    Point 2: Rel Error = 6.56e-16
-    Point 4: Rel Error = 1.32e-16
-    Point 6: Rel Error = 0.00e+00
+    Point 2: Rel Error = 2.23e-12
+    Point 4: Rel Error = 1.61e-12
+    Point 6: Rel Error = 2.37e-12
 
 Submodel 1 derivative verification:
   1st order at [1, 3, 5, 7, 9]:
-    Point 1: Rel Error = 2.20e-16
-    Point 3: Rel Error = 6.28e-16
-    Point 5: Rel Error = 1.77e-16
-    Point 7: Rel Error = 6.81e-16
-    Point 9: Rel Error = 1.23e-16
+    Point 1: Rel Error = 2.51e-12
+    Point 3: Rel Error = 2.85e-12
+    Point 5: Rel Error = 2.11e-12
+    Point 7: Rel Error = 1.13e-12
+    Point 9: Rel Error = 2.05e-12
   2nd order at [3, 7, 9]:
-    Point 3: Rel Error = 3.21e-16
-    Point 7: Rel Error = 1.28e-16
-    Point 9: Rel Error = 2.88e-15
+    Point 3: Rel Error = 1.88e-12
+    Point 7: Rel Error = 2.12e-12
+    Point 9: Rel Error = 2.46e-11
 </pre></div>
 </div>
 </div>
 </div>
 <p><strong>Explanation:</strong>
-Since both submodels share the same derivative types (<code class="docutils literal notranslate"><span class="pre">[[1,1]]</span></code> and <code class="docutils literal notranslate"><span class="pre">[[1,2]]</span></code>), we can use <code class="docutils literal notranslate"><span class="pre">return_deriv=True</span></code> for direct verification. The weighted model correctly interpolates all derivatives at all training points.</p>
+Since both submodels share the same derivative types (<code class="docutils literal notranslate"><span class="pre">[[1,1]]</span></code> and <code class="docutils literal notranslate"><span class="pre">[[1,2]]</span></code>), we can use <code class="docutils literal notranslate"><span class="pre">return_deriv=True</span></code> for direct verification. The weighted model reproduces every derivative it was trained on: first derivatives at all ten points, and second derivatives at the six points that carry one. At the other four points the second derivative is a prediction, and a poor one here (off by about its own size), so the comparison leaves those points out.</p>
 <p>—</p>
 </section>
 <section id="step-9-visualize">
@@ -2571,18 +2575,18 @@ Derivative verification using derivs_to_predict
 ======================================================================
 
 Submodel 0 points — 1st derivative (predicted vs analytic):
-  Point 0: Predicted=-31.915927, Analytic=-31.915927, Rel Error=2.23e-16
-  Point 2: Predicted=-2.336758, Analytic=-2.336758, Rel Error=3.80e-16
-  Point 4: Predicted=10.951579, Analytic=10.951579, Rel Error=1.62e-16
-  Point 6: Predicted=6.469975, Analytic=6.469975, Rel Error=1.37e-16
-  Point 8: Predicted=3.000267, Analytic=3.000267, Rel Error=4.44e-16
+  Point 0: Predicted=-31.915927, Analytic=-31.915927, Rel Error=1.68e-12
+  Point 2: Predicted=-2.336758, Analytic=-2.336758, Rel Error=6.50e-13
+  Point 4: Predicted=10.951579, Analytic=10.951579, Rel Error=2.19e-12
+  Point 6: Predicted=6.469975, Analytic=6.469975, Rel Error=1.33e-12
+  Point 8: Predicted=3.000267, Analytic=3.000267, Rel Error=4.74e-12
 
 Submodel 1 points — 2nd derivative (predicted vs analytic):
-  Point 1: Predicted=484.562101, Analytic=484.562101, Rel Error=2.35e-16
-  Point 3: Predicted=354.561483, Analytic=354.561483, Rel Error=3.21e-16
-  Point 5: Predicted=-111.570095, Analytic=-111.570095, Rel Error=3.82e-16
-  Point 7: Predicted=-221.649371, Analytic=-221.649371, Rel Error=0.00e+00
-  Point 9: Predicted=32.026548, Analytic=32.026548, Rel Error=8.87e-16
+  Point 1: Predicted=484.562101, Analytic=484.562101, Rel Error=2.25e-12
+  Point 3: Predicted=354.561483, Analytic=354.561483, Rel Error=2.16e-12
+  Point 5: Predicted=-111.570095, Analytic=-111.570095, Rel Error=2.94e-12
+  Point 7: Predicted=-221.649371, Analytic=-221.649371, Rel Error=2.19e-12
+  Point 9: Predicted=32.026548, Analytic=32.026548, Rel Error=2.82e-11
 </pre></div>
 </div>
 </div>
@@ -2920,7 +2924,7 @@ many physical problems. The derivative locations must be <strong>disjoint</stron
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [-2.76357670e-03  4.53643664e-02  4.15252844e-01 -1.18605819e+01]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [-2.76350479e-03  4.53644899e-02  4.15252477e-01 -1.39805287e+01]
 </pre></div>
 </div>
 </div>
@@ -3013,7 +3017,7 @@ Max absolute error: 1.222064e-02
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>======================================================================
 Function value interpolation verification:
 ======================================================================
-Max function interpolation error: 4.06e-13
+Max function interpolation error: 5.05e-10
 
 Prediction shape with return_deriv=True: (3, 25)
   Row 0: function values
@@ -3025,27 +3029,27 @@ Directional derivative interpolation verification:
 ======================================================================
 
 Ray 0 (+45°) derivatives:
-  Max error: 3.26e-13
+  Max error: 6.05e-10
 
 Ray 1 (-45°) derivatives:
-  Max error: 3.10e-13
+  Max error: 6.05e-10
 
 Detailed verification (first 5 points):
   Point 0 (SM2 (outer)):
-    Ray 0: Pred=1.514335, Analytic=1.514335, Error=3.02e-14
-    Ray 1: Pred=2.221441, Analytic=2.221441, Error=2.04e-14
+    Ray 0: Pred=1.514335, Analytic=1.514335, Error=9.13e-14
+    Ray 1: Pred=2.221441, Analytic=2.221441, Error=2.42e-11
   Point 1 (SM2 (outer)):
-    Ray 0: Pred=-0.530330, Analytic=-0.530330, Error=3.55e-15
-    Ray 1: Pred=-0.176777, Analytic=-0.176777, Error=2.66e-14
+    Ray 0: Pred=-0.530330, Analytic=-0.530330, Error=1.07e-11
+    Ray 1: Pred=-0.176777, Analytic=-0.176777, Error=8.71e-11
   Point 2 (SM1 (inner)):
-    Ray 0: Pred=-2.574995, Analytic=-2.574995, Error=1.79e-13
-    Ray 1: Pred=-2.574995, Analytic=-2.574995, Error=6.66e-15
+    Ray 0: Pred=-2.574995, Analytic=-2.574995, Error=9.18e-12
+    Ray 1: Pred=-2.574995, Analytic=-2.574995, Error=8.96e-12
   Point 3 (SM2 (outer)):
-    Ray 0: Pred=-0.176777, Analytic=-0.176777, Error=5.45e-14
-    Ray 1: Pred=-0.530330, Analytic=-0.530330, Error=3.77e-15
+    Ray 0: Pred=-0.176777, Analytic=-0.176777, Error=8.70e-11
+    Ray 1: Pred=-0.530330, Analytic=-0.530330, Error=1.07e-11
   Point 4 (SM2 (outer)):
-    Ray 0: Pred=2.221441, Analytic=2.221441, Error=1.60e-14
-    Ray 1: Pred=1.514335, Analytic=1.514335, Error=1.78e-15
+    Ray 0: Pred=2.221441, Analytic=2.221441, Error=2.42e-11
+    Ray 1: Pred=1.514335, Analytic=1.514335, Error=7.08e-14
 </pre></div>
 </div>
 </div>
@@ -3488,7 +3492,7 @@ Submodel 2 indices (f &gt; 11.35, away from valley): [0, 1, 4, 5, 9, 10, 14, 15,
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [-0.51172378 -1.61709888  2.69893657 -4.95183601]
+Optimized hyperparameters: [ -0.53940751  -1.50136933   2.55698956 -11.62667187]
 </pre></div>
 </div>
 </div>
@@ -3519,8 +3523,8 @@ Optimized hyperparameters: [-0.51172378 -1.61709888  2.69893657 -4.95183601]
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE: 0.000249
-Max absolute error: 1.035958e-01
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE: 0.000031
+Max absolute error: 5.984783e-03
 </pre></div>
 </div>
 </div>
@@ -3613,14 +3617,14 @@ Prediction shape: (3, 3)
 Comparison with analytic partial derivatives:
 ----------------------------------------------------------------------
 Point (0.00, 0.50):
-  ∂f/∂x: Predicted=-2.0218, Analytic=-2.0000
-  ∂f/∂y: Predicted=9.9918, Analytic=10.0000
+  ∂f/∂x: Predicted=-1.9999, Analytic=-2.0000
+  ∂f/∂y: Predicted=9.9998, Analytic=10.0000
 Point (0.50, 1.00):
-  ∂f/∂x: Predicted=-16.0139, Analytic=-16.0000
-  ∂f/∂y: Predicted=14.9962, Analytic=15.0000
+  ∂f/∂x: Predicted=-15.9862, Analytic=-16.0000
+  ∂f/∂y: Predicted=15.0005, Analytic=15.0000
 Point (-0.50, 0.50):
-  ∂f/∂x: Predicted=2.0012, Analytic=2.0000
-  ∂f/∂y: Predicted=4.9997, Analytic=5.0000
+  ∂f/∂x: Predicted=1.9884, Analytic=2.0000
+  ∂f/∂y: Predicted=4.9998, Analytic=5.0000
 
 ======================================================================
 Note: Training used gradient-aligned directions, but we predicted
@@ -3871,7 +3875,7 @@ derivative_locations : submodel 0 → [[0, 2, 6, 8]]
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [ -0.90797678  -0.82462378   1.01802009 -12.92429304]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [ -0.90854264  -0.82566243   1.02007706 -11.52064573]
 </pre></div>
 </div>
 </div>
@@ -3912,8 +3916,8 @@ derivative_locations : submodel 0 → [[0, 2, 6, 8]]
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Function RMSE               : 3.8221e-04
-df/dx2 RMSE (non-common)    : 4.0268e-03
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Function RMSE               : 3.8050e-04
+df/dx2 RMSE (non-common)    : 4.0079e-03
 df/dx2 correlation          : 1.0000
 </pre></div>
 </div>
@@ -4120,7 +4124,7 @@ training covariance for this submodel.</p>
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimised hyperparameters: [-1.39070917e-02  4.47276858e-02  4.47650956e-01 -1.58119282e+01]
+Optimised hyperparameters: [-1.39083778e-02  4.47278353e-02  4.47652905e-01 -1.43419155e+01]
 </pre></div>
 </div>
 </div>
@@ -4357,7 +4361,7 @@ df/dx2   RMSE : 3.1993e-02   Pearson r: 0.998
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [ 7.95171037e-01 -8.13824973e-03 -1.59311933e+01]
+Optimized hyperparameters: [ 7.95171035e-01 -8.13826664e-03 -1.56331679e+01]
 </pre></div>
 </div>
 </div>
@@ -4569,7 +4573,7 @@ Ratio (full / weighted): 0.6987
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE, mode=&#39;weighted&#39;: 1.030885e-03
-NRMSE, mode=&#39;full&#39;    : 1.172863e-04
+NRMSE, mode=&#39;full&#39;    : 1.172866e-04
 Ratio (full / weighted): 0.1138
 </pre></div>
 </div>
@@ -4732,10 +4736,9 @@ Ratio (full / weighted): 0.1138
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Warning: Cholesky decomposition failed via scipy, using standard np solve instead.
-NRMSE, mode=&#39;weighted&#39;: 1.346126e-05
-NRMSE, mode=&#39;full&#39;    : 8.949124e-06
-Ratio (full / weighted): 0.6648
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE, mode=&#39;weighted&#39;: 3.111358e-05
+NRMSE, mode=&#39;full&#39;    : 3.680692e-05
+Ratio (full / weighted): 1.1830
 </pre></div>
 </div>
 </div>

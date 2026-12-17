@@ -175,7 +175,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../theory/gaussian_processes.html">Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/derivative_screening.html">Derivative Screening</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../theory/weighted_gp.html">Weighted Gradient Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
@@ -1709,6 +1709,7 @@ document.write(`
 
 <div class="viewcode-block" id="matern_kernel_builder">
 <a class="viewcode-back" href="../../api/utilities_and_helpers.html#jetgp.utils.matern_kernel_builder">[docs]</a>
+<span class="nd">@lru_cache</span><span class="p">(</span><span class="n">maxsize</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">matern_kernel_builder</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">oti_module</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Symbolically builds the Matérn kernel function with given smoothness ν.</span>
@@ -1724,6 +1725,11 @@ document.write(`
 <span class="sd">    -------</span>
 <span class="sd">    callable</span>
 <span class="sd">        A lambdified function that evaluates the Matérn kernel as a function of distance r.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Cached per (nu, oti_module): the symbolic work takes about 0.7 s, and the function keeps</span>
+<span class="sd">    no state, so every kernel of that smoothness shares it.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">r</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">symbols</span><span class="p">(</span><span class="s1">&#39;r&#39;</span><span class="p">)</span>
     <span class="n">nu</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">Rational</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">nu</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
@@ -1744,6 +1750,7 @@ document.write(`
 
 <div class="viewcode-block" id="matern_kernel_grad_builder">
 <a class="viewcode-back" href="../../api/utilities_and_helpers.html#jetgp.utils.matern_kernel_grad_builder">[docs]</a>
+<span class="nd">@lru_cache</span><span class="p">(</span><span class="n">maxsize</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">matern_kernel_grad_builder</span><span class="p">(</span><span class="n">nu</span><span class="p">,</span> <span class="n">oti_module</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Builds the derivative df/dr of the Matérn kernel function with given smoothness ν.</span>
@@ -1759,6 +1766,10 @@ document.write(`
 <span class="sd">    -------</span>
 <span class="sd">    callable</span>
 <span class="sd">        A lambdified function evaluating df/dr as a function of scaled distance r.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Cached per (nu, oti_module), like ``matern_kernel_builder``.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">r</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">symbols</span><span class="p">(</span><span class="s1">&#39;r&#39;</span><span class="p">)</span>
     <span class="n">nu</span> <span class="o">=</span> <span class="n">sp</span><span class="o">.</span><span class="n">Rational</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">nu</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>

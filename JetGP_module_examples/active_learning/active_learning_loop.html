@@ -30,7 +30,7 @@
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/sphinx-book-theme.css?v=eba8b062" />
-    <link rel="stylesheet" type="text/css" href="../../_static/jupyter-sphinx.css?v=572af1d6" />
+    <link rel="stylesheet" type="text/css" href="../../_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="../../_static/thebelab.css" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
   
@@ -176,7 +176,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../theory/gaussian_processes.html">Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/derivative_screening.html">Derivative Screening</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../theory/weighted_gp.html">Weighted Gradient Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
@@ -492,7 +492,9 @@ hyperparameters keep their meaning: the rebuilt model is the same GP with more d
 covariances equal <code class="docutils literal notranslate"><span class="pre">post.condition(bundle)</span></code>’s, the ones the scores were computed from. It
 supports DEGP, GDDEGP and SDEGP: function values at new points, and derivatives at training
 points or new points (partial derivatives for DEGP; directional derivatives along any direction,
-and jets, for GDDEGP). Theory:
+and jets, for GDDEGP). The kernel stays the same through a loop, so with a Matern kernel choose
+<code class="docutils literal notranslate"><span class="pre">smoothness_parameter</span></code> for the highest derivative order the loop may add, not only for the
+initial data: scoring or adding an observation of higher order raises a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>. Theory:
 <a class="reference internal" href="../../theory/variance_acquisition.html"><span class="doc">MSE and IMSE for Any Observations</span></a>; the earlier examples, <a class="reference internal" href="scoring_mse_imse.html"><span class="doc">Scoring Candidates with MSE and IMSE</span></a> and
 <a class="reference internal" href="choosing_directions.html"><span class="doc">Choosing Directional Derivatives</span></a>, introduce observations, IMSE and actions.</p>
 <p>—</p>
@@ -609,9 +611,7 @@ normalization are unchanged, and the integrated variance after adding equals the
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>training points: 6 -&gt; 6   derivative locations: [[0, 2, 3, 4], [0, 2, 3, 4]]
 same hyperparameters: True   same normalization: True
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>integrated variance: predicted 7.916869e-03, after add 7.916869e-03
+integrated variance: predicted 7.916822e-03, after add 7.916822e-03
 </pre></div>
 </div>
 </div>
@@ -674,11 +674,11 @@ round 6: value                          at [0.129 0.888]  spent 4.0  variance 1.
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>round 7: gradient at a training point   at [0.129 0.888]  spent 4.5  variance 9.48e-05  RMSE 1.50e-02
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>round 8: value                          at [0.643 0.467]  spent 5.5  variance 2.86e-05  RMSE 5.95e-03
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>round 8: value                          at [0.645 0.473]  spent 5.5  variance 2.87e-05  RMSE 5.98e-03
 </pre></div>
 </div>
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-round 9: value                          at [0.073 0.061]  spent 6.5  variance 1.43e-05  RMSE 2.01e-03  (retrained)
+round 9: value                          at [0.071 0.062]  spent 6.5  variance 1.42e-05  RMSE 2.01e-03  (retrained)
 </pre></div>
 </div>
 </div>

@@ -175,7 +175,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/gaussian_processes.html">Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/derivative_screening.html">Derivative Screening</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../theory/weighted_gp.html">Weighted Gradient Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
@@ -382,6 +382,7 @@ document.write(`
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">line_profiler</span><span class="w"> </span><span class="kn">import</span> <span class="n">profile</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numba</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">jetgp</span><span class="w"> </span><span class="kn">import</span> <span class="n">nugget</span>
 
 
 <span class="c1"># =============================================================================</span>
@@ -1351,6 +1352,13 @@ document.write(`
 <span class="sd">    -------</span>
 <span class="sd">    weights_matrix : ndarray of shape (n_test, n_train)</span>
 <span class="sd">        Interpolation weights for each test point.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    K is the kernel matrix of the training values, without noise, plus the relative nugget</span>
+<span class="sd">    (``jetgp.nugget``). At trained length scales K is often numerically singular (cond 1e14 to</span>
+<span class="sd">    1e19 from about 40 points in 2-D with the SE kernel); without a nugget the weights are then</span>
+<span class="sd">    rounding error, with entries far outside [0, 1].</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="c1"># Compute K matrix (training covariance) - same for all test points</span>
     <span class="n">K</span> <span class="o">=</span> <span class="n">kernel_func</span><span class="p">(</span><span class="n">diffs_by_dim</span><span class="p">,</span> <span class="n">length_scales</span><span class="p">)</span><span class="o">.</span><span class="n">real</span>
@@ -1363,6 +1371,7 @@ document.write(`
     <span class="c1"># Build augmented system matrix M (same for all test points)</span>
     <span class="n">M</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_train</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">n_train</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
     <span class="n">M</span><span class="p">[:</span><span class="n">n_train</span><span class="p">,</span> <span class="p">:</span><span class="n">n_train</span><span class="p">]</span> <span class="o">=</span> <span class="n">K</span>
+    <span class="n">nugget</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">M</span><span class="p">[:</span><span class="n">n_train</span><span class="p">,</span> <span class="p">:</span><span class="n">n_train</span><span class="p">])</span>     <span class="c1"># the relative nugget, as in every submodel&#39;s K</span>
     <span class="n">M</span><span class="p">[:</span><span class="n">n_train</span><span class="p">,</span> <span class="n">n_train</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
     <span class="n">M</span><span class="p">[</span><span class="n">n_train</span><span class="p">,</span> <span class="p">:</span><span class="n">n_train</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
     <span class="n">M</span><span class="p">[</span><span class="n">n_train</span><span class="p">,</span> <span class="n">n_train</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>

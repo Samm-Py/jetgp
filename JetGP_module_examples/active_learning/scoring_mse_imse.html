@@ -177,7 +177,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../theory/gaussian_processes.html">Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/derivative_screening.html">Derivative Screening</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../theory/weighted_gp.html">Weighted Gradient Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
@@ -530,7 +530,7 @@ Hessian entries. The theory is in <a class="reference internal" href="../../theo
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [ -0.25247696  -0.41248544   0.44307095 -10.33738912]
+Optimized hyperparameters: [ -0.25247694  -0.41248542   0.4430709  -10.33738912]
 </pre></div>
 </div>
 </div>
@@ -619,8 +619,8 @@ units. A directional derivative is a combination of partial derivatives, so its 
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>[[ 5.00e-06 -3.60e-05 -1.20e-05]
  [-3.60e-05  2.71e-04  7.10e-05]
  [-1.20e-05  7.10e-05  7.80e-05]]
-Var(D_v f):           0.00021585705615087138
-v^T Cov(grad f) v:    0.0002158570561508714
+Var(D_v f):           0.00021585710545054724
+v^T Cov(grad f) v:    0.00021585710545054724
 </pre></div>
 </div>
 </div>
@@ -656,7 +656,7 @@ needed: for fixed hyperparameters the posterior variance does not depend on them
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Integrated posterior variance now: 0.0020286366056365586
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Integrated posterior variance now: 0.0020286370552500053
 </pre></div>
 </div>
 </div>
@@ -709,7 +709,7 @@ the comparison is a line of NumPy:</p>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>value                        best at [0.83333333 0.16666667], reduction 1.207e-03, per unit cost 1.207e-03
 value + gradient             best at [0.66666667 0.29166667], reduction 1.681e-03, per unit cost 1.121e-03
-value + gradient + Hessian   best at [0.70833333 0.25      ], reduction 1.873e-03, per unit cost 6.244e-04
+value + gradient + Hessian   best at [0.70833333 0.25      ], reduction 1.873e-03, per unit cost 6.243e-04
 </pre></div>
 </div>
 </div>
@@ -749,7 +749,7 @@ added to the value and gradient:</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>value + jet, order 2:        1.8731e-03
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>value + jet, order 2:        1.8730e-03
 value + main terms, order 2: 1.8316e-03
 </pre></div>
 </div>
@@ -771,8 +771,8 @@ points of the map:</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Selection(12 of the candidates, 0.9925 of the bundle&#39;s IMSE reduction, stopped by fraction)
-picked: [&#39;f&#39;, &#39;f&#39;, &#39;d2f/dx1dx2&#39;, &#39;d2f/dx1^2&#39;, &#39;d2f/dx1dx2&#39;, &#39;d2f/dx1dx2&#39;, &#39;df/dx1&#39;, &#39;d2f/dx1^2&#39;, &#39;df/dx1&#39;, &#39;df/dx2&#39;, &#39;d2f/dx2^2&#39;, &#39;df/dx2&#39;]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Selection(13 of the candidates, 0.9936 of the bundle&#39;s IMSE reduction, stopped by fraction)
+picked: [&#39;f&#39;, &#39;f&#39;, &#39;d2f/dx1dx2&#39;, &#39;d2f/dx1^2&#39;, &#39;d2f/dx1dx2&#39;, &#39;d2f/dx1dx2&#39;, &#39;df/dx1&#39;, &#39;d2f/dx1^2&#39;, &#39;df/dx1&#39;, &#39;df/dx2&#39;, &#39;d2f/dx2^2&#39;, &#39;d2f/dx2^2&#39;, &#39;d2f/dx2^2&#39;]
 with 90%: 4 of 30
 </pre></div>
 </div>

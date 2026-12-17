@@ -177,7 +177,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../theory/gaussian_processes.html">Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/derivative_screening.html">Derivative Screening</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../theory/weighted_gp.html">Weighted Gradient Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
@@ -621,13 +621,13 @@ the original cluster assignments directly.</p>
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Number of submodels: 3
-Points per cluster: [10, 15, 11]
+Points per cluster: [10, 17, 9]
 Derivatives per submodel: 8
 
 submodel_indices structure (one entry per derivative):
-  Submodel 0: 8 derivatives, point indices = [3, 7, 8, 13, 15, 17, 19, 27, 29, 35]
-  Submodel 1: 8 derivatives, point indices = [0, 4, 6, 10, 11, 12, 16, 18, 20, 24, 26, 28, 31, 32, 34]
-  Submodel 2: 8 derivatives, point indices = [1, 2, 5, 9, 14, 21, 22, 23, 25, 30, 33]
+  Submodel 0: 8 derivatives, point indices = [3, 7, 8, 10, 15, 19, 20, 22, 24, 30]
+  Submodel 1: 8 derivatives, point indices = [0, 2, 5, 9, 11, 13, 14, 17, 18, 21, 23, 25, 27, 28, 31, 33, 35]
+  Submodel 2: 8 derivatives, point indices = [1, 4, 6, 12, 16, 26, 29, 32, 34]
 </pre></div>
 </div>
 </div>
@@ -817,47 +817,35 @@ Number of submodels: 3
 Optimizing hyperparameters...
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 1: best f=735.3736855640635
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 1: best f=682.8343271530898
+Gen 2: best f=682.8343271530898
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 2: best f=735.3736855640635
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 3: best f=682.8343271530898
+Gen 4: best f=682.8343271530898
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 3: best f=735.3736855640635
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 5: best f=663.2149925638565
+Gen 6: best f=645.6789701343116
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 4: best f=735.3736855640635
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 7: best f=645.6789701343116
+Gen 8: best f=645.6789701343116
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 5: best f=735.3736855640635
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 9: best f=645.6789701343116
+Gen 10: best f=645.6789701343116
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 6: best f=681.0110572061758
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 11: best f=645.6789701343116
+Gen 12: best f=645.6789701343116
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 7: best f=681.0110572061758
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 13: best f=645.6789701343116
+Gen 14: best f=645.6789701343116
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 8: best f=681.0110572061758
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 9: best f=681.0110572061758
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 10: best f=677.7025897200685
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 11: best f=677.7025897200685
-Gen 12: best f=677.7025897200685
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 13: best f=677.7025897200685
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 14: best f=676.7321594792375
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 15: best f=676.7321594792375
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 15: best f=645.6789701343116
 
 GP model built and optimized.
 </pre></div>
@@ -890,9 +878,9 @@ GP model built and optimized.
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Test set size: 5000
-RMSE: 20.575571
-NRMSE: 0.047080
-MAE: 8.635089
+RMSE: 12.116975
+NRMSE: 0.029597
+MAE: 4.609500
 </pre></div>
 </div>
 </div>

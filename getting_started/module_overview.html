@@ -177,7 +177,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../theory/gaussian_processes.html">Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_screening.html">Derivative Screening</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/mogp.html">Multi-output Gaussian Processes</a></li>
@@ -557,7 +557,7 @@ limited to those used in training.</p></li>
 <li><p><strong>Description:</strong>
 Implements the <strong>Weighted Derivative-Enhanced Gaussian Process (WDEGP)</strong> framework, inspired by the
 <em>Weighted Gradient-Enhanced Kriging (WGEK)</em> method introduced by Han <em>et al.</em> <span id="id1">[<a class="reference internal" href="../theory/weighted_gp.html#id8" title="Zhong-Hua Han, Yu Zhang, Chen-Xing Song, and Ke-Shi Zhang. Weighted gradient-enhanced kriging for high-dimensional surrogate modeling and design optimization. AIAA Journal, 55(12):4330-4346, 2017. URL: https://doi.org/10.2514/1.J055842, arXiv:https://doi.org/10.2514/1.J055842, doi:10.2514/1.J055842.">14</a>]</span>
-and extended in <span id="id2">[<a class="reference internal" href="../theory/weighted_gp.html#id7" title="Chen Zhou Xu, Zhong Hua Han, Ke Shi Zhang, and Wen Ping Song. Improved weighted gradient-enhanced kriging model for high-dimensional aerodynamic modeling problems. In 32nd Congress of the International Council of the Aeronautical Sciences, ICAS 2021, 32nd Congress of the International Council of the Aeronautical Sciences, ICAS 2021. International Council of the Aeronautical Sciences, 2021.">20</a>]</span>.</p>
+and extended in <span id="id2">[<a class="reference internal" href="../theory/weighted_gp.html#id7" title="Chen Zhou Xu, Zhong Hua Han, Ke Shi Zhang, and Wen Ping Song. Improved weighted gradient-enhanced kriging model for high-dimensional aerodynamic modeling problems. In 32nd Congress of the International Council of the Aeronautical Sciences, ICAS 2021, 32nd Congress of the International Council of the Aeronautical Sciences, ICAS 2021. International Council of the Aeronautical Sciences, 2021.">21</a>]</span>.</p>
 <p>In this formulation, the training data are divided into smaller subsets to build multiple <strong>submodels</strong>,
 each trained on a reduced set of derivatives. Predictions from all submodels are then
 <strong>combined through weighted summation</strong>. This approach preserves the accuracy advantages of
@@ -643,8 +643,9 @@ This determines the highest-order derivatives that can be used for training.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">n_order</span></code> parameter should be consistent with the derivatives specified in <code class="docutils literal notranslate"><span class="pre">der_indices</span></code>.
-When using the Matern kernel, ensure that <code class="docutils literal notranslate"><span class="pre">smoothness_parameter</span> <span class="pre">&gt;=</span> <span class="pre">2</span> <span class="pre">*</span> <span class="pre">n_order</span></code>
-so the kernel is sufficiently smooth to support the highest-order derivatives.</p>
+The Matern kernel needs <code class="docutils literal notranslate"><span class="pre">smoothness_parameter</span> <span class="pre">&gt;=</span> <span class="pre">n_order</span></code>: a Matern process with
+<code class="docutils literal notranslate"><span class="pre">smoothness_parameter</span> <span class="pre">=</span> <span class="pre">p</span></code> has derivatives up to order <code class="docutils literal notranslate"><span class="pre">p</span></code> only, and the models raise a
+<code class="docutils literal notranslate"><span class="pre">ValueError</span></code> otherwise.</p>
 </div>
 <p><strong>der_indices</strong>
 Specifies which derivatives are included in the model.
@@ -954,7 +955,7 @@ This parameter controls the differentiability of functions sampled from the Gaus
 <ul class="simple">
 <li><p>Denoted as <span class="math notranslate nohighlight">\(\nu = \text{smoothness\_parameter} + 0.5\)</span>.</p></li>
 <li><p>Only <strong>integer values</strong> of <code class="docutils literal notranslate"><span class="pre">smoothness_parameter</span></code> are supported.</p></li>
-<li><p>This parameter <strong>must be provided</strong> when <code class="docutils literal notranslate"><span class="pre">kernel=&quot;Matern&quot;</span></code>.</p></li>
+<li><p>Defaults to 1 (Matern 3/2) when <code class="docutils literal notranslate"><span class="pre">kernel=&quot;Matern&quot;</span></code> and no value is given.</p></li>
 </ul>
 <p><strong>Interpretation of integer smoothness values:</strong></p>
 <div class="pst-scrollable-table-container"><table class="table" id="id7">
@@ -994,9 +995,11 @@ This parameter controls the differentiability of functions sampled from the Gaus
 <p class="admonition-title">Note</p>
 <ul class="simple">
 <li><p>For kernels other than Matern, this parameter is ignored.</p></li>
-<li><p>When using <strong>derivative-enhanced GPs</strong>, it is recommended that
-<code class="docutils literal notranslate"><span class="pre">smoothness_parameter</span> <span class="pre">&gt;=</span> <span class="pre">2</span> <span class="pre">*</span> <span class="pre">n_order</span></code>
-to ensure that the kernel is sufficiently smooth to support the highest-order derivatives.</p></li>
+<li><p>With derivative data the Matern kernel needs
+<code class="docutils literal notranslate"><span class="pre">smoothness_parameter</span> <span class="pre">&gt;=</span> <span class="pre">n_order</span></code>:
+the process must have derivatives of the highest order in the data (the table above).
+The models raise a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> otherwise, and <code class="docutils literal notranslate"><span class="pre">predict</span></code> does too when asked for a
+derivative of higher order than the kernel supports.</p></li>
 </ul>
 </div>
 <hr class="docutils" />

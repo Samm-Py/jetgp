@@ -175,7 +175,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/gaussian_processes.html">Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/derivative_screening.html">Derivative Screening</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../theory/weighted_gp.html">Weighted Gradient Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../theory/mogp.html">Multi-output Gaussian Processes</a></li>
@@ -383,6 +383,7 @@ document.write(`
 <span class="kn">from</span><span class="w"> </span><span class="nn">numpy.linalg</span><span class="w"> </span><span class="kn">import</span> <span class="n">cholesky</span><span class="p">,</span> <span class="n">solve</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.linalg</span><span class="w"> </span><span class="kn">import</span> <span class="n">cho_solve</span><span class="p">,</span> <span class="n">cho_factor</span><span class="p">,</span> <span class="n">solve_triangular</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.full_degp</span><span class="w"> </span><span class="kn">import</span> <span class="n">degp_utils</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">jetgp</span><span class="w"> </span><span class="kn">import</span> <span class="n">nugget</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">jetgp.utils</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">utils</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.kernel_funcs.kernel_funcs</span><span class="w"> </span><span class="kn">import</span> <span class="n">KernelFactory</span><span class="p">,</span> <span class="n">get_oti_module</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.full_degp.optimizer</span><span class="w"> </span><span class="kn">import</span> <span class="n">Optimizer</span>
@@ -420,8 +421,10 @@ document.write(`
 <span class="sd">        Kernel type (&#39;SE&#39;, &#39;RQ&#39;, &#39;Matern&#39;, &#39;SI&#39;, etc.).</span>
 <span class="sd">    kernel_type : str, default=&#39;anisotropic&#39;</span>
 <span class="sd">        Kernel anisotropy (&#39;anisotropic&#39; or &#39;isotropic&#39;).</span>
-<span class="sd">    smoothness_parameter : float, optional</span>
-<span class="sd">        Smoothness parameter for Matern kernel.</span>
+<span class="sd">    smoothness_parameter : int, optional</span>
+<span class="sd">        Smoothness p of the Matern kernel (nu = p + 1/2); default 1. Must be at least</span>
+<span class="sd">        ``n_order``: the process has derivatives up to order p only (``ValueError``</span>
+<span class="sd">        otherwise).</span>
 <span class="sd">    normalization : dict, optional</span>
 <span class="sd">        Fixed normalization statistics ``{&quot;mu_x&quot;: (d,), &quot;sigma_x&quot;: (d,), &quot;mu_y&quot;: float,</span>
 <span class="sd">        &quot;sigma_y&quot;: float}`` to use instead of the training data&#39;s (``normalize=True`` only).</span>
@@ -674,6 +677,7 @@ document.write(`
                 <span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">powers</span><span class="p">,</span>
                 <span class="n">index</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span>
             <span class="p">)</span>
+            <span class="n">nugget</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">K</span><span class="p">)</span>
             <span class="n">K</span><span class="o">.</span><span class="n">flat</span><span class="p">[::</span><span class="n">K</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="p">(</span><span class="mi">10</span> <span class="o">**</span> <span class="n">sigma_n</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
             <span class="n">K</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma_data</span> <span class="o">**</span> <span class="mi">2</span>
 

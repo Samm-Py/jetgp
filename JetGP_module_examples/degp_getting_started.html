@@ -177,7 +177,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../theory/gaussian_processes.html">Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_screening.html">Derivative Screening</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/mogp.html">Multi-output Gaussian Processes</a></li>
@@ -703,7 +703,7 @@ derivative_locations: [[0, 1, 2]]
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [-0.79591582  0.75112776 -8.16923897]
+Optimized hyperparameters: [-0.79579849  0.75080168 -7.40401226]
 </pre></div>
 </div>
 </div>
@@ -732,14 +732,14 @@ Hyperparameters of the kernel (length scale, variance, noise, etc.) are optimize
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at training points: [4.52282656e-12 1.67693637e-12 2.48279175e-12]
-Absolute error (derivative) at training points: [1.26565425e-14 1.28563826e-12 3.30957484e-13]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at training points: [4.40422990e-08 1.36823847e-09 4.26677131e-08]
+Absolute error (derivative) at training points: [1.16551990e-09 4.39508785e-09 1.11439624e-09]
 </pre></div>
 </div>
 </div>
 </div>
 <p><strong>Explanation:</strong>
-We first check predictions at training points to ensure that the DEGP model exactly interpolates function values and derivatives, as expected for noiseless training data. The output has shape <code class="docutils literal notranslate"><span class="pre">[n_derivatives</span> <span class="pre">+</span> <span class="pre">1,</span> <span class="pre">n_points]</span></code> where row 0 contains function predictions and subsequent rows contain derivative predictions.</p>
+We first check predictions at training points to ensure that the DEGP model interpolates function values and derivatives to within the relative nugget, as expected for noiseless training data. JetGP adds a small relative nugget to the kernel matrix to keep it well conditioned, so a model reproduces each training value and derivative to about a millionth of its prior standard deviation, not exactly (see <a class="reference internal" href="../theory/observation_noise.html#relative-nugget"><span class="std std-ref">the relative nugget</span></a>). The output has shape <code class="docutils literal notranslate"><span class="pre">[n_derivatives</span> <span class="pre">+</span> <span class="pre">1,</span> <span class="pre">n_points]</span></code> where row 0 contains function predictions and subsequent rows contain derivative predictions.</p>
 <p>—</p>
 </section>
 <section id="step-7-visualize-predictions">
@@ -790,7 +790,7 @@ The plots compare DEGP predictions with the true function and derivatives.</p>
 <h3>Summary<a class="headerlink" href="#summary" title="Link to this heading">#</a></h3>
 <p>This example demonstrates <strong>first-order DEGP</strong> on a 1D function. By incorporating derivative information at training points, the GP achieves:</p>
 <ul class="simple">
-<li><p>Exact interpolation of both function values and slopes at training locations</p></li>
+<li><p>Interpolation of both function values and slopes at training locations, to within the relative nugget</p></li>
 <li><p>Improved accuracy between training points</p></li>
 <li><p>Better extrapolation behavior near boundaries</p></li>
 </ul>
@@ -906,37 +906,35 @@ Setting <code class="docutils literal notranslate"><span class="pre">n_order=2</
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 1: [-0.60812005  0.34549871 -6.32207447] -34.00575556580319
-Best after iteration 1: [-0.60812005  0.34549871 -6.32207447] -34.00575556580319
-Best after iteration 2: [-0.60812005  0.34549871 -6.32207447] -34.00575556580319
-New best for swarm at iteration 3: [-0.86011993  1.37439028 -7.12325797] -37.24219584898813
-Best after iteration 3: [-0.86011993  1.37439028 -7.12325797] -37.24219584898813
-New best for swarm at iteration 4: [-0.77097232  0.61780118 -6.30445074] -39.14275521280584
-Best after iteration 4: [-0.77097232  0.61780118 -6.30445074] -39.14275521280584
-New best for swarm at iteration 5: [-0.86584625  1.06557634 -8.50315447] -41.86655569538007
-New best for swarm at iteration 5: [-0.77207861  0.63088356 -7.54244312] -42.53946000375214
-Best after iteration 5: [-0.77207861  0.63088356 -7.54244312] -42.53946000375214
-Best after iteration 6: [-0.77207861  0.63088356 -7.54244312] -42.53946000375214
-Best after iteration 7: [-0.77207861  0.63088356 -7.54244312] -42.53946000375214
-Best after iteration 8: [-0.77207861  0.63088356 -7.54244312] -42.53946000375214
-New best for swarm at iteration 9: [-0.79620944  0.72998885 -7.93405572] -42.96919843929502
-New best for swarm at iteration 9: [-0.81607734  0.7460245  -7.69656239] -43.07158727002972
-Best after iteration 9: [-0.81607734  0.7460245  -7.69656239] -43.07158727002972
-Best after iteration 10: [-0.81607734  0.7460245  -7.69656239] -43.07158727002972
-New best for swarm at iteration 11: [-0.80531935  0.75522924 -7.72478244] -43.26614776936601
-Best after iteration 11: [-0.80531935  0.75522924 -7.72478244] -43.26614776936601
-Best after iteration 12: [-0.80531935  0.75522924 -7.72478244] -43.26614776936601
-New best for swarm at iteration 13: [-0.79154023  0.7365577  -7.79007198] -43.65821673281952
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 13: [-0.79154023  0.7365577  -7.79007198] -43.65821673281952
-Best after iteration 14: [-0.79154023  0.7365577  -7.79007198] -43.65821673281952
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Local optimization did not improve:
-Best after iteration 15: [-0.79154023  0.7365577  -7.79007198] -43.65821673281952
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 1: [-0.62605014  0.37857369 -7.09169453] -33.24710361034174
+Best after iteration 1: [-0.62605014  0.37857369 -7.09169453] -33.24710361034174
+Best after iteration 2: [-0.62605014  0.37857369 -7.09169453] -33.24710361034174
+Best after iteration 3: [-0.62605014  0.37857369 -7.09169453] -33.24710361034174
+New best for swarm at iteration 4: [ -0.83291889   0.93242868 -13.98717519] -34.30912679576719
+New best for swarm at iteration 4: [ -0.79816574   0.63518547 -11.42098259] -35.45268256860679
+Best after iteration 4: [ -0.79816574   0.63518547 -11.42098259] -35.45268256860679
+New best for swarm at iteration 5: [-0.79413538  0.66002183 -9.42348158] -35.58383515234098
+Best after iteration 5: [-0.79413538  0.66002183 -9.42348158] -35.58383515234098
+Best after iteration 6: [-0.79413538  0.66002183 -9.42348158] -35.58383515234098
+New best for swarm at iteration 7: [-0.78087773  0.60704273 -7.46546092] -35.58981590001881
+New best for swarm at iteration 7: [-0.75998935  0.59607445 -7.96242349] -35.66019270348788
+Best after iteration 7: [-0.75998935  0.59607445 -7.96242349] -35.66019270348788
+Best after iteration 8: [-0.75998935  0.59607445 -7.96242349] -35.66019270348788
+Best after iteration 9: [-0.75998935  0.59607445 -7.96242349] -35.66019270348788
+New best for swarm at iteration 10: [-0.76003225  0.58474846 -7.55891654] -35.66121705387031
+New best for swarm at iteration 10: [-0.7614512   0.58998816 -8.24918546] -35.66257051406462
+Best after iteration 10: [-0.7614512   0.58998816 -8.24918546] -35.66257051406462
+New best for swarm at iteration 11: [-0.76392144  0.59596683 -8.46892643] -35.66296953918863
+Best after iteration 11: [-0.76392144  0.59596683 -8.46892643] -35.66296953918863
+Best after iteration 12: [-0.76392144  0.59596683 -8.46892643] -35.66296953918863
+Best after iteration 13: [-0.76392144  0.59596683 -8.46892643] -35.66296953918863
+New best for swarm at iteration 14: [-0.76182076  0.59420752 -8.71039752] -35.66312302258394
+Best after iteration 14: [-0.76182076  0.59420752 -8.71039752] -35.66312302258394
+New best for swarm at iteration 15: [-0.76384314  0.59763776 -8.48634821] -35.663346826089004
+Gradient refinement improved
+Best after iteration 15: [-0.76358736  0.59770899 -8.48634822] -35.663408420937905
 Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [-0.79154023  0.7365577  -7.79007198]
+Optimized hyperparameters: [-0.76358736  0.59770899 -8.48634822]
 </pre></div>
 </div>
 </div>
@@ -968,9 +966,9 @@ Hyperparameters of the kernel are optimized by maximizing the marginal log likel
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at training points: [2.27801655e-09 1.67058091e-08 3.88216876e-08]
-Absolute error (1st derivative) at training points: [8.92709773e-09 4.53931648e-09 1.27155318e-08]
-Absolute error (2nd derivative) at training points: [1.44437537e-09 1.93823950e-08 4.95799024e-09]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at training points: [7.19497634e-09 2.81490203e-09 1.00096433e-08]
+Absolute error (1st derivative) at training points: [2.82725920e-09 1.62036173e-09 2.74192191e-09]
+Absolute error (2nd derivative) at training points: [2.93917693e-10 9.54376078e-10 2.07432405e-10]
 </pre></div>
 </div>
 </div>
@@ -1173,7 +1171,7 @@ Here, (<code class="docutils literal notranslate"><span class="pre">n_bases=2</s
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [ -0.67634499  -0.73754977   0.68994364 -11.73930474]
+Optimized hyperparameters: [ -0.71538213  -0.74073867   0.76429105 -11.68079931]
 </pre></div>
 </div>
 </div>
@@ -1201,14 +1199,14 @@ Hyperparameter optimization for 2D problems may take longer due to increased dim
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Predictions at training points (function): [ 1.74711912e-11  4.79425539e-01  8.41470985e-01 -5.60456126e-11
-  4.20735492e-01  7.38460263e-01  6.08759154e-11  2.59034724e-01
-  4.54648713e-01]
-Predictions at training points (deriv x): [1.         0.87758256 0.54030231 0.87758256 0.77015115 0.47415988
- 0.54030231 0.47415988 0.29192658]
-Predictions at training points (deriv y): [ 6.64496811e-13 -1.66124203e-12  2.35896368e-11 -1.86059107e-11
- -2.29848847e-01 -4.03422680e-01 -3.32248406e-13 -4.03422680e-01
- -7.08073418e-01]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Predictions at training points (function): [-2.45028385e-07  4.79425213e-01  8.41471557e-01  9.97252724e-07
+  4.20735531e-01  7.38459228e-01 -7.60596516e-07  2.59035011e-01
+  4.54649185e-01]
+Predictions at training points (deriv x): [0.99999998 0.87758249 0.54030229 0.8775826  0.7701513  0.47415992
+ 0.54030229 0.4741598  0.29192656]
+Predictions at training points (deriv y): [ 7.38654655e-09 -1.06179945e-08  3.29955892e-09  2.77543706e-08
+ -2.29848887e-01 -4.03422668e-01  7.05894962e-09 -4.03422690e-01
+ -7.08073415e-01]
 </pre></div>
 </div>
 </div>
@@ -1232,21 +1230,21 @@ Predictions are split into function values and derivatives for each dimension.</
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at training points: [1.74711912e-11 1.06627096e-10 9.06610342e-11 5.60456126e-11
- 1.01430753e-10 2.51259014e-11 6.08759154e-11 2.23797758e-10
- 6.85675405e-11]
-Absolute error (deriv x) at training points: [3.71573883e-11 4.05886436e-12 4.04188905e-11 2.81468182e-11
- 3.50502960e-11 1.69265157e-11 4.92234031e-11 6.16502405e-11
- 5.58267876e-11]
-Absolute error (deriv y) at training points: [6.64496811e-13 1.66124203e-12 2.35896368e-11 1.86059107e-11
- 7.63067387e-12 2.62856403e-12 3.32248406e-13 8.66789973e-12
- 4.29967173e-12]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at training points: [2.45028385e-07 3.25689968e-07 5.72294287e-07 9.97252724e-07
+ 3.84867483e-08 1.03487867e-06 7.60596516e-07 2.87089045e-07
+ 4.71940726e-07]
+Absolute error (deriv x) at training points: [1.73907666e-08 6.84628270e-08 1.82795921e-08 3.78776776e-08
+ 1.49034880e-07 3.96841831e-08 2.08257778e-08 8.18438114e-08
+ 2.17529585e-08]
+Absolute error (deriv y) at training points: [7.38654655e-09 1.06179945e-08 3.29955892e-09 2.77543706e-08
+ 4.00737981e-08 1.25115077e-08 7.05894962e-09 1.02192670e-08
+ 3.24438620e-09]
 </pre></div>
 </div>
 </div>
 </div>
 <p><strong>Explanation:</strong>
-Verification that the model exactly interpolates training data.</p>
+Verification that the model interpolates training data to within the relative nugget.</p>
 <p>—</p>
 </section>
 <section id="step-8-generate-test-predictions">
@@ -1472,7 +1470,7 @@ Setting <code class="docutils literal notranslate"><span class="pre">n_order=2</
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [ -0.71504959  -0.62163186   0.47312255 -13.49141819]
+Optimized hyperparameters: [ -0.67633323  -0.6844302    0.49360836 -11.10443451]
 </pre></div>
 </div>
 </div>
@@ -1527,21 +1525,21 @@ Predictions are organized by derivative order and type.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function)       : [3.39436074e-09 1.84932780e-09 4.19512269e-09 1.16996410e-08
- 1.45817979e-08 9.45784118e-10 1.21076457e-08 1.13826323e-08
- 5.67863151e-09]
-Absolute error (derivative x)  : [3.04310910e-10 1.07448017e-09 4.14696721e-10 2.54491095e-10
- 2.61519140e-10 1.14627519e-09 1.66119141e-09 1.00407282e-09
- 2.17457485e-09]
-Absolute error (derivative y)  : [2.42674235e-09 2.95036584e-09 1.74363963e-09 3.90724125e-10
- 1.05998293e-10 8.89067320e-10 9.78139306e-10 1.84062671e-09
- 1.39845302e-09]
-Absolute error (second x-x)    : [1.45148197e-09 1.76287052e-09 7.16069981e-10 1.24598760e-09
- 2.87401847e-09 6.07607631e-10 1.63500267e-09 1.43030376e-09
- 1.47282048e-09]
-Absolute error (second y-y)    : [8.41509589e-10 8.34280145e-10 2.10529327e-09 2.36013328e-09
- 2.28642666e-09 4.78207252e-10 8.33371199e-10 4.57253641e-09
- 3.82318771e-09]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function)       : [2.40200827e-07 5.56389355e-08 3.27465183e-07 1.72490910e-07
+ 8.93815094e-09 1.78474803e-07 9.18527512e-08 5.04062154e-08
+ 1.54525673e-08]
+Absolute error (derivative x)  : [1.12568124e-08 9.77941084e-09 8.31762204e-09 6.50552457e-08
+ 8.87832963e-08 3.90591044e-08 2.28796726e-08 2.81935796e-08
+ 1.61333271e-08]
+Absolute error (derivative y)  : [6.40608151e-09 3.11649004e-10 1.53767885e-08 1.99407187e-09
+ 2.22578301e-08 3.78710402e-09 2.96830726e-09 2.71799425e-08
+ 2.13659177e-08]
+Absolute error (second x-x)    : [1.49497149e-09 1.37182082e-09 3.65000252e-10 5.65124758e-09
+ 5.18675225e-09 2.49713850e-09 2.39080484e-09 4.19043894e-09
+ 1.01844261e-09]
+Absolute error (second y-y)    : [3.21873349e-10 8.14252610e-10 1.05757725e-09 9.71784877e-09
+ 8.26377600e-09 1.04184072e-09 9.26352312e-10 2.96829289e-09
+ 1.58716490e-09]
 </pre></div>
 </div>
 </div>
@@ -1826,7 +1824,7 @@ The <code class="docutils literal notranslate"><span class="pre">derivative_loca
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [ 7.55263286e-03  4.90302759e-01 -1.03214170e+01]
+Optimized hyperparameters: [ 5.48120613e-03  4.51724803e-01 -1.17087141e+01]
 </pre></div>
 </div>
 </div>
@@ -1864,16 +1862,16 @@ Optimized hyperparameters: [ 7.55263286e-03  4.90302759e-01 -1.03214170e+01]
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at all training points:
-  [1.60962860e-08 3.50554212e-08 4.89616629e-08 2.94773028e-08
- 1.44707036e-08 2.23552643e-08 4.43216819e-09]
+  [5.93624552e-08 1.41103786e-07 3.78927095e-09 3.09316093e-08
+ 5.05791472e-08 1.96541754e-07 7.38433066e-08]
 
 Absolute error (1st derivative) at all training points:
-  [4.22494661e-09 1.76664707e-08 1.89608906e-09 9.32233157e-09
- 1.36437359e-08 4.85184959e-09 4.85123790e-08]
+  [1.00159014e-08 2.51139919e-08 3.51278161e-08 1.37499655e-07
+ 2.32098360e-07 9.96596583e-08 1.14372551e-08]
 
 Absolute error (2nd derivative) at interior points only:
-  [4.82239360e-09 1.82180944e-07 5.12367855e-08 1.36003031e-08
- 6.05728356e-09]
+  [7.79643206e-08 3.45608754e-07 5.28303829e-07 3.76493990e-07
+ 1.47166078e-07]
 </pre></div>
 </div>
 </div>
@@ -2046,8 +2044,8 @@ Function prediction:
   Interior region: 0.000000
 
 Second derivative prediction:
-  Boundary region: 0.000013
-  Interior region: 0.000000
+  Boundary region: 0.000098
+  Interior region: 0.000005
 </pre></div>
 </div>
 </div>
@@ -2212,7 +2210,7 @@ derivative_locations : 1 entry covering all 49 points
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [-1.11774389 -0.47564307  1.56659597 -5.81155055]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [ -0.87204202  -0.51838346   0.32185896 -12.94415095]
 </pre></div>
 </div>
 </div>
@@ -2252,8 +2250,8 @@ derivative_locations : 1 entry covering all 49 points
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Function RMSE            : 3.1101e-06
-df/dx2 RMSE (untrained)  : 3.9832e-05
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Function RMSE            : 1.7755e-06
+df/dx2 RMSE (untrained)  : 2.2120e-05
 df/dx2 correlation       : 1.0000
 </pre></div>
 </div>
@@ -2445,7 +2443,7 @@ the training covariance is built from function values alone.</p>
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimised hyperparameters: [-1.39070917e-02  4.47276858e-02  4.47650956e-01 -1.58119282e+01]
+Optimised hyperparameters: [-1.39083778e-02  4.47278353e-02  4.47652905e-01 -1.43419155e+01]
 </pre></div>
 </div>
 </div>

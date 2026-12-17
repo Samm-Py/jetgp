@@ -176,7 +176,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../theory/gaussian_processes.html">Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_enhanced_gaussian_processes.html">Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/derivative_screening.html">Derivative Screening</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enchanced Gaussian Processes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../theory/weighted_gp.html">Weighted Gradient Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/directional_degp.html">Directional Derivative-Enhanced Gaussian Processes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/variance_acquisition.html">MSE and IMSE for Any Observations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../theory/mogp.html">Multi-output Gaussian Processes</a></li>
@@ -1275,7 +1275,8 @@ to ensure numerical stability.</p></li>
 <li><p><strong>Match data order to derivative indices</strong>: The order of arrays in <code class="docutils literal notranslate"><span class="pre">y_train</span></code>
 must exactly correspond to the structure defined in <code class="docutils literal notranslate"><span class="pre">der_indices</span></code>.</p></li>
 <li><p><strong>Choose appropriate smoothness</strong>: When using the Matern kernel with derivative-enhanced GPs,
-set <code class="docutils literal notranslate"><span class="pre">smoothness_parameter</span> <span class="pre">≥</span> <span class="pre">2</span> <span class="pre">×</span> <span class="pre">n_order</span></code> to ensure the kernel is sufficiently smooth.</p></li>
+set <code class="docutils literal notranslate"><span class="pre">smoothness_parameter</span> <span class="pre">≥</span> <span class="pre">n_order</span></code>: the process must have derivatives of the highest
+order in the data (the models raise a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> otherwise).</p></li>
 <li><p><strong>WDEGP submodel design</strong>:</p>
 <ul class="simple">
 <li><p>Balance the number of submodels against computational cost</p></li>
