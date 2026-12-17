@@ -1,10 +1,12 @@
 # JetGP status
 
-Last updated 2026-12-17 (a docs day. **The docs are republished**: gh-pages `9a1cb99` holds
-everything on main, the switch's pages and the follow-up, #103, included. **The reference
+Last updated 2026-12-17, second session (**the failure flag's first part is merged, #107**:
+`_failed` on all five optimizers, no returned value changed. **Next: its second part, SDEGP's
+guard on a submodel NLL above 1e8**, not yet agreed, under Open item 1. Earlier that day, a
+docs day. **The docs are republished**: gh-pages `9a1cb99` holds main through #105, the
+switch's pages and the follow-up, #103, included (#107 changes no docstring). **The reference
 lists, #105, are merged**: one list per page with footnote citations, 15 cited bib entries
-corrected; a full build gives 128 warnings, was 276. **Next: the failure flag**, scoped under
-Open item 1 as three small PRs, to start in a fresh session. New in Parked: structure in the
+corrected; a full build gives 128 warnings, was 276. New in Parked: structure in the
 derivative-enhanced covariance matrix (Sammie's idea; four papers to read first). 12-16: the
 switch, #101, `EPS = 1e-12` on main, its description reviewed section by section, every number
 against its log; the docs sweep found an accuracy floor on very accurate models, stated as a
@@ -262,6 +264,10 @@ things stand now.
   entry points to (open, Sammie's call).
 - (12-17) **Structure in the derivative-enhanced covariance matrix: after the JetGP work, in
   a new folder under `/root/Research`** (Sammie; Parked).
+- (12-17, second session) **The failure flag starts with part (a), and SDEGP's own flag
+  belongs to it** (Sammie; the plan had it in (b)): without it the flag is wrong for SDEGP in
+  every configuration the tests build, and it changes no returned value. Part (b) is the
+  `|NLL_i| > 1e8` guard alone.
 
 ## Open (in this order)
 
@@ -284,33 +290,42 @@ things stand now.
      main; quiet machine: `tests/` 226.7 s -> 76.3 s, `unit_tests` 99.1 s -> 38.4 s (CLAUDE.md's
      times corrected there). Then, a small tests PR: Matern in every kernel row of the nugget
      tests (now one kind per model, none in the active-learning rows).
-   - Separate small PR: one failure flag on every optimizer (DEGP and DDEGP signal a failed
-     factorization only by returning exactly 1e6; GDDEGP and SDEGP set `_failed`; WDEGP adds 1e6).
-     Found 12-15, for this PR: SDEGP's `|NLL_i| > 1e8` guard trips on a real NLL (SE, long
-     lengths, sigma_f 10^2, noise floor: K factorizes with the nugget, yet the optimizer
-     returns 1e6, below the real 3.5e6 and 2.0e8 nearby); SDEGP's outer `_failed` is never set
-     when a submodel's optimizer fails, so the assertion on it in `test_nugget_sdegp.py`
-     cannot fail (the count of factored matrices next to it does the work).
-     Found 12-16, for this PR: the `|NLL_i| > 1e8` guard exists only in SDEGP's own 'degp'
-     path; 'ddegp' and 'gddegp' blocks go to their own optimizers, which have none (a
-     duplicated point returns its real 1.15e9 there with the nugget on). With the shipped
-     EPS a singular block K is tested only at EPS = 0; what stays tested at the shipped
-     setting is the sum's failure branch with a stubbed submodel ('degp', `nll_wrapper`
-     only).
-     Read 12-17 (code read, nothing run), for the plan. Three signals today: DEGP and DDEGP
-     return exactly 1e6 (zeros for a gradient) from `except Exception` and set no flag;
-     GDDEGP does the same and sets `_failed`, cleared at the start of each call; WDEGP catches
-     `LinAlgError` only, adds 1e6 per failed submodel to the sum, and its `nll_and_grad`
-     returns at the first failed submodel; SDEGP sets `_failed` on its own 'degp' path and
-     reads `opt._failed` of its inner optimizers (the DDEGP optimizer has no such attribute;
-     not checked whether it can be an inner one). `cho_factor` raises `LinAlgError` for a
-     matrix that is not positive definite and `ValueError` for NaN or inf: WDEGP lets a
-     non-finite K raise, the others turn any exception, a programming error included, into
-     the penalty. Proposed as three small PRs (not yet agreed): (a) `_failed` on all five,
-     set and cleared as GDDEGP does, returned values unchanged, bitwise main, a test per
-     model with the delete-a-line check; (b) SDEGP: the outer flag when a submodel fails,
-     and the `|NLL_i| > 1e8` guard; (c) the penalty against real NLLs above 1e6, and which
-     exceptions count as a failed factorization (both change training: evidence first).
+   - **The failure flag** (study README, "The failure flag, part (a)"; scripts and logs in
+     the study's `failure_flag/`), in three small PRs.
+     **(a) One flag on every optimizer: #107, merged 12-17.** `optimizer._failed` is True
+     after an `nll_wrapper`, `nll_grad` or `nll_and_grad` call in which a factorization was
+     rejected, and every call clears it first. New on DEGP, DDEGP and WDEGP; GDDEGP had it;
+     SDEGP's own is now set when a submodel fails (on main it stayed False, in 20 of 20
+     rejected cases, so the assertion on it in `test_nugget_sdegp.py` could not fail). No
+     returned value changes: 1082 of 1082 entries bitwise main `be9b14e` (88 cases, three
+     methods, four settings, 13 training runs), and the flag agrees with the rejections
+     `cho_factor` raised in 88 of 88 cases. `tests/test_failure_flag.py`, 57 tests: a
+     rejected matrix at the shipped EPS for every model kind and method, and one rejected
+     submodel of several for WDEGP and SDEGP (before, a singular block was tested only at
+     EPS = 0, and the sum's failure branch with a stubbed 'degp' submodel, `nll_wrapper`
+     only). Removing any of 37 of the 39 flag lines fails a test; the other two are the
+     guard's. tests/ 1068 passed, 5 skipped; unit_tests 340. Nothing reads the new flags
+     yet except SDEGP (its submodels') and the tests.
+     **(b) SDEGP's `|NLL_i| > 1e8` guard** (not yet agreed; it changes returned values:
+     evidence first). It trips on a real NLL (12-15: SE, long lengths, sigma_f 10^2, noise
+     floor: K factorizes with the nugget, yet the optimizer returns 1e6, below the real
+     3.5e6 and 2.0e8 nearby). It acts for 'degp' and 'ddegp' submodels, which run SDEGP's
+     own optimizer on a view, and not for 'gddegp' blocks, which run GDDEGP's: probe 12-17,
+     sigma_f 1e-6 and noise 1e-8, where every K factorizes: the first two return 1e6 with
+     the flag set, 'gddegp' its real 1.2e13 (12-16: its duplicated point returns the real
+     1.15e9 with the nugget on). This file said that 'ddegp' had no guard: wrong. The DDEGP
+     optimizer is never inside SDEGP (the full DDEGP model is built for prediction only).
+     The guard sets `_failed` without a rejected factorization, and no test covers it.
+     **(c) The penalty and the exceptions** (not yet agreed; it changes training: evidence
+     first). A real NLL can exceed 1e6. WDEGP's `nll_wrapper` adds 1e6 per rejected submodel
+     to the others' NLL and goes on; its `nll_and_grad` returns at the first: where every
+     submodel is rejected they return 3e6 and 1e6 (26 of 26 WDEGP cases, 12-17).
+     `cho_factor` raises `LinAlgError` for a matrix that is not positive definite and
+     `ValueError` for NaN or inf: WDEGP's likelihood catches `LinAlgError` only and lets a
+     non-finite K raise (its `nll_grad` catches any exception); the others turn any
+     exception, a programming error included, into the penalty (read in the code, not
+     run). No search method reads the flag or looks for the penalty: PSO compares values,
+     L-BFGS sees 1e6 with a zero gradient (Open item 5).
    - Afterwards: remove the prototype branch `fix/relative-nugget` and its worktree
      `/root/jetgp-nugget`.
 2. **Kanran follow-up**, after the switch: #74, #76 (`if best is None: break`) and the nugget.
@@ -367,7 +382,7 @@ things stand now.
   adapters' `_train_factor` has no fallback when K does not factorize (no jitter, decided 12-15:
   not produced with the nugget up to 4020 rows); DDEGP `normalize=False` training can end on the
   1e6 failure penalty; SDEGP's optimizer counts |NLL_i| > 1e8 as a failure, which a real NLL
-  passes (verified 12-15: Open item 1, the failure-flag PR); the scope probe did not cover
+  passes (verified 12-15: Open item 1, the failure flag's part (b)); the scope probe did not cover
   SDEGP's submodel matrices, DDEGP or WDEGP (WDEGP now has the row: trained optima, submodels
   to 360 rows and a full K to 960, not forced-singular points).
 - **Crashes and bugs**: GDDEGP with `rays_list=None` and `normalize=True` crashes in the constructor;
