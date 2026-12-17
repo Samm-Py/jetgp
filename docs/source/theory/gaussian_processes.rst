@@ -6,11 +6,7 @@ Gaussian Processes
    \DeclareMathOperator*{\argmax}{arg\,max}
    \DeclareMathOperator*{\argmin}{arg\,min}
 
-.. bibliography:: GP_bib.bib
-   :style: unsrt
-   :all:
-
-Gaussian Processes (GPs), or Kriging models, have become one of the most commonly used surrogate modeling techniques in many engineering design applications due to their ability to deliver both predictions and uncertainty estimates :cite:`10.1115/DETC2019-97499,georges1963principles,Krig,GP`. They are a non-parametric supervised learning method used to solve regression, optimization, and probabilistic classification problems :cite:`rasmussen2006gaussian`. In particular, a Gaussian process can be viewed as a collection of random variables, any finite number of which have a joint Gaussian distribution. A Gaussian Process model can be completely determined by its mean function :math:`m(\mathbf{x})` and covariance function :math:`k(\mathbf{x}, \mathbf{x}')` of a real process :math:`f(\mathbf{x})` as given below:
+Gaussian Processes (GPs), or Kriging models, have become one of the most commonly used surrogate modeling techniques in many engineering design applications due to their ability to deliver both predictions and uncertainty estimates :footcite:`10.1115/DETC2019-97499,georges1963principles,Krig,GP`. They are a non-parametric supervised learning method used to solve regression, optimization, and probabilistic classification problems :footcite:`rasmussen2006gaussian`. In particular, a Gaussian process can be viewed as a collection of random variables, any finite number of which have a joint Gaussian distribution. A Gaussian Process model can be completely determined by its mean function :math:`m(\mathbf{x})` and covariance function :math:`k(\mathbf{x}, \mathbf{x}')` of a real process :math:`f(\mathbf{x})` as given below:
 
 .. math::
     :label: eqn2
@@ -103,7 +99,7 @@ Here, :math:`\boldsymbol{\mu}_{*}` is the posterior predictive mean and :math:`\
 Learning Hyperparameters
 -------------------------
 
-The kernel hyperparameters, :math:`\psi`, are not set manually but are instead learned from the training data :math:`\mathcal{D}`. A standard approach is to find the values that maximize the log marginal likelihood of the observations, :math:`p(\mathbf{y} \mid \mathbf{X}, \boldsymbol{\psi})` :cite:`rasmussen2006gaussian`. For a noise-free model, the log marginal likelihood is given by:
+The kernel hyperparameters, :math:`\psi`, are not set manually but are instead learned from the training data :math:`\mathcal{D}`. A standard approach is to find the values that maximize the log marginal likelihood of the observations, :math:`p(\mathbf{y} \mid \mathbf{X}, \boldsymbol{\psi})` :footcite:`rasmussen2006gaussian`. For a noise-free model, the log marginal likelihood is given by:
 
 .. math::
     :label: MLL
@@ -120,9 +116,9 @@ where :math:`\mathbf{K}_{\boldsymbol{\psi}} = K(\mathbf{X},\mathbf{X})`. Optimiz
 Computational Considerations
 -----------------------------
 
-Note that directly computing the expression in Equation :eq:`MLL` requires evaluating both the inverse and determinant of the matrix :math:`K = k(\mathbf{X}, \mathbf{X}')`, operations that are computationally expensive and numerically unstable for large *n*. To address these challenges, the Cholesky decomposition is typically employed :cite:`rasmussen2006gaussian`. For a symmetric positive definite matrix *K*, the Cholesky decomposition yields a lower triangular matrix *L* such that :math:`K = LL^\top`. This factorization enables efficient computation of both the matrix inverse and the log-determinant. Indeed, the Cholesky method is approximately twice as fast as Gaussian elimination for symmetric positive definite matrices :cite:`Allaire2008-by`, and it provides better numerical stability, especially for large-scale problems where the kernel matrix may be ill-conditioned.
+Note that directly computing the expression in Equation :eq:`MLL` requires evaluating both the inverse and determinant of the matrix :math:`K = k(\mathbf{X}, \mathbf{X}')`, operations that are computationally expensive and numerically unstable for large *n*. To address these challenges, the Cholesky decomposition is typically employed :footcite:`rasmussen2006gaussian`. For a symmetric positive definite matrix *K*, the Cholesky decomposition yields a lower triangular matrix *L* such that :math:`K = LL^\top`. This factorization enables efficient computation of both the matrix inverse and the log-determinant. Indeed, the Cholesky method is approximately twice as fast as Gaussian elimination for symmetric positive definite matrices :footcite:`Allaire2008-by`, and it provides better numerical stability, especially for large-scale problems where the kernel matrix may be ill-conditioned.
 
+References
+----------
 
-.. bibliography::
-   :cited:
-   :style: unsrt
+.. footbibliography::
