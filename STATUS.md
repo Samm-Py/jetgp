@@ -1,9 +1,12 @@
 # JetGP status
 
 Last updated 2026-12-17, second session (**the failure flag's first part is merged, #107**:
-`_failed` on all five optimizers, no returned value changed. **Next: its second part, SDEGP's
-guard on a submodel NLL above 1e8**, not yet agreed, under Open item 1. Earlier that day, a
-docs day. **The docs are republished**: gh-pages `9a1cb99` holds main through #105, the
+`_failed` on all five optimizers, no returned value changed. **One failure rule for all five
+optimizers is agreed** (Open item 1); its first step, dropping SDEGP's 1e8 threshold, is
+**held**: a held-out check showed that PSO's final refinement leans on the threshold, and the
+refinement itself discards improvements in a third of the runs. **Next: the optimizer study,
+Open item 5, to design together in a fresh session**; scoping note
+`/root/Research/jetgp_optimizer/README.md`. Earlier that day, a docs day. **The docs are republished**: gh-pages `9a1cb99` holds main through #105, the
 switch's pages and the follow-up, #103, included (#107 changes no docstring). **The reference
 lists, #105, are merged**: one list per page with footnote citations, 15 cited bib entries
 corrected; a full build gives 128 warnings, was 276. New in Parked: structure in the
@@ -268,6 +271,16 @@ things stand now.
   belongs to it** (Sammie; the plan had it in (b)): without it the flag is wrong for SDEGP in
   every configuration the tests build, and it changes no returned value. Part (b) is the
   `|NLL_i| > 1e8` guard alone.
+- (12-17, second session) **One failure rule for all five optimizers, in one shared module**
+  (Open item 1), in three small PRs in the order given there; not chosen: the module first
+  and all five switched at once. Sammie is not attached to the guard.
+- (12-17, second session) **Dropping the 1e8 threshold is held** after its held-out check
+  (design and readings agreed before the runs): no spurious optimum, but a real accuracy
+  cost with PSO, traced to the final refinement. Wren's recommendation of that morning,
+  formed on 60 dev trainings, did not survive it.
+- (12-17, second session) **PSO's acceptance rule is the first candidate of the optimizer
+  study, not a patch of its own** (it moves training results for every model; one round of
+  changed baselines instead of two).
 
 ## Open (in this order)
 
@@ -306,33 +319,70 @@ things stand now.
      only). Removing any of 37 of the 39 flag lines fails a test; the other two are the
      guard's. tests/ 1068 passed, 5 skipped; unit_tests 340. Nothing reads the new flags
      yet except SDEGP (its submodels') and the tests.
-     **(b) SDEGP's `|NLL_i| > 1e8` guard** (not yet agreed; it changes returned values:
-     evidence first). It trips on a real NLL (12-15: SE, long lengths, sigma_f 10^2, noise
-     floor: K factorizes with the nugget, yet the optimizer returns 1e6, below the real
-     3.5e6 and 2.0e8 nearby). It acts for 'degp' and 'ddegp' submodels, which run SDEGP's
-     own optimizer on a view, and not for 'gddegp' blocks, which run GDDEGP's: probe 12-17,
-     sigma_f 1e-6 and noise 1e-8, where every K factorizes: the first two return 1e6 with
-     the flag set, 'gddegp' its real 1.2e13 (12-16: its duplicated point returns the real
-     1.15e9 with the nugget on). This file said that 'ddegp' had no guard: wrong. The DDEGP
+     **One rule for all five optimizers, in one shared module (agreed 12-17)**, in place of
+     the parts (b) and (c) planned before. A call fails when a factorization is rejected or
+     its NLL is not finite: it sets `_failed` and returns the penalty with a zero gradient; a
+     sum over submodels fails when any term does; everything else is returned as computed,
+     however large. Three small PRs, each based on main (order agreed 12-17):
+     **(1) SDEGP: drop the `|NLL_i| > 1e8` threshold, keep the non-finite check: held**
+     (below). **(2) WDEGP: a rejected submodel fails the whole call, the same in both
+     methods** (today `nll_wrapper` adds 1e6 per rejected submodel to the others' NLL and
+     goes on, `nll_and_grad` returns at the first: where every submodel is rejected they
+     return 3e6 and 1e6, 26 of 26 WDEGP cases). **(3) The shared module**, when all five
+     behave alike, checked bitwise; the narrowed exceptions and the finite check on every
+     path go there. (2) and (3) do not depend on (1). Then the penalty's value, with its own
+     evidence: 1e6 is below real values (5,794 of 98,968 calls in 60 SDEGP trainings).
+     For (3): `cho_factor` raises `LinAlgError` for a matrix that is not positive definite
+     and `ValueError` for NaN or inf; WDEGP's likelihood catches `LinAlgError` only and lets
+     a non-finite K raise (its `nll_grad` catches any exception); the others turn any
+     exception, a programming error included, into the penalty (read in the code). In a
+     copy of main all 11 `except Exception:` of the five optimizers became
+     `except np.linalg.LinAlgError:`: both suites pass as on main (the docs pages not run).
+     No search method reads the flag or looks for the penalty: PSO compares values, L-BFGS
+     sees 1e6 with a zero gradient (Open item 5).
+     **The guard, and why (1) is held** (study README, "The failure flag, part (a)" and
+     "Dropping SDEGP's 1e8 threshold": design and results). It dates from SDEGP's second day
+     (`9f13f88`, 2026-04-12: signed weights could drive the NLL to -inf when correction
+     blocks became near-singular); no other optimizer checks the value. It trips on real
+     NLLs (12-15: SE, long lengths, sigma_f 10^2, noise floor: K factorizes with the nugget,
+     yet the optimizer returns 1e6, below the real 3.5e6 and 2.0e8 nearby) and decides 8.7%
+     of the likelihood calls in 60 trainings (0.4% to 29% per case; 0 factorizations
+     rejected). It acts for 'degp' and 'ddegp' submodels, which run SDEGP's own optimizer on
+     a view, and not for 'gddegp' blocks, which run GDDEGP's (probe 12-17, sigma_f 1e-6 and
+     noise 1e-8: the first two return 1e6 with the flag set, 'gddegp' its real 1.2e13;
+     12-16: its duplicated point returns the real 1.15e9 with the nugget on). The DDEGP
      optimizer is never inside SDEGP (the full DDEGP model is built for prediction only).
      The guard sets `_failed` without a rejected factorization, and no test covers it.
-     **(c) The penalty and the exceptions** (not yet agreed; it changes training: evidence
-     first). A real NLL can exceed 1e6. WDEGP's `nll_wrapper` adds 1e6 per rejected submodel
-     to the others' NLL and goes on; its `nll_and_grad` returns at the first: where every
-     submodel is rejected they return 3e6 and 1e6 (26 of 26 WDEGP cases, 12-17).
-     `cho_factor` raises `LinAlgError` for a matrix that is not positive definite and
-     `ValueError` for NaN or inf: WDEGP's likelihood catches `LinAlgError` only and lets a
-     non-finite K raise (its `nll_grad` catches any exception); the others turn any
-     exception, a programming error included, into the penalty (read in the code, not
-     run). No search method reads the flag or looks for the penalty: PSO compares values,
-     L-BFGS sees 1e6 with a zero gradient (Open item 5).
+     Held-out check 12-17 (design agreed beforehand; seven cases, three designs each, PSO
+     and L-BFGS, both sides from frozen copies of main): what the guard was written for no
+     longer occurs (0 of 210 unguarded runs end where it would have acted; no total is
+     negative; nothing rejected), and every optimum has bitwise the same NLL under the
+     other copy. But with PSO the NLL is higher on average without the threshold in 17 of
+     21 designs (nine seeds; p = 0.01), RMSE x1.076 on average, x1.3 to x1.9 on SineExp:
+     PSO's final refinement stops within 2 iterations in 10 of the 55 refinements whose
+     line search tries a point beyond the threshold (0 with the guard, which returns 1e6
+     and a zero gradient there). With L-BFGS the NLL is lower without it in 9 of 21 runs,
+     at 2.9x the likelihood calls. So the threshold goes when the optimizer no longer
+     leans on it; then `failure_flag/run_heldout_guard.sh` is run again (six minutes).
    - Afterwards: remove the prototype branch `fix/relative-nugget` and its worktree
      `/root/jetgp-nugget`.
 2. **Kanran follow-up**, after the switch: #74, #76 (`if best is None: break`) and the nugget.
 3. **Docs**: published 12-17 through #105, nothing pending; publish again after the next docs
    change.
 4. **DEGP prediction without the n x n differences** (`/root/Research/jetgp_sdegp_predict_scaling/`).
-5. **A better optimizer** (JADE start dependence; L-BFGS stuck when K fails Cholesky). New
+5. **A better optimizer: next, as its own study** (scoping note 12-17:
+   `/root/Research/jetgp_optimizer/README.md`; no run yet, to design together). Found 12-17
+   on SDEGP models, 21 held-out training designs (noise-floor README, the held-out results):
+   PSO throws its final L-BFGS refinement away when the line search ends abnormally,
+   although it lowered the NLL (33 of 105 runs, up to 71 NLL units; one condition in
+   `utils.should_accept_local_result`, whose gradient path never sets the "recovered" flag);
+   an extreme trial point stalls the refinement (above); one multi-start L-BFGS run reaches
+   a lower NLL than the median of ten PSO seeds in 12 of 21 designs and a higher one in 1,
+   at a quarter of the likelihood calls, yet on SineExp each of the two fails where the
+   other succeeds. Decided 12-17: the acceptance rule is the first candidate inside the
+   study, not a patch of its own. Sammie: not convinced that PSO's local refinement is the
+   best approach; make it better in general. Earlier evidence:
+   (JADE start dependence; L-BFGS stuck when K fails Cholesky). New
    evidence 12-15: on camel_mixed the likelihood has two modes (sigma_f ~10^0.5, poor fit;
    sigma_f 10^3.3-10^4.2, RMSE ~100x lower), and which retrain finds the second depends on the
    PSO seed. Also 12-15: on DDEGP (30-38 rows, PSO pop 100, 15 generations) a rounding-level
