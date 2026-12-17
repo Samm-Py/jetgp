@@ -5,10 +5,10 @@ yardstick, the candidates and the order are agreed, and **the search space comes
 searchers**: the noise box has a dead range (at the 21 best optima of the morning's SDEGP
 designs the NLL does not change at all for sigma_n from -16 to -9), and with its floor at -9
 L-BFGS ends at the best NLL known in 36 of 42 runs, was 30 (at -7: 38; PSO 11, 15 and 16;
-not a held-out result). **Next: agree the amended test design** (the claim at -9, not -7:
-the -7 was derived from the value rows alone, corrected the same day after a side agent's
-note), **then build the held-out test of the noise floor**, five models and four kernels on
-new cases; the design is in the study README, `/root/Research/jetgp_optimizer/README.md`. Second session: **the failure flag's
+not a held-out result). **Next: build the held-out test of the noise floor**, the claim at
+-9 (not -7: that was derived from the value rows alone, corrected the same day after a side
+agent's note), five models and four kernels on new cases; the design is in the study README,
+`/root/Research/jetgp_optimizer/README.md`. Second session: **the failure flag's
 first part is merged, #107**: `_failed` on all five optimizers, no returned value changed;
 **one failure rule for all five optimizers is agreed** (Open item 1); its first step,
 dropping SDEGP's 1e8 threshold, is **held**: a held-out check showed that PSO's final
@@ -304,8 +304,11 @@ things stand now.
 - (12-17, third session) **The noise floor's test design** (study README, "Stage 1, first
   reshape"): the claim frozen at -7 for every model and kernel; new cases, half of them
   built to have a noisy optimum; a brute-force reference at each floor; the readings
-  written before the run. Amendments proposed the same day and not yet agreed (the claim
-  at -9; the noisy optimum defined by the NLL; order 2 and long lengths among the cases).
+  written before the run. **Amended the same day** (a side agent's note, checked by a sweep
+  of sigma_n at the 21 optima): the frozen claim is -9, with -7 run alongside and reported;
+  a noisy optimum is defined by the NLL (the noise there is worth more than 0.01 units);
+  the cases include order 2, a function nearly linear in one input, and both; the sweep
+  joins the runs.
 
 ## Open (in this order)
 
@@ -422,9 +425,7 @@ things stand now.
    Friedman runs); no RMSE gain at -7 (PSO x0.995). A floor of -7 costs at most 0.002 NLL
    units at the 21 optima, with no margin at order 2 (-6.5 would cost 0.02 on one order-2 design); -9
    costs nothing there. SDEGP only, and the idea came from these designs: not a held-out
-   result. Proposed, not yet agreed (README, under the test design): the claim at -9, a
-   noisy optimum defined by the NLL, cases with order 2 and long lengths, the sweep in the
-   runs.
+   result. The test design was amended accordingly (decisions, 12-17).
    Found in the second session
    on SDEGP models, 21 held-out training designs (noise-floor README, the held-out results):
    PSO throws its final L-BFGS refinement away when the line search ends abnormally,
