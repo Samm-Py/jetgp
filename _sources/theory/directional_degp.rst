@@ -1,7 +1,7 @@
 Directional Derivative-Enhanced Gaussian Processes
 ==================================================
 
-First-order directional derivatives offer an alternative approach to incorporating derivative information in Gaussian processes :cite:`Yao2024-hp,Padidar2021-fr`. Rather than using all :math:`d` partial derivatives at each training point as in GEK, directional derivative GPs (DDGP) use only :math:`q \ll d` derivatives along user-selected directions. This reduces computational cost while still capturing important local geometric information. A key feature of this approach is that the directions can be chosen uniquely for each training point, allowing for a more flexible and adaptive model.
+First-order directional derivatives offer an alternative approach to incorporating derivative information in Gaussian processes :footcite:`Yao2024-hp,Padidar2021-fr`. Rather than using all :math:`d` partial derivatives at each training point as in GEK, directional derivative GPs (DDGP) use only :math:`q \ll d` derivatives along user-selected directions. This reduces computational cost while still capturing important local geometric information. A key feature of this approach is that the directions can be chosen uniquely for each training point, allowing for a more flexible and adaptive model.
 
 For a training point :math:`\mathbf{x}_i`, let :math:`\mathbf{v}_{i,j} \in \mathbb{R}^d` denote the :math:`j`-th direction vector (with :math:`\|\mathbf{v}_{i,j}\| = 1`), for :math:`j = 1, \ldots, q`. The directional derivative of :math:`f` at :math:`\mathbf{x}_i` along direction :math:`\mathbf{v}_{i,j}` is:
 
@@ -97,6 +97,4 @@ The primary advantage of DDGP is its favorable computational scaling. The matrix
 References
 ----------
 
-.. bibliography::
-   :cited:
-   :style: unsrt
+.. footbibliography::

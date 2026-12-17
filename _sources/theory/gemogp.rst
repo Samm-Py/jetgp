@@ -71,9 +71,3 @@ Similar to the standard GP, the kernel hyperparameters :math:`\boldsymbol{\psi}`
     \log p(\mathbf{y}^{GMO}|\mathbf{X}, \boldsymbol{\psi}) = -\frac{1}{2} \left(\mathbf{y}^{GMO}\right)^\top \left(\boldsymbol{\Sigma}^{GMO}_{11} + \boldsymbol{\Sigma}_M\right)^{-1} \mathbf{y}^{GMO} - \frac{1}{2}\log|\boldsymbol{\Sigma}^{GMO}_{11} + \boldsymbol{\Sigma}_M| - \frac{nT(d+1)}{2}\log 2\pi.
 
 In the GEMOGP formulation, :math:`\boldsymbol{\psi}` includes the spatial covariance parameters, the Cholesky factors :math:`\{a_i\}` of :math:`k^t`, and the noise variances in :math:`\boldsymbol{\Sigma}_M`, all jointly optimized via MLL.
-References
-----------
-
-.. bibliography::
-   :cited:
-   :style: unsrt

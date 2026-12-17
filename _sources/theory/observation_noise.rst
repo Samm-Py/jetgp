@@ -139,7 +139,7 @@ deviation, with :math:`D = \operatorname{diag}(\Sigma_{11})`:
 
 for any hyperparameters, any kernel and any mix of values and derivatives. It is the condition
 number of this scaled matrix that decides whether a Cholesky factorization succeeds
-:cite:`demmel1989cholesky`. In a
+:footcite:`demmel1989cholesky`. In a
 held-out loop with 51 rows it fell from :math:`10^{18}` to :math:`1.7 \times 10^{13}`, under the
 bound of :math:`5.1 \times 10^{13}`. A fixed jitter, the same for every row, has no such bound,
 and its effect depends on the scale of each row.
@@ -221,7 +221,7 @@ periods capped at 10, none of 18 trainings with the nugget ended outside the ran
 without. That cap costs accuracy on another test function, so it is not a remedy. None of our
 test functions is periodic, so the kernel's intended use is untested here.
 
+References
+----------
 
-.. bibliography::
-   :cited:
-   :style: unsrt
+.. footbibliography::

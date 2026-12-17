@@ -78,8 +78,8 @@ Available Modules
 - **Class:** ``wdegp``  
 - **Description:**  
   Implements the **Weighted Derivative-Enhanced Gaussian Process (WDEGP)** framework, inspired by the  
-  *Weighted Gradient-Enhanced Kriging (WGEK)* method introduced by Han *et al.* :cite:`HanWeightedGEK`  
-  and extended in :cite:`improved_gek`.  
+  *Weighted Gradient-Enhanced Kriging (WGEK)* method introduced by Han *et al.* :footcite:`HanWeightedGEK`  
+  and extended in :footcite:t:`improved_gek`.  
 
   In this formulation, the training data are divided into smaller subsets to build multiple **submodels**,  
   each trained on a reduced set of derivatives. Predictions from all submodels are then  
@@ -843,3 +843,8 @@ sensitivity analysis, model calibration, and uncertainty quantification.
 
 For detailed initialization instructions, see :doc:`initialization`.  
 For prediction behavior and derivative restrictions, see :doc:`predictions`.
+
+References
+----------
+
+.. footbibliography::

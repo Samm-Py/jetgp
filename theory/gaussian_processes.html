@@ -461,6 +461,7 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#posterior-predictive-distribution">Posterior Predictive Distribution</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#learning-hyperparameters">Learning Hyperparameters</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#computational-considerations">Computational Considerations</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
         </div>
@@ -477,7 +478,7 @@ document.write(`
 <div class="math notranslate nohighlight">
 \[\DeclareMathOperator*{\argmax}{arg\,max}
 \DeclareMathOperator*{\argmin}{arg\,min}\]</div>
-<span class="target" id="id1"></span><p>Gaussian Processes (GPs), or Kriging models, have become one of the most commonly used surrogate modeling techniques in many engineering design applications due to their ability to deliver both predictions and uncertainty estimates <span id="id2">[<a class="reference internal" href="weighted_gp.html#id17" title="A Comparison of Numerical Optimizers in Developing High Dimensional Surrogate Models, volume Volume 2B: 45th Design Automation Conference of International Design Engineering Technical Conferences and Computers and Information in Engineering Conference, 08 2019. URL: https://doi.org/10.1115/DETC2019-97499, arXiv:https://asmedigitalcollection.asme.org/IDETC-CIE/proceedings-pdf/IDETC-CIE2019/59193/V02BT03A037/6452976/v02bt03a037-detc2019-97499.pdf, doi:10.1115/DETC2019-97499.">1</a>, <a class="reference internal" href="weighted_gp.html#id16" title="Matheron Georges. Principles of geostatistics. Economic geology, 58(8):1246–1266, 1963.">2</a>, <a class="reference internal" href="weighted_gp.html#id9" title="D. G. Krige. A statistical approach to some basic mine valuation problems on the witwatersrand. OR, 4(1):18–18, 1953. URL: http://www.jstor.org/stable/3006914 (visited on 2025-02-20).">3</a>, <a class="reference internal" href="weighted_gp.html#id6" title="William J. Welch, Robert J. Buck, Jerome Sacks, Henry P. Wynn, and Toby J. Mitchell. Screening, predicting, and computer experiments. Technometrics, 34(1):15–25, 1992. URL: https://www.tandfonline.com/doi/abs/10.1080/00401706.1992.10485229, arXiv:https://www.tandfonline.com/doi/pdf/10.1080/00401706.1992.10485229, doi:10.1080/00401706.1992.10485229.">4</a>]</span>. They are a non-parametric supervised learning method used to solve regression, optimization, and probabilistic classification problems <span id="id3">[<a class="reference internal" href="weighted_gp.html#id18" title="Carl Edward Rasmussen and Christopher K. I. Williams. Gaussian Processes for Machine Learning. MIT Press, Cambridge, MA, 2006. ISBN 9780262182539. URL: http://www.gaussianprocess.org/gpml/.">5</a>]</span>. In particular, a Gaussian process can be viewed as a collection of random variables, any finite number of which have a joint Gaussian distribution. A Gaussian Process model can be completely determined by its mean function <span class="math notranslate nohighlight">\(m(\mathbf{x})\)</span> and covariance function <span class="math notranslate nohighlight">\(k(\mathbf{x}, \mathbf{x}')\)</span> of a real process <span class="math notranslate nohighlight">\(f(\mathbf{x})\)</span> as given below:</p>
+<p>Gaussian Processes (GPs), or Kriging models, have become one of the most commonly used surrogate modeling techniques in many engineering design applications due to their ability to deliver both predictions and uncertainty estimates <a class="footnote-reference brackets" href="#footcite-10-1115-detc2019-97499" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a><a class="footnote-reference brackets" href="#footcite-georges1963principles" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a><a class="footnote-reference brackets" href="#footcite-krig" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a><a class="footnote-reference brackets" href="#footcite-gp" id="id4" role="doc-noteref"><span class="fn-bracket">[</span>4<span class="fn-bracket">]</span></a>. They are a non-parametric supervised learning method used to solve regression, optimization, and probabilistic classification problems <a class="footnote-reference brackets" href="#footcite-rasmussen2006gaussian" id="id5" role="doc-noteref"><span class="fn-bracket">[</span>5<span class="fn-bracket">]</span></a>. In particular, a Gaussian process can be viewed as a collection of random variables, any finite number of which have a joint Gaussian distribution. A Gaussian Process model can be completely determined by its mean function <span class="math notranslate nohighlight">\(m(\mathbf{x})\)</span> and covariance function <span class="math notranslate nohighlight">\(k(\mathbf{x}, \mathbf{x}')\)</span> of a real process <span class="math notranslate nohighlight">\(f(\mathbf{x})\)</span> as given below:</p>
 <div class="math notranslate nohighlight" id="equation-eqn2">
 <span class="eqno">(1)<a class="headerlink" href="#equation-eqn2" title="Link to this equation">#</a></span>\[\begin{split}m(\mathbf{x}) &amp;= \mathbb{E}[f(\mathbf{x})], \\
 k(\mathbf{x}, \mathbf{x}') &amp;= \mathbb{E}[(f(\mathbf{x}) - m(\mathbf{x}))(f(\mathbf{x}') - m(\mathbf{x}'))]\end{split}\]</div>
@@ -538,7 +539,7 @@ k(\mathbf{x}, \mathbf{x}') &amp;= \mathbb{E}[(f(\mathbf{x}) - m(\mathbf{x}))(f(\
 </section>
 <section id="learning-hyperparameters">
 <h2>Learning Hyperparameters<a class="headerlink" href="#learning-hyperparameters" title="Link to this heading">#</a></h2>
-<p>The kernel hyperparameters, <span class="math notranslate nohighlight">\(\psi\)</span>, are not set manually but are instead learned from the training data <span class="math notranslate nohighlight">\(\mathcal{D}\)</span>. A standard approach is to find the values that maximize the log marginal likelihood of the observations, <span class="math notranslate nohighlight">\(p(\mathbf{y} \mid \mathbf{X}, \boldsymbol{\psi})\)</span> <span id="id4">[<a class="reference internal" href="weighted_gp.html#id18" title="Carl Edward Rasmussen and Christopher K. I. Williams. Gaussian Processes for Machine Learning. MIT Press, Cambridge, MA, 2006. ISBN 9780262182539. URL: http://www.gaussianprocess.org/gpml/.">5</a>]</span>. For a noise-free model, the log marginal likelihood is given by:</p>
+<p>The kernel hyperparameters, <span class="math notranslate nohighlight">\(\psi\)</span>, are not set manually but are instead learned from the training data <span class="math notranslate nohighlight">\(\mathcal{D}\)</span>. A standard approach is to find the values that maximize the log marginal likelihood of the observations, <span class="math notranslate nohighlight">\(p(\mathbf{y} \mid \mathbf{X}, \boldsymbol{\psi})\)</span> <a class="footnote-reference brackets" href="#footcite-rasmussen2006gaussian" id="id6" role="doc-noteref"><span class="fn-bracket">[</span>5<span class="fn-bracket">]</span></a>. For a noise-free model, the log marginal likelihood is given by:</p>
 <div class="math notranslate nohighlight" id="equation-mll">
 <span class="eqno">(8)<a class="headerlink" href="#equation-mll" title="Link to this equation">#</a></span>\[\log p(\mathbf{y}|\mathbf{X}, \boldsymbol{\psi}) = -\frac{1}{2} \mathbf{y}^\top \mathbf{K}_{\boldsymbol{\psi}}^{-1} \mathbf{y} - \frac{1}{2}\log|\mathbf{K}_{\boldsymbol{\psi}}| - \frac{n}{2}\log 2\pi\]</div>
 <p>where <span class="math notranslate nohighlight">\(\mathbf{K}_{\boldsymbol{\psi}} = K(\mathbf{X},\mathbf{X})\)</span>. Optimized hyperparameters, <span class="math notranslate nohighlight">\(\boldsymbol{\psi}^*\)</span>, are then selected according to:</p>
@@ -547,95 +548,38 @@ k(\mathbf{x}, \mathbf{x}') &amp;= \mathbb{E}[(f(\mathbf{x}) - m(\mathbf{x}))(f(\
 </section>
 <section id="computational-considerations">
 <h2>Computational Considerations<a class="headerlink" href="#computational-considerations" title="Link to this heading">#</a></h2>
-<p>Note that directly computing the expression in Equation <a class="reference internal" href="#equation-mll">(8)</a> requires evaluating both the inverse and determinant of the matrix <span class="math notranslate nohighlight">\(K = k(\mathbf{X}, \mathbf{X}')\)</span>, operations that are computationally expensive and numerically unstable for large <em>n</em>. To address these challenges, the Cholesky decomposition is typically employed <span id="id5">[<a class="reference internal" href="weighted_gp.html#id18" title="Carl Edward Rasmussen and Christopher K. I. Williams. Gaussian Processes for Machine Learning. MIT Press, Cambridge, MA, 2006. ISBN 9780262182539. URL: http://www.gaussianprocess.org/gpml/.">5</a>]</span>. For a symmetric positive definite matrix <em>K</em>, the Cholesky decomposition yields a lower triangular matrix <em>L</em> such that <span class="math notranslate nohighlight">\(K = LL^\top\)</span>. This factorization enables efficient computation of both the matrix inverse and the log-determinant. Indeed, the Cholesky method is approximately twice as fast as Gaussian elimination for symmetric positive definite matrices <span id="id6">[<a class="reference internal" href="weighted_gp.html#id15" title="Gregoire Allaire and Sidi Mahmoud Kaber. Numerical Linear Algebra. Texts in applied mathematics. Springer, New York, NY, January 2008.">6</a>]</span>, and it provides better numerical stability, especially for large-scale problems where the kernel matrix may be ill-conditioned.</p>
-<div class="docutils container" id="id7">
-<div role="list" class="citation-list">
-<div class="citation" id="id19" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id2">1</a><span class="fn-bracket">]</span></span>
-<p><em>A Comparison of Numerical Optimizers in Developing High Dimensional Surrogate Models</em>, volume Volume 2B: 45th Design Automation Conference of International Design Engineering Technical Conferences and Computers and Information in Engineering Conference, 08 2019. URL: <a class="reference external" href="https://doi.org/10.1115/DETC2019-97499">https://doi.org/10.1115/DETC2019-97499</a>, <a class="reference external" href="https://arxiv.org/abs/https://asmedigitalcollection.asme.org/IDETC-CIE/proceedings-pdf/IDETC-CIE2019/59193/V02BT03A037/6452976/v02bt03a037-detc2019-97499.pdf">arXiv:https://asmedigitalcollection.asme.org/IDETC-CIE/proceedings-pdf/IDETC-CIE2019/59193/V02BT03A037/6452976/v02bt03a037-detc2019-97499.pdf</a>, <a class="reference external" href="https://doi.org/10.1115/DETC2019-97499">doi:10.1115/DETC2019-97499</a>.</p>
-</div>
-<div class="citation" id="id18" role="doc-biblioentry">
+<p>Note that directly computing the expression in Equation <a class="reference internal" href="#equation-mll">(8)</a> requires evaluating both the inverse and determinant of the matrix <span class="math notranslate nohighlight">\(K = k(\mathbf{X}, \mathbf{X}')\)</span>, operations that are computationally expensive and numerically unstable for large <em>n</em>. To address these challenges, the Cholesky decomposition is typically employed <a class="footnote-reference brackets" href="#footcite-rasmussen2006gaussian" id="id7" role="doc-noteref"><span class="fn-bracket">[</span>5<span class="fn-bracket">]</span></a>. For a symmetric positive definite matrix <em>K</em>, the Cholesky decomposition yields a lower triangular matrix <em>L</em> such that <span class="math notranslate nohighlight">\(K = LL^\top\)</span>. This factorization enables efficient computation of both the matrix inverse and the log-determinant. Indeed, the Cholesky method is approximately twice as fast as Gaussian elimination for symmetric positive definite matrices <a class="footnote-reference brackets" href="#footcite-allaire2008-by" id="id8" role="doc-noteref"><span class="fn-bracket">[</span>6<span class="fn-bracket">]</span></a>, and it provides better numerical stability, especially for large-scale problems where the kernel matrix may be ill-conditioned.</p>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
+<div class="docutils container" id="id9">
+<aside class="footnote-list brackets">
+<aside class="footnote brackets" id="footcite-10-1115-detc2019-97499" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id1">1</a><span class="fn-bracket">]</span></span>
+<p>Yanwen Xu and Pingfeng Wang. A comparison of numerical optimizers in developing high dimensional surrogate models. In <em>International Design Engineering Technical Conferences and Computers and Information in Engineering Conference</em>, volume 2B: 45th Design Automation Conference, V02BT03A037. August 2019. URL: <a class="reference external" href="https://doi.org/10.1115/DETC2019-97499">https://doi.org/10.1115/DETC2019-97499</a>, <a class="reference external" href="https://doi.org/10.1115/DETC2019-97499">doi:10.1115/DETC2019-97499</a>.</p>
+</aside>
+<aside class="footnote brackets" id="footcite-georges1963principles" role="doc-footnote">
 <span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id2">2</a><span class="fn-bracket">]</span></span>
-<p>Matheron Georges. Principles of geostatistics. <em>Economic geology</em>, 58(8):1246–1266, 1963.</p>
-</div>
-<div class="citation" id="id11" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id2">3</a><span class="fn-bracket">]</span></span>
-<p>D. G. Krige. A statistical approach to some basic mine valuation problems on the witwatersrand. <em>OR</em>, 4(1):18–18, 1953. URL: <a class="reference external" href="http://www.jstor.org/stable/3006914">http://www.jstor.org/stable/3006914</a> (visited on 2025-02-20).</p>
-</div>
-<div class="citation" id="id8" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id2">4</a><span class="fn-bracket">]</span></span>
-<p>William J. Welch, Robert J. Buck, Jerome Sacks, Henry P. Wynn, and Toby J. Mitchell. Screening, predicting, and computer experiments. <em>Technometrics</em>, 34(1):15–25, 1992. URL: <a class="reference external" href="https://www.tandfonline.com/doi/abs/10.1080/00401706.1992.10485229">https://www.tandfonline.com/doi/abs/10.1080/00401706.1992.10485229</a>, <a class="reference external" href="https://arxiv.org/abs/https://www.tandfonline.com/doi/pdf/10.1080/00401706.1992.10485229">arXiv:https://www.tandfonline.com/doi/pdf/10.1080/00401706.1992.10485229</a>, <a class="reference external" href="https://doi.org/10.1080/00401706.1992.10485229">doi:10.1080/00401706.1992.10485229</a>.</p>
-</div>
-<div class="citation" id="id20" role="doc-biblioentry">
+<p>Georges Matheron. Principles of geostatistics. <em>Economic geology</em>, 58(8):1246–1266, 1963.</p>
+</aside>
+<aside class="footnote brackets" id="footcite-krig" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id3">3</a><span class="fn-bracket">]</span></span>
+<p>D. G. Krige. A statistical approach to some basic mine valuation problems on the Witwatersrand. <em>OR</em>, 4(1):18–18, 1953. URL: <a class="reference external" href="http://www.jstor.org/stable/3006914">http://www.jstor.org/stable/3006914</a> (visited on 2025-02-20).</p>
+</aside>
+<aside class="footnote brackets" id="footcite-gp" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id4">4</a><span class="fn-bracket">]</span></span>
+<p>William J. Welch, Robert J. Buck, Jerome Sacks, Henry P. Wynn, and Toby J. Mitchell. Screening, predicting, and computer experiments. <em>Technometrics</em>, 34(1):15–25, 1992. URL: <a class="reference external" href="https://www.tandfonline.com/doi/abs/10.1080/00401706.1992.10485229">https://www.tandfonline.com/doi/abs/10.1080/00401706.1992.10485229</a>, <a class="reference external" href="https://doi.org/10.1080/00401706.1992.10485229">doi:10.1080/00401706.1992.10485229</a>.</p>
+</aside>
+<aside class="footnote brackets" id="footcite-rasmussen2006gaussian" role="doc-footnote">
 <span class="label"><span class="fn-bracket">[</span>5<span class="fn-bracket">]</span></span>
-<span class="backrefs">(<a role="doc-backlink" href="#id3">1</a>,<a role="doc-backlink" href="#id4">2</a>,<a role="doc-backlink" href="#id5">3</a>)</span>
+<span class="backrefs">(<a role="doc-backlink" href="#id5">1</a>,<a role="doc-backlink" href="#id6">2</a>,<a role="doc-backlink" href="#id7">3</a>)</span>
 <p>Carl Edward Rasmussen and Christopher K. I. Williams. <em>Gaussian Processes for Machine Learning</em>. MIT Press, Cambridge, MA, 2006. ISBN 9780262182539. URL: <a class="reference external" href="http://www.gaussianprocess.org/gpml/">http://www.gaussianprocess.org/gpml/</a>.</p>
-</div>
-<div class="citation" id="id17" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id6">6</a><span class="fn-bracket">]</span></span>
+</aside>
+<aside class="footnote brackets" id="footcite-allaire2008-by" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id8">6</a><span class="fn-bracket">]</span></span>
 <p>Gregoire Allaire and Sidi Mahmoud Kaber. <em>Numerical Linear Algebra</em>. Texts in applied mathematics. Springer, New York, NY, January 2008.</p>
-</div>
-<div class="citation" id="id12" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>7<span class="fn-bracket">]</span></span>
-<p>Weiyu Liu and Stephen Batill. Gradient-enhanced response surface approximations using kriging models. In <em>9th AIAA/ISSMO Symposium on Multidisciplinary Analysis and Optimization</em>. Reston, Virigina, September 2002. American Institute of Aeronautics and Astronautics.</p>
-</div>
-<div class="citation" id="id16" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>8<span class="fn-bracket">]</span></span>
-<p>Wataru Yamazaki, Markus Rumpfkeil, and Dimitri Mavriplis. Design optimization utilizing gradient/hessian enhanced surrogate model. In <em>28th AIAA Applied Aerodynamics Conference</em>. Reston, Virigina, June 2010. American Institute of Aeronautics and Astronautics.</p>
-</div>
-<div class="citation" id="id14" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>9<span class="fn-bracket">]</span></span>
-<p>Selvakumar Ulaganathan, Ivo Couckuyt, Tom Dhaene, Joris Degroote, and Eric Laermans. Performance study of gradient-enhanced kriging. <em>Eng. Comput.</em>, 32(1):15–34, January 2016.</p>
-</div>
-<div class="citation" id="id13" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>10<span class="fn-bracket">]</span></span>
-<p>Alexander I.J. Forrester and Andy J. Keane. Recent advances in surrogate-based optimization. <em>Progress in Aerospace Sciences</em>, 45(1):50–79, 2009. URL: <a class="reference external" href="https://www.sciencedirect.com/science/article/pii/S0376042108000766">https://www.sciencedirect.com/science/article/pii/S0376042108000766</a>, <a class="reference external" href="https://doi.org/https://doi.org/10.1016/j.paerosci.2008.11.001">doi:https://doi.org/10.1016/j.paerosci.2008.11.001</a>.</p>
-</div>
-<div class="citation" id="id15" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>11<span class="fn-bracket">]</span></span>
-<p>Youwei He, Kuan Tan, Chunming Fu, and Jinliang Luo. An efficient gradient-enhanced kriging modeling method assisted by fast kriging for high-dimension problems. <em>International journal of numerical methods for heat &amp; fluid flow</em>, 33(12):3967–3993, 2023.</p>
-</div>
-<div class="citation" id="id36" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>12<span class="fn-bracket">]</span></span>
-<p>Selvakumar Ulaganathan, Ivo Couckuyt, Tom Dhaene, Eric Laermans, and Joris Degroote. On the use of gradients in kriging surrogate models. In <em>Proceedings of the Winter Simulation Conference 2014</em>. IEEE, December 2014.</p>
-</div>
-<div class="citation" id="id37" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>13<span class="fn-bracket">]</span></span>
-<p>Liming Chen, Haobo Qiu, Liang Gao, Chen Jiang, and Zan Yang. A screening-based gradient-enhanced kriging modeling method for high-dimensional problems. <em>Applied Mathematical Modelling</em>, 69:15–31, 2019. URL: <a class="reference external" href="https://www.sciencedirect.com/science/article/pii/S0307904X18305900">https://www.sciencedirect.com/science/article/pii/S0307904X18305900</a>, <a class="reference external" href="https://doi.org/https://doi.org/10.1016/j.apm.2018.11.048">doi:https://doi.org/10.1016/j.apm.2018.11.048</a>.</p>
-</div>
-<div class="citation" id="id10" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>14<span class="fn-bracket">]</span></span>
-<p>Zhong-Hua Han, Yu Zhang, Chen-Xing Song, and Ke-Shi Zhang. Weighted gradient-enhanced kriging for high-dimensional surrogate modeling and design optimization. <em>AIAA Journal</em>, 55(12):4330–4346, 2017. URL: <a class="reference external" href="https://doi.org/10.2514/1.J055842">https://doi.org/10.2514/1.J055842</a>, <a class="reference external" href="https://arxiv.org/abs/https://doi.org/10.2514/1.J055842">arXiv:https://doi.org/10.2514/1.J055842</a>, <a class="reference external" href="https://doi.org/10.2514/1.J055842">doi:10.2514/1.J055842</a>.</p>
-</div>
-<div class="citation" id="id34" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>15<span class="fn-bracket">]</span></span>
-<p>Yiming Yao, Fei Liu, and Qingfu Zhang. High-Throughput Multi-Objective bayesian optimization using gradients. In <em>2024 IEEE Congress on Evolutionary Computation (CEC)</em>, volume 2, 1–8. IEEE, June 2024.</p>
-</div>
-<div class="citation" id="id35" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>16<span class="fn-bracket">]</span></span>
-<p>Misha Padidar, Xinran Zhu, Leo Huang, Jacob R Gardner, and David Bindel. Scaling gaussian processes with derivative information using variational inference. <em>Advances in Neural Information Processing Systems</em>, 34:6442–6453, 2021. <a class="reference external" href="https://arxiv.org/abs/2107.04061">arXiv:2107.04061</a>.</p>
-</div>
-<div class="citation" id="id32" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>17<span class="fn-bracket">]</span></span>
-<p>Haitao Liu, Jianfei Cai, and Yew-Soon Ong. Remarks on multi-output gaussian process regression. <em>Knowledge-Based Systems</em>, 144:102–121, 2018. URL: <a class="reference external" href="https://www.sciencedirect.com/science/article/pii/S0950705117306123">https://www.sciencedirect.com/science/article/pii/S0950705117306123</a>, <a class="reference external" href="https://doi.org/https://doi.org/10.1016/j.knosys.2017.12.034">doi:https://doi.org/10.1016/j.knosys.2017.12.034</a>.</p>
-</div>
-<div class="citation" id="id33" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>18<span class="fn-bracket">]</span></span>
-<p>B. Rakitsch, Christoph Lippert, K. Borgwardt, and Oliver Stegle. It is all in the noise: efficient multi-task gaussian process inference with structured residuals. <em>Advances in Neural Information Processing Systems</em>, pages, 01 2013.</p>
-</div>
-<div class="citation" id="id38" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>19<span class="fn-bracket">]</span></span>
-<p>Edwin V Bonilla, Kian Chai, and Christopher Williams. Multi-task gaussian process prediction. In J. Platt, D. Koller, Y. Singer, and S. Roweis, editors, <em>Advances in Neural Information Processing Systems</em>, volume 20. Curran Associates, Inc., 2007. URL: <a class="reference external" href="https://proceedings.neurips.cc/paper_files/paper/2007/file/66368270ffd51418ec58bd793f2d9b1b-Paper.pdf">https://proceedings.neurips.cc/paper_files/paper/2007/file/66368270ffd51418ec58bd793f2d9b1b-Paper.pdf</a>.</p>
-</div>
-<div class="citation" id="id39" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>20<span class="fn-bracket">]</span></span>
-<p>James Demmel. On floating point errors in Cholesky. LAPACK Working Note 14, Courant Institute, New York, NY, October 1989. URL: <a class="reference external" href="https://www.netlib.org/lapack/lawnspdf/lawn14.pdf">https://www.netlib.org/lapack/lawnspdf/lawn14.pdf</a>.</p>
-</div>
-<div class="citation" id="id9" role="doc-biblioentry">
-<span class="label"><span class="fn-bracket">[</span>21<span class="fn-bracket">]</span></span>
-<p>Chen Zhou Xu, Zhong Hua Han, Ke Shi Zhang, and Wen Ping Song. Improved weighted gradient-enhanced kriging model for high-dimensional aerodynamic modeling problems. In <em>32nd Congress of the International Council of the Aeronautical Sciences, ICAS 2021</em>, 32nd Congress of the International Council of the Aeronautical Sciences, ICAS 2021. International Council of the Aeronautical Sciences, 2021.</p>
-</div>
-</div>
+</aside>
+</aside>
 </div>
 </section>
 </section>
@@ -689,6 +633,7 @@ k(\mathbf{x}, \mathbf{x}') &amp;= \mathbb{E}[(f(\mathbf{x}) - m(\mathbf{x}))(f(\
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#posterior-predictive-distribution">Posterior Predictive Distribution</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#learning-hyperparameters">Learning Hyperparameters</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#computational-considerations">Computational Considerations</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>
 

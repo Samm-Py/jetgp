@@ -3,7 +3,7 @@
 Multi-output Gaussian Processes
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-A multi-output Gaussian process (MOGP) extends the standard single-output GP to jointly approximate multiple outputs :math:`\{ \mathbf{y}_t \}_{t=1}^T`, explicitly modeling their correlations to improve predictive accuracy compared to independent modeling :cite:`LIU2018102`. For convenience isotropic training sets are considered so that for :math:`t \in \left\{ 1 , \ldots, T \right\}, \mathbf{X}_T = \mathbf{X}`.
+A multi-output Gaussian process (MOGP) extends the standard single-output GP to jointly approximate multiple outputs :math:`\{ \mathbf{y}_t \}_{t=1}^T`, explicitly modeling their correlations to improve predictive accuracy compared to independent modeling :footcite:`LIU2018102`. For convenience isotropic training sets are considered so that for :math:`t \in \left\{ 1 , \ldots, T \right\}, \mathbf{X}_T = \mathbf{X}`.
 
 Formally,
 
@@ -37,7 +37,7 @@ where :math:`\epsilon_t \sim \mathcal{N}(0, \sigma_{s, t}^2)` is an additive ind
 
     p(\mathbf{y}|\mathbf{f}, \mathbf{x}, \boldsymbol{\Sigma}_s) = \mathcal{N}(\mathbf{f}(\mathbf{x}), \boldsymbol{\Sigma}_s)
 
-where :math:`\boldsymbol{\Sigma}_s \in \mathbb{R}^{T \times T}` is a diagonal matrix with elements :math:`\{\sigma_{s,t}^2\}_{t=1}^{T}` on the diagonal, reflecting the independence of the observation noise across outputs. Consideration of this noise not only improves robustness of the covariance matrix but also information transfer across the outputs :cite:`MOGP_MS,NIPS2007_66368270`.
+where :math:`\boldsymbol{\Sigma}_s \in \mathbb{R}^{T \times T}` is a diagonal matrix with elements :math:`\{\sigma_{s,t}^2\}_{t=1}^{T}` on the diagonal, reflecting the independence of the observation noise across outputs. Consideration of this noise not only improves robustness of the covariance matrix but also information transfer across the outputs :footcite:`MOGP_MS,NIPS2007_66368270`.
 
 To predict outputs at a new set of test locations, :math:`\mathbf{X}_*`, we model the joint distribution given by Equation :eq:`eqn_joint_MO` over the training and test outputs where the training outputs are described by :math:`[f_1(\mathbf{X}), \ldots, f_T(\mathbf{X})]^T` and the test outputs by :math:`[f_1(\mathbf{X}_*), \ldots, f_T(\mathbf{X}_*)]^T`.
 
@@ -92,12 +92,12 @@ The remaining blocks are defined as :math:`\boldsymbol{\Sigma}_{21}^{MO} = (\bol
         \boldsymbol{\Sigma}_{*} &=  \boldsymbol{\Sigma}_{22}^{MO} - \boldsymbol{\Sigma}_{21}^{MO} \left(\boldsymbol{\Sigma}_{11}^{MO} + \Sigma_M \right)^{-1} \boldsymbol{\Sigma}_{12}^{MO}
     \end{split}
 
-Each element :math:`k_{tt'}(\mathbf{X}, \mathbf{X}')` specifies the covariance between outputs :math:`f_t(\mathbf{X})` and :math:`f_{t'}(\mathbf{X}')`, and the model can be trained by maximum likelihood estimation of kernel hyperparameters. It has been observed that the performance of MOGPs highly depends on the multioutput covariance structure :cite:`LIU2018102` that should ensure:
+Each element :math:`k_{tt'}(\mathbf{X}, \mathbf{X}')` specifies the covariance between outputs :math:`f_t(\mathbf{X})` and :math:`f_{t'}(\mathbf{X}')`, and the model can be trained by maximum likelihood estimation of kernel hyperparameters. It has been observed that the performance of MOGPs highly depends on the multioutput covariance structure :footcite:`LIU2018102` that should ensure:
 
 1. :math:`\boldsymbol{\Sigma}^{MO}_{11}` is a positive semidefinite (PSD) matrix
 2. The correlations between outputs and transfer of information across outputs are captured
 
-One such formulation for this covariance matrix as denoted in :cite:`NIPS2007_66368270` is given by:
+One such formulation for this covariance matrix as denoted in :footcite:t:`NIPS2007_66368270` is given by:
 
 .. math::
     :label: eqn_kronecker_cov
@@ -152,6 +152,4 @@ Thus, GEK/DEGP can be viewed as a special case of MOGP where the correlation bet
 References
 ----------
 
-.. bibliography::
-   :cited:
-   :style: unsrt
+.. footbibliography::
