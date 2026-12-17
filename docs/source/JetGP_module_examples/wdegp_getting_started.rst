@@ -1328,7 +1328,10 @@ Step 8: Evaluate and verify
     print("=" * 70)
     print(f"Max function error: {np.max(np.abs(pred_func - analytic_func)):.2e}")
     print(f"Max 1st deriv error: {np.max(np.abs(pred_d1 - analytic_d1)):.2e}")
-    print(f"Max 2nd deriv error: {np.max(np.abs(pred_d2 - analytic_d2)):.2e}")
+    # Second derivatives are observed at six of the ten points: compare there only
+    d2_points = sorted(set(d2_sm0_indices) | set(d2_sm1_indices))
+    print(f"Max 2nd deriv error (points {d2_points}): "
+          f"{np.max(np.abs(pred_d2 - analytic_d2)[d2_points]):.2e}")
     
     print("\nSubmodel 0 derivative verification:")
     print(f"  1st order at {d1_sm0_indices}:")
@@ -1351,7 +1354,7 @@ Step 8: Evaluate and verify
         print(f"    Point {idx}: Rel Error = {rel_err:.2e}")
 
 **Explanation:**
-Since both submodels share the same derivative types (``[[1,1]]`` and ``[[1,2]]``), we can use ``return_deriv=True`` for direct verification. The weighted model correctly interpolates all derivatives at all training points.
+Since both submodels share the same derivative types (``[[1,1]]`` and ``[[1,2]]``), we can use ``return_deriv=True`` for direct verification. The weighted model reproduces every derivative it was trained on: first derivatives at all ten points, and second derivatives at the six points that carry one. At the other four points the second derivative is a prediction, and a poor one here (off by about its own size), so the comparison leaves those points out.
 
 ---
 
