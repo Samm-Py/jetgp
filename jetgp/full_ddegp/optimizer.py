@@ -37,6 +37,7 @@ class Optimizer:
         self._kernel_buf_size = None
         self._W_proj_buf = None
         self._W_proj_shape = None
+        self._failed = False  # set when the last nll/grad call failed (its Cholesky)
         # Length-scale gradients (SE, RQ, Matern) from the structure of the differences, as in
         # GDDEGP (jetgp.full_gddegp.structured, global rays); False uses the per-dimension loop.
         self.use_structured_gradient = True
@@ -175,6 +176,7 @@ class Optimizer:
         float
             Value of the negative log marginal likelihood.
         """
+        self._failed = False
         ell = x0[:-1]
         sigma_n = x0[-1]
         llhood = 0
@@ -211,6 +213,7 @@ class Optimizer:
             const = 0.5 * N * np.log(2 * np.pi)
             return data_fit + complexity + const
         except Exception:
+            self._failed = True
             return 1e6
 
     def nll_wrapper(self, x0):
@@ -231,6 +234,7 @@ class Optimizer:
 
     def nll_grad(self, x0):
         """Analytic gradient of the NLL w.r.t. log10-scaled hyperparameters."""
+        self._failed = False
         ln10 = np.log(10.0)
 
         kernel      = self.model.kernel
@@ -256,6 +260,7 @@ class Optimizer:
             N       = len(self.model.y_train)
             W = inv_minus_outer_from_cholesky(L, alpha_v)
         except Exception:
+            self._failed = True
             return np.zeros(len(x0))
         # the noise's gradient takes W; the kernel's take the nugget's W~
         noise_grad = ln10 * sigma_n_sq * np.dot(np.diagonal(W), self.model.noise_scale)
@@ -482,6 +487,7 @@ class Optimizer:
 
     def nll_and_grad(self, x0):
         """Compute NLL and its gradient in a single pass, sharing one Cholesky."""
+        self._failed = False
         ln10 = np.log(10.0)
 
         kernel      = self.model.kernel
@@ -519,6 +525,7 @@ class Optimizer:
             # W matrix for gradient (reuse same Cholesky)
             W = inv_minus_outer_from_cholesky(L, alpha_v)
         except Exception:
+            self._failed = True
             return 1e6, np.zeros(len(x0))
         # the noise's gradient takes W; the kernel's take the nugget's W~
         noise_grad = ln10 * sigma_n_sq * np.dot(np.diagonal(W), self.model.noise_scale)

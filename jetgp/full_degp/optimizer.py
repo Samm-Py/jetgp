@@ -37,6 +37,7 @@ class Optimizer:
         self._kernel_buf_size = None
         self._W_proj_buf = None
         self._W_proj_shape = None
+        self._failed = False  # set when the last nll/grad call failed (its Cholesky)
         # Anisotropic length-scale gradients of first-order models from the structure of the
         # differences (structured.py); set to False to use fused_grad_all_dims instead.
         self.use_structured_gradient = True
@@ -171,6 +172,7 @@ class Optimizer:
         float
             Value of the negative log marginal likelihood.
         """
+        self._failed = False
         ell = x0[:-1]
         sigma_n = x0[-1]
         llhood = 0
@@ -222,6 +224,7 @@ class Optimizer:
             const = 0.5 * N * np.log(2 * np.pi)
             return data_fit + complexity + const
         except Exception:
+            self._failed = True
             return 1e6
 
     def nll_wrapper(self, x0):
@@ -641,6 +644,7 @@ class Optimizer:
 
     def nll_grad(self, x0):
         """Analytic gradient of the NLL (separate Cholesky from nll_wrapper)."""
+        self._failed = False
         diffs = self.model.differences_by_dim
         oti   = self.model.kernel_factory.oti
         sigma_n_sq = (10.0 ** x0[-1]) ** 2
@@ -676,6 +680,7 @@ class Optimizer:
             N       = len(self.model.y_train)
             W = inv_minus_outer_from_cholesky(L, alpha_v)
         except Exception:
+            self._failed = True
             return np.zeros(len(x0))
 
         return self._compute_grad(x0, W, phi, n_bases, oti, diffs)
@@ -689,6 +694,7 @@ class Optimizer:
         nll : float
         grad : ndarray
         """
+        self._failed = False
         diffs = self.model.differences_by_dim
         oti   = self.model.kernel_factory.oti
         sigma_n_sq = (10.0 ** x0[-1]) ** 2
@@ -729,6 +735,7 @@ class Optimizer:
 
             W = inv_minus_outer_from_cholesky(L, alpha_v)
         except Exception:
+            self._failed = True
             return 1e6, np.zeros(len(x0))
 
         # Cache for fast prediction (reused by degp.predict)
