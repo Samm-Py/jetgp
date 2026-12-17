@@ -80,6 +80,7 @@ class Optimizer:
 
     def _sum_over_submodels(self, x0, what):
         """Sum per-submodel results ('value', 'grad' or 'both'); any failure -> penalty."""
+        self._failed = False
         nll, grad = 0.0, np.zeros(len(x0))
         for k, opt in enumerate(self._inner):
             if what == 'value':
@@ -89,6 +90,7 @@ class Optimizer:
             else:
                 v, g = opt.nll_and_grad(x0)
             if opt._failed:
+                self._failed = True
                 return {'value': 1e6, 'grad': np.zeros(len(x0)),
                         'both': (1e6, np.zeros(len(x0)))}[what]
             if self._inner_weights is not None:
