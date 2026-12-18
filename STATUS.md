@@ -1,14 +1,19 @@
 # JetGP status
 
-Last updated 2026-12-17, third session (**the optimizer study is designed, Open item 5**: the
-yardstick, the candidates and the order are agreed, and **the search space comes before the
-searchers**: the noise box has a dead range (at the 21 best optima of the morning's SDEGP
-designs the NLL does not change at all for sigma_n from -16 to -9), and with its floor at -9
-L-BFGS ends at the best NLL known in 36 of 42 runs, was 30 (at -7: 38; PSO 11, 15 and 16;
-not a held-out result). **Next: build the held-out test of the noise floor**, the claim at
--9 (not -7: that was derived from the value rows alone, corrected the same day after a side
-agent's note), five models and four kernels on new cases; the design is in the study README,
-`/root/Research/jetgp_optimizer/README.md`. Second session: **the failure flag's
+Last updated 2026-12-17, fourth session (**the noise floor has its held-out test, Open item
+5**: on 60 new designs, five models and four kernels, a floor of -9 for log10 sigma_n loses
+nothing within 0.01 NLL units (its margin on the most accurate case is half a decade); that
+it helps the searchers that ship is not established (L-BFGS misses only 4 of 26 runs on the
+noisy designs at -16, too few for the reading agreed beforehand; PSO 6 to 16 of 65, unclear
+again); -7 is refuted (3.4 to 8.0 NLL units on a nearly linear order-2 case); and starting
+the noise high does more than the floor (705 of 832 starts reach a noisy optimum, 352 in
+the box from -9, 171 as drawn). **-9 does not ship yet**: it is the study's working box.
+**Next, in a fresh session**: whether "start the noise high" joins candidate A, then the
+design of the second reshape (noise as a ratio to sigma_f; a fitted noise per row type,
+Sammie's idea); the plan is in the study README, `/root/Research/jetgp_optimizer/README.md`,
+"Next session". Third session: the optimizer study designed (the yardstick, the candidates
+and the order agreed; the search space comes before the searchers: the noise box has a dead
+range). Second session: **the failure flag's
 first part is merged, #107**: `_failed` on all five optimizers, no returned value changed;
 **one failure rule for all five optimizers is agreed** (Open item 1); its first step,
 dropping SDEGP's 1e8 threshold, is **held**: a held-out check showed that PSO's final
@@ -309,6 +314,27 @@ things stand now.
   a noisy optimum is defined by the NLL (the noise there is worth more than 0.01 units);
   the cases include order 2, a function nearly linear in one input, and both; the sweep
   joins the runs.
+- (12-17, fourth session) **The held-out test as built** (study README, "Decided"): reading
+  (b) has margins (net gains of at least half of L-BFGS's misses at -16, and at least 8 such
+  misses for a reading at all); the reference is a screen of 2048 points and descents from
+  96 starts per box, sized on the dev designs; SineExp is read for (a) and the sweep only
+  (Sammie: no affordable search reproduces its best optimum); 20 cases frozen after a
+  pre-check on a spare design; a "high" arm, the same starts with the noise started at -3.5
+  (Wren's idea from the dev calibration).
+- (12-17, fourth session) **The held-out run's reading** (study README, "Stage 1, first
+  reshape: the held-out run"): -9 is safe within 0.01 NLL units (for SE, RQ and Matern on
+  references that reproduce; for SineExp at the best points found); that it lets the
+  shipped searchers reach more is not established; -7 is refuted; where the noise starts
+  matters more than where the box ends.
+- (12-17, fourth session) **-9 waits for the end of the study**; until then it is the
+  study's working box and main keeps (-16, -3): the benefit for what ships is small, the
+  margin is half a decade, and the second reshape may replace an absolute floor (tests,
+  baselines and docs examples would move twice).
+- (12-17, fourth session) **The second reshape tries a fitted noise per row type** beside
+  the ratio to sigma_f (Sammie's idea: a nugget of its own for values, gradients and
+  Hessians). A first look on one function: as a conditioning device separate nuggets gain
+  nothing (the smallest eigenvalue follows the smallest of them), but the one fitted noise
+  already acts as a nugget for one row type. `EPS` stays one number.
 
 ## Open (in this order)
 
@@ -399,10 +425,33 @@ things stand now.
    change.
 4. **DEGP prediction without the n x n differences** (`/root/Research/jetgp_sdegp_predict_scaling/`).
 5. **A better optimizer: its own study, designed 12-17** (design record:
-   `/root/Research/jetgp_optimizer/README.md`). **Next: build the held-out test of the noise
-   floor** (section "Stage 1, first reshape" there), smoke-test every case type, write the
-   readings into the run script, run it; then the second reshape (noise as a ratio to
-   sigma_f), the third (sigma_f in closed form), and only then the candidates.
+   `/root/Research/jetgp_optimizer/README.md`). **Next, in a fresh session** (section "Next
+   session" there): decide whether "start the noise high" joins candidate A; design the
+   second reshape (noise as a ratio to sigma_f, and a fitted noise per row type) with its
+   claim, readings and new held-out cases; then the third (sigma_f in closed form), and
+   only then the candidates. The floor -9 waits for the study's end (decisions, 12-17).
+   Fourth session, 12-17 (same README, "Stage 1, first reshape: the held-out run";
+   `noise_floor_heldout/`): the held-out test of the noise floor, 20 cases (every model
+   family with every kernel, all nine model kinds, five at order 2), three designs each,
+   floors -16 / -9 / -7, 66 minutes. References reproduced by each half of the starts on 45
+   of 45 designs that are not SineExp, on 0 of 15 SineExp ones. The box from -9 loses more
+   than 0.01 NLL units in 0 of 60 designs (0 of 180 sweeps); on the most accurate case
+   (DEGP, SE, order 2, nearly linear, NRMSE 1e-6 to 2e-7) -9 costs 0.0008 and -8.5 already
+   0.01.
+   Only 13 of 45 designs have a noisy optimum (six cases, all SE or RQ). L-BFGS within 0.01
+   of the reference: 22 / 26 / 23 of 26 runs on those, 64 / 64 / 60 of 64 on the others;
+   PSO 6 / 16 / 12 of 65 and 94 / 100 / 89 of 160. -7 costs 3.4 to 8.0 units on all three
+   designs of the nearly linear order-2 case. L-BFGS's gradient calls per training: 1023 /
+   640 / 626; no test-error gain (x1.006, x1.000). The 64 reference starts with the noise
+   started at -3.5: 705 of 832 reach the noisy optima (352 in the box from -9, 171 as
+   drawn), 1947 of 2048 on the other designs (1935 as drawn). A start with its noise in the
+   dead range never moves it; from above the search walks down. Three of L-BFGS's four
+   misses are on the one noisy SDEGP case (the likelihood fails at up to 597 of 2048 screen
+   points there, 1674 on SDEGP with SineExp): not examined. Not SineExp beyond the sweep;
+   anisotropic kernels, `normalize=True`. A first look at a nugget per derivative order
+   (Sammie's question; `/root/Research/jetgp_noise_floor/per_order_nugget/`, one function):
+   no conditioning gain, and the fitted noise already acts as a nugget for the row type
+   with the smallest prior variance.
    Third session, 12-17 (same README, "What others do" and "The shape of the search space"):
    three papers read in full (Basak et al. 2021, Butler et al. 2013, Toal et al. 2011): with
    a gradient, nearly everyone uses a quasi-Newton method from several starts or after a
@@ -462,9 +511,12 @@ things stand now.
    difference)` (a natural log in a log10 box), the isotropic length bounds are the raw
    smallest and largest differences, and the period and alpha bounds ignore the data's scale
    (read in the code, not tested); isotropic SineExp's period bound is 1e3, anisotropic 1e5.
-   Evidence so far: study README, "The bounds". The noise bounds, (-16, -3), are now part of
-   the optimizer study's stage 1 (Open item 5): from -16 to -9 nothing changes at any of 21
-   optima, and three of the noisy optima sit on the upper bound -3 (12-17; SDEGP).
+   Evidence so far: study README, "The bounds". The noise bounds, (-16, -3), are part of
+   the optimizer study's stage 1 (Open item 5): a floor of -9 is safe within 0.01 NLL units
+   on 60 held-out designs and waits for that study's end; noisy optima sit on the upper
+   bound -3 (three on 12-17's SDEGP designs, two of 13 on the held-out ones). SineExp's
+   best optimum was reproduced by no search there (0 of 15 designs; on 7 the best point
+   found is not the lowest of its own noise sweep): it needs a search of its own (12-17).
 
 ## Waiting on someone
 
@@ -502,7 +554,11 @@ things stand now.
   anisotropic with `10**`.
 - **Speed**: WDEGP prediction slow; SDEGP prediction ~2x DEGP's; lower-order OTI modules for
   value-only predictions; SDEGP sizes its own OTI space by 2 x entries; scoring time grows as ray
-  types accumulate in long GDDEGP loops (unverified cause).
+  types accumulate in long GDDEGP loops (unverified cause); the gradient's numba loop
+  (`chol_utils._fill_sym_minus_outer`, `parallel=True`) starts 16 threads whatever the BLAS
+  limit says: on one small SDEGP model 300 gradient calls took 1.44 s wall and 3.24 s CPU,
+  against 1.31 s and 1.25 s with `NUMBA_NUM_THREADS=1`, bitwise equal (12-17, one case;
+  parallel study runs set that variable).
 - **API**: `rays_list` vs `rays_array` naming; `utils.pso` asserts upper > lower bound, so a
   hyperparameter cannot be fixed through its bounds (a 0.01-wide bound works: the noise-free
   recipe); `utils.nrmse` subtracts its two arguments without flattening them, so (n, 1)
