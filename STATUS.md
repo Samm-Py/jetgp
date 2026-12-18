@@ -1,10 +1,20 @@
 # JetGP status
 
-Last updated 2026-12-17, sixth session (**form (c) leaves the optimizer study and the second
-reshape closes** with the start rule and the working box (-9, -3), Open item 5; a fitted
-noise per row type is a parked item of its own. **Next, in a fresh session**: the third
-reshape, sigma_f in closed form; the plan is in the study README,
-`/root/Research/jetgp_optimizer/README.md`, "Next session", item 2. Also that session, for
+Last updated 2026-12-17, seventh session (**the third reshape is dropped and stage 1 of the
+optimizer study is closed**, Open item 5: sigma_f in closed form, with the noise as a ratio to
+sigma_f, was probed on the 45 seen designs and reads harm on hits by the rule agreed beforehand
+(noisy designs: 147 against 172 of 208 descents; the others: 421 against 488 of 512; at a
+tolerance of 0.05, 165 against 176 and 460 against 503), although it takes fewer steps (median
+0.71 and 0.85 of the baseline's). Most of the loss is an optimum with a large sigma_f and a
+large absolute noise, which a box on the ratio admits and today's box does not. The candidates
+search today's coordinates, with the start rule and the working box (-9, -3). Also found: the
+0.01 hit tolerance sits inside the NLL's rounding noise on 8 of 45 designs (the saved reference
+is the lowest of thousands of evaluations); hits are counted at 0.05 as well from now on, and
+the earlier readings hold at both. **Next, in a fresh session**: the candidates' test design;
+the plan is in the study README, `/root/Research/jetgp_optimizer/README.md`, "Next session".
+Sixth session: **form (c) left the optimizer study and the second reshape closed** with the
+start rule and the working box (-9, -3); a fitted noise per row type is a parked item of its
+own. Also that session, for
 the structure thread (Parked): TERA's paper read (method, proofs, limits), and two
 plain-numpy checks: the gradient components orthogonal to every difference between points
 split off exactly, and the same symmetry splits K into three blocks with second
@@ -378,6 +388,25 @@ things stand now.
   noisy designs that are not WDEGP, six higher and four lower; and containing (a) with a
   length per input takes one noise per derivative component (6 in 2-D at order 2, 15 in
   4-D). Parked as its own item; the upper noise bound stays an open point.
+- (12-17, seventh session) **The third reshape closes like the start rule: a dev probe on the
+  45 seen designs, its held-out test with the candidates' own** (Sammie and Wren; study README,
+  "Decided"): the profiled likelihood has today's local optima away from the box edges, and
+  sigma_f is on a bound at none of the 45 saved optima. Agreed before the run: designs and
+  descents within 0.01 of the reference against the saved descents of the same 16 starts (the
+  noise started at -3.5), harm beyond one descent in twenty; steps, a gain at 10% or more; the
+  ratio in (-12, -2.5), every start at -3.0; an arm with sigma_f searched in the same box,
+  reported without a reading (Wren's addition).
+- (12-17, seventh session) **Hits are counted at 0.05 beside 0.01, and a call on them holds
+  only when both tolerances agree** (agreed while the probe ran, before its hits were seen): the
+  NLL carries rounding noise at some optima, and every arm's end is evaluated at the point its
+  search saw.
+- (12-17, seventh session) **The third reshape is dropped as a coordinate change; stage 1
+  closes with today's coordinates, the start rule and the working box (-9, -3)** (Sammie and
+  Wren): harm on hits by the rule; its largest cause cannot be removed by a box in the profiled
+  coordinates; per hit the gain in steps is between nothing and 15%; a fix probed again would be
+  tuned on the dev designs. Kept, unscheduled (Sammie likes both): the closed form under a cap on
+  the absolute noise, and the closed form used only to set each start's sigma_f (Wren's,
+  untested).
 
 ## Open (in this order)
 
@@ -469,9 +498,37 @@ things stand now.
 4. **DEGP prediction without the n x n differences** (`/root/Research/jetgp_sdegp_predict_scaling/`).
 5. **A better optimizer: its own study, designed 12-17** (design record:
    `/root/Research/jetgp_optimizer/README.md`). **Next, in a fresh session** (section "Next
-   session" there, item 2): the third reshape (sigma_f in closed form, with the ratio to
-   sigma_f): a dev probe, then the claim, the readings and new held-out cases; only then
-   the candidates. The floor -9 waits for the study's end (decisions, 12-17).
+   session" there): the candidates' test design (the cases that choose and the cases held
+   out, the reference search, the spread, the readings written before any run); stage 1 is
+   closed. The floor -9 waits for the study's end (decisions, 12-17).
+   Seventh session, 12-17 (same README, "Stage 1, third reshape: sigma_f in closed form";
+   `third_reshape_probe/`): **the third reshape, probed and dropped.** With the noise as a
+   ratio to sigma_f the NLL has one minimum in sigma_f (the concentrated likelihood of the
+   kriging literature); the probe gets it from the shipped gradient, no library change. On the
+   45 seen designs that are not SineExp (15 cases: all nine model kinds; SE, RQ and Matern; ten
+   cases at order 1, five at order 2), 16 descents per arm from the saved starts, against the
+   saved descents with the noise started at -3.5. sigma_f is a pure scale in all 15 case types
+   (the identity holds to 6e-8); no non-positive quadratic form in 94,812 steps, SDEGP
+   included; the closed-form sigma_f at the 720 ends is 10^-0.18 to 10^2.58. The best of 16 is
+   within 0.01 of the reference on 45 of 45 designs (test error 0.993 to 1.003 of the
+   reference's). Hits, profiled against baseline: 147 against 172 of 208 on the 13 noisy
+   designs and 421 against 488 of 512 on the others at 0.01; 165 against 176 and 460 against
+   503 at 0.05 (margins 10 and 25: harm). Steps, median over the designs: 0.71 and 0.85 of the
+   baseline's; per hit at 0.05, 152 against 178 and 152 against 154. The loss by case at 0.05:
+   40 on the two-scale function (ends on the ratio's upper bound with sigma_f 10^2.1 to 10^2.4
+   and sigma_n 10^-0.4 to 10^-0.1, 97 to 136 NLL units worse, outside today's box; the arm with
+   sigma_f searched in the same box loses there too: the box, not the closed form), 16 on
+   degp_rq_branin_n6 (ends up to 4.4 units worse, RQ's alpha at 1.05 to 3.0), 4 on
+   gddegp_rq_cone (a second optimum at sigma_n 10^-2.71). Slower on nine well-conditioned
+   first-order designs (1.02 to 1.55), faster on the ill-conditioned ones (0.62 to 0.77 on the
+   order-2 cases). **The hit tolerance**: at 8 of the 45 reference optima the median NLL of 40
+   points within 1e-11 is more than 0.005 above the reference (standard deviation up to 0.003):
+   the reference is the lowest of thousands of evaluations, and 69 of the 228 misses of the
+   start rule's descents end within 0.05 of it. Counted again at 0.05 the earlier readings
+   stand: the start rule 714 against 357 of 832 and 2007 against 1978 of 2048; shipped L-BFGS
+   the same counts; PSO unclear as before; the floor's half-decade margin (its sweep rises
+   smoothly). Not covered: SineExp, isotropic kernels, `normalize=False`, models with
+   `sigma_data` (known noise is absolute: no closed form). Seen designs: a dev reading.
    Sixth session, 12-17: form (c) leaves the study and the second reshape closes with the
    start rule and the working box (-9, -3) (decisions; Parked, "A fitted noise per row
    type").
@@ -599,7 +656,10 @@ things stand now.
    Evidence so far: study README, "The bounds". The noise bounds, (-16, -3), are part of
    the optimizer study's stage 1 (Open item 5): a floor of -9 is safe within 0.01 NLL units
    on 60 held-out designs and waits for that study's end; noisy optima sit on the upper
-   bound -3 (three on 12-17's SDEGP designs, two of 13 on the held-out ones). SineExp's
+   bound -3 (three on 12-17's SDEGP designs, two of 13 on the held-out ones). With more
+   noise allowed (12-17, the third reshape's probe) those two end 0.49 and 1.78 NLL units
+   lower, at a test error within 1%; but the two-scale function then has an optimum with
+   sigma_n 10^-0.4 to 10^-0.1, 97 to 136 units worse, which today's bound keeps out. SineExp's
    best optimum was reproduced by no search there (0 of 15 designs; on 7 the best point
    found is not the lowest of its own noise sweep): it needs a search of its own (12-17).
 
