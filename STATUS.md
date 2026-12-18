@@ -1,6 +1,14 @@
 # JetGP status
 
-Last updated 2026-12-17, fifth session (**the optimizer study's start rule is decided, Open
+Last updated 2026-12-17, sixth session (**form (c) leaves the optimizer study and the second
+reshape closes** with the start rule and the working box (-9, -3), Open item 5; a fitted
+noise per row type is a parked item of its own. **Next, in a fresh session**: the third
+reshape, sigma_f in closed form; the plan is in the study README,
+`/root/Research/jetgp_optimizer/README.md`, "Next session", item 2. Also that session, for
+the structure thread (Parked): TERA's paper read (method, proofs, limits), and two
+plain-numpy checks: the gradient components orthogonal to every difference between points
+split off exactly, and the same symmetry splits K into three blocks with second
+derivatives. Fifth session: **the optimizer study's start rule is decided, Open
 item 5**: every start begins with log10 sigma_n at -3.5, for every candidate and the
 reference search; a re-score of the held-out run's saved descents: a search of 10 starts
 misses 0.24 of the 13 noisy designs on average, was 1.64, and none of the 32 others either
@@ -10,10 +18,9 @@ spreads over 1.70 decades (standard deviation) in absolute terms, 1.93 relative 
 and 0.84 in units of each row's own prior variance. A dev probe of one noise in those units
 (form (b)): the same model where the noise does not matter (32 of 32 designs), a worse fit
 on 11 of the 13 where it does and a better one on 2, and starts that need no rule (181 of
-208 as drawn, against 41, and 172 with the start rule, for the absolute noise). **Next, in a
-fresh session**: whether the noise per row type (form (c), Sammie's idea) stays in this
-study or becomes its own item, and whether the second reshape then closes; the plan is in
-the study README, `/root/Research/jetgp_optimizer/README.md`, "Next session". Also that
+208 as drawn, against 41, and 172 with the start rule, for the absolute noise). Left open
+then, decided in the sixth session: whether the noise per row type (form (c), Sammie's
+idea) stays in this study. Also that
 session: a first check of a gradient at the screen points (Sammie's idea; not a candidate
 on this evidence, and the start value predicts nothing either), a literature search on
 multistart with gradients, and two papers for the structure thread (Parked). Fourth
@@ -363,6 +370,14 @@ things stand now.
   contains (b) and, for DEGP and DDEGP, (a). The ratio to sigma_f does not align the level
   at which the noise starts to count; it is what a closed-form sigma_f needs, and only form
   (a) would need it. First a dev probe of (b): done the same session (Open item 5).
+- (12-17, sixth session) **Form (c) leaves the optimizer study; the second reshape closes
+  with the start rule and the working box (-9, -3)** (Sammie and Wren; study README,
+  "Decided" and "A fitted noise per row type"). It is a new model, not a new coordinate: it
+  contains (a) and (b), so the NLL gap cannot judge it; the dead range is handled by the
+  start rule; where (a) and (b) differ, the test error moves by x0.91 to x1.19 on the ten
+  noisy designs that are not WDEGP, six higher and four lower; and containing (a) with a
+  length per input takes one noise per derivative component (6 in 2-D at order 2, 15 in
+  4-D). Parked as its own item; the upper noise bound stays an open point.
 
 ## Open (in this order)
 
@@ -454,11 +469,12 @@ things stand now.
 4. **DEGP prediction without the n x n differences** (`/root/Research/jetgp_sdegp_predict_scaling/`).
 5. **A better optimizer: its own study, designed 12-17** (design record:
    `/root/Research/jetgp_optimizer/README.md`). **Next, in a fresh session** (section "Next
-   session" there): decide whether the noise per row type (form (c)) is a question for this
-   study or an item of its own (it is a new model feature), and whether the second reshape
-   then closes with the start rule and the working box; then the third reshape (sigma_f in
-   closed form, with the ratio to sigma_f), and only then the candidates. The floor -9
-   waits for the study's end (decisions, 12-17).
+   session" there, item 2): the third reshape (sigma_f in closed form, with the ratio to
+   sigma_f): a dev probe, then the claim, the readings and new held-out cases; only then
+   the candidates. The floor -9 waits for the study's end (decisions, 12-17).
+   Sixth session, 12-17: form (c) leaves the study and the second reshape closes with the
+   start rule and the working box (-9, -3) (decisions; Parked, "A fitted noise per row
+   type").
    Fifth session, 12-17 (same README: "The start rule", "A gradient at the screen points",
    "Multistart with gradients: what a search found", "Stage 1, second reshape: first
    evidence on the noise's unit"; folders `high_start_decision/`, `gradient_screen/`,
@@ -716,7 +732,8 @@ things stand now.
   the gradient Gram matrix, fewer points than dimensions), Chen, Owhadi and Schäfer 2023
   (sparse Cholesky with derivative rows), Padidar et al. 2021 (variational; already in
   `GP_bib.bib`). Two more, brought by Sammie 12-17, both by Seung and Katzfuss: TERA
-  (NeurIPS 2026, github.com/hseung88/tera; known from its README only) and LITE (arXiv
+  (NeurIPS 2026, arXiv 2606.02909, github.com/hseung88/tera; method, proofs, limits and
+  Appendices B and E.3 read by Wren, not the experiments) and LITE (arXiv
   2610.10428; main body read by Wren): inside a Vecchia approximation a gradient informs a
   prediction only through directional derivatives along differences between points, m^2 of
   them exactly (TERA) or two per gradient approximately (LITE). Built for many dimensions
@@ -725,6 +742,37 @@ things stand now.
   with a value is 4 kappa''(r) (L d)(L d)^T + 2 kappa'(r) L, in scaled coordinates the
   second derivative along the line between the points and the Laplacian. Their gradient
   noise is in units of the row's prior variance, the unit the second reshape tests.
+  12-17, sixth session (both PDFs, `tera_check.py`, `order2_symmetry_check.py` and logs in
+  `/root/Research/jetgp_optimizer/papers/structure_thread_2026-12-17/`, to move when the
+  folder exists; plain numpy, not JetGP's K). TERA's proof gives more than the paper uses:
+  with all n points and n - 1 < d, the gradient components orthogonal (scaled coordinates)
+  to every difference between points are uncorrelated with everything else, so K splits
+  into a block of n^2 rows and a Kronecker block k x I (cross entries below 5e-16; very
+  likely the decomposition of de Roos et al., whose cost TERA quotes as O(n^6): unread, so
+  nothing is claimed as new). Wren's reading, not searched for: the reason is a symmetry
+  (a rotation that keeps every point fixed leaves the kernel unchanged), and with second
+  derivatives it splits K into three blocks: data such a rotation leaves unchanged (values,
+  gradient and Hessian components along the differences, the Hessian's trace over the
+  orthogonal directions), vector-like data, and traceless data, the last two Kronecker
+  products with an identity (SE and RQ, d = 6 to 20, n = 3 to 5: 1155 rows = 80 + 25 x 16
+  + 5 x 135, cross entries at most 3e-16); a value is predicted from the first block alone
+  (924 rows to 64, equal to 5e-14). With noise it stays exact only if the noise is
+  rotation-invariant in scaled coordinates: on gradient rows the relative nugget is and an
+  absolute noise with a length per input is not; on Hessian rows neither is (invariance
+  needs H_ii at twice the variance of H_ij, the nugget gives three times: off by up to
+  2.5e-3 posterior standard deviations at eps = 1e-2). No use in JetGP's regime as it
+  stands: with n > d no such rotation exists.
+- **A fitted noise per row type** (Sammie's idea; form (c) of the optimizer study's second
+  reshape, out of that study since 12-17; record: the study README, "A fitted noise per row
+  type"). One fitted noise for values, gradients and Hessians each, in units of the row's
+  prior variance. A new model feature: it contains the relative form always and the
+  absolute noise only with one noise per derivative component. Evidence so far, on seen
+  designs: the absolute and the one-number relative form each fit better somewhere (11 and
+  2 of 13 noisy designs) with little change in test error. TERA and LITE fit such a model
+  (one noise for values, one relative noise for gradients). A probe needs no library change
+  on DEGP and DDEGP (`sigma_data` per row). A test needs held-out test error, cases whose
+  noise differs by row type, and a guard against the added hyperparameters. Belongs with
+  Open item 7 (the Observation Noise page).
 - **Several likelihood optima instead of one** (Wren, 12-17; optimizer study README, "Ideas
   kept for later"): a multi-start search ends at several optima; weight their predictions
   instead of choosing the lowest NLL, and use their disagreement as a signal for where to
