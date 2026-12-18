@@ -1,6 +1,19 @@
 # JetGP status
 
-Last updated 2026-12-18, tenth session (**"What Wren would cook" is walked and candidate A's
+Last updated 2026-12-18, eleventh session (**stage 2 of candidate A is the inner solve, and
+an Rprop finish from a stop beats L-BFGS-B's own continuation**, Open item 5: a re-score
+first showed that a finish after stage 2 has nothing to gain on the 45 seen designs (searches
+of 10 starts miss in 0.28% of the cases, all on one plateau design), so the two finishes
+were tested in stage 2's place, from each of the 720 saved stops, by a rule agreed before the
+run. The inner solve, run through the shipped likelihood for all nine model kinds, enters:
+no search of 10 or 16 starts goes wrong and a search of 10 costs 0.865 of the decided
+search's calls (0.358 of the baseline's), at an estimated library price of 4 gradient calls
+per solve. Rprop shows no gain per search (0.913), but per descent it reaches the reference
+from 698 of the 720 stops against 660 for the rest of the L-BFGS-B descent, at about half
+the calls; it goes to the hard part as the finisher to test. All dev readings. **Next, in a
+fresh session**: the informed first start, then the rest of the test design; the plan is in
+the study README, `/root/Research/jetgp_optimizer/README.md`, "Next session".
+Tenth session, 12-18: **"What Wren would cook" is walked and candidate A's
 stopping rule is decided**, Open item 5: item 3, no statistical NLL tolerance, the test error
 is a reading of its own (within 0.05 of an optimum it is the same to half a percent on 13 of
 14 atlas designs; within 2 units it moves by 0.88 to 1.44 times; within 30 the NLL gap ranks
@@ -10,9 +23,7 @@ expected 182.4 for one cold descent, 15 calls to arrive against 38); item 6 stay
 with the kernel bounds study; the stopping rule: a two-stage search, every descent stopped
 when the NLL fell by less than 0.01 over three iterations and only the lowest stop finished,
 at 0.41 of the baseline's calls for 10 starts on the 45 seen designs, confirmed by a control
-run. All dev readings. **Next, in a fresh session**: the two finishes, the informed first
-start, then the rest of the test design; the plan is in the study README,
-`/root/Research/jetgp_optimizer/README.md`, "Next session".
+run. All dev readings.
 Ninth session, 12-18: **three of the six directions of "What Wren would cook" are
 decided**: the exact inner solve of sigma_f and sigma_n at a fixed kernel shape
 is a tool and a finish, not a search of its own (its eigenvalue form is off by up to 16 NLL
@@ -507,6 +518,30 @@ things stand now.
   against 0.41); Sammie and Wren took the three-iteration rule after seeing that the
   other stops on plateaus (one design: 24% of its 10-start searches end 6.14 above). A
   choice made on dev results, stated as one; its held-out test comes with the candidates'.
+- (12-18, eleventh session) **The two finishes are tested in stage 2's place, not after
+  it** (Sammie and Wren; study README, "The two finishes: what a finish could gain" and
+  "The two finishes in stage 2's place: design"). After stage 2 a finish has nothing to
+  gain on the seen designs; that placement waits for the hard part. The inner solve runs
+  through the shipped likelihood (one code for all nine model kinds) and is priced as a
+  library would pay it, an estimate; Rprop gets two first-step arms and a cap of 300
+  calls; the reading is the stopping rule's reading B against the decided search, a gain
+  at 0.90 of its calls at 10 starts.
+- (12-18, eleventh session) **Stage 2 of candidate A is the inner solve at the lowest
+  stop** ("The two finishes in stage 2's place: results"), by the rule agreed before the
+  run. A dev reading at an estimated price, which holds up to 7 times the estimate; the
+  library implementation and its measured price come with it. On record: per descent the
+  solve is weaker than the L-BFGS-B finish (it moves sigma_f and the noise only), which
+  ten starts hide on these designs.
+- (12-18, eleventh session) **The Rprop finish goes to the hard part as the finisher to
+  test** (first step 0.1 decade on the noise, 0.001 on the others), in stage 2's place and
+  after it. Not in candidate A today: its first step was set on these designs and per
+  search it shows no gain here.
+- (12-18, eleventh session) **The optimizer gets a repository of its own as the study's
+  last step; the release is held until the hybrid has passed the hard part and a held-out
+  test** (Sammie's idea; Sammie and Wren; study README, "Decided"). The order: the hard
+  part, a held-out test that includes ordinary GP likelihoods, a proper search for prior
+  work, then the repository with a short note. What could stand alone is the multi-start
+  L-BFGS-B with the stopping rule and the Rprop finish; the inner solve stays with JetGP.
 
 ## Open (in this order)
 
@@ -598,15 +633,54 @@ things stand now.
 4. **DEGP prediction without the n x n differences** (`/root/Research/jetgp_sdegp_predict_scaling/`).
 5. **A better optimizer: its own study, designed 12-17** (design record:
    `/root/Research/jetgp_optimizer/README.md`). **Next, in a fresh session** (section "Next
-   session" there): the rest of candidate A's settings (the Rprop finish and the
-   inner-solve finish, which now have a place in the two-stage search; the informed first
+   session" there): the rest of candidate A's settings (the informed first
    start; the carried first start at a retrain, on a real loop; the number of
-   starts; the cloud of starts on the many-input cases); then the rest of the candidates'
+   starts; the cloud of starts on the many-input cases; the inner solve in the library,
+   with its price measured); then the rest of the candidates'
    test design (the held-out set, the reference search and the tolerance, budgets and
    spread, the readings written before any run) and the hard part's pre-check, with a
    proposal for a sixth hard kind (a function that is a low-degree polynomial in one
    input, with SE at order 2: not decided). Stage 1 is closed and so is the engine axis.
-   The floor -9 waits for the study's end (decisions, 12-17).
+   The floor -9 waits for the study's end (decisions, 12-17). On the hard part the Rprop
+   finish is tested in stage 2's place and after it, with a first step and a cap that are
+   not chosen on the hard designs. **The study's last step (decided 12-18, Sammie's idea)**:
+   the optimizer is released in a repository of its own, after the hard part, a held-out
+   test that includes ordinary GP likelihoods and a proper search for prior work.
+   Eleventh session, 12-18 (same README: "The two finishes: what a finish could gain",
+   "The two finishes in stage 2's place: design" and "results"; folder `two_finishes/`;
+   the paper in `papers/rprop_2026-12-18/`). All dev readings, the 45 seen designs.
+   **The room** (re-scores of the traced baseline and the control): after stage 2,
+   searches miss at 0.01 on 1.36%, 0.28% and none of the subsets of 4, 10 and 16 starts
+   (the baseline's full searches: 1.25%, 0.28%, none); stage 2 is 24%, 11% and 7% of such
+   a search's calls (medians over the designs); without it 7.58%, 3.69% and 2.22% miss at
+   0.01 and 2.16%, 0.28% and none at 0.05. **What is left at a stop is mostly the noise**:
+   at the 654 stops within one NLL unit of their descent's end the noise is a median of
+   0.42 decades from that end (90th percentile 3.29), sigma_f 0.0001 (0.0014), the
+   farthest other coordinate 0.0001 (0.0017). **The run** (from each of the 720 stops:
+   the inner solve through the shipped likelihood, by the scale identity of the third
+   reshape; iRprop+ with a first step of 0.1 decade everywhere, and of 0.1 on the noise
+   and 0.001 elsewhere, cap 300; three minutes on six processes; every check passed, the
+   solve within 0.0081 of the captured-matrix solve at 144 of 144 DEGP stops). **Per
+   search** (wrong: the decided search hits and the arm's does not; calls over the decided
+   search's at 4, 10 and 16 starts): no stage 2, harm (7.3% of the non-noisy designs'
+   searches wrong at 4 starts), 0.702, 0.859, 0.918; the solve, none wrong at 10 and 16
+   and 0.5% of the noisy designs' at 4, 0.709, 0.865, 0.920 (priced as run: 0.921 at 10);
+   Rprop, none wrong at any size, 0.959, 0.986, 0.981 and 0.818, 0.913, 0.944. Test error
+   does not separate the arms (within 0.4% of the reference's). **Per descent, reported
+   without a rule** (hits of the 720 stops at 0.01 / 0.05, calls added): the stops 543 /
+   612; the rest of the L-BFGS-B descent 660 / 679, 69,171; the solve 628 / 648, 3,224 at
+   the library price; Rprop 696 / 699, 68,273 and 698 / 699, 36,432. Rprop's second arm
+   ends lower than L-BFGS-B's continuation by more than 0.01 at 35 stops and higher at 3
+   (stops 41 to 721 units up, where it reaches the cap); of L-BFGS-B's 27 misses at 0.05
+   off the plateau design it hits 22. At those 35 descents L-BFGS-B's last point is not
+   stationary (projected gradient: a median of 1.2 NLL units per decade, 0.016 where the
+   two agree) and the coordinate that differs most between the two ends is the noise at
+   29 (thrown into the dead range on noisy designs, left partway down on the others);
+   why L-BFGS-B ends there is not examined, and the shipped `lbfgs` has the same engine.
+   **Prior work**: Blum and Riedmiller (ESANN 2013; read in full) compare Rprop alone with
+   L-BFGS-B alone on ordinary GPs and never combine them; three web searches found no
+   quasi-Newton descent finished by Rprop (not a literature review). Not covered: SineExp;
+   any held-out design; a measured library price; the solve followed by Rprop.
    Tenth session, 12-18 (same README: "What an NLL gap costs in test error", "Carrying the
    search between retrains", "Candidate A's stopping rule: design" and "results"; folders
    `nll_gap_vs_test_error/`, `carry_search/`, `stopping_rule/`). All dev readings.
