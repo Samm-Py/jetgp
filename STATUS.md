@@ -1,7 +1,22 @@
 # JetGP status
 
-Last updated 2026-12-17, seventh session (**the third reshape is dropped and stage 1 of the
-optimizer study is closed**, Open item 5: sigma_f in closed form, with the noise as a ratio to
+Last updated 2026-12-17, eighth session (**the optimizer study's local engine was probed and
+stays L-BFGS-B, and the candidates' test design is half done**, Open item 5: three engines were
+run from the saved starts against the saved L-BFGS-B descents, each read by a rule agreed
+beforehand, and none enters. Rprop, on the 45 seen designs: as many hits (677 against 679 of
+720 at 0.05) at 1.74 and 1.92 times the steps. A Newton step with the average-information
+matrix of AI-REML (Wren's idea), on DEGP's nine designs: 100 of 144 hits at 0.05 against 133,
+at 0.46 of the cost; it arrives in 10 calls against 36 where the matrix matches the Hessian
+(Matern) and stalls where it is too stiff (RQ, SE at order 2). That step with a secant
+correction: 117 of 144; two controls show that the trust-region loop itself is weaker than
+L-BFGS-B. The traces: L-BFGS-B is within 0.05 of the reference after a median of 39 calls and
+stops after 150. Decided for the test design: the choosing set is the 45 seen designs, for
+cost and harm, and a hard part of five kinds with an entry rule. **Next, in a fresh
+session**: a stopping rule and an Rprop finish for candidate A, then the rest of the test
+design; the plan is in the study README, `/root/Research/jetgp_optimizer/README.md`, "Next
+session".
+Seventh session: **the third reshape is dropped and stage 1 of the
+optimizer study is closed**: sigma_f in closed form, with the noise as a ratio to
 sigma_f, was probed on the 45 seen designs and reads harm on hits by the rule agreed beforehand
 (noisy designs: 147 against 172 of 208 descents; the others: 421 against 488 of 512; at a
 tolerance of 0.05, 165 against 176 and 460 against 503), although it takes fewer steps (median
@@ -10,8 +25,7 @@ large absolute noise, which a box on the ratio admits and today's box does not. 
 search today's coordinates, with the start rule and the working box (-9, -3). Also found: the
 0.01 hit tolerance sits inside the NLL's rounding noise on 8 of 45 designs (the saved reference
 is the lowest of thousands of evaluations); hits are counted at 0.05 as well from now on, and
-the earlier readings hold at both. **Next, in a fresh session**: the candidates' test design;
-the plan is in the study README, `/root/Research/jetgp_optimizer/README.md`, "Next session".
+the earlier readings hold at both.
 Sixth session: **form (c) left the optimizer study and the second reshape closed** with the
 start rule and the working box (-9, -3); a fitted noise per row type is a parked item of its
 own. Also that session, for
@@ -407,6 +421,29 @@ things stand now.
   tuned on the dev designs. Kept, unscheduled (Sammie likes both): the closed form under a cap on
   the absolute noise, and the closed form used only to set each start's sigma_f (Wren's,
   untested).
+- (12-17, eighth session) **The choosing set of the candidates' test has two parts** (Sammie
+  and Wren; study README, "The candidates' test design"): the 45 seen designs, for cost and
+  for harm, and a hard part to be built. The 45 cannot rank candidates on robustness: with
+  the noise started at -3.5 every one of 64 saved L-BFGS-B descents hits at 0.05 on 25 of
+  them, 80% or more on 18, and fewer on 2.
+- (12-17, eighth session) **The hard part: five kinds and an entry rule.** Many
+  hyperparameters with few points (8 and 10 inputs); two likelihood modes (camel with mixed
+  derivative sets); the noisy SDEGP kind; RQ's alpha kind; SineExp on a periodic function,
+  scored against the best point any candidate finds and reported apart. A design is hard
+  when fewer than half of 64 such descents reach its reference at 0.05 and the two halves
+  of the reference's starts agree, read from a pre-check. Stated with it: choosing dev cases
+  where L-BFGS-B misses tilts the dev race against candidate A; the guard is a held-out set
+  taken as built (open).
+- (12-17, eighth session) **The local engine was probed as a second axis and the axis is
+  closed: L-BFGS-B stays** (Sammie's question on Rprop and Adam; then Wren's idea, which
+  Sammie asked for and took up: "I'd rather do this right than fast"). Three probes, the
+  design and the rule agreed before each run (the third reshape's rule): Rprop, the
+  average-information step, and that step with a secant correction and two controls. None
+  enters. Adam was left out (exact gradients, 4 to 15 hyperparameters). No compiled
+  optimizer: one Rprop update in numpy takes 11 microseconds, the smallest likelihood call
+  on record 0.7 ms. Carried into candidate A's settings, to be tested: a stopping rule
+  re-scored from traces and an Rprop finish. Kept, unscheduled: the average-information
+  step as a component.
 
 ## Open (in this order)
 
@@ -498,9 +535,48 @@ things stand now.
 4. **DEGP prediction without the n x n differences** (`/root/Research/jetgp_sdegp_predict_scaling/`).
 5. **A better optimizer: its own study, designed 12-17** (design record:
    `/root/Research/jetgp_optimizer/README.md`). **Next, in a fresh session** (section "Next
-   session" there): the candidates' test design (the cases that choose and the cases held
-   out, the reference search, the spread, the readings written before any run); stage 1 is
-   closed. The floor -9 waits for the study's end (decisions, 12-17).
+   session" there): for candidate A's settings, a stopping rule re-scored from traces and an
+   Rprop finish from where L-BFGS-B stops; then the rest of the candidates' test design
+   (the held-out set, the reference search and the tolerance, budgets and spread, the
+   readings written before any run) and the hard part's pre-check; stage 1 is closed and so
+   is the engine axis. The floor -9 waits for the study's end (decisions, 12-17).
+   Eighth session, 12-17 (same README: "Rprop as the local descent: a dev probe", "The
+   average-information step: a dev probe", "The candidates' test design"; folders
+   `rprop_probe/`, `ai_probe/`, `candidates_design/`). All on seen designs: dev readings.
+   **Rprop** (iRprop+ with the analytic gradient, textbook settings, a largest step of one
+   decade; the 45 designs that are not SineExp, 16 saved starts each with the noise at
+   -3.5, against the saved L-BFGS-B descents): hits of 720, 677 against 660 at 0.01 and 677
+   against 679 at 0.05; steps per design 1.74 times the baseline's on the 13 noisy designs
+   and 1.92 on the others (harm by the rule). By kernel: SE 0.85 of the steps, RQ 3.11,
+   Matern 3.38. It has no end between 0.01 and 0.05 of a reference (L-BFGS-B: 19), hits 48
+   of 48 on `degp_rq_branin_n6` (L-BFGS-B 34), and hits 26 of L-BFGS-B's 41 misses while
+   missing 28 of its 679 hits. **The average-information step** (Wren's idea: with
+   alpha = K^-1 y and w_j = K_j alpha, A_ij = 1/2 w_i' K^-1 w_j is the average of the NLL's
+   Hessian and its expectation, less a term with zero expectation; AI-REML's matrix, from
+   memory and unread; DEGP's three seen cases, nine designs, 144 descents). Against a
+   finite-difference Hessian at the reference optima A is within 0.78 to 1.61 on Matern,
+   0.14 to 1.50 on SE at order 2 and 0.006 to 4.07 on RQ (too stiff along one valley by 40
+   to 160 times); the Fisher information is worse at every optimum. A trust-region Newton
+   descent with it: hits 81 and 100 of 144 at 0.01 and 0.05 against 122 and 133 (harm), at
+   0.46 of the cost; on Matern 48 of 48, within 0.01 after a median of 11 calls against 40.
+   **With a secant correction** (a sized rank-one update on top of A): 92 and 117 (harm
+   again), cost 0.48; RQ 22 of 48 at 0.05, was 8, the baseline 40. Controls in the same
+   loop without A (rank-one and BFGS updates): 101 and 108 of 144 at 0.05, so the loop
+   itself loses hits (70 descents of its five arms end more than 20 units above the
+   reference, 50 of them with the trust radius below 1e-5; L-BFGS-B and Rprop: none). What
+   A contributes in that loop: 26 calls until within 0.05 against 49, about what A is
+   estimated to cost (1.6 to 2.5 gradient calls per step, if each K_j is assembled at the
+   price of K: the shipped gradient assembles K_j only on its slow path). **The traces**
+   (the lowest NLL after every call): L-BFGS-B is within 0.05 after a median of 39 calls
+   and spends 110 more before it stops (the reference search's settings); Rprop needs 125.
+   **Placed starts** (Wren's second idea, a re-score): a start's sigma_f or lengths do not
+   predict a hit (hit rates by tercile 0.81, 0.79, 0.78 and 0.79, 0.82, 0.81). **Starts from
+   the data's derivative spreads** (Sammie's question; a first check on the 15 seen designs
+   with full gradients, no likelihood runs): the inverse lengths from
+   rms(d_jj f) / (sqrt(3) rms(d_j f)) are within a median of 0.31 decades of the optimum's
+   at order 2 (12 of 21 within half a decade); from rms(d_j f) / std(f) they are no better
+   than a uniform draw in the box (0.94 against 0.87), too short on 39 of 45. Not covered:
+   every model kind but DEGP for the average-information step; SineExp; one setting each.
    Seventh session, 12-17 (same README, "Stage 1, third reshape: sigma_f in closed form";
    `third_reshape_probe/`): **the third reshape, probed and dropped.** With the noise as a
    ratio to sigma_f the NLL has one minimum in sigma_f (the concentrated likelihood of the
@@ -711,7 +787,12 @@ things stand now.
   20 calls does it); the docstring of `hyperparameter_optimizers.lbfgs` promises the
   strategies 'exclusion', 'adaptive' and 'clustering' and a default 'adaptive': only 'lhs'
   (the default) and 'sobol' exist, and any other name silently gives unseeded uniform
-  random starts (read 12-17; the optimizer study may replace the function).
+  random starts (read 12-17; the optimizer study may replace the function); `rprop` and
+  `adam` never get the analytic gradient (only `lbfgs`, `jade` and `pso` receive
+  `nll_and_grad`): they take forward differences with h = 1e-7, their starts are unseeded
+  uniform draws, and Adam's default step of 0.001 over 1000 iterations moves a coordinate
+  by about one decade (read 12-17, not run; the optimizer study's reference pass covers
+  them).
 - **Housekeeping**: auto-compile should use the env's `cmake` and clean up after a failure;
   `utils.py` docstring underlines one dash short; reorganize `tests/`; untrack
   `docs/source/coverage/` and stale `jupyter_execute/` files (the build also leaves new untracked
