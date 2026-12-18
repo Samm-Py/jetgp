@@ -570,7 +570,12 @@ things stand now.
    (the lowest NLL after every call): L-BFGS-B is within 0.05 after a median of 39 calls
    and spends 110 more before it stops (the reference search's settings); Rprop needs 125.
    **Placed starts** (Wren's second idea, a re-score): a start's sigma_f or lengths do not
-   predict a hit (hit rates by tercile 0.81, 0.79, 0.78 and 0.79, 0.82, 0.81). Not covered:
+   predict a hit (hit rates by tercile 0.81, 0.79, 0.78 and 0.79, 0.82, 0.81). **Starts from
+   the data's derivative spreads** (Sammie's question; a first check on the 15 seen designs
+   with full gradients, no likelihood runs): the inverse lengths from
+   rms(d_jj f) / (sqrt(3) rms(d_j f)) are within a median of 0.31 decades of the optimum's
+   at order 2 (12 of 21 within half a decade); from rms(d_j f) / std(f) they are no better
+   than a uniform draw in the box (0.94 against 0.87), too short on 39 of 45. Not covered:
    every model kind but DEGP for the average-information step; SineExp; one setting each.
    Seventh session, 12-17 (same README, "Stage 1, third reshape: sigma_f in closed form";
    `third_reshape_probe/`): **the third reshape, probed and dropped.** With the noise as a
