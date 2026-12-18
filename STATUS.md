@@ -1,6 +1,31 @@
 # JetGP status
 
-Last updated 2026-12-17, eighth session (**the optimizer study's local engine was probed and
+Last updated 2026-12-18, tenth session (**"What Wren would cook" is walked and candidate A's
+stopping rule is decided**, Open item 5: item 3, no statistical NLL tolerance, the test error
+is a reading of its own (within 0.05 of an optimum it is the same to half a percent on 13 of
+14 atlas designs; within 2 units it moves by 0.88 to 1.44 times; within 30 the NLL gap ranks
+it poorly); item 4, at a retrain the previous optimum with its noise reset to -3.5 is
+candidate A's first start and the cold starts stay (195 retrain steps: 184 hits against an
+expected 182.4 for one cold descent, 15 calls to arrive against 38); item 6 stays parked
+with the kernel bounds study; the stopping rule: a two-stage search, every descent stopped
+when the NLL fell by less than 0.01 over three iterations and only the lowest stop finished,
+at 0.41 of the baseline's calls for 10 starts on the 45 seen designs, confirmed by a control
+run. All dev readings. **Next, in a fresh session**: the two finishes, the informed first
+start, then the rest of the test design; the plan is in the study README,
+`/root/Research/jetgp_optimizer/README.md`, "Next session".
+Ninth session, 12-18: **three of the six directions of "What Wren would cook" are
+decided**: the exact inner solve of sigma_f and sigma_n at a fixed kernel shape
+is a tool and a finish, not a search of its own (its eigenvalue form is off by up to 16 NLL
+units on SE at order 2; by repeated Cholesky it costs 3 to 8 gradient calls; run once at the
+end of each saved descent it turns 486 hits of 576 into 520 at 0.01 and 532 into 542 at 0.05,
+on DEGP's nine seen designs); an atlas of eleven 2-D maps of the profiled NLL (DEGP, SE and
+Matern, with the ends of 16 descents each) shows one basin for SE at order 1 and for Matern,
+and two for Branin with SE at order 2, which are gone when the 20 identical rows of Branin's
+second derivative in input 2 are left out; the data's own estimate of the lengths lands about
+half a decade from the best shape and becomes one informed first start for candidate A; a
+cloud of starts around it (Sammie's idea) gave no gain in two dimensions and waits for the 8-
+and 10-input cases. All dev readings.
+12-17, eighth session: **the optimizer study's local engine was probed and
 stays L-BFGS-B, and the candidates' test design is half done**, Open item 5: three engines were
 run from the saved starts against the saved L-BFGS-B descents, each read by a rule agreed
 beforehand, and none enters. Rprop, on the 45 seen designs: as many hits (677 against 679 of
@@ -11,10 +36,7 @@ at 0.46 of the cost; it arrives in 10 calls against 36 where the matrix matches 
 correction: 117 of 144; two controls show that the trust-region loop itself is weaker than
 L-BFGS-B. The traces: L-BFGS-B is within 0.05 of the reference after a median of 39 calls and
 stops after 150. Decided for the test design: the choosing set is the 45 seen designs, for
-cost and harm, and a hard part of five kinds with an entry rule. **Next, in a fresh
-session**: a stopping rule and an Rprop finish for candidate A, then the rest of the test
-design; the plan is in the study README, `/root/Research/jetgp_optimizer/README.md`, "Next
-session".
+cost and harm, and a hard part of five kinds with an entry rule.
 Seventh session: **the third reshape is dropped and stage 1 of the
 optimizer study is closed**: sigma_f in closed form, with the noise as a ratio to
 sigma_f, was probed on the 45 seen designs and reads harm on hits by the rule agreed beforehand
@@ -444,6 +466,47 @@ things stand now.
   on record 0.7 ms. Carried into candidate A's settings, to be tested: a stopping rule
   re-scored from traces and an Rprop finish. Kept, unscheduled: the average-information
   step as a component.
+- (12-18) **"What Wren would cook", item 1: the exact inner solve joins in a smaller form**
+  (Sammie and Wren; study README, "The exact inner solve: a first check" and "The inner
+  solve as a finish"): sigma_f and sigma_n solved at a fixed kernel shape by repeated
+  Cholesky factorizations, as the tool of the atlas and as a finish for candidate A, run
+  once at each descent's end and tested beside the Rprop finish on the same saved ends
+  (hits gained per call added). Dropped: its eigenvalue form (not accurate enough in double
+  precision) and the full-descent probe agreed that morning (a step would cost 4 to 9
+  gradient calls; it does not merge basins; the start rule already puts the noise where
+  the solve would at a start).
+- (12-18) **Item 5: an atlas of maps of the profiled NLL, with the ends of 16 descents on
+  each; round 1 is drawn** (eleven maps, and three more without Branin's constant rows).
+  **Round 2 (RQ's alpha, SineExp's periods) is parked with the kernel bounds study.**
+  Sammie: in practice SE or Matern will be used; RQ and SineExp stay in the back of our
+  minds, and the code stays robust there.
+- (12-18) **Item 2: one informed first start for candidate A**: the lengths from the
+  gradient-difference estimate, sigma_f from the inner solve (at that start only: as a rule
+  for every start it costs hits), the noise read in two arms (from the solve, and at
+  -3.5); then Sobol starts. No fitted variogram. Tested in the candidates' race.
+- (12-18) **A cloud of starts around the informed start (Sammie's idea) is kept as an arm
+  for the 8- and 10-input cases of the hard part**; in two dimensions it gave no gain, and
+  candidate A's starts stay uniform after the first.
+- (12-18, tenth session) **Item 3: no statistical NLL tolerance; the test error is a
+  reading of its own in the candidates' race** (Sammie and Wren; study README, "What an NLL
+  gap costs in test error"). Hits stay counted at 0.01 and 0.05; each search's end is also
+  read by its test error against the reference optimum's, the level to be set with the
+  test design's other readings.
+- (12-18, tenth session) **Item 4 joins in a small form: at a retrain, the previous optimum
+  with its noise set to -3.5 is candidate A's first start, and the cold starts stay**
+  ("Carrying the search between retrains"). Not adopted: one or two descents in place of
+  ten. Tested in the race on a real loop. Open: whether the carried start replaces the
+  informed first start at a retrain or stands beside it.
+- (12-18, tenth session) **Item 6, a penalty in place of a box, stays parked with the
+  kernel bounds study** (Open item 8); nothing was run for it. With this the list is walked.
+- (12-18, tenth session) **Candidate A's stopping rule: a descent stops when the NLL fell
+  by less than 0.01 over its last three iterations, and the search finishes only its lowest
+  stop** ("Candidate A's stopping rule: design" and "results"). The readings were agreed
+  before the run (reading B, per search, chooses; reading A, per descent, is reported).
+  The choice written before the run picked the one-iteration rule (0.33 of the calls
+  against 0.41); Sammie and Wren took the three-iteration rule after seeing that the
+  other stops on plateaus (one design: 24% of its 10-start searches end 6.14 above). A
+  choice made on dev results, stated as one; its held-out test comes with the candidates'.
 
 ## Open (in this order)
 
@@ -535,11 +598,82 @@ things stand now.
 4. **DEGP prediction without the n x n differences** (`/root/Research/jetgp_sdegp_predict_scaling/`).
 5. **A better optimizer: its own study, designed 12-17** (design record:
    `/root/Research/jetgp_optimizer/README.md`). **Next, in a fresh session** (section "Next
-   session" there): for candidate A's settings, a stopping rule re-scored from traces and an
-   Rprop finish from where L-BFGS-B stops; then the rest of the candidates' test design
-   (the held-out set, the reference search and the tolerance, budgets and spread, the
-   readings written before any run) and the hard part's pre-check; stage 1 is closed and so
-   is the engine axis. The floor -9 waits for the study's end (decisions, 12-17).
+   session" there): the rest of candidate A's settings (the Rprop finish and the
+   inner-solve finish, which now have a place in the two-stage search; the informed first
+   start; the carried first start at a retrain, on a real loop; the number of
+   starts; the cloud of starts on the many-input cases); then the rest of the candidates'
+   test design (the held-out set, the reference search and the tolerance, budgets and
+   spread, the readings written before any run) and the hard part's pre-check, with a
+   proposal for a sixth hard kind (a function that is a low-degree polynomial in one
+   input, with SE at order 2: not decided). Stage 1 is closed and so is the engine axis.
+   The floor -9 waits for the study's end (decisions, 12-17).
+   Tenth session, 12-18 (same README: "What an NLL gap costs in test error", "Carrying the
+   search between retrains", "Candidate A's stopping rule: design" and "results"; folders
+   `nll_gap_vs_test_error/`, `carry_search/`, `stopping_rule/`). All dev readings.
+   **Item 3** (the 14 atlas designs, DEGP, 2-D; 476 saved ends and 2322 map pixels; the
+   test NRMSE over the lowest end's): within 0.05 of the best NLL 0.997 to 1.005 on 13
+   designs (0.96 to 1.03 on one); 0.05 to 0.5 units up, 0.95 to 1.09 (38 pixels); 0.5 to
+   2, 0.88 to 1.44; 2 to 30, 0.27 to 4.32, with a rank correlation between gap and error
+   below 0.3 on 6 of 14 designs; ends 30 to 500 up, 1.15 to 37; above 500, 36 to 970,000.
+   On every design a shape within 30 units predicts better than the optimum (0.27 to 0.99
+   of its error; not examined). **Item 4** (the eleven atlas designs grown one Sobol point
+   at a time from 5 points: 195 retrain steps, 4076 descents): one descent from the
+   previous optimum with its noise reset hits on 184 steps (one cold descent: 182.4
+   expected; the best of ten: 194.8) and arrives in a median of 15 calls against 38;
+   carried as it is, 175, and 12 descents end where they start (0 of 390 with the reset);
+   the lengths move by a median of 0.03 decades per added point; its 11 misses sit where
+   cold starts miss too (their hit rate there: 0.55). Not a real loop (Sobol order, the
+   normalization rebuilt at every size). **The stopping rule** (the baseline's 720 descents
+   traced on the 45 seen designs, all model kinds; four rule families re-scored offline;
+   two control runs): the two-stage search with "less than 0.01 over three iterations"
+   costs 0.41 of the baseline's calls at 10 starts and 0.40 at 16 (control: 45 of 45
+   designs hit, the finished end within 0.01 of the full descent's on 45 of 45); with
+   "over one iteration" 0.33 and 0.30, but on one SDEGP design 24% of the 10-start
+   searches end 6.14 above (a plateau stop). Used alone, the cheapest rule without harm
+   is the projected gradient below 0.1, at 0.55 of the calls; the predicted decrease of
+   the quasi-Newton model (the list's rule) reads harm at every threshold. On a descent's
+   path the test error is 0.99 to 1.02 of the reference's once within 0.05 (5th to 95th
+   percentile; worst 1.11), 0.95 to 1.12 within 0.5 and 0.91 to 1.27 within 2. The
+   baseline's first L-BFGS-B run ends with an abnormal line search on 263 of 720 descents;
+   after such an end scipy's `res.fun` is not the NLL at `res.x` (Smaller items, API).
+   Ninth session, 12-18 (same README: "The exact inner solve: a first check", "The atlas,
+   round 1" with its subsections; folder `exact_inner_solve/`). All on seen or new dev
+   designs, DEGP only: dev readings. **The inner solve**: for a fixed kernel shape
+   K = sigma_f^2 K1 + sigma_n^2 I (to 3e-16 per entry, 9 of 9 designs). The NLL from one
+   eigendecomposition of K1 is within 6e-8 of the shipped one on Matern and 0.0071 on RQ,
+   and up to 16 units off on SE at order 2, where it picks a wrong inner optimum on one
+   design; a Jacobi SVD of the Cholesky factor repairs that at 14 to 20 gradient calls.
+   By repeated Cholesky (a scan of the ratio sigma_n / sigma_f and a Brent search; sigma_f
+   in closed form) the solve is within 0.013 of the reference on 9 of 9 designs and takes
+   31 to 59 factorizations, 3 to 8 gradient calls (the guess had been 20). At the shapes of
+   144 random starts it puts the noise at the top of the box at 92 and at the floor at 2:
+   the start rule seen from the inside. **As a finish** (576 saved ends, DEGP's nine seen
+   designs): hits 486 to 520 at 0.01 and 532 to 542 at 0.05; nothing to gain on Matern.
+   **The atlas** (new designs, 20 or 30 points, 121 x 121 shapes, about a minute and a half
+   each; 16 L-BFGS-B descents under the start rule, and 16 with the noise as drawn): SE at
+   order 1 (Branin, two-scale, camel): one basin, 16 of 16 hits; Matern (camel at order 1,
+   Branin and two-scale at order 2): one basin, 15 to 16 hits, the noise worth less than
+   0.01 at 90% to 100% of the shapes; SE at order 2: two-scale one basin (16), cone a best
+   optimum with the noise on its upper bound (13; 4 as drawn), Branin two basins 2.2 to 5.6
+   units apart on 3 of 3 designs (9, 8 and 12 hits), which the inner solve does not merge.
+   **Why Branin splits**: it is a quadratic in input 2, so its second derivative there is
+   2.0 at all 20 points; without those 20 rows the second basin is gone (16, 16 and 16
+   hits). The two basins predict equally well (test NRMSE 1e-5 to 2e-6, the clean one 7%
+   to 12% better). Why identical rows make two basins is not established. **The start
+   rule, paired**: over the seven order-2 designs 32 starts hit only under the rule and 10
+   only as drawn (of 112); on the held-out run's saved descents 601 and 33 (of 2880).
+   **Starts from the data**: the gradient-difference estimate of the lengths is a median
+   of 0.49 decades from the best shape (observed second derivatives: 0.36), in the better
+   tenth of the box; one descent from it hits on 11 of 11 designs with sigma_f and the
+   noise solved at the start, in 113 calls against 143. **A cloud of starts around it**
+   (Sammie's idea; 176 descents per arm): 145 hits against 153 for uniform starts at a
+   spread of half a decade, 148 at one decade; equal where there is one basin (126 against
+   124 of 128), fewer where there are two (19 against 29 of 48). sigma_f from the inner
+   solve at every start costs hits (142 against 153; cone 6 against 13). **A caveat on the
+   day's timings**: the machine's load was checked once and another session was working
+   on it; the ratios are within one process, the milliseconds are to be measured again.
+   Not covered: the other model kinds (the solve's matrix capture is DEGP's), more than
+   two inputs, RQ and SineExp maps, any held-out design.
    Eighth session, 12-17 (same README: "Rprop as the local descent: a dev probe", "The
    average-information step: a dev probe", "The candidates' test design"; folders
    `rprop_probe/`, `ai_probe/`, `candidates_design/`). All on seen designs: dev readings.
@@ -738,6 +872,14 @@ things stand now.
    sigma_n 10^-0.4 to 10^-0.1, 97 to 136 units worse, which today's bound keeps out. SineExp's
    best optimum was reproduced by no search there (0 of 15 designs; on 7 the best point
    found is not the lowest of its own noise sweep): it needs a search of its own (12-17).
+   Parked here from the optimizer study, 12-18: maps of the profiled NLL for RQ's alpha
+   and SineExp's periods (the atlas's round 2: another figure format, those kernels have
+   three and four shape hyperparameters), SineExp's periods estimated from the data, and a
+   penalty in place of a box (item 6 of "What Wren would cook", which Sammie liked: weak
+   priors on the shape; it changes the model, so it needs held-out test error). 12-18,
+   tenth session: it stays here; a caution from item 3: within a few NLL units of an
+   optimum the test error moves by tens of percent in both directions, so a penalty that
+   moves an optimum can help or hurt.
 
 ## Waiting on someone
 
@@ -792,7 +934,12 @@ things stand now.
   `nll_and_grad`): they take forward differences with h = 1e-7, their starts are unseeded
   uniform draws, and Adam's default step of 0.001 over 1000 iterations moves a coordinate
   by about one decade (read 12-17, not run; the optimizer study's reference pass covers
-  them).
+  them); after an abnormal line-search end scipy's L-BFGS-B returns a `res.fun` that is not
+  the NLL at `res.x` (362 of 776 such runs in the optimizer study's traced baseline, 12-18,
+  by up to 0.011; scipy 1.13.1), and `hyperparameter_optimizers/lbfgs.py` compares its
+  restarts by that value (`res.fun < best_val`), as PSO's refinement takes it for the
+  swarm's best value (read 12-18; no hit changed in the study's baseline; a fix would
+  evaluate at `res.x` or keep the best point evaluated).
 - **Housekeeping**: auto-compile should use the env's `cmake` and clean up after a failure;
   `utils.py` docstring underlines one dash short; reorganize `tests/`; untrack
   `docs/source/coverage/` and stale `jupyter_execute/` files (the build also leaves new untracked
@@ -827,6 +974,9 @@ things stand now.
   shared vs per-submodel beta (WDEGP, SDEGP), interplay with `normalize=True`. Cheap first check:
   does a quadratic basis remove Branin's sigma_f inflation? (12-15: camel_mixed inflates further,
   to 10^3.3-10^4.2, and is the one case where the nugget's floor is reached: a second test case.)
+  12-18, a third: Branin with SE at order 2 has two likelihood basins because its second
+  derivative in input 2 is the same number at every point (optimizer study README, "Why
+  Branin splits at order 2"); a quadratic mean would carry those rows. Does the split go?
 - **HYPAD spread vs density** (the removed page's question, with a fair budget), as a study.
 - **Ray placement decoupled from derivative entries** (GDDEGP API; #55 refuses such input for now).
 - **Forsythe's conjecture resolved** (relevant if prediction moves to an iterative solver).
