@@ -1,6 +1,24 @@
 # JetGP status
 
-Last updated 2026-12-18, twelfth session (**the informed starts are settled for the race**,
+Last updated 2026-12-18, thirteenth session (**the race's test design is complete and the hard
+part is built and pre-checked**, Open item 5; design record `/root/Research/jetgp_optimizer/README.md`,
+"Decided" and "The hard part's pre-check: results"). Decided with Sammie, one at a time: the
+held-out set (new functions, a typical and a hard part, the hard part taken as built, functions
+assigned by a seeded draw from a list written first; Sammie: "love the coin flip idea"); the
+reference search (stage 1's recipe in the working box, frozen before the race, doubling as the
+pre-check; hits at 0.01 and 0.05); budgets of 2000 and 500 value-call equivalents (about today's
+cost of either shipped optimizer, and a small budget), every call counted, screens included
+(Sammie's question about the 2048 screen points caught that A's screen was missing); 10 seeds;
+the readings (test error costs above 1.10); the rule (the bar is today's L-BFGS; harm at one in
+twenty; the most hard-part hits, then the fewest calls, then the simplest); the held-out claim
+(written before the run; a hard-case claim needs 8 hard held-out designs from 3 functions); a
+sixth hard kind (a polynomial in one input at order 2). **The pre-check** (11 dev cases, 33
+designs, 5 minutes): only 2 of 30 designs meet the entry rule (SineExp apart), so a 10-start
+search almost never misses at these sizes (at most about 4% on the worst design) and the dev
+hard part is read as built, with the entry rule's cut beside it. **Next, in a fresh session**:
+the harness, the arms decision, candidates A, B and C, a smoke, then the dev race; the plan is
+in the study README, "Next session", step 0.
+Twelfth session, 12-18 (**the informed starts are settled for the race**,
 Open item 5; all re-scores and synthetic checks, no descents. The data's estimate of the
 lengths is a local quadratic fit to every observation, one form for every model kind (equal to
 the earlier gradient-difference form where both apply, 0.29 against 0.30 decades from the
@@ -649,15 +667,18 @@ things stand now.
 4. **DEGP prediction without the n x n differences** (`/root/Research/jetgp_sdegp_predict_scaling/`).
 5. **A better optimizer: its own study, designed 12-17** (design record:
    `/root/Research/jetgp_optimizer/README.md`). **Next, in a fresh session** (section "Next
-   session" there): the rest of candidate A's settings (the carried first start at a
-   retrain, on a real loop that follows Sammie's description of the active-learning loop;
-   the number of starts; the cloud of starts on the many-input cases; the inner solve in
-   the library, with its price measured; the informed starts are settled, twelfth
-   session); then the rest of the candidates'
-   test design (the held-out set, the reference search and the tolerance, budgets and
-   spread, the readings written before any run) and the hard part's pre-check, with a
-   proposal for a sixth hard kind (a function that is a low-degree polynomial in one
-   input, with SE at order 2: not decided). Stage 1 is closed and so is the engine axis.
+   session" there, step 0): the race's harness (calls charged at each case's gradient price,
+   measured on a quiet machine; the caps; arrival traces), the arms decision (A with or
+   without its value screen), candidate A from its pieces, B and C, a smoke, then the dev
+   race (the 45 seen designs and the 30 hard designs, 5 arms, 2 levels, 10 seeds). Still
+   open in candidate A's settings: the carried first start at a retrain, on a real loop that
+   follows Sammie's description of the active-learning loop (its design agreed when built);
+   the cloud of starts on the many-input cases; the inner solve in the library, with its
+   price measured. The number of starts is set by the budgets (10 and 3). The test design is
+   complete (thirteenth session: held-out set, reference, budgets, spread, readings, rule,
+   held-out claim, the sixth kind, the function list and its draw) and the hard part is
+   built and pre-checked (`hard_part/`; 2 of 30 designs meet the entry rule, so the dev
+   hard part is read as built). Stage 1 is closed and so is the engine axis.
    The floor -9 waits for the study's end (decisions, 12-17). On the hard part the Rprop
    finish is tested in stage 2's place and after it, with a first step and a cap that are
    not chosen on the hard designs. **The study's last step (decided 12-18, Sammie's idea)**:
