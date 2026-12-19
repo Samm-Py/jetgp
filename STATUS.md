@@ -1,6 +1,22 @@
 # JetGP status
 
-Last updated 2026-12-18, eleventh session (**stage 2 of candidate A is the inner solve, and
+Last updated 2026-12-18, twelfth session (**the informed starts are settled for the race**,
+Open item 5; all re-scores and synthetic checks, no descents. The data's estimate of the
+lengths is a local quadratic fit to every observation, one form for every model kind (equal to
+the earlier gradient-difference form where both apply, 0.29 against 0.30 decades from the
+optimum on the 45 seen designs; as close with 2 rays in 4 inputs as with the full gradient).
+**Sammie's idea**: candidate A gets two informed starts, estimate 2 and the shared scale,
+screened by the search; the second gives way to a Sobol start when the two lie within t
+decades (t read in the race). RQ's informed starts carry log10 alpha = 1; SineExp has none
+until the kernel bounds study. On GP draws with known lengths the starts hold up to 10 inputs
+on active inputs (0.15 to 0.31 decades against 0.75 for a uniform draw) but lose nearly
+inactive ones to leakage in the curvature fit; **candidate E**, inputs whose measured slope is
+far below the fit's go to the box's long end, passed the rule agreed before its test (200 new
+functions, 63 real designs) where axis slopes are measured, with 0.8% of active inputs
+flagged wrongly; rays keep the limit. Sammie's description of the active-learning loop is on
+record for the race's loop case. **Next, in a fresh session**: the rest of the test design;
+the plan is in the study README, `/root/Research/jetgp_optimizer/README.md`, "Next session".
+Eleventh session, 12-18: **stage 2 of candidate A is the inner solve, and
 an Rprop finish from a stop beats L-BFGS-B's own continuation**, Open item 5: a re-score
 first showed that a finish after stage 2 has nothing to gain on the 45 seen designs (searches
 of 10 starts miss in 0.28% of the cases, all on one plateau design), so the two finishes
@@ -633,10 +649,11 @@ things stand now.
 4. **DEGP prediction without the n x n differences** (`/root/Research/jetgp_sdegp_predict_scaling/`).
 5. **A better optimizer: its own study, designed 12-17** (design record:
    `/root/Research/jetgp_optimizer/README.md`). **Next, in a fresh session** (section "Next
-   session" there): the rest of candidate A's settings (the informed first
-   start; the carried first start at a retrain, on a real loop; the number of
-   starts; the cloud of starts on the many-input cases; the inner solve in the library,
-   with its price measured); then the rest of the candidates'
+   session" there): the rest of candidate A's settings (the carried first start at a
+   retrain, on a real loop that follows Sammie's description of the active-learning loop;
+   the number of starts; the cloud of starts on the many-input cases; the inner solve in
+   the library, with its price measured; the informed starts are settled, twelfth
+   session); then the rest of the candidates'
    test design (the held-out set, the reference search and the tolerance, budgets and
    spread, the readings written before any run) and the hard part's pre-check, with a
    proposal for a sixth hard kind (a function that is a low-degree polynomial in one
