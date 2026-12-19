@@ -14,13 +14,15 @@ records, not here. The to-do list lives here and in the study READMEs, not in Gi
   since #101, 12-16; `EPS = 0` restores the old numbers); the failure flag `optimizer._failed`
   on every optimizer (#107, 12-17). Record: `/root/Research/jetgp_noise_floor/README.md`.
 - **Docs**: published 12-17 through #105 (gh-pages `9a1cb99`); nothing pending.
-- **Active work**: the optimizer study (Open item 5). Its race's test design is complete and
-  the hard part is built and pre-checked (12-18).
+- **Active work**: the optimizer study (Open item 5). Its race's test design is complete, both
+  reference sets are frozen, the race's harness is built and checked, and its six arms are
+  decided (12-19).
 
 ## Next
 
-The optimizer study, step 0 of "Next session" in `/root/Research/jetgp_optimizer/README.md`:
-the race's harness, the arms decision, candidates A, B and C, a smoke, then the dev race.
+The optimizer study, "Next session" in `/root/Research/jetgp_optimizer/README.md`: step 2, the
+gradient prices per case (a quiet machine), then step 4, candidates A, B and C and today's PSO
+through the harness (`race/`), a smoke, then the dev race.
 
 ## Open (in this order)
 
@@ -47,7 +49,9 @@ the race's harness, the arms decision, candidates A, B and C, a smoke, then the 
    and dated sections hold the history). Stage 1 and the engine axis are closed. Candidate A
    is chosen piece by piece: informed starts, a two-stage search with its stopping rule, the
    inner solve at the lowest stop, and an Rprop finish tried on the hard part. The race's test
-   design is complete and the hard part is pre-checked. Next: "Next session", step 0 (above).
+   design is complete; 12-19: the seen designs' references rebuilt by the race's recipe, the
+   harness built and checked (`race/`), six arms decided (today's L-BFGS seeded from the race
+   seed, a start-rule arm, A without a value screen). Next: step 2 (above).
    Still open in A's settings: the carried first start at a retrain (on a real loop that
    follows Sammie's description of the active-learning loop), the cloud of starts on the
    many-input cases, the inner solve's price in the library. The noise floor -9 waits for the
