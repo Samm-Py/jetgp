@@ -15,14 +15,21 @@ records, not here. The to-do list lives here and in the study READMEs, not in Gi
   on every optimizer (#107, 12-17). Record: `/root/Research/jetgp_noise_floor/README.md`.
 - **Docs**: published 12-17 through #105 (gh-pages `9a1cb99`); nothing pending.
 - **Active work**: the optimizer study (Open item 5). Its race's test design is complete, both
-  reference sets are frozen, the race's harness is built and checked, and its six arms are
-  decided (12-19).
+  reference sets are frozen, the harness is built and checked, the six arms are decided, the
+  gradient prices are measured (12-19), the baselines (today's L-BFGS and PSO) have run uncapped
+  on the dev designs, and candidate A's outline is decided (12-19, second session).
+- **Found 12-19 (for the library)**: today's PSO, the default optimizer of all five models,
+  ends within 0.05 of the best NLL in 62% (seen) and 56% (hard) of the dev searches at its own
+  settings (20 x 100), against 97% and 96% for 10-start L-BFGS. Main cause: it keeps a
+  refinement only if L-BFGS-B reports success, and 2,714 of its 2,922 rejected refinements end
+  in the line search's abnormal stop. The race decides what replaces it; record: the study
+  README, "Today's PSO uncapped on the dev designs".
 
 ## Next
 
-The optimizer study, "Next session" in `/root/Research/jetgp_optimizer/README.md`: step 2, the
-gradient prices per case (a quiet machine), then step 4, candidates A, B and C and today's PSO
-through the harness (`race/`), a smoke, then the dev race.
+The optimizer study, "Next session" in `/root/Research/jetgp_optimizer/README.md`: build
+candidate A from "Candidate A, assembled: outline" (its four settings decided 12-19), with its
+recording pass and a check of each piece on saved data; then B and C, the smoke, the dev race.
 
 ## Open (in this order)
 
@@ -51,7 +58,12 @@ through the harness (`race/`), a smoke, then the dev race.
    inner solve at the lowest stop, and an Rprop finish tried on the hard part. The race's test
    design is complete; 12-19: the seen designs' references rebuilt by the race's recipe, the
    harness built and checked (`race/`), six arms decided (today's L-BFGS seeded from the race
-   seed, a start-rule arm, A without a value screen). Next: step 2 (above).
+   seed, a start-rule arm, A without a value screen). 12-19, second session: prices measured
+   (`race/prices.json`, p_grad 2.17 to 5.28, replicated within 1% median); the baselines race
+   uncapped as shipped, their cost reported, the candidates under the caps (today's L-BFGS is
+   over the caps in 41% to 56% of searches); today's PSO built, checked against the library and
+   run; A's four open settings decided (variants from a separate recording pass, informed
+   starts' noise from the solve, t = 0.25, stage 2's price kept back). Next: build A (above).
    Still open in A's settings: the carried first start at a retrain (on a real loop that
    follows Sammie's description of the active-learning loop), the cloud of starts on the
    many-input cases, the inner solve's price in the library. The noise floor -9 waits for the
