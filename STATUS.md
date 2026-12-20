@@ -21,7 +21,12 @@ records, not here. The to-do list lives here and in the study READMEs, not in Gi
   session: A built and checked (0 of 66 checks failed; its pieces reproduce their studies bit for
   bit), its recording pass run and its variants assembled exactly (61 of 61 real A searches
   reproduced; the variants are read in the dev race, not before); B's four open points decided and
-  B built and checked (0 of 44; with its repairs off it equals today's PSO bit for bit).
+  B built and checked (0 of 44; with its repairs off it equals today's PSO bit for bit). 12-19,
+  fourth session: C's sources read (Noel and Jannett 2004 and two later gradient swarms in full,
+  a 2023 survey, three more in part; none charges the gradient fairly or compares against
+  multistart quasi-Newton); C is now built by a **bake-off of ideas** (Sammie's call): the motion
+  rule first (Wren's Polyak swarm against Salajegheh's velocity-scaled gradient), then four add-ons
+  one at a time, kept by the race's rule; its design is complete.
 - **Found 12-19 (for the library)**: today's PSO, the default optimizer of all five models,
   ends within 0.05 of the best NLL in 62% (seen) and 56% (hard) of the dev searches at its own
   settings (20 x 100), against 97% and 96% for 10-start L-BFGS. Main cause: it keeps a
@@ -31,10 +36,11 @@ records, not here. The to-do list lives here and in the study READMEs, not in Gi
 
 ## Next
 
-The optimizer study, "Next session" in `/root/Research/jetgp_optimizer/README.md`: candidate C's
-design, one point at a time (its open points are listed there; Noel and Jannett 2004 is not in
-`papers/` yet: get it and read the update first), then build and check C as A and B were, the
-smoke (step 0.5), the dev race.
+The optimizer study, "Next session" in `/root/Research/jetgp_optimizer/README.md`: the motion
+rules' open points, one at a time (the Polyak swarm's (a) to (g), Salajegheh's form's (h)), then C's
+bake-off in its build order: the toy stage (mechanics only), both motion rules built and checked as
+A and B were, the harness smoke (step 0.5), the layer-1 pass with recording, the room, layer 2;
+then the race's smoke and the dev race.
 
 ## Open (in this order)
 
@@ -72,7 +78,11 @@ smoke (step 0.5), the dev race.
    built and checked, its recording pass and variants; the harness keeps the inner solve's shipped
    calls out of a search's best point (its probes leave the box); B decided (a 75% share for the
    swarm, a refinement's lowest point kept, the study's descent as the final search, today's early
-   stop kept) and built. Next: C (above).
+   stop kept) and built. 12-19, fourth session: C becomes a bake-off of ideas (layer 1: the
+   Polyak swarm or Salajegheh's form; layer 2: a swarm Hessian, a same-basin merge, gradients for
+   the top k, a basin-stability hand-off, each built only if its room clears the race's bands);
+   test bed: a toy stage, then the 78 dev designs with 10 seeds; the race's rule within C. Ideas 3
+   to 5 go to B and A in the deeper look at the winner (follow-up). Next: C (above).
    Still open in A's settings: the carried first start at a retrain (on a real loop that
    follows Sammie's description of the active-learning loop), the cloud of starts on the
    many-input cases, the inner solve's price in the library. The noise floor -9 waits for the
