@@ -87,8 +87,7 @@ def _record_paths(monkeypatch, force_sub_blocks=False):
     return paths
 
 
-MODELS = ["degp", "degp_sparse", "ddegp", "ddegp_sparse", "gddegp", "gddegp_sparse",
-          "wdegp", "wdegp_gddegp"]
+MODELS = ["degp", "ddegp", "gddegp", "wdegp", "wdegp_gddegp"]
 
 
 def test_rays_same_at_every_point():
@@ -115,7 +114,7 @@ def test_one_point_matches_sub_blocks(name, return_deriv, monkeypatch):
     np.testing.assert_allclose(var, var_s, rtol=1e-12, atol=1e-15 * np.max(np.abs(var_s)))
 
 
-@pytest.mark.parametrize("name", ["gddegp", "gddegp_sparse"])
+@pytest.mark.parametrize("name", ["gddegp"])
 def test_per_point_rays_keep_sub_blocks(name, monkeypatch):
     m, p, X, kw = _case(name, True, same_rays=False)
     paths = _record_paths(monkeypatch)

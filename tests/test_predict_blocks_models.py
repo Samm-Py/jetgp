@@ -1,4 +1,4 @@
-"""predict in blocks for sparse DEGP, DDEGP, sparse DDEGP, GDDEGP and sparse GDDEGP.
+"""predict in blocks for DDEGP and GDDEGP.
 
 Each model splits test points into blocks (utils.predict_in_blocks) and computes variances from
 the diagonal of the test covariance only: at one point, or in sub-blocks when GDDEGP's
@@ -6,7 +6,7 @@ per-point rays differ (test_constant_prior). Checked here: one point per block
 matches one block; each test point's variance matches predicting that point alone (which also
 checks that per-point rays in GDDEGP get their own prior variance); GDDEGP's diagonal variances
 match its full-covariance path; with cho_factor forced to fail, the LU fallback matches the
-Cholesky results (all six models, DEGP included). Models are well conditioned (signal std 1, noise std 0.1), so a
+Cholesky results (DEGP included). Models are well conditioned (signal std 1, noise std 0.1), so a
 mistake in the blocking shows as an O(1) error while rounding stays far below the tolerances.
 """
 import warnings
@@ -16,10 +16,7 @@ import pytest
 
 import jetgp.utils as utils
 from jetgp.full_ddegp.ddegp import ddegp
-from jetgp.full_ddegp_sparse.ddegp import ddegp as ddegp_sparse
-from jetgp.full_degp_sparse.degp import degp as degp_sparse
 from jetgp.full_gddegp.gddegp import gddegp
-from jetgp.full_gddegp_sparse.gddegp import gddegp as gddegp_sparse
 
 warnings.filterwarnings("ignore")
 
@@ -39,18 +36,6 @@ def _params(m, seed):
     p = lo + np.random.default_rng(seed).uniform(0.3, 0.7, len(lo)) * (hi - lo)
     p[-2:] = 0.0, -1.0  # signal std 1, noise std 0.1 (log10, normalized units)
     return p
-
-
-def _degp_sparse(normalize=True, kernel="SE"):
-    d, n = 3, 16
-    X = np.random.default_rng(1).uniform(-1, 1, (n, d))
-    G = _grad(X)
-    locs = [sorted(np.random.default_rng(2 + k).choice(n, n // 2, replace=False).tolist())
-            for k in range(d)]
-    y = [_f(X).reshape(-1, 1)] + [G[locs[k], k].reshape(-1, 1) for k in range(d)]
-    m = degp_sparse(X, y, 1, d, [[[[k, 1]] for k in range(1, d + 1)]],
-                    derivative_locations=locs, normalize=normalize, kernel=kernel)
-    return m, _params(m, 3), np.random.default_rng(4).uniform(-1, 1, (17, d)), {}
 
 
 def _ddegp(cls, normalize=True, kernel="SE"):
@@ -82,11 +67,8 @@ def _gddegp(cls, normalize=True, kernel="SE"):
 
 
 BUILDERS = {
-    "degp_sparse": lambda **kw: _degp_sparse(**kw),
     "ddegp": lambda **kw: _ddegp(ddegp, **kw),
-    "ddegp_sparse": lambda **kw: _ddegp(ddegp_sparse, **kw),
     "gddegp": lambda **kw: _gddegp(gddegp, **kw),
-    "gddegp_sparse": lambda **kw: _gddegp(gddegp_sparse, **kw),
 }
 VARIANTS = [dict(), dict(normalize=False), dict(kernel="Matern")]
 
@@ -101,8 +83,6 @@ def _predict(m, p, X, extra, rows=slice(None), **kw):
 @pytest.mark.parametrize("variant", VARIANTS)
 @pytest.mark.parametrize("return_deriv", [False, True])
 def test_blocks_match_one_block(name, variant, return_deriv, monkeypatch):
-    if name == "degp_sparse" and variant.get("kernel") == "Matern":
-        pytest.skip("covered by the SE and unnormalized cases")
     m, p, X, extra = BUILDERS[name](**variant)
     mean1, var1 = _predict(m, p, X, extra, calc_cov=True, return_deriv=return_deriv)
     monkeypatch.setattr(utils, "PREDICT_MEMORY_BYTES", 1)  # one test point per block
@@ -151,11 +131,8 @@ def _degp(normalize=True, kernel="SE"):
 
 FALLBACK = {
     "jetgp.full_degp.degp": _degp,
-    "jetgp.full_degp_sparse.degp": BUILDERS["degp_sparse"],
     "jetgp.full_ddegp.ddegp": BUILDERS["ddegp"],
-    "jetgp.full_ddegp_sparse.ddegp": BUILDERS["ddegp_sparse"],
     "jetgp.full_gddegp.gddegp": BUILDERS["gddegp"],
-    "jetgp.full_gddegp_sparse.gddegp": BUILDERS["gddegp_sparse"],
 }
 
 
@@ -166,7 +143,6 @@ def test_fallback_matches_cholesky(module, return_deriv):
     from unittest.mock import patch
     from numpy.linalg import LinAlgError
     m, p, X, extra = FALLBACK[module]()
-    # Fallback first: the sparse models cache a successful factorization for later calls.
     with patch(f"{module}.cho_factor", side_effect=LinAlgError("mocked")):
         mean_f, var_f = _predict(m, p, X, extra, calc_cov=True, return_deriv=return_deriv)
     mean, var = _predict(m, p, X, extra, calc_cov=True, return_deriv=return_deriv)

@@ -9,7 +9,6 @@ echo "  Running ALL JetGP benchmarks"
 echo "=========================================="
 
 bash "$DIR/run_jetgp_degp.sh"
-bash "$DIR/run_jetgp_sparse_degp.sh"
 bash "$DIR/run_jetgp_gddegp.sh"
 bash "$DIR/run_jetgp_wdegp.sh"
 
