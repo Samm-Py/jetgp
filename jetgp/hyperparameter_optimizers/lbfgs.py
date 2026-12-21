@@ -5,6 +5,20 @@ from scipy.optimize import minimize
 from scipy.stats import qmc  # For quasi-random sequences
 
 
+def _remembering(fun, returns_gradient):
+    """
+    fun, wrapped so that every value it returns is kept, and the dict of those values (keyed by the point's bytes).
+    """
+    values = {}
+
+    def wrapped(x):
+        out = fun(x)
+        values[np.asarray(x, dtype=float).tobytes()] = float(out[0] if returns_gradient else out)
+        return out
+
+    return wrapped, values
+
+
 def lbfgs_smart(func, lb, ub, **kwargs):
     """
     Multistart L-BFGS-B: one bounded descent from each starting point, the lowest end returned.
@@ -65,25 +79,34 @@ def lbfgs_smart(func, lb, ub, **kwargs):
         opts = {"maxiter": maxiter, "ftol": ftol, "gtol": gtol, "disp": disp}
         if callable(func_and_grad):
             # Single call returns (f, g) — one Cholesky per step
-            res = minimize(func_and_grad, x_init, method="L-BFGS-B", jac=True,
+            fun, values = _remembering(func_and_grad, True)
+            res = minimize(fun, x_init, method="L-BFGS-B", jac=True,
                            bounds=list(zip(lb, ub)), options=opts)
         elif callable(grad_func):
             # Separate calls — two Cholesky per step (kept for back-compat)
             def _fg(x): return func(x), grad_func(x)
-            res = minimize(_fg, x_init, method="L-BFGS-B", jac=True,
+            fun, values = _remembering(_fg, True)
+            res = minimize(fun, x_init, method="L-BFGS-B", jac=True,
                            bounds=list(zip(lb, ub)), options=opts)
         else:
-            res = minimize(func, x_init, method="L-BFGS-B",
+            fun, values = _remembering(func, False)
+            res = minimize(fun, x_init, method="L-BFGS-B",
                            bounds=list(zip(lb, ub)), options=opts)
         
+        # The value at the end point, as it was computed during the descent. After a line search that ends
+        # abnormally, res.fun can belong to another point than res.x.
+        end_val = values.get(np.asarray(res.x, dtype=float).tobytes())
+        if end_val is None:
+            end_val = float(func(res.x))
+
         # Update best
-        if res.fun < best_val:
-            best_val = res.fun
+        if end_val < best_val:
+            best_val = end_val
             best_x = res.x
         
         if debug:
             print(f"[L-BFGS-B {strategy}] Restart {i+1}/{n_restarts} | "
-                  f"f={res.fun:.6e} | best={best_val:.6e} | ")
+                  f"f={end_val:.6e} | best={best_val:.6e} | ")
     
     
     return best_x, best_val
@@ -96,7 +119,8 @@ def lbfgs_smart(func, lb, ub, **kwargs):
 
 def lbfgs(func, lb, ub, **kwargs):
     """
-    Multistart L-BFGS-B: one bounded descent from each starting point, the lowest end returned.
+    Multistart L-BFGS-B: one bounded descent from each starting point, the lowest end returned, with the
+    value of ``func`` computed there.
 
     Parameters
     ----------
