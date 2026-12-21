@@ -5,7 +5,7 @@ from jetgp.chol_utils import inv_minus_outer_from_cholesky
 from jetgp import nugget
 from line_profiler import profile
 import jetgp.utils as gen_utils
-from jetgp.hyperparameter_optimizers import OPTIMIZERS
+from jetgp.hyperparameter_optimizers import OPTIMIZERS, START_NOISE
 from jetgp.utils import matern_kernel_grad_builder, matern_from_sqdist
 
 
@@ -1149,23 +1149,27 @@ class Optimizer:
 
     def optimize_hyperparameters(
         self,
-        optimizer="pso",
+        optimizer="lbfgs",
         **kwargs
     ):
         """
-        Optimize the DEGP model hyperparameters using the specified optimizer.
+        Find the hyperparameters that minimize the negative log marginal likelihood.
 
-        Parameters:
+        Parameters
         ----------
-        optimizer : str or callable, default="pso"
-            Name of optimizer or callable. Available: 'pso', 'lbfgs', 'jade', etc.
+        optimizer : str or callable, default="lbfgs"
+            Name of an optimizer in ``jetgp.hyperparameter_optimizers.OPTIMIZERS``, or a callable
+            ``optimizer(func, lb, ub, **kwargs)`` returning the best point and its value.
         **kwargs : dict
-            Additional arguments passed to the optimizer.
+            Options of the chosen optimizer. The default, multistart L-BFGS-B, runs one descent from
+            each of ``n_restart_optimizer=10`` starting points; every generated starting point has its
+            noise at ``START_NOISE`` unless ``start_noise`` says otherwise (None: as drawn). All its
+            options are listed in :func:`jetgp.hyperparameter_optimizers.lbfgs`.
 
-        Returns:
+        Returns
         -------
         best_x : ndarray
-            The optimal set of hyperparameters found.
+            The best hyperparameters found, with log10 of the noise standard deviation last.
         """
 
         if isinstance(optimizer, str):
@@ -1183,6 +1187,8 @@ class Optimizer:
 
         if optimizer in ('lbfgs', 'jade', 'pso') and 'func_and_grad' not in kwargs and 'grad_func' not in kwargs:
             kwargs['func_and_grad'] = self.nll_and_grad
+        if optimizer == 'lbfgs':
+            kwargs.setdefault('start_noise', START_NOISE)
 
         best_x, best_val = optimizer_fn(self.nll_wrapper, lb, ub, **kwargs)
 
