@@ -39,7 +39,10 @@ default becomes the start-rule arm** (today's L-BFGS, starts' noise at -3.5); th
 cold; users can warm-start with `x0`); the look at why A failed is parked until after the switch. **Next: the library
 switch**, its small decisions one at a time (README, "Next session", 12-21: where the start rule lives, default starts
 and seed, the five models' default, what relies on it, res.fun kept separate), small PRs based on main, then the docs
-page on the default optimizer.
+page on the default optimizer. **Two proposals added 12-21, not decided** (from the sparrow-srom session's Wren, at
+Sammie's request; counts re-checked): leave the -9 noise floor out of the switch and keep the shipped box (the start-rule
+arm's evidence is in it; its misses with the noise below -9 are all on the five rounding-noise designs); the docs page
+states its scope, nearly noise-free data (added noise at most 1e-4; the box caps log10 sigma_n at -3).
 
 ## Open (in this order)
 
