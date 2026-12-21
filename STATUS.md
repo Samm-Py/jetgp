@@ -1,6 +1,6 @@
 # JetGP status
 
-Rewritten 2026-12-20. Condensed on 12-19 from 1184 lines (the long form is
+Rewritten 2026-12-20 (late evening). Condensed on 12-19 from 1184 lines (the long form is
 `git show 78596be:STATUS.md`); every session summary and decision is in the design records named
 below. Rewrite this file in place: session history goes to the design records, not here. The
 to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
@@ -18,25 +18,21 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
   measured, the baselines (today's L-BFGS and PSO) run uncapped on the dev designs, candidates A
   and B built and checked (A: 0 of 66 checks failed; B: 0 of 44, and with its repairs off it
   equals today's PSO bit for bit), and C made a **bake-off of ideas** (Sammie's call). 12-20:
-  C's motion rule settled and C built. Wren's Polyak swarm left layer 1 (measured: Polyak's step
-  length overshoots on the NLL, and a plain step of the cap's length matches or beats it in every
-  cell), so layer 1 is Salajegheh and Salajegheh's velocity-scaled gradient alone, its five open
-  points decided (the CEC settings with fill-ins, raw coordinates, B's clip, early stop and
-  refinement, B's 75% share with the inertia tied to the budget spent, failed calls as B). From
-  Sammie's question, **seeded twins of B and C** (their first particles at A's informed starts)
-  join: eight arms. Built and checked the same day: the toy stage (0 of 6 settings fail), C and
-  the twins (0 of 79 checks fail; B unchanged, 25 of 25 records), the race runner and the harness
-  smoke (all nine arm forms, 26 of 26 cases), and C's layer-1 pass with recording (1,560
-  searches, `race/record_c/`). 12-20 evening, **C's room**: every leader position labelled by a
-  descent (15,522 labels; about 4% unstable to a 5e-8 move, on record); one basin = descents
-  ending within 0.05 nats; the gate's hits clause now counts only the misses an add-on could fix;
-  a fifth add-on joined (a second finish from a remembered basin). Rooms against the gate: built
-  are the same-basin merge, gradients for the top k, the basin-stability hand-off and the second
-  finish; not built the swarm Hessian (0.1%), a leader hold (2.2%: Sammie's question answered,
-  C keeps its momentum) and dropping the refinement (9.1%, just under 10%). Found: at full every
-  C miss is in the wrong basin, and in 37 of 330 hard-part searches the swarm held the reference
-  basin and left it; C's leader is in its end basin at generation 0 in 414 of 450 seen searches
-  (record: the study README, "C's misses by kind" and "C's rooms against the gate").
+  C's motion rule settled (Salajegheh and Salajegheh's velocity-scaled gradient; Wren's Polyak
+  swarm left on measurement), **seeded twins of B and C** joined from Sammie's question (eight
+  arms), all built and checked (C and the twins: 0 of 79 checks fail), C's layer-1 pass recorded
+  (1,560 searches) and C's room measured from leader labels (15,522 descents). Late evening,
+  **C's layer 2 designed**: the room read had counted SineExp in the hard part (the race reads it
+  apart); without it the same-basin merge's room is 2 of 300, so the merge is not built and
+  SineExp's misses go to the bounds study (Open item 8). **Gradients for the top k**: k = 5 by the
+  previous generation's values, the other 15 by plain PSO, generation 0 values at all 20 then
+  gradients at the 5 lowest. **The hand-off**: right after the first refinement, or when the
+  finish would be left fewer than 150 gradient calls (Sammie's reserve: at small +57 seen and +35
+  hard hits; at full unchanged, 0.70 and 0.63 of C's calls at equal hits). Found: the swarm's own
+  moves almost never arrive (arrival is generation 15's refinement in 647 of 690 full hits), and
+  at full the leader already sits in a hitting basin at generation 0 in 421 of 450 seen searches.
+  Parked: an adaptive refinement start (Sammie's idea; its ceiling 0.34 to 0.37 of the schedule's
+  calls). Record: the study README, "Decided" (12-20, late evening).
 - **Found 12-19 (for the library)**: today's PSO, the default optimizer of all five models,
   ends within 0.05 of the best NLL in 62% (seen) and 56% (hard) of the dev searches at its own
   settings (20 x 100), against 97% and 96% for 10-start L-BFGS. Main cause: it keeps a
@@ -46,11 +42,11 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
 
 ## Next
 
-The optimizer study, "Next session" in `/root/Research/jetgp_optimizer/README.md`: the design
-points of C's four surviving add-ons, one at a time (the same-basin merge, gradients for the top k
-with its k, the basin-stability hand-off with a runtime rule that needs no descents, the second
-finish: which past leader, what "well away" means, the budget split), then their builds and
-checks; each is kept by the race's rule within C. Then the race's smoke and the dev race.
+The optimizer study, "Next session" in `/root/Research/jetgp_optimizer/README.md`: the second
+finish's design points, one at a time (which past leader: 35 of 300 hard searches held the
+reference basin and left it; what "well away" means; the budget split, with the hand-off's saved
+calls as a possible source), then the three add-ons' builds and checks (each alone on C), the
+bake-off run (each kept by the race's rule within C), the race's smoke and the dev race.
 
 ## Open (in this order)
 
@@ -83,12 +79,11 @@ checks; each is kept by the race's rule within C. Then the race's smoke and the 
    stopping rule, the inner solve at the lowest stop, an Rprop finish tried on the hard part), B
    (today's PSO repaired: a 75% share for the swarm, a refinement's lowest point kept, the study's
    descent as the final search), C (a bake-off of ideas: layer 1 Salajegheh's form, built; layer
-   2: the merge, gradients for the top k, the basin-stability hand-off and a second finish from a
-   remembered basin cleared the room, the swarm Hessian, a leader hold and dropping the refinement
-   did not; test bed the 78 dev designs with 10 seeds; the race's rule within C), and the seeded twins of B and C. A, B, C and the twins are
-   built and checked; the runner (`race/run_arms.py`) has passed its smoke. Ideas 3 to 5 and the
-   second finish go to B and A in the deeper look at the winner (follow-up). Next: the add-ons'
-   design points (above).
+   2: gradients for the top k and the hand-off designed, the second finish next; the merge, the
+   swarm Hessian, a leader hold and dropping the refinement not built; test bed the 78 dev designs with 10 seeds; the race's rule within C), and the seeded twins of B and C. A, B, C and the twins are
+   built and checked; the runner (`race/run_arms.py`) has passed its smoke. The add-ons that win
+   and the reserve go to B and A in the deeper look at the winner (follow-up), with the adaptive
+   refinement start. Next: the second finish's design points (above).
    Still open in A's settings: the carried first start at a retrain (on a real loop that
    follows Sammie's description of the active-learning loop), the cloud of starts on the
    many-input cases, the inner solve's price in the library. The noise floor -9 waits for the
@@ -101,7 +96,8 @@ checks; each is kept by the race's rule within C. Then the race's smoke and the 
 8. **Kernel bounds study** (Sammie, 12-15: needed for a while; evidence: noise-floor README,
    "The bounds", and the item's long form in its last section). SineExp's periods reach 1e5 where the normalized data spans about 3.5: tie
    the bound to the data's range and test on a periodic function; SineExp's best optimum
-   needs a search of its own. RQ after its alpha bound. With `normalize=False` the bounds
+   needs a search of its own (12-20: optimizer C misses all 30 SineExp dev searches at full,
+   whose reference basin catches 0 to 2 of 64 random starts; its misses were sent here). RQ after its alpha bound. With `normalize=False` the bounds
    ignore the data's scale or mix log bases (read in the code, not tested). Parked here from
    the optimizer study (12-18): maps of the profiled NLL for RQ's alpha and SineExp's periods,
    periods estimated from the data, and a penalty in place of a box (Sammie liked it; it needs
