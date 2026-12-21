@@ -1,6 +1,6 @@
 # JetGP status
 
-Rewritten 2026-12-20 (night, the session after the dev race). Condensed on 12-19 from 1184 lines (the long form is
+Rewritten 2026-12-21 (morning: the held-out proposals agreed). Condensed on 12-19 from 1184 lines (the long form is
 `git show 78596be:STATUS.md`); every session summary and decision is in the design records named
 below. Rewrite this file in place: session history goes to the design records, not here. The
 to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
@@ -45,10 +45,14 @@ the start-rule arm's (i); the hard part at the dev part's size; the values-only 
 (A Sobol only, today's L-BFGS, today's PSO, the start-rule arm), both levels, 10 seeds. **Step 1 is done (12-20,
 night)**: A Sobol only is a real arm (`run_arms.py` `a_sobol_only`), equal to its assembly on 1,557 of 1,560 dev
 searches (the 3 others: the old recording's row count N, one short on 2 of 855 records); A now counts N from the
-model, checked equal on 78 of 78 designs and 1,560 of 1,560 searches. **Next: review the three drafted proposals
-with Sammie, one at a time** (README, "The held-out run: three proposals for review"): the typical part's 19 cases
-(the seen part's slots with new functions, a seeded draw), the held-out hard part's 17 cases, the loop case. Then
-build, references, smoke, the run, the read; then the library switch and its docs page.
+model, checked equal on 78 of 78 designs and 1,560 of 1,560 searches. **The three held-out proposals are agreed
+(12-21; README, "Decided")**: the typical part's 19 cases as drawn (57 designs); the held-out hard part's 17 cases at
+Sobol seeds 500 to 502 (51 designs; the draft's seed corrected to the 12-18 note in `hard_cases.py`); the loop case
+(6 loops, 66 snapshots), where **A's carried first start is a fifth arm, claimed beside A cold** (claim (i) in the loop
+group; written before the run: the active-learning retrain carries the previous fit if it passes, A cold if not).
+**Next: the build**: the typical and held-out hard cases, the loop driver and its snapshots, the carried arm in
+`cand_a.py` (checked equal to A without a carried point); then references, smoke, the run, the read; then the library
+switch and its docs page.
 
 ## Open (in this order)
 
@@ -79,8 +83,8 @@ build, references, smoke, the run, the read; then the library switch and its doc
    For the deeper look at the winner (none scheduled): C's hand-off and top 5, the second
    finish, the adaptive refinement start, A's informed starts with noise -3.5 (they help on
    RQ), why A's SineExp fits trail the start-rule arm's (19 against 28 of 30). Still open in
-   A's settings: the carried first start at a retrain (on a real loop that follows Sammie's
-   description of the active-learning loop), the cloud of starts on the many-input cases, the
+   A's settings: the carried first start at a retrain (a claimed arm of the held-out
+   loop case since 12-21: its result decides the retrain), the cloud of starts on the many-input cases, the
    inner solve's price in the library. The noise floor -9 waits for the study's end. Decided 12-20:
    no paper and no repository of its own (they replace the 12-18 and 12-19 plans); the study
    ends with the switch and a docs page. Afterwards, in Sammie's order, once the default is set
