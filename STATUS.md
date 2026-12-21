@@ -27,9 +27,16 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
   join: eight arms. Built and checked the same day: the toy stage (0 of 6 settings fail), C and
   the twins (0 of 79 checks fail; B unchanged, 25 of 25 records), the race runner and the harness
   smoke (all nine arm forms, 26 of 26 cases), and C's layer-1 pass with recording (1,560
-  searches, `race/record_c/`). Corrected on record: only a leader that has never moved holds; a
-  leader that moved into the lead keeps its momentum. Whether C should hold its leader is open
-  (Sammie unsure): the room measures what the momentum costs.
+  searches, `race/record_c/`). 12-20 evening, **C's room**: every leader position labelled by a
+  descent (15,522 labels; about 4% unstable to a 5e-8 move, on record); one basin = descents
+  ending within 0.05 nats; the gate's hits clause now counts only the misses an add-on could fix;
+  a fifth add-on joined (a second finish from a remembered basin). Rooms against the gate: built
+  are the same-basin merge, gradients for the top k, the basin-stability hand-off and the second
+  finish; not built the swarm Hessian (0.1%), a leader hold (2.2%: Sammie's question answered,
+  C keeps its momentum) and dropping the refinement (9.1%, just under 10%). Found: at full every
+  C miss is in the wrong basin, and in 37 of 330 hard-part searches the swarm held the reference
+  basin and left it; C's leader is in its end basin at generation 0 in 414 of 450 seen searches
+  (record: the study README, "C's misses by kind" and "C's rooms against the gate").
 - **Found 12-19 (for the library)**: today's PSO, the default optimizer of all five models,
   ends within 0.05 of the best NLL in 62% (seen) and 56% (hard) of the dev searches at its own
   settings (20 x 100), against 97% and 96% for 10-start L-BFGS. Main cause: it keeps a
@@ -39,12 +46,11 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
 
 ## Next
 
-The optimizer study, "Next session" in `/root/Research/jetgp_optimizer/README.md`: C's room.
-First its open design point (which seeds and generations get basin labels by descent, about
-0.5 s each), then the rooms of the four layer-2 add-ons (a swarm Hessian, a same-basin merge,
-gradients for the top k, a basin-stability hand-off) and of a leader hold, each against the room's
-gate; an add-on that clears it is built and kept by the race's rule. Then the race's smoke and the
-dev race.
+The optimizer study, "Next session" in `/root/Research/jetgp_optimizer/README.md`: the design
+points of C's four surviving add-ons, one at a time (the same-basin merge, gradients for the top k
+with its k, the basin-stability hand-off with a runtime rule that needs no descents, the second
+finish: which past leader, what "well away" means, the budget split), then their builds and
+checks; each is kept by the race's rule within C. Then the race's smoke and the dev race.
 
 ## Open (in this order)
 
@@ -77,10 +83,12 @@ dev race.
    stopping rule, the inner solve at the lowest stop, an Rprop finish tried on the hard part), B
    (today's PSO repaired: a 75% share for the swarm, a refinement's lowest point kept, the study's
    descent as the final search), C (a bake-off of ideas: layer 1 Salajegheh's form, built; layer
-   2's four add-ons, each built only if its room clears the gate; test bed the 78 dev designs with
-   10 seeds; the race's rule within C), and the seeded twins of B and C. A, B, C and the twins are
-   built and checked; the runner (`race/run_arms.py`) has passed its smoke. Ideas 3 to 5 go to B
-   and A in the deeper look at the winner (follow-up). Next: C's room (above).
+   2: the merge, gradients for the top k, the basin-stability hand-off and a second finish from a
+   remembered basin cleared the room, the swarm Hessian, a leader hold and dropping the refinement
+   did not; test bed the 78 dev designs with 10 seeds; the race's rule within C), and the seeded twins of B and C. A, B, C and the twins are
+   built and checked; the runner (`race/run_arms.py`) has passed its smoke. Ideas 3 to 5 and the
+   second finish go to B and A in the deeper look at the winner (follow-up). Next: the add-ons'
+   design points (above).
    Still open in A's settings: the carried first start at a retrain (on a real loop that
    follows Sammie's description of the active-learning loop), the cloud of starts on the
    many-input cases, the inner solve's price in the library. The noise floor -9 waits for the
