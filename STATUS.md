@@ -1,6 +1,6 @@
 # JetGP status
 
-Rewritten 2026-12-20 (the session after the dev race). Condensed on 12-19 from 1184 lines (the long form is
+Rewritten 2026-12-20 (night, the session after the dev race). Condensed on 12-19 from 1184 lines (the long form is
 `git show 78596be:STATUS.md`); every session summary and decision is in the design records named
 below. Rewrite this file in place: session history goes to the design records, not here. The
 to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
@@ -25,7 +25,7 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
   the study README, "The dev race: results" and "Decided" (12-20, late night). **Decided 12-20, the next session:
   no paper and no repository of its own** (Sammie: A is at heart multistart L-BFGS-B from Sobol points, so it does not
   earn its keep as a paper); the study ends with the library switch and a docs page on the default optimizer. The held-out
-  run's scope is decided the same session (Next).
+  run's scope is decided and its step 1 done the same session (Next).
 - **Found 12-20 (for the library)**: today's L-BFGS with its starts' noise at -3.5 is harmed nowhere and gains +9
   hard and +7 seen hits at full, +44 and +59 at small, for about 1.15 of the calls; it goes into the held-out run.
 - **Found 12-19 (for the library)**: today's PSO, the default optimizer of all five models,
@@ -37,14 +37,18 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
 
 ## Next
 
-The optimizer study, "Next session" in `/root/Research/jetgp_optimizer/README.md`: **prepare the held-out run**,
-one step at a time. **Its scope is decided (12-20)**: claim (iii) is dropped, so the claims are A's (i) no harm and
-(ii) cheaper at both levels, with the SineExp limit, and the start-rule arm's (i); the hard part is built at the dev
-part's size (3 designs per case, not about 180); the values-only GPs stay as their own subgroup; four arms (A Sobol
-only, today's L-BFGS, today's PSO, the start-rule arm), both levels, 10 seeds. Next: build A's chosen form (Sobol
-starts only) as a real arm and check it bit for bit against its assembly (`race/a_variants/`); then the held-out
-typical part's function list (agreed before anything is built), the loop case's agreement, the references, a smoke,
-and the held-out run.
+The optimizer study, "Next session" in `/root/Research/jetgp_optimizer/README.md`. **Sammie's finish line (12-20):
+the optimizer fully set for the general case and for active learning, this week**, before a break from about
+Christmas (Wren's read: the general case fits the week; the acquisition search is the stretch goal). The held-out
+run's scope is decided (12-20): claims A (i) no harm and (ii) cheaper at both levels, the SineExp limit beside them;
+the start-rule arm's (i); the hard part at the dev part's size; the values-only GPs as their own subgroup; four arms
+(A Sobol only, today's L-BFGS, today's PSO, the start-rule arm), both levels, 10 seeds. **Step 1 is done (12-20,
+night)**: A Sobol only is a real arm (`run_arms.py` `a_sobol_only`), equal to its assembly on 1,557 of 1,560 dev
+searches (the 3 others: the old recording's row count N, one short on 2 of 855 records); A now counts N from the
+model, checked equal on 78 of 78 designs and 1,560 of 1,560 searches. **Next: review the three drafted proposals
+with Sammie, one at a time** (README, "The held-out run: three proposals for review"): the typical part's 19 cases
+(the seen part's slots with new functions, a seeded draw), the held-out hard part's 17 cases, the loop case. Then
+build, references, smoke, the run, the read; then the library switch and its docs page.
 
 ## Open (in this order)
 
