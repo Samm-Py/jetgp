@@ -1,6 +1,6 @@
 # JetGP status
 
-Rewritten 2026-12-20 (late night). Condensed on 12-19 from 1184 lines (the long form is
+Rewritten 2026-12-20 (the session after the dev race). Condensed on 12-19 from 1184 lines (the long form is
 `git show 78596be:STATUS.md`); every session summary and decision is in the design records named
 below. Rewrite this file in place: session history goes to the design records, not here. The
 to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
@@ -22,7 +22,9 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
   no harm and cheaper at both levels, more hard hits at small only, a SineExp limit beside it); the start-rule arm
   joins the held-out run with its own claim. Found and corrected: last night's bake-off read the bar's spend in
   gradient calls, so C's calls are 0.43 to 0.88 of the bar's, not 1.31 to 2.42 (C stays ineligible on harm). Record:
-  the study README, "The dev race: results" and "Decided" (12-20, late night).
+  the study README, "The dev race: results" and "Decided" (12-20, late night). **Decided 12-20, the next session:
+  no paper and no repository of its own** (Sammie: A is at heart multistart L-BFGS-B from Sobol points, so it does not
+  earn its keep as a paper); the study ends with the library switch and a docs page on the default optimizer.
 - **Found 12-20 (for the library)**: today's L-BFGS with its starts' noise at -3.5 is harmed nowhere and gains +9
   hard and +7 seen hits at full, +44 and +59 at small, for about 1.15 of the calls; it goes into the held-out run.
 - **Found 12-19 (for the library)**: today's PSO, the default optimizer of all five models,
@@ -35,11 +37,12 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
 ## Next
 
 The optimizer study, "Next session" in `/root/Research/jetgp_optimizer/README.md`: **prepare the held-out run**,
-one step at a time. First build A's chosen form (Sobol starts only) as a real arm and check it bit for bit against its
-assembly (`race/a_variants/`); then the held-out typical part's function list (agreed before anything is built), the
-held-out hard part's size (check the arithmetic: about 180 designs for 12 expected entry-rule passes, each with a
-reference search), the loop case's agreement, the references, a smoke, and the held-out run (A Sobol only, today's
-L-BFGS, today's PSO, the start-rule arm).
+one step at a time. First its scope, now that its job is narrower (the switch is safe; no release claim): whether
+ordinary GP likelihoods stay beyond the values-only subgroup, and the hard part's size (check the arithmetic: about 180
+designs for 12 expected entry-rule passes, each with a reference search). Then build A's chosen form (Sobol starts
+only) as a real arm and check it bit for bit against its assembly (`race/a_variants/`); the held-out typical part's
+function list (agreed before anything is built), the loop case's agreement, the references, a smoke, and the held-out
+run (A Sobol only, today's L-BFGS, today's PSO, the start-rule arm).
 
 ## Open (in this order)
 
@@ -72,10 +75,13 @@ L-BFGS, today's PSO, the start-rule arm).
    RQ), why A's SineExp fits trail the start-rule arm's (19 against 28 of 30). Still open in
    A's settings: the carried first start at a retrain (on a real loop that follows Sammie's
    description of the active-learning loop), the cloud of starts on the many-input cases, the
-   inner solve's price in the library. The noise floor -9 waits for the study's end. The last
-   step (Sammie's idea, decided 12-18): the optimizer is released in a repository of its own,
-   after the held-out test, which includes ordinary GP likelihoods, and a proper search for
-   prior work. A paper is in mind (Sammie, 12-19).
+   inner solve's price in the library. The noise floor -9 waits for the study's end. Decided 12-20:
+   no paper and no repository of its own (they replace the 12-18 and 12-19 plans); the study
+   ends with the switch and a docs page. Afterwards, in Sammie's order, once the default is set
+   in stone: a chat on squeezing more out of it (Sammie has ideas), then the active-learning
+   optimizers: the loop's hyperparameters (A expected to be fine) and the search of the MSE/IMSE
+   score for the next point (`best_action` already screens 256 Sobol points and refines the
+   best 3 with L-BFGS-B on finite differences: A's shape; read, not tested).
 6. **Front-facing docs**: SDEGP API page, README items (pinned).
 7. **Observation Noise page** (all models), `sigma_data` units-invariance test (#16); the
    conditioning section of PR 6 belongs with it.
