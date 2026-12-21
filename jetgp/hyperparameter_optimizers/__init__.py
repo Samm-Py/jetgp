@@ -18,3 +18,8 @@ OPTIMIZERS = {
     "powell": powell,
     "cobyla": cobyla,
 }
+
+# Where the models' default optimizer (lbfgs) starts the noise: log10 of its standard deviation at every
+# generated starting point. The likelihood is flat in a very small noise, so a descent that starts there
+# cannot move it; -3.5 is near the upper end of the search range, (-16, -3).
+START_NOISE = -3.5
