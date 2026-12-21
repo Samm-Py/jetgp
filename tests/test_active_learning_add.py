@@ -438,3 +438,43 @@ def test_sdegp_gddegp_rebuilds_with_the_same_settings():
     Xt = rng.uniform(0, 1, (5, D))
     np.testing.assert_allclose(new.predict(Xt, p), full.model.predict(Xt, p), rtol=1e-8,
                                atol=1e-10)
+
+
+# ------------------------------------------------------------------ values-only GDDEGP
+@pytest.mark.parametrize("normalize", [True, False])
+def test_gddegp_rays_none_is_an_empty_list(normalize):
+    """A values-only GDDEGP built with rays_list=None is the one built with []: it used to crash
+    with normalize=True (normalizing None)."""
+    rng = np.random.default_rng(3)
+    X = rng.uniform(0, 1, (N, D))
+    kw = dict(derivative_locations=[], n_bases=2, normalize=normalize, kernel="SE",
+              kernel_type="anisotropic")
+    a = gddegp(X, [_f(X)[:, None]], 1, None, [], **kw)
+    b = gddegp(X, [_f(X)[:, None]], 1, [], [], **kw)
+    p = _params("SE", -3.0)
+    assert a.optimizer.nll_wrapper(p) == b.optimizer.nll_wrapper(p)
+
+
+@pytest.mark.parametrize("kernel", ["SE", "Matern"])
+def test_add_values_to_a_values_only_gddegp(kernel):
+    """New values only, added to a GDDEGP with values only (the start of an active-learning loop):
+    the rebuild has no ray types and used to crash; it equals condition and the model built by
+    hand with the same normalization."""
+    rng = np.random.default_rng(4)
+    X = rng.uniform(0, 1, (4, D))
+    kw = dict(n_bases=2, normalize=True, kernel=kernel, kernel_type="anisotropic",
+              smoothness_parameter=KERNELS[kernel][1])
+    m = gddegp(X, [_f(X)[:, None]], 1, [], [], derivative_locations=[], **kw)
+    p = _params(kernel, -3.0)
+    post = Posterior(m, p)
+    xn = np.array([[0.3, 0.9], [0.8, 0.1]])
+    obs = Observations.value(xn)
+    post2 = post.add(obs, _f(xn))
+    probe = Observations.value(rng.uniform(0, 1, (6, D))) + Observations.gradient(X[:2])
+    assert _rel(post2.cov(probe), post.condition(obs).cov(probe)) < 1e-8
+    hand = gddegp(np.vstack([X, xn]), [_f(np.vstack([X, xn]))[:, None]], 1, [], [],
+                  derivative_locations=[], normalization=m.normalization, **kw)
+    assert post2.model.optimizer.nll_wrapper(p) == hand.optimizer.nll_wrapper(p)
+    Xt = rng.uniform(0, 1, (5, D))
+    np.testing.assert_allclose(post2.model.predict(Xt, p), hand.predict(Xt, p), rtol=1e-12,
+                               atol=1e-14)
