@@ -1,6 +1,6 @@
 # JetGP status
 
-Rewritten 2026-12-20 (late evening). Condensed on 12-19 from 1184 lines (the long form is
+Rewritten 2026-12-20 (night). Condensed on 12-19 from 1184 lines (the long form is
 `git show 78596be:STATUS.md`); every session summary and decision is in the design records named
 below. Rewrite this file in place: session history goes to the design records, not here. The
 to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
@@ -13,26 +13,19 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
   since #101, 12-16; `EPS = 0` restores the old numbers); the failure flag `optimizer._failed`
   on every optimizer (#107, 12-17). Record: `/root/Research/jetgp_noise_floor/README.md`.
 - **Docs**: published 12-17 through #105 (gh-pages `9a1cb99`); nothing pending.
-- **Active work**: the optimizer study (Open item 5). Through 12-19: the race's test design
-  complete, both reference sets frozen, the harness built and checked, the gradient prices
-  measured, the baselines (today's L-BFGS and PSO) run uncapped on the dev designs, candidates A
-  and B built and checked (A: 0 of 66 checks failed; B: 0 of 44, and with its repairs off it
-  equals today's PSO bit for bit), and C made a **bake-off of ideas** (Sammie's call). 12-20:
-  C's motion rule settled (Salajegheh and Salajegheh's velocity-scaled gradient; Wren's Polyak
-  swarm left on measurement), **seeded twins of B and C** joined from Sammie's question (eight
-  arms), all built and checked (C and the twins: 0 of 79 checks fail), C's layer-1 pass recorded
-  (1,560 searches) and C's room measured from leader labels (15,522 descents). Late evening,
-  **C's layer 2 designed**: the room read had counted SineExp in the hard part (the race reads it
-  apart); without it the same-basin merge's room is 2 of 300, so the merge is not built and
-  SineExp's misses go to the bounds study (Open item 8). **Gradients for the top k**: k = 5 by the
-  previous generation's values, the other 15 by plain PSO, generation 0 values at all 20 then
-  gradients at the 5 lowest. **The hand-off**: right after the first refinement, or when the
-  finish would be left fewer than 150 gradient calls (Sammie's reserve: at small +57 seen and +35
-  hard hits; at full unchanged, 0.70 and 0.63 of C's calls at equal hits). Found: the swarm's own
-  moves almost never arrive (arrival is generation 15's refinement in 647 of 690 full hits), and
-  at full the leader already sits in a hitting basin at generation 0 in 421 of 450 seen searches.
-  Parked: an adaptive refinement start (Sammie's idea; its ceiling 0.34 to 0.37 of the schedule's
-  calls). Record: the study README, "Decided" (12-20, late evening).
+- **Active work**: the optimizer study (Open item 5). Through 12-19: the race's test design complete, both reference
+  sets frozen, the harness built and checked, the gradient prices measured, the baselines (today's L-BFGS and PSO) run
+  uncapped on the dev designs, candidates A and B built and checked, and C made a **bake-off of ideas** (Sammie's
+  call). 12-20: C's motion rule settled (Salajegheh and Salajegheh's velocity-scaled gradient), **seeded twins of B
+  and C** joined from Sammie's question (eight arms), C's layer 1 recorded and its room measured. Night: C's layer 2
+  finished. The second finish (from the farthest past leader) was parked for the deeper look, since one pick recovers
+  at most 14 of 300 hard searches, under the keep-rule's band. Gradients for the top 5 and the hand-off (with Sammie's
+  150-call reserve) were built and checked (0 of 114 checks fail) and run in the bake-off (4,680 searches). **Nothing
+  was kept**: C itself is harmed against today's L-BFGS on 4 of the 5 hard kinds at full (263 against 289 of 300
+  hits), and every arm inherits that, so C races as layer 1; the hand-off (0.70 of C's calls at equal hits, +33 hard
+  hits at small) and top 5 are recorded for the deeper look. **No form of C is eligible in the race** (harm on the
+  hard kinds; 1.31 to 2.42 of the bar's calls on the seen designs). Record: the study README, "Decided" (12-20,
+  night) and "C's layer 2: the bake-off run".
 - **Found 12-19 (for the library)**: today's PSO, the default optimizer of all five models,
   ends within 0.05 of the best NLL in 62% (seen) and 56% (hard) of the dev searches at its own
   settings (20 x 100), against 97% and 96% for 10-start L-BFGS. Main cause: it keeps a
@@ -42,11 +35,10 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
 
 ## Next
 
-The optimizer study, "Next session" in `/root/Research/jetgp_optimizer/README.md`: the second
-finish's design points, one at a time (which past leader: 35 of 300 hard searches held the
-reference basin and left it; what "well away" means; the budget split, with the hand-off's saved
-calls as a possible source), then the three add-ons' builds and checks (each alone on C), the
-bake-off run (each kept by the race's rule within C), the race's smoke and the dev race.
+The optimizer study, "Next session" in `/root/Research/jetgp_optimizer/README.md`: **the dev race**.
+First check which of the eight arms already have dev-design runs (on disk in `race/`: `bar_uncapped/`,
+`pso_uncapped/`, `record_a/`, `record_c/`, `bakeoff_c/`), run the rest, then read every arm by the
+race's rule (harm, eligibility, the choice).
 
 ## Open (in this order)
 
@@ -78,12 +70,12 @@ bake-off run (each kept by the race's rule within C), the race's smoke and the d
    it), a start-rule arm, today's PSO, candidate A (informed starts, a two-stage search with its
    stopping rule, the inner solve at the lowest stop, an Rprop finish tried on the hard part), B
    (today's PSO repaired: a 75% share for the swarm, a refinement's lowest point kept, the study's
-   descent as the final search), C (a bake-off of ideas: layer 1 Salajegheh's form, built; layer
-   2: gradients for the top k and the hand-off designed, the second finish next; the merge, the
-   swarm Hessian, a leader hold and dropping the refinement not built; test bed the 78 dev designs with 10 seeds; the race's rule within C), and the seeded twins of B and C. A, B, C and the twins are
-   built and checked; the runner (`race/run_arms.py`) has passed its smoke. The add-ons that win
+   descent as the final search), C (Salajegheh's gradient swarm; its layer-2
+   bake-off kept nothing, so it races as layer 1; the hand-off, top 5, the second finish and the
+   merge are recorded for the deeper look), and the seeded twins of B and C. A, B, C and the twins are
+   built and checked; the runner (`race/run_arms.py`) has passed its smoke. The recorded add-ons
    and the reserve go to B and A in the deeper look at the winner (follow-up), with the adaptive
-   refinement start. Next: the second finish's design points (above).
+   refinement start. Next: the dev race (above).
    Still open in A's settings: the carried first start at a retrain (on a real loop that
    follows Sammie's description of the active-learning loop), the cloud of starts on the
    many-input cases, the inner solve's price in the library. The noise floor -9 waits for the
