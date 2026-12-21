@@ -1,6 +1,6 @@
 # JetGP status
 
-Rewritten 2026-12-20 (night). Condensed on 12-19 from 1184 lines (the long form is
+Rewritten 2026-12-20 (late night). Condensed on 12-19 from 1184 lines (the long form is
 `git show 78596be:STATUS.md`); every session summary and decision is in the design records named
 below. Rewrite this file in place: session history goes to the design records, not here. The
 to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
@@ -13,19 +13,18 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
   since #101, 12-16; `EPS = 0` restores the old numbers); the failure flag `optimizer._failed`
   on every optimizer (#107, 12-17). Record: `/root/Research/jetgp_noise_floor/README.md`.
 - **Docs**: published 12-17 through #105 (gh-pages `9a1cb99`); nothing pending.
-- **Active work**: the optimizer study (Open item 5). Through 12-19: the race's test design complete, both reference
-  sets frozen, the harness built and checked, the gradient prices measured, the baselines (today's L-BFGS and PSO) run
-  uncapped on the dev designs, candidates A and B built and checked, and C made a **bake-off of ideas** (Sammie's
-  call). 12-20: C's motion rule settled (Salajegheh and Salajegheh's velocity-scaled gradient), **seeded twins of B
-  and C** joined from Sammie's question (eight arms), C's layer 1 recorded and its room measured. Night: C's layer 2
-  finished. The second finish (from the farthest past leader) was parked for the deeper look, since one pick recovers
-  at most 14 of 300 hard searches, under the keep-rule's band. Gradients for the top 5 and the hand-off (with Sammie's
-  150-call reserve) were built and checked (0 of 114 checks fail) and run in the bake-off (4,680 searches). **Nothing
-  was kept**: C itself is harmed against today's L-BFGS on 4 of the 5 hard kinds at full (263 against 289 of 300
-  hits), and every arm inherits that, so C races as layer 1; the hand-off (0.70 of C's calls at equal hits, +33 hard
-  hits at small) and top 5 are recorded for the deeper look. **No form of C is eligible in the race** (harm on the
-  hard kinds; 1.31 to 2.42 of the bar's calls on the seen designs). Record: the study README, "Decided" (12-20,
-  night) and "C's layer 2: the bake-off run".
+- **Active work**: the optimizer study (Open item 5). **The dev race is run and read (12-20, late night): candidate
+  A with Sobol starts only is chosen at both levels.** At full it ties today's L-BFGS on hard hits (299 against 289 of
+  300, band 15) and wins on calls (0.74 of the bar's on the seen designs; 447 against 435 of 450 seen hits). Every
+  other arm is out: the start-rule arm is harmed nowhere but over the 1.10 calls clause (1.15), and today's PSO, B, C
+  and the seeded twins are harmed on several hard kinds. Decided the same night: SineExp is read apart from the harm
+  rule (its references are unconfirmed); A's form (all eight variants tied, so the simplest); the held-out claim (A:
+  no harm and cheaper at both levels, more hard hits at small only, a SineExp limit beside it); the start-rule arm
+  joins the held-out run with its own claim. Found and corrected: last night's bake-off read the bar's spend in
+  gradient calls, so C's calls are 0.43 to 0.88 of the bar's, not 1.31 to 2.42 (C stays ineligible on harm). Record:
+  the study README, "The dev race: results" and "Decided" (12-20, late night).
+- **Found 12-20 (for the library)**: today's L-BFGS with its starts' noise at -3.5 is harmed nowhere and gains +9
+  hard and +7 seen hits at full, +44 and +59 at small, for about 1.15 of the calls; it goes into the held-out run.
 - **Found 12-19 (for the library)**: today's PSO, the default optimizer of all five models,
   ends within 0.05 of the best NLL in 62% (seen) and 56% (hard) of the dev searches at its own
   settings (20 x 100), against 97% and 96% for 10-start L-BFGS. Main cause: it keeps a
@@ -35,10 +34,12 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
 
 ## Next
 
-The optimizer study, "Next session" in `/root/Research/jetgp_optimizer/README.md`: **the dev race**.
-First check which of the eight arms already have dev-design runs (on disk in `race/`: `bar_uncapped/`,
-`pso_uncapped/`, `record_a/`, `record_c/`, `bakeoff_c/`), run the rest, then read every arm by the
-race's rule (harm, eligibility, the choice).
+The optimizer study, "Next session" in `/root/Research/jetgp_optimizer/README.md`: **prepare the held-out run**,
+one step at a time. First build A's chosen form (Sobol starts only) as a real arm and check it bit for bit against its
+assembly (`race/a_variants/`); then the held-out typical part's function list (agreed before anything is built), the
+held-out hard part's size (check the arithmetic: about 180 designs for 12 expected entry-rule passes, each with a
+reference search), the loop case's agreement, the references, a smoke, and the held-out run (A Sobol only, today's
+L-BFGS, today's PSO, the start-rule arm).
 
 ## Open (in this order)
 
@@ -62,34 +63,28 @@ race's rule (harm, eligibility, the choice).
 3. **Docs**: publish again after the next docs change.
 4. **DEGP prediction without the n x n differences** (`/root/Research/jetgp_sdegp_predict_scaling/`).
 5. **A better optimizer** (record: `/root/Research/jetgp_optimizer/README.md`; its "Decided"
-   and dated sections hold the history). Stage 1 and the engine axis are closed. The race: its
-   test design complete, the harness built and checked (`race/`), prices measured
-   (`race/prices.json`, p_grad 2.17 to 5.28); the baselines race uncapped as shipped with their
-   cost reported (today's L-BFGS is over the caps in 41% to 56% of searches), the candidates under
-   the caps. Eight arms: today's L-BFGS (seeded from the race seed, the shipped seed-42 bar beside
-   it), a start-rule arm, today's PSO, candidate A (informed starts, a two-stage search with its
-   stopping rule, the inner solve at the lowest stop, an Rprop finish tried on the hard part), B
-   (today's PSO repaired: a 75% share for the swarm, a refinement's lowest point kept, the study's
-   descent as the final search), C (Salajegheh's gradient swarm; its layer-2
-   bake-off kept nothing, so it races as layer 1; the hand-off, top 5, the second finish and the
-   merge are recorded for the deeper look), and the seeded twins of B and C. A, B, C and the twins are
-   built and checked; the runner (`race/run_arms.py`) has passed its smoke. The recorded add-ons
-   and the reserve go to B and A in the deeper look at the winner (follow-up), with the adaptive
-   refinement start. Next: the dev race (above).
-   Still open in A's settings: the carried first start at a retrain (on a real loop that
-   follows Sammie's description of the active-learning loop), the cloud of starts on the
-   many-input cases, the inner solve's price in the library. The noise floor -9 waits for the
-   study's end. The last step (Sammie's idea, decided 12-18): the optimizer is released in a
-   repository of its own, after the hard part, a held-out test that includes ordinary GP
-   likelihoods, and a proper search for prior work.
+   and dated sections hold the history). Stage 1 and the engine axis are closed; the dev race
+   is run and read (12-20): A with Sobol starts only (multistart L-BFGS-B from Sobol points in
+   the working box with the start rule, A's stopping rule, the inner solve at the lowest stop)
+   is chosen at both levels. Next: the held-out run (above), with the claims written 12-20.
+   For the deeper look at the winner (none scheduled): C's hand-off and top 5, the second
+   finish, the adaptive refinement start, A's informed starts with noise -3.5 (they help on
+   RQ), why A's SineExp fits trail the start-rule arm's (19 against 28 of 30). Still open in
+   A's settings: the carried first start at a retrain (on a real loop that follows Sammie's
+   description of the active-learning loop), the cloud of starts on the many-input cases, the
+   inner solve's price in the library. The noise floor -9 waits for the study's end. The last
+   step (Sammie's idea, decided 12-18): the optimizer is released in a repository of its own,
+   after the held-out test, which includes ordinary GP likelihoods, and a proper search for
+   prior work. A paper is in mind (Sammie, 12-19).
 6. **Front-facing docs**: SDEGP API page, README items (pinned).
 7. **Observation Noise page** (all models), `sigma_data` units-invariance test (#16); the
    conditioning section of PR 6 belongs with it.
 8. **Kernel bounds study** (Sammie, 12-15: needed for a while; evidence: noise-floor README,
    "The bounds", and the item's long form in its last section). SineExp's periods reach 1e5 where the normalized data spans about 3.5: tie
    the bound to the data's range and test on a periodic function; SineExp's best optimum
-   needs a search of its own (12-20: optimizer C misses all 30 SineExp dev searches at full,
-   whose reference basin catches 0 to 2 of 64 random starts; its misses were sent here). RQ after its alpha bound. With `normalize=False` the bounds
+   needs a search of its own (12-20: in the dev race no arm reliably finds its reference basin,
+   which catches 0 to 2 of 64 random starts, and one reference was beaten by 64 nats; good fits
+   at full: the swarms 30 of 30, the start-rule arm 28, PSO 26, A 19; SineExp is read apart). RQ after its alpha bound. With `normalize=False` the bounds
    ignore the data's scale or mix log bases (read in the code, not tested). Parked here from
    the optimizer study (12-18): maps of the profiled NLL for RQ's alpha and SineExp's periods,
    periods estimated from the data, and a penalty in place of a box (Sammie liked it; it needs
