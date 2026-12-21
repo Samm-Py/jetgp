@@ -34,11 +34,12 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
 ## Next
 
 The optimizer study, Sammie's finish line (12-20): **the optimizer fully set for the general case and for active
-learning, this week**, before a break from about Christmas. **Open, one at a time, with Sammie** (README, "The
-held-out run: results"): (1) the default after the read: the start-rule arm, the fallback declared 12-20 for this
-case; (2) the carried start lapses with A; carrying the previous fit with the start-rule arm is untested; (3) the look
-at why A failed (first look: its stopping rule stops early on flat values-only likelihoods; 3 Sobol starts miss a basin
-on two values-only cases), after the switch; a fix needs new held-out cases. Then the library switch and its docs page.
+learning, this week**, before a break from about Christmas. **Decided 12-21, afternoon** (README, "Decided"): **the
+default becomes the start-rule arm** (today's L-BFGS, starts' noise at -3.5); the carried start lapses (every training
+cold; users can warm-start with `x0`); the look at why A failed is parked until after the switch. **Next: the library
+switch**, its small decisions one at a time (README, "Next session", 12-21: where the start rule lives, default starts
+and seed, the five models' default, what relies on it, res.fun kept separate), small PRs based on main, then the docs
+page on the default optimizer.
 
 ## Open (in this order)
 
