@@ -53,8 +53,7 @@ Step 1: A model with gradients at half the points
    model = degp(X_train, y_train, n_order=1, n_bases=2, der_indices=[[[[1, 1]], [[2, 1]]]],
                 derivative_locations=[with_grad, with_grad], normalize=True,
                 kernel="SE", kernel_type="anisotropic")
-   params = model.optimize_hyperparameters(optimizer='pso', pop_size=100, n_generations=15,
-                                           local_opt_every=15, debug=False)
+   params = model.optimize_hyperparameters()
 
    post = Posterior(model, params)
    ref = post.reference(qmc.Sobol(d=2, scramble=True, seed=1).random(256))

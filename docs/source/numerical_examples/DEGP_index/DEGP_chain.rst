@@ -242,8 +242,8 @@ Full Strategy (Baseline)
 Model Training
 --------------
 
-We initialize the DEGP model and optimize its hyperparameters using **PSO
-optimization**. The model incorporates both function values and selected
+We initialize the DEGP model and optimize its hyperparameters with the
+default optimizer. The model incorporates both function values and selected
 derivatives, with ``derivative_locations`` specifying where each derivative
 is available.
 
@@ -251,7 +251,7 @@ is available.
 
     def train_model(X_train, y_train_list, n_order, n_bases, der_indices, 
                     derivative_locations, normalize_data, kernel, kernel_type):
-        """Train DEGP model with PSO optimization."""
+        """Train DEGP model."""
         gp_model = degp(
             X_train, y_train_list, n_order, n_bases,
             der_indices,
@@ -260,13 +260,7 @@ is available.
             kernel=kernel, kernel_type=kernel_type
         )
         
-        params = gp_model.optimize_hyperparameters(
-            optimizer='pso',
-            pop_size=200,
-            n_generations=30,
-            local_opt_every=10,
-            debug=True
-        )
+        params = gp_model.optimize_hyperparameters()
         
         return gp_model, params
 

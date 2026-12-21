@@ -798,7 +798,7 @@ by submodel type, see :doc:`predictions`.
       normalize=True, kernel="SE", kernel_type="anisotropic"
   )
   
-  params = model.optimize_hyperparameters(optimizer='jade', pop_size=100, n_generations=15)
+  params = model.optimize_hyperparameters()
   
   # Predict with submodel outputs
   y_pred, y_cov, sm_preds, sm_covs = model.predict(

@@ -61,7 +61,6 @@ left can pay for it.
 
 .. jupyter-execute::
 
-   train = dict(optimizer='pso', pop_size=100, n_generations=15, local_opt_every=15, debug=False)
    X_ref = LO + (HI - LO) * qmc.Sobol(d=2, scramble=True, seed=101).random(256)
    X_test = LO + (HI - LO) * qmc.Sobol(d=2, scramble=True, seed=102).random(400)
 
@@ -71,7 +70,7 @@ left can pay for it.
        model = degp(X0, [branin(X0)[:, None], np.zeros((0, 1)), np.zeros((0, 1))], n_order=1,
                     n_bases=2, der_indices=[[[[1, 1]], [[2, 1]]]], derivative_locations=[[], []],
                     normalize=True, kernel="SE", kernel_type="anisotropic")
-       post = Posterior(model, model.optimize_hyperparameters(**train))
+       post = Posterior(model, model.optimize_hyperparameters())
        value_only, spent, choices = list(X0), 0.0, ""
        while True:
            actions = []
@@ -95,9 +94,9 @@ left can pay for it.
                value_only.append(x)
            choices += best["action"][0]
            if len(choices) % retrain_every == 0:                            # retrain
-               post = Posterior(post.model, post.model.optimize_hyperparameters(**train))
+               post = Posterior(post.model, post.model.optimize_hyperparameters())
        if len(choices) % retrain_every:
-           post = Posterior(post.model, post.model.optimize_hyperparameters(**train))
+           post = Posterior(post.model, post.model.optimize_hyperparameters())
        pred = np.ravel(post.model.predict(X_test, post.params))
        return dict(choices=choices, spent=spent,
                    rmse=float(np.sqrt(np.mean((pred - branin(X_test)) ** 2))))
@@ -106,7 +105,7 @@ left can pay for it.
 
 Step 3: Two regimes, five starting designs
 ------------------------------------------
-Twenty loops (two regimes, two policies, five seeds; about a minute in all):
+Twenty loops (two regimes, two policies, five seeds; under a minute in all):
 
 .. jupyter-execute::
 
@@ -170,9 +169,10 @@ Step 4: Reading the results
   ``spent`` column): gradients are offered only at points that have a value and no gradient, and
   once each has one, what is left may not pay for a new value. A wider action set (gradients at
   new points, single partial derivatives) would spend it.
-- **Known observations score nothing.** Retraining here often drives the noise hyperparameter
-  to its lower bound. A value at a training point is then known exactly and its reduction is
-  zero (:doc:`/theory/variance_acquisition`), so the loop never buys one twice.
+- **Known observations score almost nothing.** Retraining here usually leaves the noise near
+  :math:`\sigma_n = 10^{-3.5}`, where the search starts it. A value at a training point is then known
+  almost exactly, and measuring it again would gain very little
+  (:doc:`/theory/variance_acquisition`), so the loops here never buy one twice.
 
 Summary
 -------

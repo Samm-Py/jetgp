@@ -73,8 +73,6 @@ Define Parameters
 
     kernel = "SE"
     kernel_type = "anisotropic"
-    n_restarts = 15
-    swarm_size = 150
     normalize_data = False
 
 
@@ -88,7 +86,6 @@ The following parameters control the DEGP training and evaluation:
 - **`num_test_pts`**: Number of points in the test grid for evaluation and plotting.
 - **`orders_to_test`**: List of derivative orders to include when training the GP. An order `n` DEGP uses derivatives up to `n`-th order at each training point.
 - **`kernel` and `kernel_type`**: Specify the covariance kernel and whether it is isotropic or anisotropic.
-- **`n_restarts` and `swarm_size`**: Hyperparameter optimization settings controlling the number of optimizer restarts and swarm size for PSO.
 - **`normalize_data`**: If `True`, training data and derivatives are normalized before fitting the GP.
 
 Increasing the derivative order increases the number of observations per training point, improving the model’s ability to capture local curvature but also increasing computational cost.
@@ -120,7 +117,7 @@ For each derivative order, we train a **Derivative-Enhanced Gaussian Process (DE
    This fully specifies the DEGP problem, enabling the model to condition on both function and derivative observations.
 
 5. **Hyperparameter Optimization**:  
-   The model hyperparameters are optimized using a combination of restarts (`n_restart_optimizer`) and a particle swarm (`swarm_size`) for global optimization.
+   `gp.optimize_hyperparameters()` maximizes the marginal log likelihood with the default optimizer, L-BFGS from 10 starting points (see :doc:`/getting_started/hyperparameter_optimization`).
 
 6. **Prediction**:  
    Once trained, `gp.predict` computes:
@@ -157,13 +154,7 @@ Below is the function that implements this procedure:
             normalize=normalize_data, kernel=kernel, kernel_type=kernel_type
         )
 
-        params =gp.optimize_hyperparameters(
-        optimizer='jade',
-        pop_size = 100,
-        n_generations = 15,
-        local_opt_every = None,
-        debug = True
-        )
+        params = gp.optimize_hyperparameters()
 
         # Predict function and derivatives
         y_pred_full, y_var_full = gp.predict(X_test, params, calc_cov=True, return_deriv=False)

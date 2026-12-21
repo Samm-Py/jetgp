@@ -399,13 +399,7 @@ Step 8: Optimize hyperparameters
 
 .. jupyter-execute::
 
-   params = gp_model.optimize_hyperparameters(
-        optimizer='pso',
-        pop_size = 100,
-        n_generations = 15,
-        local_opt_every = 15,
-        debug = False
-        )
+   params = gp_model.optimize_hyperparameters()
    print("Optimized hyperparameters:", params)
 
 **Explanation:**  
@@ -688,13 +682,7 @@ Step 8: Optimize hyperparameters
 
 .. jupyter-execute::
 
-    params = gp_model.optimize_hyperparameters(
-        optimizer='pso',
-        pop_size = 100,
-        n_generations = 15,
-        local_opt_every = 15,
-        debug = False
-        )
+    params = gp_model.optimize_hyperparameters()
     print("\nOptimized hyperparameters:", params)
 
 ---
@@ -976,13 +964,7 @@ Step 8: Optimize hyperparameters
 
 .. jupyter-execute::
 
-    params = gp_model.optimize_hyperparameters(
-        optimizer='jade',
-        pop_size = 100,
-        n_generations = 15,
-        local_opt_every = 15,
-        debug = False
-        )
+    params = gp_model.optimize_hyperparameters()
     print("Optimized hyperparameters:", params)
 
 ---
@@ -1288,13 +1270,7 @@ Step 7: Build and optimize GP
         kernel_type="anisotropic"
     )
     
-    params = gp_model.optimize_hyperparameters(
-        optimizer='jade',
-        pop_size=100,
-        n_generations=15,
-        local_opt_every=15,
-        debug=False
-    )
+    params = gp_model.optimize_hyperparameters()
     print("Optimized hyperparameters:", params)
 
 ---
@@ -1481,9 +1457,7 @@ Step 6: Build model and prepare data
         kernel_type="anisotropic"
     )
     
-    params = gp_model.optimize_hyperparameters(
-        optimizer='jade', pop_size=100, n_generations=15,local_opt_every=15, debug=False
-    )
+    params = gp_model.optimize_hyperparameters()
 
 ---
 
@@ -1786,11 +1760,7 @@ Step 8: Optimize hyperparameters
 
 .. jupyter-execute::
 
-   params = gp_model.optimize_hyperparameters(
-       optimizer='lbfgs',
-       n_restart_optimizer=20,
-       debug=False
-   )
+   params = gp_model.optimize_hyperparameters()
    print("Optimized hyperparameters:", params)
 
 ---
@@ -2213,13 +2183,7 @@ Step 9: Optimize hyperparameters
 
 .. jupyter-execute::
 
-   params = gp_model.optimize_hyperparameters(
-       optimizer='pso',
-       pop_size=200,
-       n_generations=15,
-       local_opt_every=15,
-       debug=False
-   )
+   params = gp_model.optimize_hyperparameters()
    print("Optimized hyperparameters:", params)
 
 ---
@@ -2516,9 +2480,7 @@ Step 4: Initialize and train the WDEGP model
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        params = model.optimize_hyperparameters(
-            optimizer="powell", n_restart_optimizer=5, debug=False
-        )
+        params = model.optimize_hyperparameters()
 
     print("Optimized hyperparameters:", params)
 
@@ -2723,13 +2685,7 @@ Step 4: Optimise hyperparameters
 
 .. jupyter-execute::
 
-    params = model.optimize_hyperparameters(
-        optimizer='pso',
-        pop_size=100,
-        n_generations=15,
-        local_opt_every=15,
-        debug=False,
-    )
+    params = model.optimize_hyperparameters()
     print("Optimised hyperparameters:", params)
 
 ---
@@ -2934,13 +2890,7 @@ Each submodel carries **all** function values plus its own 1st and 2nd derivativ
         kernel_type="anisotropic",
     )
 
-    params = gp_model.optimize_hyperparameters(
-        optimizer='pso',
-        pop_size=100,
-        n_generations=15,
-        local_opt_every=15,
-        debug=False,
-    )
+    params = gp_model.optimize_hyperparameters()
     print("Optimized hyperparameters:", params)
 
 ---
@@ -3111,9 +3061,7 @@ Step 2: Train WDEGP and predict with both modes
         kernel="SE",
         kernel_type="anisotropic",
     )
-    params = gp_model.optimize_hyperparameters(
-        optimizer='lbfgs', n_restart_optimizer=20, debug=False
-    )
+    params = gp_model.optimize_hyperparameters()
 
     x1_test = np.linspace(-1, 1, 25)
     x2_test = np.linspace(-1, 1, 25)
@@ -3258,9 +3206,7 @@ Step 2: Train WDEGP and predict with both modes
         kernel="SE",
         kernel_type="anisotropic",
     )
-    params = gp_model.optimize_hyperparameters(
-        optimizer='lbfgs', n_restart_optimizer=20, debug=False
-    )
+    params = gp_model.optimize_hyperparameters()
 
     x1_test = np.linspace(-1.5, 1.5, 25)
     x2_test = np.linspace(-0.5, 2.0, 25)

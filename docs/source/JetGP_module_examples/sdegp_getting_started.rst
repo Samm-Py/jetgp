@@ -311,24 +311,12 @@ Step 7: Optimize hyperparameters
 
    # --- SDEGP optimization ---
    t0 = time.perf_counter()
-   params_sdegp = sdegp_model.optimize_hyperparameters(
-       optimizer='jade',
-       pop_size=30,
-       n_generations=20,
-       local_opt_every=20,
-       debug=False,
-   )
+   params_sdegp = sdegp_model.optimize_hyperparameters()
    t_sdegp = time.perf_counter() - t0
 
    # --- DEGP optimization ---
    t0 = time.perf_counter()
-   params_degp = degp_model.optimize_hyperparameters(
-       optimizer='jade',
-       pop_size=30,
-       n_generations=20,
-       local_opt_every=20,
-       debug=False,
-   )
+   params_degp = degp_model.optimize_hyperparameters()
    t_degp = time.perf_counter() - t0
 
    print(f"SDEGP optimized params: {params_sdegp}  ({t_sdegp:.2f}s)")
@@ -336,7 +324,7 @@ Step 7: Optimize hyperparameters
    print(f"Speedup: {t_degp / t_sdegp:.2f}x")
 
 **Explanation:**
-Both models use the same optimizer settings for a fair comparison. On a problem this small, SDEGP is slower (the printed speedup is below 1): with only 45 constraints, the savings from smaller matrices are outweighed by the extra work of handling seven submodels. The advantage appears as the number of training points and dimensions grows, because the cost of factorizing the full kernel matrix grows with the cube of its size while each submodel stays small. On the 20-dimensional Morris function with 100 training points, for example, SDEGP with :math:`m = 9` trained about three times faster than DEGP (7 s against 21 s on a laptop) and about five times faster with :math:`m = 20`; in both cases its prediction error was somewhat larger, by 15–25%.
+Both models use the default optimizer, with the same starting points. On a problem this small, SDEGP is slower (the printed speedup is below 1): with only 45 constraints, the savings from smaller matrices are outweighed by the extra work of handling seven submodels. The advantage appears as the number of training points and dimensions grows, because the cost of factorizing the full kernel matrix grows with the cube of its size while each submodel stays small. On the 20-dimensional Morris function with 100 training points, for example, SDEGP trained about four times faster than DEGP with :math:`m = 9` (49 s against 194 s on a laptop) and about eight times faster with :math:`m = 20` (medians over three designs). Its prediction error was larger, by 6–30% with :math:`m = 9` and by 9–38% with :math:`m = 20`.
 
 ---
 
@@ -499,7 +487,7 @@ Step 9: Likelihood surface comparison
    plot_nll_surfaces(T1, T2, nll_degp_grid, nll_sdegp_grid)
 
 **Explanation:**
-Each panel sweeps the two length scales with :math:`\sigma_f` fixed at the DEGP optimum and the noise set to :math:`\sigma_n = 10^{-4}\sigma_f`, because the optimizer's own noise value (about :math:`10^{-11}`) makes the kernel matrix nearly singular. Each surface is drawn relative to its own minimum, with contours 1, 3 and 10 above it, so the panels compare shapes. The two valleys overlap, but not exactly: SDEGP's minimum sits at about 16% shorter :math:`\theta_1` and 13% longer :math:`\theta_2`, and because DEGP's valley is narrow in :math:`\theta_1`, that point lies 40 above DEGP's minimum on the full likelihood (off the colour scale in the left panel). With only 15 points the sliced likelihood is a coarse approximation; in the second-order example below, the two minima coincide. The shift costs some accuracy but not much, as Step 8 showed.
+Each panel sweeps the two length-scale parameters with :math:`\sigma_f` fixed at the DEGP optimum and the noise set to :math:`\sigma_n = 10^{-4}\sigma_f`. The fitted noise (:math:`10^{-16}`, its lower limit) would make the surfaces too steep to compare: the negative log likelihood passes :math:`10^6` inside this window. Each surface is drawn relative to its own minimum, with contours 1, 3 and 10 above it, so the panels compare shapes. The two valleys overlap, but not exactly: SDEGP's minimum has an 11% smaller :math:`\theta_1` and a 13% larger :math:`\theta_2`, and because DEGP's valley is narrow in :math:`\theta_1`, that point lies 11 above DEGP's minimum on the full likelihood. With only 15 points the sliced likelihood is a coarse approximation; in the second-order example below, the two minima coincide. The shift costs some accuracy but not much, as Step 8 showed.
 
 ---
 
@@ -511,7 +499,7 @@ This example demonstrates first-order SDEGP on the 2D Branin-Hoo function:
 - Each submodel's kernel matrix is much smaller than the full one (:math:`18 \times 18` and :math:`9 \times 9` against :math:`45 \times 45`)
 - The likelihood valleys of SDEGP and DEGP overlap; with only 15 points, SDEGP's minimum is slightly shifted
 - Predictions are nearly as accurate as DEGP's
-- With only 15 points SDEGP trains more slowly than DEGP; its advantage appears on larger problems (about three times faster on a 20-dimensional problem with 100 points, see Step 7)
+- With only 15 points SDEGP trains more slowly than DEGP; its advantage appears on larger problems (four to eight times faster on a 20-dimensional problem with 100 points, see Step 7)
 
 ---
 
@@ -625,24 +613,12 @@ Step 4: Optimize and compare
 
    # --- SDEGP optimization ---
    t0 = time.perf_counter()
-   params_sdegp_2 = sdegp_model_2.optimize_hyperparameters(
-       optimizer='jade',
-       pop_size=30,
-       n_generations=20,
-       local_opt_every=20,
-       debug=False,
-   )
+   params_sdegp_2 = sdegp_model_2.optimize_hyperparameters()
    t_sdegp_2 = time.perf_counter() - t0
 
    # --- DEGP optimization ---
    t0 = time.perf_counter()
-   params_degp_2 = degp_model_2.optimize_hyperparameters(
-       optimizer='jade',
-       pop_size=30,
-       n_generations=20,
-       local_opt_every=20,
-       debug=False,
-   )
+   params_degp_2 = degp_model_2.optimize_hyperparameters()
    t_degp_2 = time.perf_counter() - t0
 
    print(f"SDEGP optimized: {params_sdegp_2}  ({t_sdegp_2:.2f}s)")
@@ -757,7 +733,7 @@ This tutorial demonstrated the SDEGP module on the 2D Branin-Hoo function:
 - **Covariance structure:** Each submodel's kernel matrix is much smaller than the full matrix, so each Cholesky factorization is cheaper
 - **Likelihood approximation:** The sliced and full likelihoods have overlapping valleys; with 15 points the first-order minimum is slightly shifted, and with second-order data the minima coincide
 - **Prediction quality:** SDEGP's predictions are nearly as accurate as full DEGP's, for both first- and second-order models
-- **Computational savings:** SDEGP pays off as problems grow: in this tutorial, with 15 points, it trains about 4 times more slowly than DEGP with first-order data and about 2 times more slowly with second-order data, while on a 20-dimensional problem with 100 points it trains three to five times faster, depending on :math:`m`
+- **Computational savings:** SDEGP pays off as problems grow: in this tutorial, with 15 points, it trains about 3 to 4 times more slowly than DEGP, with first- and with second-order data, while on a 20-dimensional problem with 100 points it trains four to eight times faster, depending on :math:`m`
 
 ---
 
@@ -835,12 +811,8 @@ Step 3: Optimize and compare predictions
 
 .. jupyter-execute::
 
-   params_sdegp_3 = sdegp_model_3.optimize_hyperparameters(
-       optimizer='jade', pop_size=30, n_generations=20, local_opt_every=20, debug=False,
-   )
-   params_degp_3 = degp_model_3.optimize_hyperparameters(
-       optimizer='jade', pop_size=30, n_generations=20, local_opt_every=20, debug=False,
-   )
+   params_sdegp_3 = sdegp_model_3.optimize_hyperparameters()
+   params_degp_3 = degp_model_3.optimize_hyperparameters()
 
    y_pred_sdegp_3 = np.asarray(sdegp_model_3.predict(X_test, params_sdegp_3)).reshape(n_grid, n_grid)
    y_pred_degp_3 = np.asarray(degp_model_3.predict(X_test, params_degp_3)).reshape(n_grid, n_grid)
@@ -884,7 +856,7 @@ Step 3: Optimize and compare predictions
    print(f"SDEGP NRMSE: {nrmse_sdegp_3:.6f}")
 
 **Explanation:**
-Filled markers have both derivatives; open markers have only :math:`\partial f/\partial x_1`. SDEGP's error is about 30% larger than DEGP's. Both models' largest errors lie at the edges of the domain, far from the training points: along the right edge, where :math:`\partial f/\partial x_2` is missing, and for SDEGP also in the top-left corner, as in Example 1.
+Filled markers have both derivatives; open markers have only :math:`\partial f/\partial x_1`. SDEGP's error is about twice DEGP's. Both models' largest errors lie at the edges of the domain, far from the training points: along the right edge, where :math:`\partial f/\partial x_2` is missing, and for SDEGP also in the top-left corner, as in Example 1.
 
 SDEGP also takes DEGP's other options: ``sigma_data`` for known observation noise (one standard deviation per observation, in DEGP's order: function values, then each derivative at its locations), ``n_order=0`` for function values only (``y_train = [y]``), and ``predict(..., return_full_cov=True)`` for the full predictive covariance.
 

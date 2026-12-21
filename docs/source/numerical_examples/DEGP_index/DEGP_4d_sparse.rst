@@ -51,8 +51,6 @@ kernel type, and other hyperparameters.
     normalize_data = True
     kernel = "SE"
     kernel_type = "anisotropic"
-    n_restarts = 15
-    swarm_size = 200
     random_seed = 1354
     np.random.seed(random_seed)
 
@@ -140,14 +138,14 @@ list to specify that all derivatives are available at all training points.
 Model Training
 --------------
 
-We initialize the DEGP model and optimize its hyperparameters using **JADE
-optimization**. The model incorporates both function values and selected
+We initialize the DEGP model and optimize its hyperparameters with the
+default optimizer. The model incorporates both function values and selected
 derivatives, with ``derivative_locations`` specifying where each derivative
 is available.
 
 .. jupyter-execute::
 
-    def train_model(X_train, y_train_list, n_order, n_bases, der_indices, derivative_locations, normalize_data, kernel, kernel_type, n_restarts, swarm_size):
+    def train_model(X_train, y_train_list, n_order, n_bases, der_indices, derivative_locations, normalize_data, kernel, kernel_type):
         gp_model = degp(
             X_train, y_train_list, n_order, n_bases,
             der_indices, 
@@ -155,13 +153,7 @@ is available.
             normalize=normalize_data,
             kernel=kernel, kernel_type=kernel_type
         )
-        params = gp_model.optimize_hyperparameters(
-            optimizer='pso',
-            pop_size=250,
-            n_generations=30,
-            local_opt_every=30,
-            debug=True
-        )
+        params = gp_model.optimize_hyperparameters()
         return gp_model, params
 
 2D Slice Evaluation
@@ -248,8 +240,7 @@ and visualize the results.
     gp_model, params = train_model(
         X_train, y_train_list, n_order, n_bases,
         der_indices, derivative_locations, 
-        normalize_data, kernel, kernel_type,
-        n_restarts, swarm_size
+        normalize_data, kernel, kernel_type
     )
 
     # Evaluate a 2D slice with the last two dimensions fixed at zero

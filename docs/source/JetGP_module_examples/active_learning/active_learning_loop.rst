@@ -57,8 +57,7 @@ code: it returns each observation of a bundle (here from the exact function and 
    model = degp(X0, y0, n_order=1, n_bases=2, der_indices=[[[[1, 1]], [[2, 1]]]],
                 derivative_locations=[with_grad, with_grad], normalize=True,
                 kernel="SE", kernel_type="anisotropic")
-   train = dict(optimizer='pso', pop_size=100, n_generations=15, local_opt_every=15, debug=False)
-   params = model.optimize_hyperparameters(**train)
+   params = model.optimize_hyperparameters()
 
    post = Posterior(model, params)
    X_ref = qmc.Sobol(d=2, scramble=True, seed=1).random(256)      # where variance matters
@@ -143,7 +142,7 @@ no candidate has a positive gain (the posterior already knows them all): the loo
        elif best["action"] == "value":
            value_only.append(x)
        if rnd % 3 == 0:                                                   # retrain
-           post = Posterior(post.model, post.model.optimize_hyperparameters(**train))
+           post = Posterior(post.model, post.model.optimize_hyperparameters())
        chosen.append((best["action"], x))
        history.append(dict(cost=spent, imse=post.reference(X_ref).imse(), rmse=rmse(post)))
        print(f"round {rnd}: {best['action']:30s} at {np.round(x, 3)}  spent {spent:3.1f}  "

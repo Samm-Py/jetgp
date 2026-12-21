@@ -235,9 +235,7 @@ This example demonstrates DEGP on the 2D function :math:`f(x_1, x_2) = \sin(x_1)
                 normalize=True,
                 kernel="SE", kernel_type="anisotropic")
 
-   params = model.optimize_hyperparameters(optimizer='jade',
-                                           pop_size=100,
-                                           n_generations=15)
+   params = model.optimize_hyperparameters()
 
 .. code-block:: python
 
@@ -324,7 +322,7 @@ The ``derivative_locations`` parameter specifies which points have which directi
                  normalize=True, kernel="SE", 
                  kernel_type="anisotropic")
    
-   params = model.optimize_hyperparameters(optimizer='lbfgs', n_restarts=5)
+   params = model.optimize_hyperparameters()
 
 .. code-block:: python
 
@@ -435,7 +433,7 @@ ray direction for point ``derivative_locations[i][j]``. Each column corresponds 
                   normalize=True, kernel="SE",
                   kernel_type="anisotropic")
    
-   params = model.optimize_hyperparameters(optimizer='lbfgs', n_restarts=5)
+   params = model.optimize_hyperparameters()
 
 .. code-block:: python
 
@@ -561,9 +559,7 @@ This example uses coordinate-aligned partial derivatives with two submodels on a
                  normalize=True, kernel="SE", 
                  kernel_type="anisotropic")
 
-   params = model.optimize_hyperparameters(optimizer='jade',
-                                           pop_size=100,
-                                           n_generations=15)
+   params = model.optimize_hyperparameters()
 
 .. code-block:: python
 
@@ -651,9 +647,7 @@ This example uses global directional derivatives with two spatially-partitioned 
        normalize=True, kernel="SE", kernel_type="anisotropic"
    )
 
-   params = model.optimize_hyperparameters(
-       optimizer='pso', pop_size=200, n_generations=15
-   )
+   params = model.optimize_hyperparameters()
 
 .. code-block:: python
 
@@ -758,9 +752,7 @@ This example uses point-wise directional derivatives with gradient-aligned rays.
        normalize=True, kernel="SE", kernel_type="anisotropic"
    )
 
-   params = model.optimize_hyperparameters(
-       optimizer='pso', pop_size=200, n_generations=15
-   )
+   params = model.optimize_hyperparameters()
 
 .. code-block:: python
 

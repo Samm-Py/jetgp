@@ -48,8 +48,7 @@ Step 1: Train a DEGP
 
    model = degp(X_train, y_train, n_order=1, n_bases=2, der_indices=[[[[1, 1]], [[2, 1]]]],
                 normalize=True, kernel="SE", kernel_type="anisotropic")
-   params = model.optimize_hyperparameters(optimizer='pso', pop_size=100, n_generations=15,
-                                           local_opt_every=15, debug=False)
+   params = model.optimize_hyperparameters()
    print("Optimized hyperparameters:", params)
 
 ---
