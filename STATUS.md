@@ -1,6 +1,6 @@
 # JetGP status
 
-Rewritten 2026-12-21 (morning: the held-out proposals agreed). Condensed on 12-19 from 1184 lines (the long form is
+Rewritten 2026-12-21 (afternoon: the held-out run built, run and read). Condensed on 12-19 from 1184 lines (the long form is
 `git show 78596be:STATUS.md`); every session summary and decision is in the design records named
 below. Rewrite this file in place: session history goes to the design records, not here. The
 to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
@@ -13,46 +13,32 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
   since #101, 12-16; `EPS = 0` restores the old numbers); the failure flag `optimizer._failed`
   on every optimizer (#107, 12-17). Record: `/root/Research/jetgp_noise_floor/README.md`.
 - **Docs**: published 12-17 through #105 (gh-pages `9a1cb99`); nothing pending.
-- **Active work**: the optimizer study (Open item 5). **The dev race is run and read (12-20, late night): candidate
-  A with Sobol starts only is chosen at both levels.** At full it ties today's L-BFGS on hard hits (299 against 289 of
-  300, band 15) and wins on calls (0.74 of the bar's on the seen designs; 447 against 435 of 450 seen hits). Every
-  other arm is out: the start-rule arm is harmed nowhere but over the 1.10 calls clause (1.15), and today's PSO, B, C
-  and the seeded twins are harmed on several hard kinds. Decided the same night: SineExp is read apart from the harm
-  rule (its references are unconfirmed); A's form (all eight variants tied, so the simplest); the held-out claim (A:
-  no harm and cheaper at both levels, more hard hits at small only, a SineExp limit beside it); the start-rule arm
-  joins the held-out run with its own claim. Found and corrected: last night's bake-off read the bar's spend in
-  gradient calls, so C's calls are 0.43 to 0.88 of the bar's, not 1.31 to 2.42 (C stays ineligible on harm). Record:
-  the study README, "The dev race: results" and "Decided" (12-20, late night). **Decided 12-20, the next session:
-  no paper and no repository of its own** (Sammie: A is at heart multistart L-BFGS-B from Sobol points, so it does not
-  earn its keep as a paper); the study ends with the library switch and a docs page on the default optimizer. The held-out
-  run's scope is decided and its step 1 done the same session (Next).
-- **Found 12-20 (for the library)**: today's L-BFGS with its starts' noise at -3.5 is harmed nowhere and gains +9
-  hard and +7 seen hits at full, +44 and +59 at small, for about 1.15 of the calls; it goes into the held-out run.
-- **Found 12-19 (for the library)**: today's PSO, the default optimizer of all five models,
-  ends within 0.05 of the best NLL in 62% (seen) and 56% (hard) of the dev searches at its own
-  settings (20 x 100), against 97% and 96% for 10-start L-BFGS. Main cause: it keeps a
-  refinement only if L-BFGS-B reports success, and 2,714 of its 2,922 rejected refinements end
-  in the line search's abnormal stop. The race decides what replaces it; record: the study
-  README, "Today's PSO uncapped on the dev designs".
+- **Active work**: the optimizer study (Open item 5). **The held-out run is built, run and read (12-21; record: the
+  study README, "The held-out run: built and checked" and "... results").** As written before the run: **A (Sobol
+  starts only) fails claim (i) at the small level** (harm on the values-only group, lost 16 / 22 of 150 hits at 0.05 /
+  0.01 against a band of 7.5, and on the hard part's entry-rule cut, 2 / 3 of 30 against 1.5) and is unclear at full;
+  its (ii) holds at small (0.898 of the bar's calls) and fails at full (0.918). **So by the 12-18 rule A does not become
+  the default.** **The start-rule arm (today's L-BFGS, starts' noise at -3.5) is harmed nowhere at either level** and
+  gains where the bar misses (small: hard kinds 1-4 +21, +12, +65, +30; typical +31; loop +12) for 1.02 / 1.05 of the
+  calls. The carried form: no harm at full, unclear at small; it was A's form. Today's PSO: harm in every group, both
+  levels. Built the same day: 36 held-out cases (16 new functions checked), the loop case (6 GDDEGP loops, Kanran's
+  costs, a third values and two thirds derivatives), A's carried start (A unchanged on 24 of 24 dev searches).
+- **Found 12-19 and 12-20 (for the library)**: today's PSO, the default of all five models, ends within 0.05 of the best
+  NLL in 62% / 56% of the dev searches against 97% / 96% for 10-start L-BFGS (it keeps a refinement only if L-BFGS-B
+  reports success; 2,714 of 2,922 rejected refinements end in the line search's abnormal stop); today's L-BFGS with its
+  starts' noise at -3.5 was harmed nowhere in the dev race too.
+- **Local, not pushed**: `fix/gddegp-rays-none` (worktree `/root/jetgp-fix-rays`, based on main): GDDEGP takes
+  `rays_list=None` as `[]`, which repairs `Posterior.add` of new values to a values-only GDDEGP (met in the loop case;
+  4 new tests; tests/ and unit_tests pass). Waiting for Sammie's look before a push and PR.
 
 ## Next
 
-The optimizer study, "Next session" in `/root/Research/jetgp_optimizer/README.md`. **Sammie's finish line (12-20):
-the optimizer fully set for the general case and for active learning, this week**, before a break from about
-Christmas (Wren's read: the general case fits the week; the acquisition search is the stretch goal). The held-out
-run's scope is decided (12-20): claims A (i) no harm and (ii) cheaper at both levels, the SineExp limit beside them;
-the start-rule arm's (i); the hard part at the dev part's size; the values-only GPs as their own subgroup; four arms
-(A Sobol only, today's L-BFGS, today's PSO, the start-rule arm), both levels, 10 seeds. **Step 1 is done (12-20,
-night)**: A Sobol only is a real arm (`run_arms.py` `a_sobol_only`), equal to its assembly on 1,557 of 1,560 dev
-searches (the 3 others: the old recording's row count N, one short on 2 of 855 records); A now counts N from the
-model, checked equal on 78 of 78 designs and 1,560 of 1,560 searches. **The three held-out proposals are agreed
-(12-21; README, "Decided")**: the typical part's 19 cases as drawn (57 designs); the held-out hard part's 17 cases at
-Sobol seeds 500 to 502 (51 designs; the draft's seed corrected to the 12-18 note in `hard_cases.py`); the loop case
-(6 loops, 66 snapshots), where **A's carried first start is a fifth arm, claimed beside A cold** (claim (i) in the loop
-group; written before the run: the active-learning retrain carries the previous fit if it passes, A cold if not).
-**Next: the build**: the typical and held-out hard cases, the loop driver and its snapshots, the carried arm in
-`cand_a.py` (checked equal to A without a carried point); then references, smoke, the run, the read; then the library
-switch and its docs page.
+The optimizer study, Sammie's finish line (12-20): **the optimizer fully set for the general case and for active
+learning, this week**, before a break from about Christmas. **Open, one at a time, with Sammie** (README, "The
+held-out run: results"): (1) the default after the read: the start-rule arm, the fallback declared 12-20 for this
+case; (2) the carried start lapses with A; carrying the previous fit with the start-rule arm is untested; (3) the look
+at why A failed (first look: its stopping rule stops early on flat values-only likelihoods; 3 Sobol starts miss a basin
+on two values-only cases), after the switch; a fix needs new held-out cases. Then the library switch and its docs page.
 
 ## Open (in this order)
 
@@ -79,7 +65,8 @@ switch and its docs page.
    and dated sections hold the history). Stage 1 and the engine axis are closed; the dev race
    is run and read (12-20): A with Sobol starts only (multistart L-BFGS-B from Sobol points in
    the working box with the start rule, A's stopping rule, the inner solve at the lowest stop)
-   is chosen at both levels. Next: the held-out run (above), with the claims written 12-20.
+   is chosen at both levels; held out (12-21) it fails claim (i) at small, so it is not the default;
+   the start-rule arm passes everywhere (above).
    For the deeper look at the winner (none scheduled): C's hand-off and top 5, the second
    finish, the adaptive refinement start, A's informed starts with noise -3.5 (they help on
    RQ), why A's SineExp fits trail the start-rule arm's (19 against 28 of 30). Still open in
@@ -131,7 +118,7 @@ Noticed in passing; the numbers behind each are in `git show 78596be:STATUS.md`.
   failure penalty; the scope probe did not cover SDEGP's submodel matrices or DDEGP (WDEGP has
   its row). SDEGP's 1e8 threshold: Open item 1.
 - **Crashes and bugs**: GDDEGP with `rays_list=None` and `normalize=True` crashes in the
-  constructor; GDDEGP with `n_order=0`, `der_indices=[]` leaves `derivative_locations` None;
+  constructor (fixed on the local branch `fix/gddegp-rays-none`, 12-21); GDDEGP with `n_order=0`, `der_indices=[]` leaves `derivative_locations` None;
   DDEGP cannot predict with `n_order=0`; DEGP `n_order=0` with `derivative_locations=None`
   crashes in training; DEGP does not check derivative data lengths against
   `derivative_locations`; WDEGP `n_order=0` with several submodels returns a standard deviation;
