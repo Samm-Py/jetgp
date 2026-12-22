@@ -116,6 +116,10 @@ class gddegp:
 
         if normalization is not None and not normalize:
             raise ValueError("normalization needs normalize=True")
+        if rays_list is None:
+            # no ray types (a values-only model): the same as an empty list. Normalizing None
+            # crashed, which also broke Posterior.add of new values to a values-only GDDEGP.
+            rays_list = []
         # the inputs as given (original units); the attributes below are normalized copies
         self.x_train_input = np.asarray(x_train, dtype=float).copy()
         self.y_train_input = [np.asarray(y, dtype=float).copy() for y in y_train]
