@@ -1,6 +1,6 @@
 # JetGP status
 
-Rewritten 2026-12-21 (night: the optimizer switch is complete and the docs are published). Condensed on
+Rewritten 2026-12-21 (late night: the "more juice" chat has started; no change to JetGP). Condensed on
 12-19 from 1184 lines (the long form is `git show 78596be:STATUS.md`); every session summary and decision is in the design records named
 below. Rewrite this file in place: session history goes to the design records, not here. The
 to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
@@ -22,18 +22,19 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
   the default missed the best NLL (0.05) in 8 of 1,630 searches, 3 starts in 56, the old PSO default in 517 (SineExp and
   five unresolved designs apart). Where the likelihood is flat in the noise, the fitted noise stays near -3.5, harmless to
   predictions. Its price on a big model: Morris 20-D, 100 points with gradients, trains in 194 s (DEGP; SDEGP 22 to 49 s).
-- **Local, not pushed**: `fix/gddegp-rays-none` (worktree `/root/jetgp-fix-rays`, based on main): GDDEGP takes
-  `rays_list=None` as `[]`, which repairs `Posterior.add` of new values to a values-only GDDEGP (met in the loop case;
-  4 new tests; tests/ and unit_tests pass). Waiting for Sammie's look before a push and PR.
+- GDDEGP takes `rays_list=None` as `[]` (#140, 12-21), which also repairs `Posterior.add` of values to a values-only GDDEGP.
 
 ## Next
 
 In this order: what fits before Sammie's break (from about 12-22, evening), the rest in January.
-1. **`fix/gddegp-rays-none`** (above): Sammie's look, then a PR.
-2. **The "more juice" chat**: Sammie's early stopping (83 to 91% of a 10-start search's calls go to starts that end at the
-   same fit, so: stop launching starts once a few agree), which the 194 s above makes worth the squeeze; whether the -9
-   noise floor (left out) still saves calls.
-3. **The Benchmarks page redone with the final optimizer** (Sammie, 12-21; after 2). Its JetGP runs used JADE at 10 x 10.
+1. **The "more juice" chat, started 12-21** (record: the optimizer README, its section of that name; prototype in the folder
+   `more_juice/`, JetGP unchanged): short rough descents on SDEGP, then a polish on DEGP. Morris 20-D: 60 to 80 DEGP calls
+   instead of 872 to 982, the same fit in 15 of 15 searches. On 20 hard small designs the first rule misses 43 to 56 of 200
+   (the default 10); running all 10 rough starts and polishing every valley, without SDEGP, misses 10 with 23% fewer calls.
+   Open: (a) polish every valley found (Wren recommends it), (b) how many starts must agree before launching stops.
+   Then a big model with a hard landscape, timings on a quiet machine, the prior-work search, new held-out cases; and
+   whether the -9 noise floor (left out) still saves calls.
+2. **The Benchmarks page redone with the final optimizer** (Sammie, 12-21; after 1). Its JetGP runs used JADE at 10 x 10.
    GPyTorch and GEKPLS ran on this laptop (12-06) and need no rerun if December's CPU timings still hold.
 
 ## Open (in this order)
@@ -105,8 +106,7 @@ Noticed in passing; the numbers behind each are in `git show 78596be:STATUS.md`.
   produced with the nugget up to 4020 rows); DDEGP `normalize=False` training can end on the
   failure penalty; the scope probe did not cover SDEGP's submodel matrices or DDEGP (WDEGP has
   its row). SDEGP's 1e8 threshold: Open item 1.
-- **Crashes and bugs**: GDDEGP with `rays_list=None` and `normalize=True` crashes in the
-  constructor (fixed on the local branch `fix/gddegp-rays-none`, 12-21); GDDEGP with `n_order=0`, `der_indices=[]` leaves `derivative_locations` None;
+- **Crashes and bugs**: GDDEGP with `n_order=0`, `der_indices=[]` leaves `derivative_locations` None;
   DDEGP cannot predict with `n_order=0`; DEGP `n_order=0` with `derivative_locations=None`
   crashes in training; DEGP does not check derivative data lengths against
   `derivative_locations`; WDEGP `n_order=0` with several submodels returns a standard deviation;
