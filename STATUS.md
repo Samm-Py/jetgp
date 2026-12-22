@@ -1,7 +1,7 @@
 # JetGP status
 
-Rewritten 2026-12-21 (evening: L-BFGS is the default, #132 and #133; the docs are next). Condensed on 12-19 from 1184 lines (the long form is
-`git show 78596be:STATUS.md`); every session summary and decision is in the design records named
+Rewritten 2026-12-21 (night: the optimizer switch is complete and the docs are published). Condensed on
+12-19 from 1184 lines (the long form is `git show 78596be:STATUS.md`); every session summary and decision is in the design records named
 below. Rewrite this file in place: session history goes to the design records, not here. The
 to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
 
@@ -11,39 +11,30 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
   `/root/Research/jetgp_active_learning/README.md`); the relative nugget, K + 1e-12 diag(K) in
   the likelihood, gradient and predict of all five models (`jetgp/nugget.py`, `EPS = 1e-12`
   since #101, 12-16; `EPS = 0` restores the old numbers); the failure flag `optimizer._failed`
-  on every optimizer (#107, 12-17). Record: `/root/Research/jetgp_noise_floor/README.md`. **The default optimizer of the
-  five models is multistart L-BFGS** (#132, #133, 12-21): 10 Latin hypercube starts, seed 42, the noise started at -3.5
-  (`hyperparameter_optimizers.START_NOISE`); the sparse models keep PSO.
-- **Docs**: published 12-17 through #105 (gh-pages `9a1cb99`); they still show PSO and JADE calls (Next, 1).
-- **Active work**: the optimizer study (Open item 5; record `/root/Research/jetgp_optimizer/README.md`). Held out (12-21),
-  the start-rule arm (now the default) was harmed nowhere at either level: 10 starts miss the best NLL (0.05) in 8 of
-  1,630 searches, 3 starts in 56, the old PSO default in 517 (SineExp and five unresolved designs apart). Candidate A
-  failed its claim on values-only fits at the small level and is not the default; why is parked. Where the likelihood is
-  flat in the noise, the fitted noise now stays near -3.5 (39% of the held-out searches), harmless to predictions.
+  on every optimizer (#107, 12-17). Record: `/root/Research/jetgp_noise_floor/README.md`.
+  **L-BFGS is the only optimizer**: 10 Latin hypercube starts, seed 42, the noise started at -3.5
+  (`hyperparameter_optimizers.START_NOISE`), the ends compared by their own value (#132, #133, #135, 12-21). PSO, JADE,
+  Adam, Rprop, Powell and COBYLA are gone (#137, tag `archive/optimizers`), and so are the sparse models (#136, tag
+  `archive/sparse-models`); a callable is still accepted.
+- **Docs**: published 12-21 through #138 (gh-pages `fa193a7`): every example trains with the default, and the optimizer
+  reference page is new (what the default does, how often it misses, noisy data, how to check a fit).
+- **The optimizer study has reached its finish line** (record `/root/Research/jetgp_optimizer/README.md`). Held out (12-21),
+  the default missed the best NLL (0.05) in 8 of 1,630 searches, 3 starts in 56, the old PSO default in 517 (SineExp and
+  five unresolved designs apart). Where the likelihood is flat in the noise, the fitted noise stays near -3.5, harmless to
+  predictions. Its price on a big model: Morris 20-D, 100 points with gradients, trains in 194 s (DEGP; SDEGP 22 to 49 s).
 - **Local, not pushed**: `fix/gddegp-rays-none` (worktree `/root/jetgp-fix-rays`, based on main): GDDEGP takes
   `rays_list=None` as `[]`, which repairs `Posterior.add` of new values to a values-only GDDEGP (met in the loop case;
   4 new tests; tests/ and unit_tests pass). Waiting for Sammie's look before a push and PR.
 
 ## Next
 
-The optimizer study, Sammie's finish line (12-20): **the optimizer fully set for the general case and for active
-learning, this week**, before a break from about Christmas. **The switch's eight decisions are made (12-21, evening;
-README, "Decided")**: the default becomes L-BFGS with every generated start's noise at -3.5 (10 starts, seed 42); every
-training starts cold (users can warm-start with `x0`). PRs 1 and 2 are merged (`lbfgs`'s options, #132; the default, #133). **Next, small PRs, each based on main:**
-1. **Docs, README and examples** call `optimize_hyperparameters()` with no options (about 50 calls and the prose around
-   them); the reference page puts L-BFGS first; the docs page on the default: the result (above), what it leaves out,
-   where it applies (nearly noise-free data only), and that a fitted noise near -3.5 (3e-4 of the spread) need not be in
-   the data. Not the benchmarks page (made with JADE) nor the sparse pages. Rebuild, compare every changed page's figures
-   and quoted numbers with the old ones, show Sammie what looks different; wording reviewed paragraph by paragraph.
-2. Compare restarts by the NLL at `res.x`, not scipy's `res.fun`.
-3. **Remove the other optimizers**: Adam, Rprop, Powell, COBYLA, JADE; the benchmarks page then points to the tag
-   `softwarex-2026-data`. PSO too once nothing needs it: Kanran's script moves to L-BFGS (Sammie, 12-21), and the sparse
-   models are the other user. **To decide then: take the sparse models out of main, under an archive tag** (Sammie's
-   thought, 12-21; Wren agrees: 13,000 of 42,500 lines, no nugget, dense prediction; if wanted again, one shared sparse
-   solver written fresh).
-
-**For the "more juice" chat afterwards**: Sammie's early stopping (83 to 91% of a 10-start search's calls go to starts that
-end at the same fit, so: stop launching starts once a few agree); whether the -9 noise floor (left out) still saves calls.
+In this order: what fits before Sammie's break (from about 12-22, evening), the rest in January.
+1. **`fix/gddegp-rays-none`** (above): Sammie's look, then a PR.
+2. **The "more juice" chat**: Sammie's early stopping (83 to 91% of a 10-start search's calls go to starts that end at the
+   same fit, so: stop launching starts once a few agree), which the 194 s above makes worth the squeeze; whether the -9
+   noise floor (left out) still saves calls.
+3. **The Benchmarks page redone with the final optimizer** (Sammie, 12-21; after 2). Its JetGP runs used JADE at 10 x 10.
+   GPyTorch and GEKPLS ran on this laptop (12-06) and need no rerun if December's CPU timings still hold.
 
 ## Open (in this order)
 
@@ -53,8 +44,8 @@ end at the same fit, so: stop launching starts once a few agree); whether the -9
      fails when a factorization is rejected or its NLL is not finite; it sets `_failed` and
      returns the penalty with a zero gradient; a sum over submodels fails when any term does.
      Three small PRs, each based on main: (1) SDEGP drops its `|NLL_i| > 1e8` threshold:
-     held until 12-21 because PSO leans on it, **now free to go** (held-out check 12-17: NLL higher without it in 17 of
-     21 designs), after a rerun with the new default of
+     held because PSO leaned on it, **free to go now that PSO is gone** (held-out check 12-17: NLL higher without it in
+     17 of 21 designs), after a rerun with the new default of
      `failure_flag/run_heldout_guard.sh` (six minutes). (2) WDEGP: a rejected submodel fails
      the whole call, the same in both methods. (3) The shared module, checked bitwise, with
      the narrowed exceptions (`LinAlgError`) and the finite check on every path. (2) and (3)
@@ -63,32 +54,24 @@ end at the same fit, so: stop launching starts once a few agree); whether the -9
    - A small tests PR: Matern in every kernel row of the nugget tests (now one kind per model).
    - Afterwards: remove the prototype branch `fix/relative-nugget` and its worktree
      `/root/jetgp-nugget`.
-2. **Kanran follow-up**, after the switch: #74, #76 (`if best is None: break`) and the nugget.
-3. **Docs**: publish again after the next docs change.
+2. **Kanran follow-up**: #74, #76 (`if best is None: break`), the nugget, and her script, which names PSO: on a new JetGP it
+   stops with an error that says what to call instead. Send it moved to the default.
+3. (Docs: published 12-21. The number stays free so that other records' references hold.)
 4. **DEGP prediction without the n x n differences** (`/root/Research/jetgp_sdegp_predict_scaling/`).
-5. **A better optimizer** (record: `/root/Research/jetgp_optimizer/README.md`; its "Decided"
-   and dated sections hold the history). Stage 1 and the engine axis are closed; the dev race
-   is run and read (12-20): A with Sobol starts only (multistart L-BFGS-B from Sobol points in
-   the working box with the start rule, A's stopping rule, the inner solve at the lowest stop)
-   is chosen at both levels; held out (12-21) it fails claim (i) at small, so it is not the default;
-   the start-rule arm passes everywhere (above).
-   For the deeper look at the winner (none scheduled): C's hand-off and top 5, the second
-   finish, the adaptive refinement start, A's informed starts with noise -3.5 (they help on
-   RQ), why A's SineExp fits trail the start-rule arm's (19 against 28 of 30). Still open in
-   A's settings: the carried first start at a retrain (a claimed arm of the held-out
-   loop case since 12-21: its result decides the retrain), the cloud of starts on the many-input cases, the
-   inner solve's price in the library. The noise floor -9 is left out (12-21). Decided 12-20:
-   no paper and no repository of its own (they replace the 12-18 and 12-19 plans); the study
-   ends with the switch and a docs page. Afterwards, in Sammie's order, once the default is set
-   in stone: a chat on squeezing more out of it (Sammie has ideas), then the active-learning
-   optimizers: the loop's hyperparameters (A expected to be fine) and the search of the MSE/IMSE
-   score for the next point (`best_action` already screens 256 Sobol points and refines the
-   best 3 with L-BFGS-B on finite differences: A's shape; read, not tested).
+5. **A better optimizer, the deeper look** (record: the study README; none of it scheduled). C's hand-off and top 5, the
+   second finish, the adaptive refinement start, A's informed starts with noise -3.5 (they help on RQ), why A failed on
+   values-only fits at small and trails on SineExp. Then, in Sammie's order after the "more juice" chat, the
+   active-learning optimizers: the loop's hyperparameters, and the search of the MSE/IMSE score for the next point
+   (`best_action` screens 256 Sobol points and refines the best 3 with L-BFGS-B on finite differences; read, not tested).
 6. **Front-facing docs**: SDEGP API page, README items (pinned).
 7. **Observation Noise page** (all models), `sigma_data` units-invariance test (#16); the
-   conditioning section of PR 6 belongs with it.
+   conditioning section of PR 6 belongs with it. The page should say that training fits a noise of at most 1e-3 and what
+   `sigma_data` does beyond it (12-21: at 1% noise a DEGP's error was 3 to 4% without it, 0.5% with it). **Should training
+   warn when a value ends on a bound?** (Sammie, 12-21.) 58% of the held-out trainings end on some bound, so not for all;
+   two candidates, the noise at its top (12%) and the shortest length scale (2%). First test: on the 30 datasets that
+   ended at the noise's top, does raising it improve the fit?
 8. **Kernel bounds study** (Sammie, 12-15: needed for a while; evidence: noise-floor README,
-   "The bounds", and the item's long form in its last section). SineExp's periods reach 1e5 where the normalized data spans about 3.5: tie
+   "The bounds", and the item's long form in its last section). The longest length scale is the bound hit most (41% of the held-out trainings). SineExp's periods reach 1e5 where the normalized data spans about 3.5: tie
    the bound to the data's range and test on a periodic function; SineExp's best optimum
    needs a search of its own (12-20: in the dev race no arm reliably finds its reference basin,
    which catches 0 to 2 of 64 random starts, and one reference was beaten by 64 nats; good fits
@@ -133,24 +116,20 @@ Noticed in passing; the numbers behind each are in `git show 78596be:STATUS.md`.
   value-only predictions; SDEGP sizes its own OTI space by 2 x entries; scoring time grows as
   ray types accumulate in long GDDEGP loops (cause unverified); the gradient's numba loop
   (`chol_utils._fill_sym_minus_outer`) starts 16 threads whatever the BLAS limit says.
-- **API**: `rays_list` vs `rays_array` naming; `utils.pso` asserts upper > lower bound, so a
+- **API**: `rays_list` vs `rays_array` naming; the starting points need upper > lower bound, so a
   hyperparameter cannot be fixed through its bounds (a 0.01-wide bound works); `utils.nrmse`
   does not flatten its arguments, so (n, 1) against (n,) silently gives every pair's
-  difference; `rprop` and
-  `adam` never get the analytic gradient (forward differences, unseeded starts, a step too small
-  to move far); `lbfgs.py` and PSO's refinement compare restarts by scipy's `res.fun`, which
-  after an abnormal line-search end is not the NLL at `res.x` (a fix evaluates at `res.x`).
+  difference.
 - **Housekeeping**: auto-compile should use the env's `cmake` and clean up after a failure;
   `utils.py` docstring underlines one dash short; reorganize `tests/`; untrack
-  `docs/source/coverage/` and stale `jupyter_execute/` files; three sparse getting-started pages
-  in no toctree; 128 docs warnings in a full build (broken cross-references on the two
+  `docs/source/coverage/` and stale `jupyter_execute/` files; 102 docs warnings in a full build (broken cross-references on the two
   getting-started pages, bare `np.ix_` in `*_utils.py` docstrings, five equation labels shared by
   `gemogp.rst` and `derivative_enhanced_gaussian_processes.rst`); the bib file: the Krige entry
   (which work to cite is Sammie's call) and two uncited entries that cannot be rendered; 74
   merged local branches to delete, and two whose PRs merged (#17, #63) with one stray commit
   each (look before deleting); the old-checkout backup bundle
   (`/root/Research/old_jetgp_checkout_backup/`, 400 MB) can go once its WDEGP stash is checked;
-  `determine_weights` is three identical copies (one shared function); the `SI` kernel has code
+  `cmod_writer` still writes `build_K_inv_proj`, which only the sparse models used; `determine_weights` is three identical copies (one shared function); the `SI` kernel has code
   paths but no test and no docs page (test and document it, or remove it); the example page
   `4d_WDEGP_sparse_ders` is not reproducible run to run; the "144x" of SineExp's seed spread:
   trace it or drop it (on DEGP, `compare_bounds.log`: up to 20x on main, 36x with the switch).
