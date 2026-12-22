@@ -23,8 +23,6 @@ Configuration
     normalize_data = True
     kernel = "SE"
     kernel_type = "anisotropic"
-    n_restarts = 15
-    swarm_size = 200
     random_seed = 42
     np.random.seed(random_seed)
 
@@ -208,13 +206,7 @@ Train GDDEGP Model
         )
         
         print("Optimizing hyperparameters...")
-        params = gp_model.optimize_hyperparameters(
-        optimizer='pso',
-        pop_size = 100,
-        n_generations = 30,
-        local_opt_every = 30,
-        debug = True
-        )
+        params = gp_model.optimize_hyperparameters()
         return gp_model, params
 
     gp_model, params = train_model(training_data)
@@ -269,6 +261,7 @@ Visualize 2D Slices
 
     import matplotlib.pyplot as plt
     from matplotlib.colors import LogNorm
+    from matplotlib.ticker import LogLocator
 
     def visualize_slices(gp_model, params, training_data):
         """Visualize 2D slices through the 3D function."""
@@ -363,7 +356,7 @@ Visualize 2D Slices
             ax.set_ylabel(slice_info['labels'][1])
             ax.set_title(f"Absolute Error ({slice_info['name']})")
             ax.set_aspect('equal')
-            plt.colorbar(c, ax=ax)
+            plt.colorbar(c, ax=ax, ticks=LogLocator())
             
             print(f"  Slice {slice_info['name']}: {len(X_train_slice)} training points nearby")
         

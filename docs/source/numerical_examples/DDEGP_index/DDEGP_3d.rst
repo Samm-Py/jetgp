@@ -42,12 +42,10 @@ Configuration
     slice_dimension_value = 0.5  # Value of x₃
     test_grid_resolution = 25
 
-    # Model and optimizer parameters
+    # Model parameters
     normalize_data = True
     kernel = "RQ"
     kernel_type = "isotropic"
-    n_restarts = 15
-    swarm_size = 50
     random_seed = 0
     np.random.seed(random_seed)
 
@@ -121,13 +119,7 @@ Training
             kernel=kernel, kernel_type=kernel_type
         )
 
-        params = gp_model.optimize_hyperparameters(
-        optimizer='jade',
-        pop_size = 100,
-        n_generations = 15,
-        local_opt_every = 5,
-        debug = True
-        )
+        params = gp_model.optimize_hyperparameters()
         return gp_model, params
 
 Model Evaluation on 2D Slice

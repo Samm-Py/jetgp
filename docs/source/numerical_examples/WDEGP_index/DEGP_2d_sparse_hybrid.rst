@@ -46,8 +46,6 @@ kernel type, and other hyperparameters.
     normalize_data = True
     kernel = "SE"
     kernel_type = "anisotropic"
-    n_restarts = 15
-    swarm_size = 200
     np.random.seed(42)
 
 
@@ -263,13 +261,7 @@ Build and optimize the GP model
    )
 
    print("\nOptimizing hyperparameters...")
-   params = gp_model.optimize_hyperparameters(
-       optimizer='jade',
-       pop_size=100,
-       n_generations=15,
-       local_opt_every=None,
-       debug=True
-   )
+   params = gp_model.optimize_hyperparameters()
 
    print("\nOptimized parameters:")
    print(params)

@@ -68,8 +68,9 @@ class gddegp:
         and you want a ray slot reserved, e.g. ``n_bases=2`` for active learning.
     normalize : bool, default=True
         Whether to normalize inputs and outputs.
-    sigma_data : float or array-like, optional
-        Observation noise standard deviation or diagonal noise values.
+    sigma_data : array-like, optional
+        Known observation noise: one standard deviation per observation, in original units and in the
+        order of ``y_train`` (the function values, then each derivative at its locations).
     kernel : str, default='SE'
         Kernel type ('SE', 'RQ', 'Matern', etc.).
     kernel_type : str, default='anisotropic'

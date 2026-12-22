@@ -105,17 +105,11 @@ Step 5: Optimize hyperparameters
 
 .. jupyter-execute::
 
-   params =  model.optimize_hyperparameters(
-        optimizer='pso',
-        pop_size = 100,
-        n_generations = 15,
-        local_opt_every = 15,
-        debug = False
-        )
+   params = model.optimize_hyperparameters()
    print("Optimized hyperparameters:", params)
 
 **Explanation:**  
-Hyperparameters of the kernel (length scale, variance, noise, etc.) are optimized by maximizing the marginal log likelihood. Particle Swarm Optimization (PSO) is used here for robustness.
+Hyperparameters of the kernel (length scale, variance, noise, etc.) are optimized by maximizing the marginal log likelihood. The default optimizer is L-BFGS from 10 starting points, keeping the best fit (see :doc:`/getting_started/hyperparameter_optimization`).
 
 ---
 
@@ -264,17 +258,11 @@ Step 4: Optimize hyperparameters
 
 .. jupyter-execute::
 
-   params = model.optimize_hyperparameters(
-        optimizer='pso',
-        pop_size = 100,
-        n_generations = 15,
-        local_opt_every = 15,
-        debug = True
-        )
+   params = model.optimize_hyperparameters()
    print("Optimized hyperparameters:", params)
 
 **Explanation:**  
-Hyperparameters of the kernel are optimized by maximizing the marginal log likelihood. Particle Swarm Optimization (PSO) is used here for robustness.
+Hyperparameters of the kernel are optimized by maximizing the marginal log likelihood. The default optimizer is L-BFGS from 10 starting points, keeping the best fit (see :doc:`/getting_started/hyperparameter_optimization`).
 
 
 ---
@@ -458,13 +446,7 @@ Step 5: Optimize hyperparameters
 
 .. jupyter-execute::
 
-   params = model.optimize_hyperparameters(
-        optimizer='pso',
-        pop_size = 100,
-        n_generations = 15,
-        local_opt_every = 15,
-        debug = False
-        )
+   params = model.optimize_hyperparameters()
    print("Optimized hyperparameters:", params)
 
 **Explanation:**  
@@ -691,13 +673,7 @@ Step 5: Optimize hyperparameters
 
 .. jupyter-execute::
 
-   params =   model.optimize_hyperparameters(
-        optimizer='pso',
-        pop_size = 100,
-        n_generations = 15,
-        local_opt_every = 15,
-        debug = False
-        )
+   params = model.optimize_hyperparameters()
    print("Optimized hyperparameters:", params)
 
 **Explanation:**  
@@ -976,13 +952,7 @@ Step 5: Optimize hyperparameters
 
 .. jupyter-execute::
 
-   params = model.optimize_hyperparameters(
-       optimizer='pso',
-       pop_size=100,
-       n_generations=15,
-       local_opt_every=15,
-       debug=False
-   )
+   params = model.optimize_hyperparameters()
    print("Optimized hyperparameters:", params)
 
 ---
@@ -1295,11 +1265,7 @@ Step 5: Optimize hyperparameters
 
 .. jupyter-execute::
 
-   params = model.optimize_hyperparameters(
-       optimizer='powell',
-       n_restart_optimizer=5,
-       debug=False
-   )
+   params = model.optimize_hyperparameters()
    print("Optimized hyperparameters:", params)
 
 ---
@@ -1489,13 +1455,7 @@ Step 4: Optimise hyperparameters
 
 .. jupyter-execute::
 
-   params = model.optimize_hyperparameters(
-       optimizer='pso',
-       pop_size=100,
-       n_generations=15,
-       local_opt_every=15,
-       debug=False,
-   )
+   params = model.optimize_hyperparameters()
    print("Optimised hyperparameters:", params)
 
 ---

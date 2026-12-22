@@ -30,11 +30,7 @@ After training and optimizing a GP model, predictions are made using the ``predi
     )
     
     # 2. Optimize hyperparameters
-    params = gp.optimize_hyperparameters(
-        optimizer='jade',
-        pop_size=100,
-        n_generations=15
-    )
+    params = gp.optimize_hyperparameters()
     
     # 3. Make predictions
     y_pred, y_var = gp.predict(
