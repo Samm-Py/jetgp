@@ -1,6 +1,6 @@
 # JetGP status
 
-Rewritten 2026-12-21 (late night: the "more juice" chat has started; no change to JetGP). Condensed on
+Rewritten 2026-12-22 (evening: the two-stage search is an option, PR #141; the default is unchanged). Condensed on
 12-19 from 1184 lines (the long form is `git show 78596be:STATUS.md`); every session summary and decision is in the design records named
 below. Rewrite this file in place: session history goes to the design records, not here. The
 to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
@@ -27,13 +27,13 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
 ## Next
 
 In this order: what fits before Sammie's break (from about 12-22, evening), the rest in January.
-1. **The "more juice" chat, started 12-21** (record: the optimizer README, its section of that name; prototype in the folder
-   `more_juice/`, JetGP unchanged): short rough descents on SDEGP, then a polish on DEGP. Morris 20-D: 60 to 80 DEGP calls
-   instead of 872 to 982, the same fit in 15 of 15 searches. On 20 hard small designs the first rule misses 43 to 56 of 200
-   (the default 10); running all 10 rough starts and polishing every valley, without SDEGP, misses 10 with 23% fewer calls.
-   Open: (a) polish every valley found (Wren recommends it), (b) how many starts must agree before launching stops.
-   Then a big model with a hard landscape, timings on a quiet machine, the prior-work search, new held-out cases; and
-   whether the -9 noise floor (left out) still saves calls.
+1. **PR #141**, waiting for Sammie's look and merge: the two-stage search as an option, `rough_iterations=20` (Sammie's idea: rough
+   runs on a sparse twin, stop once 6 agree, one full descent per valley). **Not the default**: on big models (600 to 720 rows, 10 starts)
+   it took 0.41 of the training time with the same test errors and no miss at 0.05, but it failed the marks written before the run (18 of 54 lost at 0.01;
+   with 3 starts, 4 of 54 at 0.05). Record: the optimizer README, from "How many starts must agree" to "The test on big models: results". After the merge: publish the docs.
+   **January**: why its finish stops 0.01 to 0.03 high; whether fewer than 6 starts should use it at all; then new problems, new marks, and the default for big
+   models. Small models keep today's search (0.5 s a training; the rule without a twin failed held out). A paused held-out run (SDEGP twin, small models, 2,634
+   of 3,480 searches, unread) can be resumed with `more_juice/rule/run_rule2.sh`.
 2. **The Benchmarks page redone with the final optimizer** (Sammie, 12-21; after 1). Its JetGP runs used JADE at 10 x 10.
    GPyTorch and GEKPLS ran on this laptop (12-06) and need no rerun if December's CPU timings still hold.
 
@@ -62,8 +62,8 @@ In this order: what fits before Sammie's break (from about 12-22, evening), the 
 5. **A better optimizer, the deeper look** (record: the study README; none of it scheduled). C's hand-off and top 5, the
    second finish, the adaptive refinement start, A's informed starts with noise -3.5 (they help on RQ), why A failed on
    values-only fits at small and trails on SineExp. Then, in Sammie's order after the "more juice" chat, the
-   active-learning optimizers: the loop's hyperparameters, and the search of the MSE/IMSE score for the next point
-   (`best_action` screens 256 Sobol points and refines the best 3 with L-BFGS-B on finite differences; read, not tested).
+   active-learning optimizers: the loop's hyperparameters. (The search for the next point is settled for 3 and 4 inputs, 12-22: at least 99% of the
+   best score in 166 of 168 searches on saved loops, `/root/Research/jetgp_active_learning/point_search/`; more inputs untested.)
 6. **Front-facing docs**: SDEGP API page, README items (pinned).
 7. **Observation Noise page** (all models), `sigma_data` units-invariance test (#16); the
    conditioning section of PR 6 belongs with it. The page should say that training fits a noise of at most 1e-3 and what
@@ -143,6 +143,9 @@ Noticed in passing; the numbers behind each are in `git show 78596be:STATUS.md`.
   Cheap first checks: does a quadratic basis remove Branin's sigma_f inflation (camel_mixed a
   second case), and Branin's two basins at order 2 (optimizer README, "Why Branin splits at
   order 2")?
+- **What is a derivative worth?** (Sammie, 12-22: prove it, verify the proof in Lean, add a docs page; parked so that it does
+  not spiral.) His bet: a point with its gradient is worth d + 1 plain points, so gradients pay when they cost less than finite
+  differences. Sketch, test script (not run), prior work and plan: `/root/Research/jetgp_derivative_worth/README.md`.
 - **HYPAD spread vs density** (the removed page's question, with a fair budget), as a study.
 - **Ray placement decoupled from derivative entries** (GDDEGP API; #55 refuses such input for now).
 - **Forsythe's conjecture resolved** (relevant if prediction moves to an iterative solver).
