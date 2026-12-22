@@ -93,6 +93,8 @@ class degp:
         self.oti = get_oti_module(n_bases, n_order)
         self.y_train_input = y_train
         self.x_train_input = x_train
+        self.normalization_input = normalization
+        self.smoothness_parameter_input = smoothness_parameter
         # known noise as given (original units); sigma_data below is normalized with the data
         self.sigma_data_input = (None if sigma_data is None
                                  else np.asarray(sigma_data, dtype=float).ravel().copy())

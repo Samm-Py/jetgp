@@ -127,6 +127,8 @@ class gddegp:
                                 else [np.asarray(r, dtype=float).copy() for r in rays_list])
         self.sigma_data_input = (None if sigma_data is None
                                  else np.asarray(sigma_data, dtype=float).ravel().copy())
+        self.normalization_input = normalization
+        self.smoothness_parameter_input = smoothness_parameter
         self.x_train = x_train
         self.y_train = y_train
         self.sigma_data = sigma_data
