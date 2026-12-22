@@ -148,6 +148,25 @@ deviation, against 47 for the particle swarm. More starting points help: with 3 
 fits were that good. When you use this kernel, check the predictions at points that were not used for
 training, and raise ``n_restart_optimizer`` if they are poor.
 
+**Large training sets.** With many observations, following every starting point to the end becomes slow, and most
+of the starts end at the same fit. For DEGP, DDEGP and GDDEGP models with 500 or more observations, counting every
+value and every derivative, you can ask for a faster search in two stages:
+
+::
+
+    params = gp.optimize_hyperparameters(rough_iterations=20)
+
+Each start first gets a short run of 20 iterations on a sparse version of the model (an SDEGP on the same data). This
+is much cheaper, and it shows which optimum the start is heading for. JetGP stops launching starts once six of them
+agree on the best one, and then runs L-BFGS on the full model once for each different optimum found.
+
+We compared this search with the default on nine problems with 600 to 720 observations, 54 trainings each. It took 41%
+of the default's training time (the median; 17% to 67% across the designs), and the prediction errors were the same.
+No training ended more than 0.05 above the best known negative log marginal likelihood. The search is less exact,
+though: 23 of the 54 trainings ended more than 0.01 above it, against 5 with the default. That is why it is not the
+default. Keep the 10 starting points when you use it: with 3, it missed by more than 0.05 in 5 of 54 trainings,
+against 1 with the default.
+
 The defaults need no tuning in most cases. These are the options you are most likely to change:
 
 - ``n_restart_optimizer`` (default 10): the number of starting points. More is slower but less likely to
@@ -158,6 +177,8 @@ The defaults need no tuning in most cases. These are the options you are most li
 - ``start_noise`` (default :math:`-3.5`): :math:`\log_{10}` of the noise at every generated starting point.
   ``None`` draws it like the other values.
 - ``maxiter`` (default 200): the most iterations L-BFGS may take from each starting point.
+- ``rough_iterations`` (default ``None``: off): turns on the two-stage search described above. The value is the
+  length of the short runs; we tested 20.
 - ``debug`` (default ``False``): prints the result from each starting point.
 
 The :doc:`API reference </api/hyperparameter_optimizers>` lists the rest. An option that L-BFGS does not
