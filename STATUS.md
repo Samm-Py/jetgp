@@ -1,6 +1,6 @@
 # JetGP status
 
-Rewritten 2026-12-22 (evening: the two-stage search is an option, PR #141; the default is unchanged). Condensed on
+Rewritten 2026-12-22 (evening: the two-stage search is an option since #141; the default is unchanged). Condensed on
 12-19 from 1184 lines (the long form is `git show 78596be:STATUS.md`); every session summary and decision is in the design records named
 below. Rewrite this file in place: session history goes to the design records, not here. The
 to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
@@ -27,10 +27,10 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
 ## Next
 
 In this order: what fits before Sammie's break (from about 12-22, evening), the rest in January.
-1. **PR #141**, waiting for Sammie's look and merge: the two-stage search as an option, `rough_iterations=20` (Sammie's idea: rough
+1. **The two-stage search is an option since #141 (merged 12-22)**: `rough_iterations=20` (Sammie's idea: rough
    runs on a sparse twin, stop once 6 agree, one full descent per valley). **Not the default**: on big models (600 to 720 rows, 10 starts)
    it took 0.41 of the training time with the same test errors and no miss at 0.05, but it failed the marks written before the run (18 of 54 lost at 0.01;
-   with 3 starts, 4 of 54 at 0.05). Record: the optimizer README, from "How many starts must agree" to "The test on big models: results". After the merge: publish the docs.
+   with 3 starts, 4 of 54 at 0.05). Record: the optimizer README, from "How many starts must agree" to "The test on big models: results". **To do: publish the docs** (the optimizer page describes the option; the site does not yet).
    **January**: why its finish stops 0.01 to 0.03 high; whether fewer than 6 starts should use it at all; then new problems, new marks, and the default for big
    models. Small models keep today's search (0.5 s a training; the rule without a twin failed held out). A paused held-out run (SDEGP twin, small models, 2,634
    of 3,480 searches, unread) can be resumed with `more_juice/rule/run_rule2.sh`.
