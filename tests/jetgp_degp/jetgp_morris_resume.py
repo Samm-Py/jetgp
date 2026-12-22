@@ -49,13 +49,7 @@ def run_single(n_train, seed):
     )
 
     t_start = time.perf_counter()
-    params = model.optimize_hyperparameters(
-        optimizer="jade",
-        n_generations=10,
-        local_opt_every=10,
-        pop_size=10,
-        debug=True
-    )
+    params = model.optimize_hyperparameters()
     t_train = time.perf_counter() - t_start
 
     t_pred_start = time.perf_counter()

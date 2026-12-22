@@ -173,13 +173,7 @@ class TestGDDEGPBraninGradientAligned(unittest.TestCase):
             smoothness_parameter=cls.smoothness_parameter
         )
 
-        cls.params = cls.model.optimize_hyperparameters(
-            optimizer='pso',
-            pop_size=100,
-            n_generations=15,
-            local_opt_every=15,
-            debug=True
-        )
+        cls.params = cls.model.optimize_hyperparameters()
         # --- Predict at training points ---
         derivs_to_predict = [[[1,1]]]
         cls.y_pred_train_full, _ = cls.model.predict(
@@ -688,11 +682,7 @@ class TestGDDEGPBraninZeroOrder(unittest.TestCase):
             smoothness_parameter=cls.smoothness_parameter
         )
 
-        cls.params = cls.model.optimize_hyperparameters(
-            optimizer='adam',
-            n_restart_optimizer=5,
-            debug=True
-        )
+        cls.params = cls.model.optimize_hyperparameters()
 
     def test_configuration_zero_order(self):
         """Verify model configuration is correct for n_order=0."""
@@ -948,6 +938,11 @@ class TestGDDEGPBraninZeroOrder(unittest.TestCase):
 class TestGDDEGPBraninGradientAlignedNoNormalize(unittest.TestCase):
     """Test case for GDDEGP on the 2D Branin function with gradient-aligned rays and normalize=False."""
 
+    # The relative nugget lets a model miss a training value by about 1e-6 of its prior standard deviation
+    # (docs/source/theory/observation_noise.rst). Without normalization the fitted sigma_f is about 4e4: 0.04, on
+    # values that span 220.
+    FUNC_TOL = 5e-2
+
     @classmethod
     def setUpClass(cls):
         """Set up training data, rays, and model once for all tests."""
@@ -1061,11 +1056,7 @@ class TestGDDEGPBraninGradientAlignedNoNormalize(unittest.TestCase):
             smoothness_parameter=cls.smoothness_parameter
         )
 
-        cls.params = cls.model.optimize_hyperparameters(
-            optimizer='cobyla',
-            n_restart_optimizer=40,
-            debug=True
-        )
+        cls.params = cls.model.optimize_hyperparameters()
 
         # --- Predict at training points ---
         derivs_to_predict = [[[1, 1]]]
@@ -1089,8 +1080,8 @@ class TestGDDEGPBraninGradientAlignedNoNormalize(unittest.TestCase):
         max_err = np.max(abs_err)
         mean_err = np.mean(abs_err)
 
-        self.assertLess(max_err, 1e-2, f"Function max error too large: {max_err}")
-        self.assertLess(mean_err, 1e-2, f"Function mean error too large: {mean_err}")
+        self.assertLess(max_err, self.FUNC_TOL, f"Function max error too large: {max_err}")
+        self.assertLess(mean_err, self.FUNC_TOL, f"Function mean error too large: {mean_err}")
 
     def test_directional_derivative_interpolation_no_normalize(self):
         """Verify directional derivative interpolation with normalize=False."""
@@ -1172,7 +1163,7 @@ class TestGDDEGPBraninGradientAlignedNoNormalize(unittest.TestCase):
         abs_error = np.abs(y_func_pred - self.y_func.flatten())
         max_error = np.max(abs_error)
         
-        self.assertLess(max_error, 1e-2,
+        self.assertLess(max_error, self.FUNC_TOL,
                        f"Function interpolation error (no deriv, no normalize): {max_error}")
 
     def test_predict_no_deriv_no_cov_no_normalize(self):
@@ -1193,7 +1184,7 @@ class TestGDDEGPBraninGradientAlignedNoNormalize(unittest.TestCase):
         abs_error = np.abs(y_func_pred - self.y_func.flatten())
         max_error = np.max(abs_error)
         
-        self.assertLess(max_error, 1e-2,
+        self.assertLess(max_error, self.FUNC_TOL,
                        f"Function interpolation error (no deriv, no cov, no normalize): {max_error}")
 
     def test_predict_with_deriv_no_cov_no_normalize(self):
@@ -1217,7 +1208,7 @@ class TestGDDEGPBraninGradientAlignedNoNormalize(unittest.TestCase):
         abs_error = np.abs(y_func_pred - self.y_func.flatten())
         max_error = np.max(abs_error)
         
-        self.assertLess(max_error, 1e-2,
+        self.assertLess(max_error, self.FUNC_TOL,
                        f"Function interpolation error (with deriv, no cov, no normalize): {max_error}")
 
     # =========================================================================
@@ -1313,7 +1304,7 @@ class TestGDDEGPBraninGradientAlignedNoNormalize(unittest.TestCase):
         
         max_func_err = np.max(func_err)
         mean_func_err = np.mean(func_err)
-        passed = max_func_err < 1e-2
+        passed = max_func_err < self.FUNC_TOL
         all_tests_passed = all_tests_passed and passed
         status = "✓ PASS" if passed else "✗ FAIL"
         print(f"{status} | Function values | Max: {max_func_err:.2e} | Mean: {mean_func_err:.2e}")

@@ -77,10 +77,7 @@ def run_single(n_train, seed):
     # --- WDEGP baseline ---
     wmodel = build_wdegp_point_per_submodel(X, y, g)
     t0 = time.perf_counter()
-    w_params = wmodel.optimize_hyperparameters(
-        optimizer="jade", n_generations=10, local_opt_every=10,
-        pop_size=10, debug=True,
-    )
+    w_params = wmodel.optimize_hyperparameters()
     t_w_train = time.perf_counter() - t0
     y_pred_w = wmodel.predict(X_test, w_params, calc_cov=False, return_deriv=False, mode = 'full')
     if isinstance(y_pred_w, tuple):
@@ -91,10 +88,7 @@ def run_single(n_train, seed):
     # --- SDEGP ---
     smodel, slice_dim, slice_sizes = build_sdegp_sliced(X, y, g, M_SLICES)
     t0 = time.perf_counter()
-    s_params = smodel.optimize_hyperparameters(
-        optimizer="jade", n_generations=10, local_opt_every=10,
-        pop_size=10, debug=True,
-    )
+    s_params = smodel.optimize_hyperparameters()
     t_s_train = time.perf_counter() - t0
     y_pred_s = smodel.predict(X_test, s_params, calc_cov=False, return_deriv=False)
     if isinstance(y_pred_s, tuple):

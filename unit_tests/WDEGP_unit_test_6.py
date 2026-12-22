@@ -135,11 +135,7 @@ class TestWDEGPWithGDDEGPSubmodels(unittest.TestCase):
         )
         
         # Optimize hyperparameters
-        cls.params = cls.model.optimize_hyperparameters(
-            optimizer='rprop',
-            n_restart_optimizer = 5,
-            debug = True
-        )
+        cls.params = cls.model.optimize_hyperparameters()
         
         # Get predictions at training points with rays_predict
         cls.y_train_pred, _ = cls.model.predict(
@@ -734,13 +730,7 @@ class TestWDEGPWithGDDEGPNoNormalize(unittest.TestCase):
         )
         
         # Optimize hyperparameters
-        cls.params = cls.model.optimize_hyperparameters(
-            optimizer='pso',
-            pop_size=100,
-            n_generations=15,
-            local_opt_every=15,
-            debug=True
-        )
+        cls.params = cls.model.optimize_hyperparameters()
         
         # Get predictions
         cls.y_train_pred, _ = cls.model.predict(
@@ -1081,13 +1071,7 @@ class TestWDEGPWithGDDEGPMixedOrders(unittest.TestCase):
         )
         
         # Optimize
-        cls.params = cls.model.optimize_hyperparameters(
-            optimizer='pso',
-            pop_size=100,
-            n_generations=15,
-            local_opt_every=15,
-            debug=True
-        )
+        cls.params = cls.model.optimize_hyperparameters()
         
         # Predict with rays_predict
         cls.y_train_pred, _ = cls.model.predict(
@@ -1438,11 +1422,7 @@ class TestWDEGPWithGDDEGPZeroOrder(unittest.TestCase):
         )
         
         # Optimize hyperparameters
-        cls.params = cls.model.optimize_hyperparameters(
-            optimizer='adam',
-            n_restart_optimizer=5,
-            debug=True
-        )
+        cls.params = cls.model.optimize_hyperparameters()
     
     def test_configuration_zero_order(self):
         """Verify model configuration is correct for n_order=0."""

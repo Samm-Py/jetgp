@@ -65,13 +65,7 @@ class TestDEGP2DSecondOrderV2(unittest.TestCase):
         )
         
         # Optimize hyperparameters
-        cls.params = cls.model.optimize_hyperparameters(
-            optimizer='pso',
-            pop_size=100,
-            n_generations=15,
-            local_opt_every=15,
-            debug=False
-        )
+        cls.params = cls.model.optimize_hyperparameters()
         
         # Get predictions at training points
         cls.y_train_pred, _ = cls.model.predict(

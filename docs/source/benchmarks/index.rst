@@ -143,6 +143,9 @@ folder, one per method and test function (``tests/jetgp_degp/``, ``tests/gpytorc
 and so on), with a runner for each group in ``tests/bash_scripts/``. Each run appends its result to
 ``tests/data/``, whose README records the machine, package versions and dates of the runs on this
 page; GPyTorch and GEKPLS need their own environment (GPyTorch 1.13 with PyTorch 2.2.2, SMT 2.10.1).
+JADE has since been removed from JetGP, and the scripts now train with the default optimizer: the ones
+that made this page are at the tag
+`archive/optimizers <https://github.com/Samm-Py/jetgp/tree/archive/optimizers/tests>`_.
 ``python tests/plots/plot_benchmarks_page.py`` redraws this page's figures and tables from those
 results. The results behind the paper, timed on a different machine, are kept at the tag
 `softwarex-2026-data <https://github.com/Samm-Py/jetgp/tree/softwarex-2026-data/tests/data>`_.

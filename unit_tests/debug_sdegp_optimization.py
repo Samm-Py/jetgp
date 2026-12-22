@@ -130,20 +130,14 @@ rel_err = np.abs(grad_s - grad_fd) / np.maximum(np.abs(grad_fd), 1e-12)
 print(f"  SDEGP analytic vs FD rel error: {rel_err}")
 
 # ---------------------------------------------------------------------------
-# 3) Optimize with aggressive settings
+# 3) Optimize with the default optimizer
 # ---------------------------------------------------------------------------
 import time
 
-opt_settings = dict(
-    optimizer="jade",
-    pop_size=80,
-    n_generations=50,
-    local_opt_every=10,
-    debug=True,
-)
+opt_settings = dict(debug=True)
 
 print("\n" + "=" * 60)
-print(f"  Optimizing DEGP (jade, pop=80, gen=50, local every 10)")
+print(f"  Optimizing DEGP")
 print("=" * 60)
 t0 = time.perf_counter()
 params_degp = degp_model.optimize_hyperparameters(**opt_settings)
@@ -154,7 +148,7 @@ print(f"  DEGP NLL:     {nll_degp_opt:.6f}")
 print(f"  DEGP time:    {t_degp:.2f}s")
 
 print("\n" + "=" * 60)
-print(f"  Optimizing SDEGP (jade, pop=80, gen=50, local every 10)")
+print(f"  Optimizing SDEGP")
 print("=" * 60)
 t0 = time.perf_counter()
 params_sdegp = sdegp_model.optimize_hyperparameters(**opt_settings)

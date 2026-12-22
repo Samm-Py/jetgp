@@ -1,9 +1,9 @@
 """
 Benchmark: JetGP SDEGP on the Morris function (20D), for the SDEGP vs DEGP vs WDEGP comparison on the
 Benchmarks docs page. Same protocol as jetgp_degp/jetgp_morris.py: LHS training designs
-(seeds 1000-1004), 2000 test points (seed 99), SE anisotropic kernel, JADE (10 generations, pop 10,
-local L-BFGS every 10). SDEGP partition: balanced k-means (default), m = n_train / points_per_group,
-at least 3 (SDEGP's minimum).
+(seeds 1000-1004), 2000 test points (seed 99), SE anisotropic kernel, the
+default optimizer (multistart L-BFGS). SDEGP partition: balanced k-means (default), m = n_train /
+points_per_group, at least 3 (SDEGP's minimum).
 
 Usage: python jetgp_sdegp_morris.py --single points_per_group n_train seed [rep]
 """
@@ -37,8 +37,7 @@ def run_single(points_per_group, n_train, seed):
     model = sdegp(X_train, [y_vals] + [grads[:, k] for k in range(DIM)], n_order=1, m=m, kernel=KERNEL, kernel_type=KERNEL_TYPE,
                   partition="balanced_kmeans")
     t_start = time.perf_counter()
-    params = model.optimize_hyperparameters(
-        optimizer="jade", n_generations=10, local_opt_every=10, pop_size=10, debug=False)
+    params = model.optimize_hyperparameters()
     t_train = time.perf_counter() - t_start
 
     t_pred_start = time.perf_counter()

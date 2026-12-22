@@ -80,13 +80,7 @@ class TestDEGP2DMixedDerivatives(unittest.TestCase):
         )
         
         # Optimize hyperparameters
-        cls.params = cls.model.optimize_hyperparameters(
-            optimizer='pso',
-            pop_size=100,
-            n_generations=15,
-            local_opt_every=15,
-            debug=False
-        )
+        cls.params = cls.model.optimize_hyperparameters()
         
         # Get predictions at training points (with derivatives)
         cls.y_train_pred, _ = cls.model.predict(
@@ -162,13 +156,7 @@ class TestDEGP2DMixedDerivatives(unittest.TestCase):
         )
         
         # Optimize hyperparameters
-        params_zero = model_zero.optimize_hyperparameters(
-            optimizer='pso',
-            pop_size=50,
-            n_generations=10,
-            local_opt_every=10,
-            debug=False
-        )
+        params_zero = model_zero.optimize_hyperparameters()
         
         # Predict with return_deriv=False (no derivatives to return anyway)
         y_pred, cov = model_zero.predict(

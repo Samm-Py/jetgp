@@ -6,7 +6,7 @@ from jetgp import nugget
 from jetgp.full_degp import degp_utils as utils
 from line_profiler import profile
 import jetgp.utils as gen_utils
-from jetgp.hyperparameter_optimizers import OPTIMIZERS, START_NOISE
+from jetgp.hyperparameter_optimizers import START_NOISE, get_optimizer
 from jetgp.utils import matern_kernel_grad_builder, matern_from_sqdist
 
 
@@ -770,21 +770,14 @@ class Optimizer:
             The best hyperparameters found, with log10 of the noise standard deviation last.
         """
 
-        if isinstance(optimizer, str):
-            if optimizer not in OPTIMIZERS:
-                raise ValueError(
-                    f"Unknown optimizer '{optimizer}'. Available: {list(OPTIMIZERS.keys())}"
-                )
-            optimizer_fn = OPTIMIZERS[optimizer]
-        else:
-            optimizer_fn = optimizer  # allow passing a callable directly
+        optimizer_fn = get_optimizer(optimizer)
 
         bounds = self.model.bounds
         lb = [b[0] for b in bounds]
         ub = [b[1] for b in bounds]
 
-        # Inject nll_and_grad (single Cholesky per step) for all gradient-aware optimizers.
-        if optimizer in ('lbfgs', 'jade', 'pso') and 'func_and_grad' not in kwargs and 'grad_func' not in kwargs:
+        # Value and gradient from one Cholesky per step.
+        if optimizer == 'lbfgs' and 'func_and_grad' not in kwargs and 'grad_func' not in kwargs:
             kwargs['func_and_grad'] = self.nll_and_grad
         if optimizer == 'lbfgs':
             kwargs.setdefault('start_noise', START_NOISE)

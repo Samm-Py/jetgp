@@ -88,13 +88,7 @@ def build_wdegp_model(func_name, n_train, seed=42):
 
     print("  Optimizing hyperparameters...")
     t0 = time.perf_counter()
-    params = model.optimize_hyperparameters(
-        optimizer='jade',
-        n_generations=10,
-        local_opt_every=10,
-        pop_size=10,
-        debug=False
-    )
+    params = model.optimize_hyperparameters()
     t_opt = time.perf_counter() - t0
     print(f"  Optimization: {t_opt:.3f}s")
 

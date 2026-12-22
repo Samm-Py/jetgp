@@ -1,23 +1,31 @@
-from .pso import pso
-from .jade import jade
 from .lbfgs import lbfgs
-from .powell import powell
-from .cobyla import cobyla
-from .adam import adam
-from .rprop import rprop
 
-__all__ = ["pso", "jade", "lbfgs", "adam", "rprop", "powell", "cobyla"]
+__all__ = ["lbfgs", "get_optimizer"]
 
-# Create a dictionary for easy lookup by string
+# Optimizers by name
 OPTIMIZERS = {
-    "pso": pso,
-    "jade": jade,
     "lbfgs": lbfgs,
-    "adam": adam,
-    "rprop": rprop,
-    "powell": powell,
-    "cobyla": cobyla,
 }
+
+# Removed on 2026-12-21; the last commit that has them is tagged archive/optimizers
+REMOVED = ("pso", "jade", "adam", "rprop", "powell", "cobyla")
+
+
+def get_optimizer(optimizer):
+    """
+    The function that ``optimizer`` stands for: a name in ``OPTIMIZERS``, or a callable
+    ``optimizer(func, lb, ub, **kwargs)`` returning the best point and its value, which is returned as given.
+    """
+    if not isinstance(optimizer, str):
+        return optimizer
+    if optimizer in REMOVED:
+        raise ValueError(
+            f"The optimizer '{optimizer}' was removed from JetGP. Call optimize_hyperparameters() without it and "
+            f"without its options to use the default, multistart L-BFGS. The git tag archive/optimizers has the old code.")
+    if optimizer not in OPTIMIZERS:
+        raise ValueError(f"Unknown optimizer '{optimizer}'. Available: {list(OPTIMIZERS)}, or a callable.")
+    return OPTIMIZERS[optimizer]
+
 
 # Where the models' default optimizer (lbfgs) starts the noise: log10 of its standard deviation at every
 # generated starting point. The likelihood is flat in a very small noise, so a descent that starts there

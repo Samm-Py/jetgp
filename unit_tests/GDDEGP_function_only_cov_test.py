@@ -71,9 +71,7 @@ class TestGDDEGPFunctionOnlyCovariance(unittest.TestCase):
 
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            cls.params = cls.model.optimize_hyperparameters(
-                optimizer="powell", n_restart_optimizer=5, debug=False
-            )
+            cls.params = cls.model.optimize_hyperparameters()
 
         np.random.seed(7)
         n_test = 30

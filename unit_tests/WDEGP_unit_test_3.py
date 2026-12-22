@@ -69,13 +69,7 @@ class TestSparseWDEGP1D(unittest.TestCase):
             smoothness_parameter=4
         )
 
-        cls.params = cls.gp_model.optimize_hyperparameters(
-            optimizer='pso',
-            pop_size=200,
-            n_generations=20,
-            local_opt_every=20,
-            debug=True
-        )
+        cls.params = cls.gp_model.optimize_hyperparameters()
         print(f"\nOptimized parameters: {cls.params}")
 
     def test_function_value_interpolation(self):

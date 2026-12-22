@@ -15,8 +15,9 @@ training points), for four ways of choosing the q directional derivatives at eac
   predicted the gradient direction predicted by that GP, plus q - 1 random
 
 Protocol of the benchmarks (tests/jetgp_sdegp/jetgp_sdegp_morris.py): LHS training designs,
-2000 LHS test points (seed 99), SE anisotropic kernel, JADE (10 generations, population 10,
-local L-BFGS every 10); balanced k-means with 10 points per group (m = n_train // 10).
+2000 LHS test points (seed 99), SE anisotropic kernel, the default optimizer
+(multistart L-BFGS; the study itself ran with JADE, tag archive/optimizers); balanced k-means with
+10 points per group (m = n_train // 10).
 The directional derivative values are exact (from the analytic gradient).
 
 Usage: python sdegp_partition_study.py FUNCTION N_TRAIN SEED STRATEGY [Q] [OUT_DIR]
@@ -48,7 +49,6 @@ STRATEGIES = ("random", "gradient", "variance", "predicted")
 PARTITIONS = ("none", "projection", "random_directions", "oracle")
 POINTS_PER_GROUP = 10
 N_TEST = 2000
-JADE = dict(optimizer="jade", n_generations=10, local_opt_every=10, pop_size=10)
 
 
 def unit_rows(rng, n, d):
@@ -92,7 +92,7 @@ def gradient_posterior(X, y, params, batch=100):
 
 
 def function_values_gp(X, y, out_dir, tag):
-    """Fit a GP to the function values only (JetGP DEGP, n_order=0, the study's JADE budget) and
+    """Fit a GP to the function values only (JetGP DEGP, n_order=0) and
     return the posterior mean and covariance of the gradient at each training point (cached)."""
     path = os.path.join(out_dir, f"fvgp_{tag}.npz")
     if os.path.exists(path):
@@ -101,7 +101,7 @@ def function_values_gp(X, y, out_dir, tag):
     n, d = X.shape
     model = degp(X, [y.reshape(-1, 1)], n_order=0, n_bases=d, der_indices=[], derivative_locations=[],
                  normalize=True, kernel="SE", kernel_type="anisotropic")
-    params = model.optimize_hyperparameters(**JADE)
+    params = model.optimize_hyperparameters()
     mean, cov = gradient_posterior(X, y, params)
     np.savez(path, mean=mean, cov=cov, params=params)
     return mean, cov
@@ -149,7 +149,7 @@ def main():
         model = sdegp(X, y_list, **kw)
         t_build = time.perf_counter() - t0
         t0 = time.perf_counter()
-        params = model.optimize_hyperparameters(**JADE)
+        params = model.optimize_hyperparameters()
         t_train = time.perf_counter() - t0
         pred = model.predict(Xt, params)
         pred = np.asarray(pred[0] if isinstance(pred, tuple) else pred).reshape(-1)[:len(yt)]

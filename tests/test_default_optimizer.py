@@ -64,8 +64,16 @@ def test_another_optimizer_is_not_given_start_noise(starts, kind):
 
     model.optimize_hyperparameters(optimizer=recorder)
     assert given == {}
-    model.optimize_hyperparameters(optimizer="pso", pop_size=4, n_generations=2)
     assert starts == []
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_removed_optimizer_says_what_to_call(kind):
+    model = models.BUILDERS[kind]()
+    with pytest.raises(ValueError, match="'pso' was removed.*archive/optimizers"):
+        model.optimize_hyperparameters(optimizer="pso", pop_size=4, n_generations=2)
+    with pytest.raises(ValueError, match="Unknown optimizer 'lbgfs'. Available: .'lbfgs'."):
+        model.optimize_hyperparameters(optimizer="lbgfs")
 
 
 @pytest.mark.parametrize("kind", KINDS)

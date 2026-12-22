@@ -86,10 +86,7 @@ class TestDDEGPNormalizeOff(unittest.TestCase):
             kernel_type="isotropic",
         )
         
-        cls.params = cls.model.optimize_hyperparameters(
-            optimizer="powell",
-            n_restart_optimizer=5
-        )
+        cls.params = cls.model.optimize_hyperparameters()
     
     def test_normalize_false_initialization(self):
         """Verify model initializes correctly with normalize=False."""
@@ -166,10 +163,7 @@ class TestDDEGPCholeskyFallback(unittest.TestCase):
             kernel_type="isotropic",
         )
         
-        cls.params = cls.model.optimize_hyperparameters(
-            optimizer="powell",
-            n_restart_optimizer=3
-        )
+        cls.params = cls.model.optimize_hyperparameters()
     
     def test_cholesky_fallback_mean_only(self):
         """Test prediction when Cholesky fails (mean only, covers lines 170-173)."""
@@ -264,10 +258,7 @@ class TestDDEGPCovarianceWithDerivatives(unittest.TestCase):
             kernel_type="isotropic",
         )
         
-        cls.params = cls.model.optimize_hyperparameters(
-            optimizer="powell",
-            n_restart_optimizer=5
-        )
+        cls.params = cls.model.optimize_hyperparameters()
     
     def test_covariance_with_derivatives_normalized(self):
         """Test covariance with return_deriv=True and normalize=True (covers lines 228-230)."""
@@ -441,12 +432,8 @@ class TestDDEGPCoverageSummary(unittest.TestCase):
             kernel_type="isotropic",
         )
         
-        cls.params_norm = cls.model_normalized.optimize_hyperparameters(
-            optimizer="powell", n_restart_optimizer=3
-        )
-        cls.params_unnorm = cls.model_unnormalized.optimize_hyperparameters(
-            optimizer="powell", n_restart_optimizer=3
-        )
+        cls.params_norm = cls.model_normalized.optimize_hyperparameters()
+        cls.params_unnorm = cls.model_unnormalized.optimize_hyperparameters()
     
     def test_comprehensive_coverage_summary(self):
         """Run comprehensive tests and print coverage summary."""
