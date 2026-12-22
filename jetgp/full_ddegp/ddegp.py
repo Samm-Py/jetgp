@@ -80,6 +80,13 @@ class ddegp:
             der_indices = []
             derivative_locations = []
         
+        # the inputs as given (original units); the attributes below are normalized copies
+        self.x_train_input = np.asarray(x_train, dtype=float).copy()
+        self.y_train_input = [np.asarray(y, dtype=float).copy() for y in y_train]
+        self.rays_input = np.asarray(rays, dtype=float).copy()
+        self.sigma_data_input = (None if sigma_data is None
+                                 else np.asarray(sigma_data, dtype=float).ravel().copy())
+        self.smoothness_parameter_input = smoothness_parameter
         self.x_train = x_train
         self.y_train = y_train
         self.sigma_data = sigma_data

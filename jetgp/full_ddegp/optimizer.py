@@ -6,7 +6,7 @@ from jetgp import nugget
 from jetgp.full_ddegp import ddegp_utils as utils
 from line_profiler import profile
 import jetgp.utils as gen_utils
-from jetgp.hyperparameter_optimizers import START_NOISE, get_optimizer
+from jetgp.hyperparameter_optimizers import get_optimizer, model_options
 from jetgp.utils import matern_kernel_grad_builder, matern_from_sqdist
 
 
@@ -770,7 +770,10 @@ class Optimizer:
         **kwargs : dict
             Options of the chosen optimizer. The default, multistart L-BFGS-B, runs one descent from
             each of ``n_restart_optimizer=10`` starting points; every generated starting point has its
-            noise at ``START_NOISE`` unless ``start_noise`` says otherwise (None: as drawn). All its
+            noise at ``START_NOISE`` unless ``start_noise`` says otherwise (None: as drawn).
+            On large training sets, ``rough_iterations=20`` trains faster and slightly less exactly: short, rough
+            descents on a sparse version of the model first show which optimum each start leads to, and one full
+            descent for each optimum follows. All its
             options are listed in :func:`jetgp.hyperparameter_optimizers.lbfgs`.
 
         Returns
@@ -785,10 +788,8 @@ class Optimizer:
         lb = [b[0] for b in bounds]
         ub = [b[1] for b in bounds]
 
-        if optimizer == 'lbfgs' and 'func_and_grad' not in kwargs and 'grad_func' not in kwargs:
-            kwargs['func_and_grad'] = self.nll_and_grad
         if optimizer == 'lbfgs':
-            kwargs.setdefault('start_noise', START_NOISE)
+            kwargs = model_options(self.model, self.nll_and_grad, kwargs)
 
         best_x, best_val = optimizer_fn(self.nll_wrapper, lb, ub, **kwargs)
 
