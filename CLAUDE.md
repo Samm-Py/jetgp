@@ -1,8 +1,8 @@
 # JetGP: working notes
 
 Derivative-enhanced Gaussian processes on hypercomplex (OTI) automatic differentiation.
-Models: `jetgp/full_degp`, `full_ddegp`, `full_gddegp`, `wdegp`, `sdegp` and the `*_sparse`
-variants; each has a model class (`optimize_hyperparameters`, `predict`) and an `optimizer.py`.
+Models: `jetgp/full_degp`, `full_ddegp`, `full_gddegp`, `wdegp`, `sdegp` (the sparse variants left
+main on 2026-12-21, tag `archive/sparse-models`); each has a model class (`optimize_hyperparameters`, `predict`) and an `optimizer.py`.
 Read `STATUS.md` first; rewrite it (don't append) when things change.
 
 ## Environment
