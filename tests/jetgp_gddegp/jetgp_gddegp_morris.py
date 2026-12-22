@@ -2,7 +2,7 @@
 Benchmark: JetGP GDDEGP on the Morris function (20D)
 Point-wise directional derivatives with 1, 2, and 3 mutually orthogonal
 random directions per training point. SE anisotropic kernel.
-JADE optimizer with local L-BFGS-B refinement.
+Trained with the default optimizer (multistart L-BFGS).
 """
 
 import os
@@ -82,13 +82,7 @@ def run_single(n_train, seed, n_dirs):
     )
 
     t_start = time.perf_counter()
-    params = model.optimize_hyperparameters(
-        optimizer="jade",
-        n_generations=10,
-        local_opt_every=10,
-        pop_size=10,
-        debug=True
-    )
+    params = model.optimize_hyperparameters()
 
     t_train = time.perf_counter() - t_start
 

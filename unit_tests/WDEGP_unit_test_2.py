@@ -73,13 +73,7 @@ class TestWDEGPHeterogeneousDerivatives(unittest.TestCase):
         )
 
         # Optimize hyperparameters
-        cls.params = cls.model.optimize_hyperparameters(
-            optimizer='jade',
-            pop_size=200,
-            n_generations=15,
-            local_opt_every=15,
-            debug=True
-        )
+        cls.params = cls.model.optimize_hyperparameters()
         print(f"\nOptimized parameters: {cls.params}")
 
         # Store analytic derivative functions for test-time evaluation

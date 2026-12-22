@@ -9,7 +9,9 @@ page of the documentation.
 Everything was run on one laptop (AMD Ryzen 7 5800HS, 8 cores, 12 GB under WSL 2), one case at a time.
 
 - **JetGP** (DEGP, DDEGP, GDDEGP, WDEGP, SDEGP): 2026-12-05, commit `a4ca0db`, NumPy 1.26.4 with
-  OpenBLAS, static OTI modules rebuilt from that commit's `cmod_writer`.
+  OpenBLAS, static OTI modules rebuilt from that commit's `cmod_writer`. Trained with JADE, which JetGP no
+  longer has: the scripts as they ran are at the tag `archive/optimizers`. The scripts here train
+  with the default optimizer, so a rerun gives other training times.
 - **GEKPLS** (SMT 2.10.1) and **GPyTorch** (1.13, PyTorch 2.2.2 with MKL): 2026-12-04/05.
 - **GPyTorch on Morris, N = 200**: 2026-12-05/06, with `gpytorch/gpytorch_morris_batched.py`. Its
   posterior mean was predicted in batches of 200 test points to fit in 12 GB; these entries carry

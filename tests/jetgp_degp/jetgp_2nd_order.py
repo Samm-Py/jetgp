@@ -2,7 +2,7 @@
 Benchmark: JetGP DEGP 2nd-order on Borehole (8D), OTL Circuit (6D), Morris (20D).
 
 Uses n_order=2 with first derivatives and diagonal second derivatives.
-SE anisotropic kernel, JADE optimizer.
+SE anisotropic kernel, the default optimizer (multistart L-BFGS).
 Sample sizes: DIM, 3*DIM, 5*DIM per function.
 """
 
@@ -94,13 +94,7 @@ def run_single(func_name, n_train, seed):
     )
 
     t_start = time.perf_counter()
-    params = model.optimize_hyperparameters(
-        optimizer="jade",
-        n_generations=10,
-        local_opt_every=10,
-        pop_size=10,
-        debug=True
-    )
+    params = model.optimize_hyperparameters()
     t_train = time.perf_counter() - t_start
 
     t_pred_start = time.perf_counter()

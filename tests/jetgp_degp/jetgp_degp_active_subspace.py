@@ -1,7 +1,7 @@
 """
 Benchmark: JetGP DEGP on the 10D active subspace function.
 Full gradient-enhanced GP using all 10 partial derivatives.
-SE anisotropic kernel, JADE optimizer with local L-BFGS-B refinement.
+SE anisotropic kernel, the default optimizer (multistart L-BFGS).
 """
 
 import os
@@ -52,13 +52,7 @@ def run_single(n_train, seed):
     )
 
     t_start = time.perf_counter()
-    params = model.optimize_hyperparameters(
-        optimizer="jade",
-        n_generations=10,
-        local_opt_every=10,
-        pop_size=10,
-        debug=True
-    )
+    params = model.optimize_hyperparameters()
 
     t_train = time.perf_counter() - t_start
 

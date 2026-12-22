@@ -106,13 +106,7 @@ class TestWDEGPWithDDEGPSubmodels(unittest.TestCase):
         )
         
         # Optimize hyperparameters
-        cls.params = cls.model.optimize_hyperparameters(
-            optimizer='pso',
-            pop_size=100,
-            n_generations=15,
-            local_opt_every=15,
-            debug=False
-        )
+        cls.params = cls.model.optimize_hyperparameters()
         
         # Get predictions at training points
         derivs_to_predict = [[[1,1]], [[2,1]]]
@@ -436,13 +430,7 @@ class TestWDEGPWithDDEGPMixedOrders(unittest.TestCase):
         )
         
         # Optimize
-        cls.params = cls.model.optimize_hyperparameters(
-            optimizer='pso',
-            pop_size=100,
-            n_generations=15,
-            local_opt_every=15,
-            debug=False
-        )
+        cls.params = cls.model.optimize_hyperparameters()
         
         # Predict
         cls.y_train_pred, _ = cls.model.predict(

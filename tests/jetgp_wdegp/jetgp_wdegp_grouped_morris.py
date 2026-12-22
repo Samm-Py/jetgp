@@ -116,13 +116,7 @@ def run_wdegp_grouped(X_train, y_vals, grads, X_test, seed=42):
         kernel=KERNEL, kernel_type=KERNEL_TYPE
     )
     t0 = time.perf_counter()
-    params = model.optimize_hyperparameters(
-        optimizer="jade",
-        n_generations=10,
-        local_opt_every=10,
-        pop_size=10,
-        debug=True
-    )
+    params = model.optimize_hyperparameters()
     t_train = time.perf_counter() - t0
 
     t_pred_start = time.perf_counter()

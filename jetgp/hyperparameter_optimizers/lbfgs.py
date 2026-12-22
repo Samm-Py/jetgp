@@ -40,8 +40,7 @@ def lbfgs_smart(func, lb, ub, **kwargs):
     if kwargs:
         warnings.warn(
             f"lbfgs does not know the option(s) {', '.join(sorted(kwargs))} and ignores them. Its options are "
-            f"listed in help(jetgp.hyperparameter_optimizers.lbfgs); to use another optimizer's options, name "
-            f"that optimizer (for example optimizer='pso').", UserWarning, stacklevel=3)
+            f"listed in help(jetgp.hyperparameter_optimizers.lbfgs).", UserWarning, stacklevel=3)
 
     lb = np.array(lb, dtype=float)
     ub = np.array(ub, dtype=float)

@@ -68,13 +68,7 @@ def run_single(n_train, seed):
     # --- Train WDEGP ---
     wmodel = build_wdegp(X_train, y_vals, grads)
     t0 = time.perf_counter()
-    params = wmodel.optimize_hyperparameters(
-        optimizer="jade",
-        n_generations=10,
-        local_opt_every=10,
-        pop_size=10,
-        debug=False,
-    )
+    params = wmodel.optimize_hyperparameters()
     t_train = time.perf_counter() - t0
 
     # --- WDEGP prediction (baseline) ---
