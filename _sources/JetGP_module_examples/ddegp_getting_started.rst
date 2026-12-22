@@ -211,13 +211,7 @@ Step 5: Initialize and train the DDEGP model
     print("Optimizing hyperparameters...")
     
     # Optimize hyperparameters
-    params = gp_model.optimize_hyperparameters(
-        optimizer='pso',
-        pop_size=200,
-        n_generations=15,
-        local_opt_every=None,
-        debug=False
-    )
+    params = gp_model.optimize_hyperparameters()
     
     print("Optimization complete!")
     print(f"Optimized parameters: {params}")
@@ -230,7 +224,7 @@ The DDEGP model is initialized with:
 - Directional rays defining the derivative directions
 - Squared Exponential kernel for smooth modeling
 
-Hyperparameters are optimized using Particle Swarm Optimization (PSO) with a population of 200 for 15 generations to find optimal kernel parameters.
+Hyperparameters are optimized by maximizing the marginal log likelihood. The default optimizer is L-BFGS from 10 starting points, keeping the best fit (see :doc:`/getting_started/hyperparameter_optimization`).
 
 ---
 
@@ -777,13 +771,7 @@ Step 5: Initialize and train the DDEGP model
     print("Optimizing hyperparameters...")
 
     # Optimize hyperparameters
-    params = gp_model.optimize_hyperparameters(
-        optimizer='pso',
-        pop_size=200,
-        n_generations=15,
-        local_opt_every=None,
-        debug=False
-    )
+    params = gp_model.optimize_hyperparameters()
 
     print("Optimization complete!")
     print(f"Optimized parameters: {params}")
@@ -1219,11 +1207,7 @@ Step 5: Optimize hyperparameters
 
 .. jupyter-execute::
 
-    params = model.optimize_hyperparameters(
-        optimizer='lbfgs',
-        n_restart_optimizer=10,
-        debug=False
-    )
+    params = model.optimize_hyperparameters()
     print("Optimized hyperparameters:", params)
 
 ---
@@ -1418,13 +1402,7 @@ Step 4: Optimise hyperparameters
 
 .. jupyter-execute::
 
-    params = model.optimize_hyperparameters(
-        optimizer='pso',
-        pop_size=100,
-        n_generations=15,
-        local_opt_every=15,
-        debug=False,
-    )
+    params = model.optimize_hyperparameters()
     print("Optimised hyperparameters:", params)
 
 ---

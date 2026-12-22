@@ -31,8 +31,6 @@ Configuration
     kernel = "SE"
     kernel_type = "isotropic"
     normalize = True
-    n_restart_optimizer = 15
-    swarm_size = 250
 
 Example Function
 ----------------
@@ -265,13 +263,7 @@ Build and Optimize GP
     )
 
     print("\nOptimizing hyperparameters...")
-    params = gp_model.optimize_hyperparameters(
-        optimizer='jade',
-        pop_size=100,
-        n_generations=15,
-        local_opt_every=None,
-        debug=True
-    )
+    params = gp_model.optimize_hyperparameters()
     print("\nGP model built and optimized.")
 
 Evaluate Model Performance

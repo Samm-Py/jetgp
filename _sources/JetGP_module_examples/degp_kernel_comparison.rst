@@ -63,9 +63,7 @@ It is the most common GP kernel and produces very smooth predictions.
                    normalize=True,
                    kernel="SE", kernel_type="anisotropic")
 
-   params_se = model_se.optimize_hyperparameters(
-       optimizer='pso', pop_size=100, n_generations=15,
-       local_opt_every=15, debug=False)
+   params_se = model_se.optimize_hyperparameters()
 
    pred_se = model_se.predict(X_test, params_se, calc_cov=False, return_deriv=True)
    print(f"SE -- Function RMSE: {np.sqrt(np.mean((pred_se[0,:] - f_true.flatten())**2)):.4e}")
@@ -94,9 +92,7 @@ We use ``smoothness_parameter=2`` here; the first derivatives in the training da
                        kernel="Matern", kernel_type="anisotropic",
                        smoothness_parameter=2)
 
-   params_matern = model_matern.optimize_hyperparameters(
-       optimizer='pso', pop_size=100, n_generations=15,
-       local_opt_every=15, debug=False)
+   params_matern = model_matern.optimize_hyperparameters()
 
    pred_matern = model_matern.predict(X_test, params_matern, calc_cov=False, return_deriv=True)
    print(f"Matern -- Function RMSE: {np.sqrt(np.mean((pred_matern[0,:] - f_true.flatten())**2)):.4e}")
@@ -120,9 +116,7 @@ the RQ kernel converges to the SE kernel.
                    normalize=True,
                    kernel="RQ", kernel_type="anisotropic")
 
-   params_rq = model_rq.optimize_hyperparameters(
-       optimizer='pso', pop_size=100, n_generations=15,
-       local_opt_every=15, debug=False)
+   params_rq = model_rq.optimize_hyperparameters()
 
    pred_rq = model_rq.predict(X_test, params_rq, calc_cov=False, return_deriv=True)
    print(f"RQ -- Function RMSE: {np.sqrt(np.mean((pred_rq[0,:] - f_true.flatten())**2)):.4e}")
@@ -146,9 +140,7 @@ natural fit.
                      normalize=True,
                      kernel="SineExp", kernel_type="anisotropic")
 
-   params_sine = model_sine.optimize_hyperparameters(
-       optimizer='pso', pop_size=100, n_generations=15,
-       local_opt_every=15, debug=False)
+   params_sine = model_sine.optimize_hyperparameters()
 
    pred_sine = model_sine.predict(X_test, params_sine, calc_cov=False, return_deriv=True)
    print(f"SineExp -- Function RMSE: {np.sqrt(np.mean((pred_sine[0,:] - f_true.flatten())**2)):.4e}")
@@ -362,9 +354,7 @@ configuration. This keeps the example concise while covering all 8 variants.
                 normalize=True,
                 kernel=kern, kernel_type=ktype, **extra_kw)
 
-       p = m.optimize_hyperparameters(
-           optimizer='pso', pop_size=100, n_generations=15,
-           local_opt_every=15, debug=False)
+       p = m.optimize_hyperparameters()
 
        pred = m.predict(X_test, p, calc_cov=False, return_deriv=False)
        rmse = np.sqrt(np.mean((pred.flatten() - f_true.flatten())**2))
@@ -461,9 +451,11 @@ Summary
 
 - All 8 kernel variants (4 kernels x 2 types) successfully learn the 2D Franke
   function from 25 training points with first-order partial derivatives.
-- **Anisotropic** kernels generally achieve lower RMSE because the Franke function
-  has different length scales in each direction. Use anisotropic kernels when the
-  number of hyperparameters is manageable (low to moderate dimensionality).
+- **Anisotropic** and **isotropic** kernels do about equally well here: the isotropic ones have a 3--6%
+  lower RMSE. The Franke function varies at a similar rate in both directions (the fitted length scales
+  differ by at most 25%), so a separate length scale per input has little to add. Anisotropic kernels are
+  the better choice when the inputs matter to different degrees, which is common, and they are the default
+  in JetGP.
 - **Isotropic** kernels have fewer hyperparameters and are faster to optimize,
   making them a practical choice for high-dimensional problems where learning
   per-dimension length scales becomes expensive.

@@ -610,7 +610,7 @@ and pinning it at its lower bound gave the same accuracy, within the run-to-run 
 12 active-learning loops where we compared them, all with DEGP; three of those were on a
 function the kernel fits badly. JetGP therefore has no noise-free option, and
 <span class="math notranslate nohighlight">\(\sigma_n\)</span> stays the last hyperparameter of every model. To pin it anyway, narrow its
-bounds before training (the particle swarm needs an interval, not a point):</p>
+bounds before training (training needs an interval, not a point):</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model</span><span class="o">.</span><span class="n">bounds</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="o">-</span><span class="mi">16</span><span class="p">,</span> <span class="o">-</span><span class="mf">15.99</span><span class="p">)</span>   <span class="c1"># log10 of sigma_n</span>
 </pre></div>
 </div>

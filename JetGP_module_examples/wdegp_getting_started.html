@@ -1033,20 +1033,13 @@ The <strong>WDEGP model</strong> is constructed with:</p>
 <h3>Step 8: Optimize hyperparameters<a class="headerlink" href="#step-8-optimize-hyperparameters" title="Link to this heading">#</a></h3>
 <div class="jupyter_cell jupyter_container docutils container">
 <div class="cell_input code_cell docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-     <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span>
-     <span class="n">pop_size</span> <span class="o">=</span> <span class="mi">100</span><span class="p">,</span>
-     <span class="n">n_generations</span> <span class="o">=</span> <span class="mi">15</span><span class="p">,</span>
-     <span class="n">local_opt_every</span> <span class="o">=</span> <span class="mi">15</span><span class="p">,</span>
-     <span class="n">debug</span> <span class="o">=</span> <span class="kc">False</span>
-     <span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimized hyperparameters:&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [ 7.95171035e-01 -8.13826664e-03 -1.56331679e+01]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [ 0.79517194 -0.00813981 -4.02839822]
 </pre></div>
 </div>
 </div>
@@ -1141,46 +1134,46 @@ Interpolation verification using return_deriv=True:
 ======================================================================
 
 Function value interpolation:
-  Point 0 (x=0.500): Abs Error = 3.57e-13
-  Point 1 (x=0.722): Abs Error = 1.98e-12
-  Point 2 (x=0.944): Abs Error = 2.22e-12
-  Point 3 (x=1.167): Abs Error = 1.22e-12
-  Point 4 (x=1.389): Abs Error = 2.54e-13
-  Point 5 (x=1.611): Abs Error = 1.49e-12
-  Point 6 (x=1.833): Abs Error = 1.90e-12
-  Point 7 (x=2.056): Abs Error = 1.13e-12
-  Point 8 (x=2.278): Abs Error = 6.09e-13
-  Point 9 (x=2.500): Abs Error = 6.19e-12
+  Point 0 (x=0.500): Abs Error = 3.25e-09
+  Point 1 (x=0.722): Abs Error = 1.80e-08
+  Point 2 (x=0.944): Abs Error = 2.02e-08
+  Point 3 (x=1.167): Abs Error = 1.11e-08
+  Point 4 (x=1.389): Abs Error = 2.31e-09
+  Point 5 (x=1.611): Abs Error = 1.35e-08
+  Point 6 (x=1.833): Abs Error = 1.73e-08
+  Point 7 (x=2.056): Abs Error = 1.03e-08
+  Point 8 (x=2.278): Abs Error = 5.55e-09
+  Point 9 (x=2.500): Abs Error = 5.64e-08
 
 First derivative interpolation:
-  Point 0 (x=0.500): Pred=-31.915927, Analytic=-31.915927, Rel Error=1.92e-12
-  Point 1 (x=0.722): Pred=-16.130645, Analytic=-16.130645, Rel Error=2.20e-12
-  Point 2 (x=0.944): Pred=-2.336758, Analytic=-2.336758, Rel Error=2.06e-12
-  Point 3 (x=1.167): Pred=7.068635, Analytic=7.068635, Rel Error=2.23e-12
-  Point 4 (x=1.389): Pred=10.951579, Analytic=10.951579, Rel Error=2.17e-12
-  Point 5 (x=1.611): Pred=10.008799, Analytic=10.008799, Rel Error=2.04e-12
-  Point 6 (x=1.833): Pred=6.469975, Analytic=6.469975, Rel Error=1.56e-12
-  Point 7 (x=2.056): Pred=3.260883, Analytic=3.260883, Rel Error=2.36e-13
-  Point 8 (x=2.278): Pred=3.000267, Analytic=3.000267, Rel Error=3.78e-12
-  Point 9 (x=2.500): Pred=7.216815, Analytic=7.216815, Rel Error=2.34e-12
+  Point 0 (x=0.500): Pred=-31.915927, Analytic=-31.915927, Rel Error=2.26e-10
+  Point 1 (x=0.722): Pred=-16.130645, Analytic=-16.130645, Rel Error=2.42e-10
+  Point 2 (x=0.944): Pred=-2.336758, Analytic=-2.336758, Rel Error=2.75e-10
+  Point 3 (x=1.167): Pred=7.068635, Analytic=7.068635, Rel Error=2.31e-10
+  Point 4 (x=1.389): Pred=10.951579, Analytic=10.951579, Rel Error=2.34e-10
+  Point 5 (x=1.611): Pred=10.008799, Analytic=10.008799, Rel Error=2.23e-10
+  Point 6 (x=1.833): Pred=6.469975, Analytic=6.469975, Rel Error=1.76e-10
+  Point 7 (x=2.056): Pred=3.260883, Analytic=3.260883, Rel Error=6.18e-12
+  Point 8 (x=2.278): Pred=3.000267, Analytic=3.000267, Rel Error=3.57e-10
+  Point 9 (x=2.500): Pred=7.216815, Analytic=7.216815, Rel Error=2.84e-10
 
 Second derivative interpolation:
-  Point 0 (x=0.500): Pred=128.663706, Analytic=128.663706, Rel Error=1.30e-12
-  Point 1 (x=0.722): Pred=484.562101, Analytic=484.562101, Rel Error=2.55e-12
-  Point 2 (x=0.944): Pred=519.554404, Analytic=519.554404, Rel Error=2.55e-12
-  Point 3 (x=1.167): Pred=354.561483, Analytic=354.561483, Rel Error=2.50e-12
-  Point 4 (x=1.389): Pred=107.905034, Analytic=107.905034, Rel Error=2.07e-12
-  Point 5 (x=1.611): Pred=-111.570095, Analytic=-111.570095, Rel Error=3.25e-12
-  Point 6 (x=1.833): Pred=-229.308517, Analytic=-229.308517, Rel Error=2.92e-12
-  Point 7 (x=2.056): Pred=-221.649371, Analytic=-221.649371, Rel Error=2.76e-12
-  Point 8 (x=2.278): Pred=-114.974318, Analytic=-114.974318, Rel Error=3.01e-12
-  Point 9 (x=2.500): Pred=32.026548, Analytic=32.026548, Rel Error=2.95e-11
+  Point 0 (x=0.500): Pred=128.663706, Analytic=128.663706, Rel Error=3.13e-12
+  Point 1 (x=0.722): Pred=484.562101, Analytic=484.562101, Rel Error=5.97e-12
+  Point 2 (x=0.944): Pred=519.554404, Analytic=519.554404, Rel Error=6.03e-12
+  Point 3 (x=1.167): Pred=354.561483, Analytic=354.561483, Rel Error=5.91e-12
+  Point 4 (x=1.389): Pred=107.905034, Analytic=107.905034, Rel Error=4.95e-12
+  Point 5 (x=1.611): Pred=-111.570095, Analytic=-111.570095, Rel Error=7.67e-12
+  Point 6 (x=1.833): Pred=-229.308517, Analytic=-229.308517, Rel Error=6.91e-12
+  Point 7 (x=2.056): Pred=-221.649371, Analytic=-221.649371, Rel Error=6.54e-12
+  Point 8 (x=2.278): Pred=-114.974318, Analytic=-114.974318, Rel Error=7.06e-12
+  Point 9 (x=2.500): Pred=32.026548, Analytic=32.026548, Rel Error=6.69e-11
 
 ======================================================================
 Summary:
-  Max function error: 6.19e-12
-  Max 1st deriv error: 6.14e-11
-  Max 2nd deriv error: 1.32e-09
+  Max function error: 5.64e-08
+  Max 1st deriv error: 7.21e-09
+  Max 2nd deriv error: 3.13e-09
 ======================================================================
 </pre></div>
 </div>
@@ -1438,21 +1431,14 @@ Function values are computed at all training points, while derivatives are only 
 <h3>Step 8: Optimize hyperparameters<a class="headerlink" href="#id5" title="Link to this heading">#</a></h3>
 <div class="jupyter_cell jupyter_container docutils container">
 <div class="cell_input code_cell docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span>
-    <span class="n">pop_size</span> <span class="o">=</span> <span class="mi">100</span><span class="p">,</span>
-    <span class="n">n_generations</span> <span class="o">=</span> <span class="mi">15</span><span class="p">,</span>
-    <span class="n">local_opt_every</span> <span class="o">=</span> <span class="mi">15</span><span class="p">,</span>
-    <span class="n">debug</span> <span class="o">=</span> <span class="kc">False</span>
-    <span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Optimized hyperparameters:&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-
-Optimized hyperparameters: [  0.86638928  -0.05256755 -15.93034983]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>
+Optimized hyperparameters: [ 0.86638915 -0.05256745 -4.09709186]
 </pre></div>
 </div>
 </div>
@@ -1541,16 +1527,16 @@ NRMSE: 0.055107
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Function value interpolation errors:
 ======================================================================
-Point 0 (x=0.500, no derivs): Abs Error = 7.68e-13
-Point 1 (x=0.722, no derivs): Abs Error = 1.70e-12
-Point 2 (x=0.944, WITH derivs): Abs Error = 3.19e-13
-Point 3 (x=1.167, WITH derivs): Abs Error = 5.15e-13
-Point 4 (x=1.389, WITH derivs): Abs Error = 5.13e-13
-Point 5 (x=1.611, WITH derivs): Abs Error = 2.25e-12
-Point 6 (x=1.833, no derivs): Abs Error = 2.38e-14
-Point 7 (x=2.056, no derivs): Abs Error = 5.20e-13
-Point 8 (x=2.278, no derivs): Abs Error = 1.74e-12
-Point 9 (x=2.500, no derivs): Abs Error = 4.10e-12
+Point 0 (x=0.500, no derivs): Abs Error = 6.26e-09
+Point 1 (x=0.722, no derivs): Abs Error = 1.38e-08
+Point 2 (x=0.944, WITH derivs): Abs Error = 2.60e-09
+Point 3 (x=1.167, WITH derivs): Abs Error = 4.19e-09
+Point 4 (x=1.389, WITH derivs): Abs Error = 4.18e-09
+Point 5 (x=1.611, WITH derivs): Abs Error = 1.83e-08
+Point 6 (x=1.833, no derivs): Abs Error = 1.94e-10
+Point 7 (x=2.056, no derivs): Abs Error = 4.24e-09
+Point 8 (x=2.278, no derivs): Abs Error = 1.42e-08
+Point 9 (x=2.500, no derivs): Abs Error = 3.34e-08
 
 Prediction shape with return_deriv=True: (3, 4)
   Row 0: function values
@@ -1562,16 +1548,16 @@ Derivative verification at sparse points [2, 3, 4, 5] using return_deriv=True:
 ======================================================================
 
 First derivative interpolation (direct from GP):
-  Point 2 (x=0.944): Pred=-2.336758, Analytic=-2.336758, Rel Error=1.38e-12
-  Point 3 (x=1.167): Pred=7.068635, Analytic=7.068635, Rel Error=2.67e-12
-  Point 4 (x=1.389): Pred=10.951579, Analytic=10.951579, Rel Error=2.65e-12
-  Point 5 (x=1.611): Pred=10.008799, Analytic=10.008799, Rel Error=1.67e-12
+  Point 2 (x=0.944): Pred=-2.336758, Analytic=-2.336758, Rel Error=2.09e-10
+  Point 3 (x=1.167): Pred=7.068635, Analytic=7.068635, Rel Error=4.05e-10
+  Point 4 (x=1.389): Pred=10.951579, Analytic=10.951579, Rel Error=4.03e-10
+  Point 5 (x=1.611): Pred=10.008799, Analytic=10.008799, Rel Error=2.54e-10
 
 Second derivative interpolation (direct from GP):
-  Point 2 (x=0.944): Pred=519.554404, Analytic=519.554404, Rel Error=1.29e-12
-  Point 3 (x=1.167): Pred=354.561483, Analytic=354.561483, Rel Error=9.98e-13
-  Point 4 (x=1.389): Pred=107.905034, Analytic=107.905034, Rel Error=1.13e-12
-  Point 5 (x=1.611): Pred=-111.570095, Analytic=-111.570095, Rel Error=4.68e-12
+  Point 2 (x=0.944): Pred=519.554404, Analytic=519.554404, Rel Error=2.48e-12
+  Point 3 (x=1.167): Pred=354.561483, Analytic=354.561483, Rel Error=1.93e-12
+  Point 4 (x=1.389): Pred=107.905034, Analytic=107.905034, Rel Error=2.18e-12
+  Point 5 (x=1.611): Pred=-111.570095, Analytic=-111.570095, Rel Error=9.02e-12
 
 ======================================================================
 Note: Derivative predictions can be obtained at any test point using
@@ -1836,19 +1822,13 @@ We partition the training points into two groups: even indices for Submodel 0, o
 <h3>Step 8: Optimize hyperparameters<a class="headerlink" href="#id17" title="Link to this heading">#</a></h3>
 <div class="jupyter_cell jupyter_container docutils container">
 <div class="cell_input code_cell docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;jade&#39;</span><span class="p">,</span>
-    <span class="n">pop_size</span> <span class="o">=</span> <span class="mi">100</span><span class="p">,</span>
-    <span class="n">n_generations</span> <span class="o">=</span> <span class="mi">15</span><span class="p">,</span>
-    <span class="n">local_opt_every</span> <span class="o">=</span> <span class="mi">15</span><span class="p">,</span>
-    <span class="n">debug</span> <span class="o">=</span> <span class="kc">False</span>
-    <span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimized hyperparameters:&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [ 0.82714655 -0.02419394 -9.56928406]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [ 0.82714655 -0.02419421 -3.        ]
 </pre></div>
 </div>
 </div>
@@ -1939,50 +1919,50 @@ Interpolation verification using return_deriv=True:
 ======================================================================
 
 Function value interpolation (all points):
-  Point 0 (SM0, x=0.500): Error = 2.37e-13
-  Point 1 (SM1, x=0.722): Error = 1.18e-12
-  Point 2 (SM0, x=0.944): Error = 1.13e-12
-  Point 3 (SM1, x=1.167): Error = 5.54e-13
-  Point 4 (SM0, x=1.389): Error = 4.57e-13
-  Point 5 (SM1, x=1.611): Error = 1.28e-12
-  Point 6 (SM0, x=1.833): Error = 1.47e-12
-  Point 7 (SM1, x=2.056): Error = 5.48e-13
-  Point 8 (SM0, x=2.278): Error = 1.07e-12
-  Point 9 (SM1, x=2.500): Error = 6.06e-12
+  Point 0 (SM0, x=0.500): Error = 2.65e-07
+  Point 1 (SM1, x=0.722): Error = 1.32e-06
+  Point 2 (SM0, x=0.944): Error = 1.26e-06
+  Point 3 (SM1, x=1.167): Error = 6.20e-07
+  Point 4 (SM0, x=1.389): Error = 5.11e-07
+  Point 5 (SM1, x=1.611): Error = 1.43e-06
+  Point 6 (SM0, x=1.833): Error = 1.64e-06
+  Point 7 (SM1, x=2.056): Error = 6.13e-07
+  Point 8 (SM0, x=2.278): Error = 1.19e-06
+  Point 9 (SM1, x=2.500): Error = 6.78e-06
 
 First derivative interpolation:
   Submodel 0 points (even indices):
-    Point 0: Pred=-31.915927, Analytic=-31.915927, Rel Error=1.70e-12
-    Point 2: Pred=-2.336758, Analytic=-2.336758, Rel Error=1.32e-12
-    Point 4: Pred=10.951579, Analytic=10.951579, Rel Error=2.17e-12
-    Point 6: Pred=6.469975, Analytic=6.469975, Rel Error=1.49e-12
-    Point 8: Pred=3.000267, Analytic=3.000267, Rel Error=3.84e-12
+    Point 0: Pred=-31.915926, Analytic=-31.915927, Rel Error=2.26e-08
+    Point 2: Pred=-2.336758, Analytic=-2.336758, Rel Error=2.27e-08
+    Point 4: Pred=10.951578, Analytic=10.951579, Rel Error=1.91e-08
+    Point 6: Pred=6.469974, Analytic=6.469975, Rel Error=1.65e-08
+    Point 8: Pred=3.000267, Analytic=3.000267, Rel Error=1.83e-08
   Submodel 1 points (odd indices):
-    Point 1: Pred=-16.130645, Analytic=-16.130645, Rel Error=2.17e-12
-    Point 3: Pred=7.068635, Analytic=7.068635, Rel Error=2.29e-12
-    Point 5: Pred=10.008799, Analytic=10.008799, Rel Error=2.01e-12
-    Point 7: Pred=3.260883, Analytic=3.260883, Rel Error=7.37e-14
-    Point 9: Pred=7.216815, Analytic=7.216815, Rel Error=1.77e-12
+    Point 1: Pred=-16.130644, Analytic=-16.130645, Rel Error=2.34e-08
+    Point 3: Pred=7.068634, Analytic=7.068635, Rel Error=1.84e-08
+    Point 5: Pred=10.008799, Analytic=10.008799, Rel Error=1.89e-08
+    Point 7: Pred=3.260883, Analytic=3.260883, Rel Error=1.18e-08
+    Point 9: Pred=7.216814, Analytic=7.216815, Rel Error=3.23e-08
 
 Second derivative interpolation:
   Submodel 0 points (even indices):
-    Point 0: Pred=128.663706, Analytic=128.663706, Rel Error=5.33e-13
-    Point 2: Pred=519.554404, Analytic=519.554404, Rel Error=1.79e-12
-    Point 4: Pred=107.905034, Analytic=107.905034, Rel Error=1.25e-12
-    Point 6: Pred=-229.308517, Analytic=-229.308517, Rel Error=2.19e-12
-    Point 8: Pred=-114.974318, Analytic=-114.974318, Rel Error=1.98e-12
+    Point 0: Pred=128.663706, Analytic=128.663706, Rel Error=2.27e-10
+    Point 2: Pred=519.554404, Analytic=519.554404, Rel Error=2.72e-10
+    Point 4: Pred=107.905034, Analytic=107.905034, Rel Error=2.21e-10
+    Point 6: Pred=-229.308517, Analytic=-229.308517, Rel Error=3.33e-10
+    Point 8: Pred=-114.974318, Analytic=-114.974318, Rel Error=2.67e-10
   Submodel 1 points (odd indices):
-    Point 1: Pred=484.562101, Analytic=484.562101, Rel Error=1.97e-12
-    Point 3: Pred=354.561483, Analytic=354.561483, Rel Error=1.75e-12
-    Point 5: Pred=-111.570095, Analytic=-111.570095, Rel Error=2.56e-12
-    Point 7: Pred=-221.649371, Analytic=-221.649371, Rel Error=1.84e-12
-    Point 9: Pred=32.026548, Analytic=32.026548, Rel Error=2.87e-11
+    Point 1: Pred=484.562100, Analytic=484.562101, Rel Error=2.84e-10
+    Point 3: Pred=354.561483, Analytic=354.561483, Rel Error=2.75e-10
+    Point 5: Pred=-111.570095, Analytic=-111.570095, Rel Error=3.75e-10
+    Point 7: Pred=-221.649371, Analytic=-221.649371, Rel Error=2.82e-10
+    Point 9: Pred=32.026548, Analytic=32.026548, Rel Error=3.80e-09
 
 ======================================================================
 Summary:
-  Max function error: 6.06e-12
-  Max 1st deriv error: 5.44e-11
-  Max 2nd deriv error: 9.53e-10
+  Max function error: 6.78e-06
+  Max 1st deriv error: 7.20e-07
+  Max 2nd deriv error: 1.41e-07
 ======================================================================
 </pre></div>
 </div>
@@ -2267,19 +2247,13 @@ This example shows that within a single submodel, <strong>different derivative t
     <span class="n">kernel_type</span><span class="o">=</span><span class="s2">&quot;anisotropic&quot;</span>
 <span class="p">)</span>
 
-<span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;jade&#39;</span><span class="p">,</span>
-    <span class="n">pop_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
-    <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">debug</span><span class="o">=</span><span class="kc">False</span>
-<span class="p">)</span>
+<span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimized hyperparameters:&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [ 7.98000702e-01 -3.45120468e-03 -1.45567084e+01]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [ 0.79800012 -0.00345067 -3.        ]
 </pre></div>
 </div>
 </div>
@@ -2347,33 +2321,33 @@ This example shows that within a single submodel, <strong>different derivative t
 ======================================================================
 Verification using return_deriv=True:
 ======================================================================
-Max function error: 6.01e-12
-Max 1st deriv error: 4.77e-11
-Max 2nd deriv error (points [2, 3, 4, 6, 7, 9]): 1.16e-09
+Max function error: 6.10e-06
+Max 1st deriv error: 7.28e-07
+Max 2nd deriv error (points [2, 3, 4, 6, 7, 9]): 1.88e-07
 
 Submodel 0 derivative verification:
   1st order at [0, 2, 4, 6, 8]:
-    Point 0: Rel Error = 1.49e-12
-    Point 2: Rel Error = 4.69e-12
-    Point 4: Rel Error = 2.04e-12
-    Point 6: Rel Error = 1.94e-12
-    Point 8: Rel Error = 4.70e-12
+    Point 0: Rel Error = 2.28e-08
+    Point 2: Rel Error = 1.34e-08
+    Point 4: Rel Error = 1.59e-08
+    Point 6: Rel Error = 1.63e-08
+    Point 8: Rel Error = 2.81e-08
   2nd order at [2, 4, 6]:
-    Point 2: Rel Error = 2.23e-12
-    Point 4: Rel Error = 1.61e-12
-    Point 6: Rel Error = 2.37e-12
+    Point 2: Rel Error = 3.61e-10
+    Point 4: Rel Error = 3.88e-10
+    Point 6: Rel Error = 3.97e-10
 
 Submodel 1 derivative verification:
   1st order at [1, 3, 5, 7, 9]:
-    Point 1: Rel Error = 2.51e-12
-    Point 3: Rel Error = 2.85e-12
-    Point 5: Rel Error = 2.11e-12
-    Point 7: Rel Error = 1.13e-12
-    Point 9: Rel Error = 2.05e-12
+    Point 1: Rel Error = 2.41e-08
+    Point 3: Rel Error = 2.65e-08
+    Point 5: Rel Error = 1.61e-08
+    Point 7: Rel Error = 7.92e-09
+    Point 9: Rel Error = 3.51e-08
   2nd order at [3, 7, 9]:
-    Point 3: Rel Error = 1.88e-12
-    Point 7: Rel Error = 2.12e-12
-    Point 9: Rel Error = 2.46e-11
+    Point 3: Rel Error = 3.48e-10
+    Point 7: Rel Error = 3.52e-10
+    Point 9: Rel Error = 3.90e-09
 </pre></div>
 </div>
 </div>
@@ -2522,9 +2496,7 @@ Note: Even with different specs, derivatives can be predicted using derivs_to_pr
     <span class="n">kernel_type</span><span class="o">=</span><span class="s2">&quot;anisotropic&quot;</span>
 <span class="p">)</span>
 
-<span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;jade&#39;</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span><span class="n">local_opt_every</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span>
-<span class="p">)</span>
+<span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 </pre></div>
 </div>
 </div>
@@ -2575,18 +2547,18 @@ Derivative verification using derivs_to_predict
 ======================================================================
 
 Submodel 0 points — 1st derivative (predicted vs analytic):
-  Point 0: Predicted=-31.915927, Analytic=-31.915927, Rel Error=1.68e-12
-  Point 2: Predicted=-2.336758, Analytic=-2.336758, Rel Error=6.50e-13
-  Point 4: Predicted=10.951579, Analytic=10.951579, Rel Error=2.19e-12
-  Point 6: Predicted=6.469975, Analytic=6.469975, Rel Error=1.33e-12
-  Point 8: Predicted=3.000267, Analytic=3.000267, Rel Error=4.74e-12
+  Point 0: Predicted=-31.915926, Analytic=-31.915927, Rel Error=2.12e-08
+  Point 2: Predicted=-2.336758, Analytic=-2.336758, Rel Error=1.97e-08
+  Point 4: Predicted=10.951578, Analytic=10.951579, Rel Error=2.11e-08
+  Point 6: Predicted=6.469974, Analytic=6.469975, Rel Error=1.63e-08
+  Point 8: Predicted=3.000267, Analytic=3.000267, Rel Error=2.20e-08
 
 Submodel 1 points — 2nd derivative (predicted vs analytic):
-  Point 1: Predicted=484.562101, Analytic=484.562101, Rel Error=2.25e-12
-  Point 3: Predicted=354.561483, Analytic=354.561483, Rel Error=2.16e-12
-  Point 5: Predicted=-111.570095, Analytic=-111.570095, Rel Error=2.94e-12
-  Point 7: Predicted=-221.649371, Analytic=-221.649371, Rel Error=2.19e-12
-  Point 9: Predicted=32.026548, Analytic=32.026548, Rel Error=2.82e-11
+  Point 1: Predicted=484.562100, Analytic=484.562101, Rel Error=2.57e-10
+  Point 3: Predicted=354.561483, Analytic=354.561483, Rel Error=2.57e-10
+  Point 5: Predicted=-111.570095, Analytic=-111.570095, Rel Error=3.37e-10
+  Point 7: Predicted=-221.649371, Analytic=-221.649371, Rel Error=2.51e-10
+  Point 9: Predicted=32.026548, Analytic=32.026548, Rel Error=3.42e-09
 </pre></div>
 </div>
 </div>
@@ -2914,17 +2886,13 @@ many physical problems. The derivative locations must be <strong>disjoint</stron
 <h3>Step 8: Optimize hyperparameters<a class="headerlink" href="#id34" title="Link to this heading">#</a></h3>
 <div class="jupyter_cell jupyter_container docutils container">
 <div class="cell_input code_cell docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;lbfgs&#39;</span><span class="p">,</span>
-    <span class="n">n_restart_optimizer</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
-    <span class="n">debug</span><span class="o">=</span><span class="kc">False</span>
-<span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimized hyperparameters:&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [-2.76350479e-03  4.53644899e-02  4.15252477e-01 -1.39805287e+01]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [-2.76458059e-03  4.53643238e-02  4.15258757e-01 -5.90543485e+00]
 </pre></div>
 </div>
 </div>
@@ -2956,7 +2924,7 @@ many physical problems. The derivative locations must be <strong>disjoint</stron
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE: 0.001031
-Max absolute error: 1.222064e-02
+Max absolute error: 1.222068e-02
 </pre></div>
 </div>
 </div>
@@ -3017,7 +2985,7 @@ Max absolute error: 1.222064e-02
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>======================================================================
 Function value interpolation verification:
 ======================================================================
-Max function interpolation error: 5.05e-10
+Max function interpolation error: 6.20e-10
 
 Prediction shape with return_deriv=True: (3, 25)
   Row 0: function values
@@ -3029,27 +2997,27 @@ Directional derivative interpolation verification:
 ======================================================================
 
 Ray 0 (+45°) derivatives:
-  Max error: 6.05e-10
+  Max error: 7.38e-10
 
 Ray 1 (-45°) derivatives:
-  Max error: 6.05e-10
+  Max error: 7.38e-10
 
 Detailed verification (first 5 points):
   Point 0 (SM2 (outer)):
-    Ray 0: Pred=1.514335, Analytic=1.514335, Error=9.13e-14
-    Ray 1: Pred=2.221441, Analytic=2.221441, Error=2.42e-11
+    Ray 0: Pred=1.514335, Analytic=1.514335, Error=8.74e-12
+    Ray 1: Pred=2.221441, Analytic=2.221441, Error=2.27e-11
   Point 1 (SM2 (outer)):
-    Ray 0: Pred=-0.530330, Analytic=-0.530330, Error=1.07e-11
-    Ray 1: Pred=-0.176777, Analytic=-0.176777, Error=8.71e-11
+    Ray 0: Pred=-0.530330, Analytic=-0.530330, Error=9.04e-12
+    Ray 1: Pred=-0.176777, Analytic=-0.176777, Error=1.01e-10
   Point 2 (SM1 (inner)):
-    Ray 0: Pred=-2.574995, Analytic=-2.574995, Error=9.18e-12
-    Ray 1: Pred=-2.574995, Analytic=-2.574995, Error=8.96e-12
+    Ray 0: Pred=-2.574995, Analytic=-2.574995, Error=1.07e-11
+    Ray 1: Pred=-2.574995, Analytic=-2.574995, Error=1.02e-11
   Point 3 (SM2 (outer)):
-    Ray 0: Pred=-0.176777, Analytic=-0.176777, Error=8.70e-11
-    Ray 1: Pred=-0.530330, Analytic=-0.530330, Error=1.07e-11
+    Ray 0: Pred=-0.176777, Analytic=-0.176777, Error=1.01e-10
+    Ray 1: Pred=-0.530330, Analytic=-0.530330, Error=9.01e-12
   Point 4 (SM2 (outer)):
-    Ray 0: Pred=2.221441, Analytic=2.221441, Error=2.42e-11
-    Ray 1: Pred=1.514335, Analytic=1.514335, Error=7.08e-14
+    Ray 0: Pred=2.221441, Analytic=2.221441, Error=2.28e-11
+    Ray 1: Pred=1.514335, Analytic=1.514335, Error=8.64e-12
 </pre></div>
 </div>
 </div>
@@ -3479,20 +3447,13 @@ Submodel 2 indices (f &gt; 11.35, away from valley): [0, 1, 4, 5, 9, 10, 14, 15,
 <h3>Step 9: Optimize hyperparameters<a class="headerlink" href="#step-9-optimize-hyperparameters" title="Link to this heading">#</a></h3>
 <div class="jupyter_cell jupyter_container docutils container">
 <div class="cell_input code_cell docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span>
-    <span class="n">pop_size</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span>
-    <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">debug</span><span class="o">=</span><span class="kc">False</span>
-<span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimized hyperparameters:&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [ -0.53940751  -1.50136933   2.55698956 -11.62667187]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [-0.54005785 -1.49829779  2.55445635 -6.20725316]
 </pre></div>
 </div>
 </div>
@@ -3524,7 +3485,7 @@ Optimized hyperparameters: [ -0.53940751  -1.50136933   2.55698956 -11.62667187]
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE: 0.000031
-Max absolute error: 5.984783e-03
+Max absolute error: 5.960229e-03
 </pre></div>
 </div>
 </div>
@@ -3620,7 +3581,7 @@ Point (0.00, 0.50):
   ∂f/∂x: Predicted=-1.9999, Analytic=-2.0000
   ∂f/∂y: Predicted=9.9998, Analytic=10.0000
 Point (0.50, 1.00):
-  ∂f/∂x: Predicted=-15.9862, Analytic=-16.0000
+  ∂f/∂x: Predicted=-15.9863, Analytic=-16.0000
   ∂f/∂y: Predicted=15.0005, Analytic=15.0000
 Point (-0.50, 0.50):
   ∂f/∂x: Predicted=1.9884, Analytic=2.0000
@@ -3866,16 +3827,14 @@ derivative_locations : submodel 0 → [[0, 2, 6, 8]]
 
 <span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">():</span>
     <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">&quot;ignore&quot;</span><span class="p">)</span>
-    <span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-        <span class="n">optimizer</span><span class="o">=</span><span class="s2">&quot;powell&quot;</span><span class="p">,</span> <span class="n">n_restart_optimizer</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span>
-    <span class="p">)</span>
+    <span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimized hyperparameters:&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [ -0.90854264  -0.82566243   1.02007706 -11.52064573]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [-0.90858636 -0.82572583  1.02022411 -6.96543748]
 </pre></div>
 </div>
 </div>
@@ -3916,8 +3875,8 @@ derivative_locations : submodel 0 → [[0, 2, 6, 8]]
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Function RMSE               : 3.8050e-04
-df/dx2 RMSE (non-common)    : 4.0079e-03
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Function RMSE               : 3.8039e-04
+df/dx2 RMSE (non-common)    : 4.0067e-03
 df/dx2 correlation          : 1.0000
 </pre></div>
 </div>
@@ -4111,20 +4070,13 @@ training covariance for this submodel.</p>
 <h3>Step 4: Optimise hyperparameters<a class="headerlink" href="#step-4-optimise-hyperparameters" title="Link to this heading">#</a></h3>
 <div class="jupyter_cell jupyter_container docutils container">
 <div class="cell_input code_cell docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span>
-    <span class="n">pop_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
-    <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-<span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimised hyperparameters:&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimised hyperparameters: [-1.39083778e-02  4.47278353e-02  4.47652905e-01 -1.43419155e+01]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimised hyperparameters: [-0.01390563  0.04472586  0.44764991 -5.42584592]
 </pre></div>
 </div>
 </div>
@@ -4194,8 +4146,8 @@ purely through the kernel structure.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>f        RMSE : 8.8283e-03
-df/dx1   RMSE : 9.9000e-03   Pearson r: 1.000
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>f        RMSE : 8.8282e-03
+df/dx1   RMSE : 9.8999e-03   Pearson r: 1.000
 df/dx2   RMSE : 3.1993e-02   Pearson r: 0.998
 </pre></div>
 </div>
@@ -4348,20 +4300,13 @@ df/dx2   RMSE : 3.1993e-02   Pearson r: 0.998
     <span class="n">kernel_type</span><span class="o">=</span><span class="s2">&quot;anisotropic&quot;</span><span class="p">,</span>
 <span class="p">)</span>
 
-<span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span>
-    <span class="n">pop_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
-    <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-<span class="p">)</span>
+<span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimized hyperparameters:&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [ 7.95171035e-01 -8.13826664e-03 -1.56331679e+01]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [ 0.79517194 -0.00813981 -4.02839822]
 </pre></div>
 </div>
 </div>
@@ -4396,8 +4341,8 @@ Optimized hyperparameters: [ 7.95171035e-01 -8.13826664e-03 -1.56331679e+01]
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE, mode=&#39;weighted&#39;: 1.070463e-02
-NRMSE, mode=&#39;full&#39;    : 7.479506e-03
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE, mode=&#39;weighted&#39;: 1.070452e-02
+NRMSE, mode=&#39;full&#39;    : 7.479558e-03
 Ratio (full / weighted): 0.6987
 </pre></div>
 </div>
@@ -4548,9 +4493,7 @@ Ratio (full / weighted): 0.6987
     <span class="n">kernel</span><span class="o">=</span><span class="s2">&quot;SE&quot;</span><span class="p">,</span>
     <span class="n">kernel_type</span><span class="o">=</span><span class="s2">&quot;anisotropic&quot;</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;lbfgs&#39;</span><span class="p">,</span> <span class="n">n_restart_optimizer</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span>
-<span class="p">)</span>
+<span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 
 <span class="n">x1_test</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">25</span><span class="p">)</span>
 <span class="n">x2_test</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">25</span><span class="p">)</span>
@@ -4572,8 +4515,8 @@ Ratio (full / weighted): 0.6987
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE, mode=&#39;weighted&#39;: 1.030885e-03
-NRMSE, mode=&#39;full&#39;    : 1.172866e-04
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE, mode=&#39;weighted&#39;: 1.030888e-03
+NRMSE, mode=&#39;full&#39;    : 1.172846e-04
 Ratio (full / weighted): 0.1138
 </pre></div>
 </div>
@@ -4712,9 +4655,7 @@ Ratio (full / weighted): 0.1138
     <span class="n">kernel</span><span class="o">=</span><span class="s2">&quot;SE&quot;</span><span class="p">,</span>
     <span class="n">kernel_type</span><span class="o">=</span><span class="s2">&quot;anisotropic&quot;</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;lbfgs&#39;</span><span class="p">,</span> <span class="n">n_restart_optimizer</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span>
-<span class="p">)</span>
+<span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 
 <span class="n">x1_test</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mf">1.5</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">,</span> <span class="mi">25</span><span class="p">)</span>
 <span class="n">x2_test</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mi">25</span><span class="p">)</span>
@@ -4736,9 +4677,9 @@ Ratio (full / weighted): 0.1138
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE, mode=&#39;weighted&#39;: 3.111358e-05
-NRMSE, mode=&#39;full&#39;    : 3.680692e-05
-Ratio (full / weighted): 1.1830
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE, mode=&#39;weighted&#39;: 3.110756e-05
+NRMSE, mode=&#39;full&#39;    : 3.678807e-05
+Ratio (full / weighted): 1.1826
 </pre></div>
 </div>
 </div>

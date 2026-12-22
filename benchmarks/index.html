@@ -1282,6 +1282,9 @@ folder, one per method and test function (<code class="docutils literal notransl
 and so on), with a runner for each group in <code class="docutils literal notranslate"><span class="pre">tests/bash_scripts/</span></code>. Each run appends its result to
 <code class="docutils literal notranslate"><span class="pre">tests/data/</span></code>, whose README records the machine, package versions and dates of the runs on this
 page; GPyTorch and GEKPLS need their own environment (GPyTorch 1.13 with PyTorch 2.2.2, SMT 2.10.1).
+JADE has since been removed from JetGP, and the scripts now train with the default optimizer: the ones
+that made this page are at the tag
+<a class="reference external" href="https://github.com/Samm-Py/jetgp/tree/archive/optimizers/tests">archive/optimizers</a>.
 <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">tests/plots/plot_benchmarks_page.py</span></code> redraws this page’s figures and tables from those
 results. The results behind the paper, timed on a different machine, are kept at the tag
 <a class="reference external" href="https://github.com/Samm-Py/jetgp/tree/softwarex-2026-data/tests/data">softwarex-2026-data</a>.</p>

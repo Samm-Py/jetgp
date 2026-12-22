@@ -54,6 +54,7 @@ Step 1: Import required packages
     from scipy.stats import qmc
     from matplotlib import pyplot as plt
     from matplotlib.colors import LogNorm
+    from matplotlib.ticker import LogLocator
     from matplotlib.lines import Line2D
     import jetgp.utils as utils
 
@@ -263,13 +264,7 @@ Step 6: Initialize and train the GDDEGP model
     print("Optimizing hyperparameters...")
 
     # Optimize hyperparameters
-    params = gp_model.optimize_hyperparameters(
-        optimizer='pso',
-        pop_size=200,
-        n_generations=15,
-        local_opt_every=None,
-        debug=False
-    )
+    params = gp_model.optimize_hyperparameters()
 
     print("Optimization complete!")
     print(f"Optimized parameters: {params}")
@@ -441,7 +436,7 @@ Step 9: Visualize results with gradient-aligned rays
                              np.log10(abs_error_clipped.max()), num=100)
     cf3 = axs[2].contourf(X1_grid, X2_grid, abs_error_clipped, levels=log_levels, 
                            norm=LogNorm(), cmap="magma_r")
-    fig.colorbar(cf3, ax=axs[2])
+    fig.colorbar(cf3, ax=axs[2], ticks=LogLocator())
     axs[2].set_title("Absolute Error (log scale)")
 
     for ax in axs:
@@ -456,7 +451,7 @@ Step 9: Visualize results with gradient-aligned rays
     ]
     fig.legend(handles=custom_lines, loc='lower center', ncol=2,
                frameon=False, fontsize=12, bbox_to_anchor=(0.5, -0.02))
-    plt.tight_layout(rect=[0, 0.05, 1, 1])
+    plt.tight_layout(rect=[0, 0.08, 1, 1])
     plt.show()
     
     print(f"\nFinal NRMSE: {nrmse_val:.6f}")
@@ -552,6 +547,7 @@ Step 1: Import required packages
     from scipy.stats import qmc
     from matplotlib import pyplot as plt
     from matplotlib.colors import LogNorm
+    from matplotlib.ticker import LogLocator
     from matplotlib.lines import Line2D
     import jetgp.utils as utils
 
@@ -796,13 +792,7 @@ Step 6: Initialize and train the GDDEGP model
     print("Optimizing hyperparameters...")
     
     # Optimize hyperparameters
-    params = gp_model.optimize_hyperparameters(
-        optimizer='pso',
-        pop_size=250,
-        n_generations=15,
-        local_opt_every=None,
-        debug=False
-    )
+    params = gp_model.optimize_hyperparameters()
     
     print("Optimization complete!")
     print(f"Optimized parameters: {params}")
@@ -818,7 +808,7 @@ The rays are structured as a concatenated array where columns correspond to:
 - Columns 0-9: Gradient directions for points 0-9
 - Columns 10-19: Perpendicular directions for points 0-9
 
-Hyperparameters are optimized using Particle Swarm Optimization with 250 particles for 15 generations.
+Hyperparameters are optimized by maximizing the marginal log likelihood. The default optimizer is L-BFGS from 10 starting points, keeping the best fit (see :doc:`/getting_started/hyperparameter_optimization`).
 
 ---
 
@@ -963,7 +953,7 @@ Step 8: Verify interpolation of training data
    
    print("\n" + "=" * 80)
    print("Interpolation verification complete!")
-   print("Errors should be small but not zero: training data are reproduced to within the relative nugget")
+   print("Errors should be small but not zero: training data are reproduced to within the fitted noise")
    print("\n" + "=" * 80)
    print("SUMMARY:")
    print(f"  - Function values: enforced at all {num_training_pts} training points")
@@ -981,7 +971,7 @@ This verification confirms that the GDDEGP model correctly interpolates:
 2. **Gradient direction derivatives** (Ray 1) at all points
 3. **Perpendicular direction derivatives** (Ray 2) at all points
 
-The verification shows that the errors are small next to the data, confirming interpolation of all constraints to within the relative nugget.
+The verification shows that the errors are small next to the data: at most 0.4% of any function value and 0.1% of any gradient derivative. They are larger than the relative nugget alone would allow, because the fitted noise is at its upper limit here (the last hyperparameter is :math:`-3`), so the model follows the data closely without passing exactly through it.
 
 ---
 
@@ -1023,7 +1013,7 @@ Step 9: Visualize results with multiple ray directions
                             np.log10(abs_error_clipped.max()), num=100)
     cf3 = axs[2].contourf(X1_grid, X2_grid, abs_error_clipped, levels=log_levels,
                           norm=LogNorm(), cmap='magma_r')
-    fig.colorbar(cf3, ax=axs[2])
+    fig.colorbar(cf3, ax=axs[2], ticks=LogLocator())
     axs[2].set_title("Absolute Error (log scale)")
     
     # Labels and formatting
@@ -1039,7 +1029,7 @@ Step 9: Visualize results with multiple ray directions
     ]
     fig.legend(handles=custom_lines, loc='lower center', ncol=2,
                frameon=False, fontsize=12, bbox_to_anchor=(0.5, -0.02))
-    plt.tight_layout(rect=[0, 0.05, 1, 1])
+    plt.tight_layout(rect=[0, 0.08, 1, 1])
     plt.show()
     
     print(f"\nFinal NRMSE: {nrmse:.6f}")
@@ -1436,13 +1426,7 @@ Step 5: Initialize and train the GDDEGP model
    print("Optimizing hyperparameters...")
 
    # Optimize hyperparameters
-   params = gp_model.optimize_hyperparameters(
-       optimizer='pso',
-       pop_size=200,
-       n_generations=15,
-       local_opt_every=5,
-       debug=True
-   )
+   params = gp_model.optimize_hyperparameters()
 
    print("Optimization complete!")
    print(f"Optimized parameters: {params}")
@@ -2022,13 +2006,7 @@ Step 5: Optimize hyperparameters
 
 .. jupyter-execute::
 
-    params = model.optimize_hyperparameters(
-        optimizer='pso',
-        pop_size=100,
-        n_generations=30,
-        local_opt_every=30,
-        debug=False
-    )
+    params = model.optimize_hyperparameters()
     print("Optimized hyperparameters:", params)
 
 ---
@@ -2227,13 +2205,7 @@ Step 4: Optimise hyperparameters
 
 .. jupyter-execute::
 
-    params = model.optimize_hyperparameters(
-        optimizer='pso',
-        pop_size=100,
-        n_generations=15,
-        local_opt_every=15,
-        debug=False,
-    )
+    params = model.optimize_hyperparameters()
     print("Optimised hyperparameters:", params)
 
 ---

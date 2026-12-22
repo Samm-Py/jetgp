@@ -766,13 +766,7 @@ This step performs several key operations:</p>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimizing hyperparameters...&quot;</span><span class="p">)</span>
 
 <span class="c1"># Optimize hyperparameters</span>
-<span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span>
-    <span class="n">pop_size</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span>
-    <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">local_opt_every</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-    <span class="n">debug</span><span class="o">=</span><span class="kc">False</span>
-<span class="p">)</span>
+<span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimization complete!&quot;</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Optimized parameters: </span><span class="si">{</span><span class="n">params</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
@@ -784,9 +778,8 @@ This step performs several key operations:</p>
 Optimizing hyperparameters...
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimization complete!
-Optimized parameters: [-2.59573391e-03 -7.29790393e-01  1.02743615e+00 -7.95724811e+00]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimization complete!
+Optimized parameters: [-4.06659730e-03 -7.38869595e-01  1.04057682e+00 -7.39599565e+00]
 </pre></div>
 </div>
 </div>
@@ -799,7 +792,7 @@ The DDEGP model is initialized with:</p>
 <li><p>Directional rays defining the derivative directions</p></li>
 <li><p>Squared Exponential kernel for smooth modeling</p></li>
 </ul>
-<p>Hyperparameters are optimized using Particle Swarm Optimization (PSO) with a population of 200 for 15 generations to find optimal kernel parameters.</p>
+<p>Hyperparameters are optimized by maximizing the marginal log likelihood. The default optimizer is L-BFGS from 10 starting points, keeping the best fit (see <a class="reference internal" href="../getting_started/hyperparameter_optimization.html"><span class="doc">Hyperparameter Optimization</span></a>).</p>
 <p>—</p>
 </section>
 <section id="step-6-evaluate-model-on-a-test-grid">
@@ -834,9 +827,9 @@ The DDEGP model is initialized with:</p>
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Test grid: 25×25 = 625 points
 
 Model Performance:
-  NRMSE: 0.002121
-  Max absolute error: 7.873233
-  Mean absolute error: 0.162209
+  NRMSE: 0.002058
+  Max absolute error: 7.644595
+  Mean absolute error: 0.155524
 </pre></div>
 </div>
 </div>
@@ -882,24 +875,24 @@ The model is evaluated on a 50×50 grid covering the entire domain.</p>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Function value interpolation errors:
 ======================================================================
-Point 0 (x1=2.9577, x2=2.8589): Abs Error = 1.74e-04, Rel Error = 2.32e-04
-Point 1 (x1=-4.1976, x2=12.2356): Abs Error = 3.29e-06, Rel Error = 2.60e-07
-Point 2 (x1=8.7702, x2=8.0406): Abs Error = 4.42e-07, Rel Error = 1.13e-08
-Point 3 (x1=9.2240, x2=13.6789): Abs Error = 8.72e-06, Rel Error = 6.72e-08
-Point 4 (x1=3.8598, x2=5.5992): Abs Error = 9.89e-05, Rel Error = 5.70e-06
-Point 5 (x1=-2.8939, x2=10.7455): Abs Error = 2.77e-05, Rel Error = 1.75e-05
-Point 6 (x1=5.9409, x2=5.8233): Abs Error = 1.01e-04, Rel Error = 2.45e-06
-Point 7 (x1=6.9033, x2=2.3873): Abs Error = 1.37e-05, Rel Error = 7.10e-07
-Point 8 (x1=0.4993, x2=0.5596): Abs Error = 2.78e-06, Rel Error = 6.89e-08
-Point 9 (x1=2.3093, x2=4.4416): Abs Error = 2.26e-05, Rel Error = 4.05e-06
-Point 10 (x1=-1.9535, x2=1.6121): Abs Error = 6.11e-08, Rel Error = 8.69e-10
-Point 11 (x1=4.8576, x2=6.5806): Abs Error = 1.39e-04, Rel Error = 3.54e-06
-Point 12 (x1=0.6609, x2=8.6955): Abs Error = 1.33e-04, Rel Error = 4.26e-06
-Point 13 (x1=-3.6324, x2=14.7404): Abs Error = 2.35e-06, Rel Error = 7.55e-07
-Point 14 (x1=7.9744, x2=11.2782): Abs Error = 4.70e-06, Rel Error = 4.52e-08
-Point 15 (x1=-0.7963, x2=10.2039): Abs Error = 1.41e-04, Rel Error = 5.68e-06
+Point 0 (x1=2.9577, x2=2.8589): Abs Error = 1.70e-04, Rel Error = 2.27e-04
+Point 1 (x1=-4.1976, x2=12.2356): Abs Error = 3.50e-06, Rel Error = 2.76e-07
+Point 2 (x1=8.7702, x2=8.0406): Abs Error = 4.75e-07, Rel Error = 1.21e-08
+Point 3 (x1=9.2240, x2=13.6789): Abs Error = 9.72e-06, Rel Error = 7.49e-08
+Point 4 (x1=3.8598, x2=5.5992): Abs Error = 1.04e-04, Rel Error = 6.00e-06
+Point 5 (x1=-2.8939, x2=10.7455): Abs Error = 2.89e-05, Rel Error = 1.83e-05
+Point 6 (x1=5.9409, x2=5.8233): Abs Error = 1.08e-04, Rel Error = 2.62e-06
+Point 7 (x1=6.9033, x2=2.3873): Abs Error = 1.51e-05, Rel Error = 7.83e-07
+Point 8 (x1=0.4993, x2=0.5596): Abs Error = 1.71e-06, Rel Error = 4.24e-08
+Point 9 (x1=2.3093, x2=4.4416): Abs Error = 2.08e-05, Rel Error = 3.73e-06
+Point 10 (x1=-1.9535, x2=1.6121): Abs Error = 4.29e-08, Rel Error = 6.11e-10
+Point 11 (x1=4.8576, x2=6.5806): Abs Error = 1.40e-04, Rel Error = 3.58e-06
+Point 12 (x1=0.6609, x2=8.6955): Abs Error = 1.40e-04, Rel Error = 4.49e-06
+Point 13 (x1=-3.6324, x2=14.7404): Abs Error = 2.31e-06, Rel Error = 7.45e-07
+Point 14 (x1=7.9744, x2=11.2782): Abs Error = 5.17e-06, Rel Error = 4.97e-08
+Point 15 (x1=-0.7963, x2=10.2039): Abs Error = 1.46e-04, Rel Error = 5.86e-06
 
-Maximum absolute function value error: 1.74e-04
+Maximum absolute function value error: 1.70e-04
 </pre></div>
 </div>
 </div>
@@ -989,162 +982,162 @@ Ray 1 - Direction: [+0.7071, +0.7071]
 ----------------------------------------------------------------------
 Point 0 (x1=2.9577, x2=2.8589):
   Analytic: -0.114669, Predicted: -0.114670
-  Abs Error: 6.33e-07, Rel Error: 5.52e-06
+  Abs Error: 7.01e-07, Rel Error: 6.11e-06
 Point 1 (x1=-4.1976, x2=12.2356):
   Analytic: -20.057824, Predicted: -20.057824
-  Abs Error: 1.13e-08, Rel Error: 5.65e-10
+  Abs Error: 5.10e-09, Rel Error: 2.54e-10
 Point 2 (x1=8.7702, x2=8.0406):
   Analytic: -1.342300, Predicted: -1.342300
-  Abs Error: 5.83e-08, Rel Error: 4.35e-08
+  Abs Error: 7.76e-08, Rel Error: 5.78e-08
 Point 3 (x1=9.2240, x2=13.6789):
   Analytic: +1.995643, Predicted: +1.995643
-  Abs Error: 5.71e-08, Rel Error: 2.86e-08
+  Abs Error: 7.34e-08, Rel Error: 3.68e-08
 Point 4 (x1=3.8598, x2=5.5992):
   Analytic: +13.075170, Predicted: +13.075173
-  Abs Error: 3.20e-06, Rel Error: 2.45e-07
+  Abs Error: 3.13e-06, Rel Error: 2.39e-07
 Point 5 (x1=-2.8939, x2=10.7455):
   Analytic: -2.785022, Predicted: -2.785022
-  Abs Error: 4.36e-07, Rel Error: 1.57e-07
+  Abs Error: 4.51e-07, Rel Error: 1.62e-07
 Point 6 (x1=5.9409, x2=5.8233):
   Analytic: +9.330693, Predicted: +9.330692
-  Abs Error: 9.61e-07, Rel Error: 1.03e-07
+  Abs Error: 1.04e-06, Rel Error: 1.12e-07
 Point 7 (x1=6.9033, x2=2.3873):
   Analytic: -2.553795, Predicted: -2.553795
-  Abs Error: 1.19e-07, Rel Error: 4.67e-08
+  Abs Error: 1.28e-07, Rel Error: 5.00e-08
 Point 8 (x1=0.4993, x2=0.5596):
   Analytic: -19.542278, Predicted: -19.542278
-  Abs Error: 1.49e-08, Rel Error: 7.65e-10
+  Abs Error: 4.82e-08, Rel Error: 2.47e-09
 Point 9 (x1=2.3093, x2=4.4416):
   Analytic: -0.992354, Predicted: -0.992354
-  Abs Error: 3.80e-07, Rel Error: 3.83e-07
+  Abs Error: 3.91e-07, Rel Error: 3.94e-07
 Point 10 (x1=-1.9535, x2=1.6121):
   Analytic: -28.687364, Predicted: -28.687364
-  Abs Error: 1.88e-08, Rel Error: 6.54e-10
+  Abs Error: 1.77e-08, Rel Error: 6.18e-10
 Point 11 (x1=4.8576, x2=6.5806):
   Analytic: +16.666480, Predicted: +16.666478
-  Abs Error: 2.38e-06, Rel Error: 1.43e-07
+  Abs Error: 2.60e-06, Rel Error: 1.56e-07
 Point 12 (x1=0.6609, x2=8.6955):
-  Analytic: +8.468193, Predicted: +8.468191
-  Abs Error: 2.95e-06, Rel Error: 3.48e-07
+  Analytic: +8.468193, Predicted: +8.468190
+  Abs Error: 3.00e-06, Rel Error: 3.54e-07
 Point 13 (x1=-3.6324, x2=14.7404):
   Analytic: +3.063847, Predicted: +3.063847
-  Abs Error: 1.58e-08, Rel Error: 5.15e-09
+  Abs Error: 3.03e-08, Rel Error: 9.90e-09
 Point 14 (x1=7.9744, x2=11.2782):
   Analytic: +0.587794, Predicted: +0.587794
-  Abs Error: 2.24e-07, Rel Error: 3.80e-07
+  Abs Error: 2.37e-07, Rel Error: 4.03e-07
 Point 15 (x1=-0.7963, x2=10.2039):
   Analytic: +16.145825, Predicted: +16.145822
-  Abs Error: 2.97e-06, Rel Error: 1.84e-07
+  Abs Error: 3.06e-06, Rel Error: 1.90e-07
 
-Maximum absolute error for Ray 1: 3.20e-06
+Maximum absolute error for Ray 1: 3.13e-06
 
 ----------------------------------------------------------------------
 Ray 2 - Direction: [+0.0000, +1.0000]
 ----------------------------------------------------------------------
 Point 0 (x1=2.9577, x2=2.8589):
   Analytic: +0.872268, Predicted: +0.872269
-  Abs Error: 1.96e-07, Rel Error: 2.24e-07
+  Abs Error: 1.80e-07, Rel Error: 2.07e-07
 Point 1 (x1=-4.1976, x2=12.2356):
   Analytic: -5.442781, Predicted: -5.442781
-  Abs Error: 4.73e-09, Rel Error: 8.69e-10
+  Abs Error: 4.88e-09, Rel Error: 8.96e-10
 Point 2 (x1=8.7702, x2=8.0406):
   Analytic: +12.124916, Predicted: +12.124916
-  Abs Error: 2.19e-08, Rel Error: 1.80e-09
+  Abs Error: 2.46e-08, Rel Error: 2.03e-09
 Point 3 (x1=9.2240, x2=13.6789):
   Analytic: +22.736012, Predicted: +22.736012
-  Abs Error: 1.95e-08, Rel Error: 8.56e-10
+  Abs Error: 2.15e-08, Rel Error: 9.45e-10
 Point 4 (x1=3.8598, x2=5.5992):
   Analytic: +7.635203, Predicted: +7.635203
-  Abs Error: 2.83e-07, Rel Error: 3.71e-08
+  Abs Error: 2.64e-07, Rel Error: 3.46e-08
 Point 5 (x1=-2.8939, x2=10.7455):
   Analytic: -1.884427, Predicted: -1.884427
-  Abs Error: 1.63e-08, Rel Error: 8.67e-09
+  Abs Error: 1.54e-08, Rel Error: 8.17e-09
 Point 6 (x1=5.9409, x2=5.8233):
   Analytic: +9.438214, Predicted: +9.438214
-  Abs Error: 2.06e-07, Rel Error: 2.18e-08
+  Abs Error: 2.15e-07, Rel Error: 2.27e-08
 Point 7 (x1=6.9033, x2=2.3873):
   Analytic: +2.435877, Predicted: +2.435877
-  Abs Error: 2.22e-08, Rel Error: 9.11e-09
+  Abs Error: 2.20e-08, Rel Error: 9.02e-09
 Point 8 (x1=0.4993, x2=0.5596):
   Analytic: -9.355822, Predicted: -9.355822
-  Abs Error: 6.59e-09, Rel Error: 7.05e-10
+  Abs Error: 4.06e-09, Rel Error: 4.34e-10
 Point 9 (x1=2.3093, x2=4.4416):
-  Analytic: +2.855967, Predicted: +2.855968
-  Abs Error: 4.99e-07, Rel Error: 1.75e-07
+  Analytic: +2.855967, Predicted: +2.855967
+  Abs Error: 4.63e-07, Rel Error: 1.62e-07
 Point 10 (x1=-1.9535, x2=1.6121):
   Analytic: -15.979789, Predicted: -15.979789
-  Abs Error: 1.66e-09, Rel Error: 1.04e-10
+  Abs Error: 1.98e-09, Rel Error: 1.24e-10
 Point 11 (x1=4.8576, x2=6.5806):
   Analytic: +10.526814, Predicted: +10.526814
-  Abs Error: 5.01e-08, Rel Error: 4.76e-09
+  Abs Error: 5.90e-08, Rel Error: 5.61e-09
 Point 12 (x1=0.6609, x2=8.6955):
   Analytic: +7.382008, Predicted: +7.382008
-  Abs Error: 3.90e-07, Rel Error: 5.29e-08
+  Abs Error: 3.79e-07, Rel Error: 5.13e-08
 Point 13 (x1=-3.6324, x2=14.7404):
   Analytic: +2.509534, Predicted: +2.509534
-  Abs Error: 8.45e-09, Rel Error: 3.37e-09
+  Abs Error: 8.83e-09, Rel Error: 3.52e-09
 Point 14 (x1=7.9744, x2=11.2782):
   Analytic: +19.509745, Predicted: +19.509745
-  Abs Error: 2.32e-08, Rel Error: 1.19e-09
+  Abs Error: 2.54e-08, Rel Error: 1.30e-09
 Point 15 (x1=-0.7963, x2=10.2039):
   Analytic: +5.709169, Predicted: +5.709169
-  Abs Error: 2.23e-07, Rel Error: 3.91e-08
+  Abs Error: 2.24e-07, Rel Error: 3.93e-08
 
-Maximum absolute error for Ray 2: 4.99e-07
+Maximum absolute error for Ray 2: 4.63e-07
 
 ----------------------------------------------------------------------
 Ray 3 - Direction: [-0.7071, +0.7071]
 ----------------------------------------------------------------------
 Point 0 (x1=2.9577, x2=2.8589):
   Analytic: +1.348243, Predicted: +1.348244
-  Abs Error: 9.14e-07, Rel Error: 6.78e-07
+  Abs Error: 9.54e-07, Rel Error: 7.07e-07
 Point 1 (x1=-4.1976, x2=12.2356):
   Analytic: +12.360569, Predicted: +12.360569
-  Abs Error: 2.19e-09, Rel Error: 1.77e-10
+  Abs Error: 1.52e-09, Rel Error: 1.23e-10
 Point 2 (x1=8.7702, x2=8.0406):
   Analytic: +18.489521, Predicted: +18.489521
-  Abs Error: 2.70e-08, Rel Error: 1.46e-09
+  Abs Error: 3.89e-08, Rel Error: 2.11e-09
 Point 3 (x1=9.2240, x2=13.6789):
   Analytic: +30.157933, Predicted: +30.157933
-  Abs Error: 3.61e-08, Rel Error: 1.20e-09
+  Abs Error: 4.71e-08, Rel Error: 1.56e-09
 Point 4 (x1=3.8598, x2=5.5992):
   Analytic: -2.277362, Predicted: -2.277364
-  Abs Error: 2.80e-06, Rel Error: 1.23e-06
+  Abs Error: 2.74e-06, Rel Error: 1.20e-06
 Point 5 (x1=-2.8939, x2=10.7455):
   Analytic: +0.120039, Predicted: +0.120039
-  Abs Error: 4.12e-07, Rel Error: 3.43e-06
+  Abs Error: 4.26e-07, Rel Error: 3.55e-06
 Point 6 (x1=5.9409, x2=5.8233):
   Analytic: +4.016957, Predicted: +4.016958
-  Abs Error: 1.26e-06, Rel Error: 3.12e-07
+  Abs Error: 1.35e-06, Rel Error: 3.35e-07
 Point 7 (x1=6.9033, x2=2.3873):
   Analytic: +5.998646, Predicted: +5.998646
-  Abs Error: 1.39e-07, Rel Error: 2.32e-08
+  Abs Error: 1.59e-07, Rel Error: 2.66e-08
 Point 8 (x1=0.4993, x2=0.5596):
   Analytic: +6.311147, Predicted: +6.311147
-  Abs Error: 2.36e-08, Rel Error: 3.73e-09
+  Abs Error: 4.23e-08, Rel Error: 6.70e-09
 Point 9 (x1=2.3093, x2=4.4416):
   Analytic: +5.031302, Predicted: +5.031302
-  Abs Error: 3.27e-07, Rel Error: 6.50e-08
+  Abs Error: 2.63e-07, Rel Error: 5.22e-08
 Point 10 (x1=-1.9535, x2=1.6121):
   Analytic: +6.088529, Predicted: +6.088529
-  Abs Error: 1.21e-08, Rel Error: 1.99e-09
+  Abs Error: 1.01e-08, Rel Error: 1.65e-09
 Point 11 (x1=4.8576, x2=6.5806):
   Analytic: -1.779317, Predicted: -1.779315
-  Abs Error: 2.30e-06, Rel Error: 1.29e-06
+  Abs Error: 2.51e-06, Rel Error: 1.41e-06
 Point 12 (x1=0.6609, x2=8.6955):
   Analytic: +1.971542, Predicted: +1.971546
-  Abs Error: 3.50e-06, Rel Error: 1.78e-06
+  Abs Error: 3.54e-06, Rel Error: 1.79e-06
 Point 13 (x1=-3.6324, x2=14.7404):
   Analytic: +0.485169, Predicted: +0.485169
-  Abs Error: 3.59e-09, Rel Error: 7.40e-09
+  Abs Error: 1.48e-08, Rel Error: 3.04e-08
 Point 14 (x1=7.9744, x2=11.2782):
   Analytic: +27.003152, Predicted: +27.003152
-  Abs Error: 1.89e-07, Rel Error: 6.98e-09
+  Abs Error: 2.05e-07, Rel Error: 7.60e-09
 Point 15 (x1=-0.7963, x2=10.2039):
   Analytic: -8.071841, Predicted: -8.071838
-  Abs Error: 3.28e-06, Rel Error: 4.06e-07
+  Abs Error: 3.37e-06, Rel Error: 4.18e-07
 
-Maximum absolute error for Ray 3: 3.50e-06
+Maximum absolute error for Ray 3: 3.54e-06
 </pre></div>
 </div>
 </div>
@@ -1285,7 +1278,7 @@ This verification step ensures that the DDEGP model correctly interpolates both 
 <div class="cell_output docutils container">
 <img alt="../_images/ddegp_getting_started_9_0.png" src="../_images/ddegp_getting_started_9_0.png" />
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>
-Final NRMSE: 0.002121
+Final NRMSE: 0.002058
 </pre></div>
 </div>
 </div>
@@ -1647,13 +1640,7 @@ This is the key step that differs from Example 1. We define <strong>selective de
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimizing hyperparameters...&quot;</span><span class="p">)</span>
 
 <span class="c1"># Optimize hyperparameters</span>
-<span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span>
-    <span class="n">pop_size</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span>
-    <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">local_opt_every</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-    <span class="n">debug</span><span class="o">=</span><span class="kc">False</span>
-<span class="p">)</span>
+<span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimization complete!&quot;</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Optimized parameters: </span><span class="si">{</span><span class="n">params</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
@@ -1668,9 +1655,8 @@ DDEGP model initialized!
 Optimizing hyperparameters...
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimization complete!
-Optimized parameters: [-0.08126742 -1.10397624  1.59856223 -7.54503964]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimization complete!
+Optimized parameters: [-0.08227643 -1.10707062  1.60765362 -6.82366711]
 </pre></div>
 </div>
 </div>
@@ -1718,9 +1704,9 @@ Evaluating model on test grid...
 Test grid: 25×25 = 625 points
 
 Model Performance:
-  NRMSE: 0.000064
-  Max absolute error: 0.236707
-  Mean absolute error: 0.004593
+  NRMSE: 0.000063
+  Max absolute error: 0.235338
+  Mean absolute error: 0.004540
 </pre></div>
 </div>
 </div>
@@ -1783,7 +1769,7 @@ Verifying interpolation at training points...
 
 Function value interpolation:
   Max error: 2.29e-03
-  Mean error: 3.88e-04
+  Mean error: 3.86e-04
 </pre></div>
 </div>
 </div>
@@ -1845,9 +1831,9 @@ Expected structure: [4 rows, 20 columns]
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Directional derivative interpolation errors:
-  Ray 1 (45°): max error = 7.53e-05, mean error = 2.78e-05 (10 points)
-  Ray 2 (90°): max error = 3.50e-06, mean error = 8.40e-07 (20 points)
-  Ray 3 (135°): max error = 8.54e-05, mean error = 3.33e-05 (10 points)
+  Ray 1 (45°): max error = 7.61e-05, mean error = 2.76e-05 (10 points)
+  Ray 2 (90°): max error = 3.45e-06, mean error = 8.08e-07 (20 points)
+  Ray 3 (135°): max error = 8.62e-05, mean error = 3.35e-05 (10 points)
 </pre></div>
 </div>
 </div>
@@ -2034,7 +2020,7 @@ derivative_locations structure:
   ]
 
 Model performance:
-  - Overall NRMSE: 0.000064
+  - Overall NRMSE: 0.000063
   - Left region NRMSE: 0.000082
   - Right region NRMSE: 0.000057
 ======================================================================
@@ -2242,17 +2228,13 @@ Untrained ray   : 4 (180°)  — in RAYS array, not in der_indices
 <h3>Step 5: Optimize hyperparameters<a class="headerlink" href="#step-5-optimize-hyperparameters" title="Link to this heading">#</a></h3>
 <div class="jupyter_cell jupyter_container docutils container">
 <div class="cell_input code_cell docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;lbfgs&#39;</span><span class="p">,</span>
-    <span class="n">n_restart_optimizer</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
-    <span class="n">debug</span><span class="o">=</span><span class="kc">False</span>
-<span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimized hyperparameters:&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [-0.93587312 -0.95533787  1.59572093 -7.39683577]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [-0.93528886 -0.95499126  1.59509923 -7.56714262]
 </pre></div>
 </div>
 </div>
@@ -2292,8 +2274,8 @@ Untrained ray   : 4 (180°)  — in RAYS array, not in der_indices
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Function RMSE                : 8.4288e-06
-Ray-4 RMSE (untrained)       : 2.6579e-05
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Function RMSE                : 8.4587e-06
+Ray-4 RMSE (untrained)       : 2.6679e-05
 Ray-4 correlation            : 1.0000
 </pre></div>
 </div>
@@ -2480,20 +2462,13 @@ y_train[0] shape : (36, 1)
 <h3>Step 4: Optimise hyperparameters<a class="headerlink" href="#step-4-optimise-hyperparameters" title="Link to this heading">#</a></h3>
 <div class="jupyter_cell jupyter_container docutils container">
 <div class="cell_input code_cell docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span>
-    <span class="n">pop_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
-    <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-<span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimised hyperparameters:&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimised hyperparameters: [-1.39083778e-02  4.47278353e-02  4.47652905e-01 -1.43419155e+01]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimised hyperparameters: [-0.01390563  0.04472586  0.4476499  -5.42550772]
 </pre></div>
 </div>
 </div>
@@ -2562,8 +2537,8 @@ standard partial derivatives <span class="math notranslate nohighlight">\(\parti
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>f        RMSE : 8.8283e-03
-df/dx1   RMSE : 9.9000e-03   Pearson r: 1.000
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>f        RMSE : 8.8282e-03
+df/dx1   RMSE : 9.8999e-03   Pearson r: 1.000
 df/dx2   RMSE : 3.1993e-02   Pearson r: 0.998
 </pre></div>
 </div>

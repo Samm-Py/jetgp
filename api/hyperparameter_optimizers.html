@@ -456,12 +456,9 @@ document.write(`
             </div>
             <nav aria-label="Page">
                 <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.hyperparameter_optimizers.cobyla.cobyla"><code class="docutils literal notranslate"><span class="pre">cobyla()</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.hyperparameter_optimizers.jade.jade"><code class="docutils literal notranslate"><span class="pre">jade()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.hyperparameter_optimizers.get_optimizer"><code class="docutils literal notranslate"><span class="pre">get_optimizer()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.hyperparameter_optimizers.lbfgs.lbfgs"><code class="docutils literal notranslate"><span class="pre">lbfgs()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.hyperparameter_optimizers.lbfgs.lbfgs_smart"><code class="docutils literal notranslate"><span class="pre">lbfgs_smart()</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.hyperparameter_optimizers.powell.powell"><code class="docutils literal notranslate"><span class="pre">powell()</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.hyperparameter_optimizers.pso.pso"><code class="docutils literal notranslate"><span class="pre">pso()</span></code></a></li>
 </ul>
             </nav>
         </div>
@@ -473,38 +470,20 @@ document.write(`
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section id="module-jetgp.hyperparameter_optimizers.cobyla">
-<span id="hyperparameter-optimizers"></span><h1>Hyperparameter Optimizers<a class="headerlink" href="#module-jetgp.hyperparameter_optimizers.cobyla" title="Link to this heading">#</a></h1>
+  <section id="module-jetgp.hyperparameter_optimizers">
+<span id="hyperparameter-optimizers"></span><h1>Hyperparameter Optimizers<a class="headerlink" href="#module-jetgp.hyperparameter_optimizers" title="Link to this heading">#</a></h1>
 <dl class="py function">
-<dt class="sig sig-object py" id="jetgp.hyperparameter_optimizers.cobyla.cobyla">
-<span class="sig-prename descclassname"><span class="pre">jetgp.hyperparameter_optimizers.cobyla.</span></span><span class="sig-name descname"><span class="pre">cobyla</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">func</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ub</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/hyperparameter_optimizers/cobyla.html#cobyla"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.hyperparameter_optimizers.cobyla.cobyla" title="Link to this definition">#</a></dt>
-<dd><p>COBYLA optimizer with bounds as inequality constraints and multi-start.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>func</strong> (<em>callable</em>) – Function to minimize.</p></li>
-<li><p><strong>lb</strong> (<em>array-like</em>) – Lower and upper bounds.</p></li>
-<li><p><strong>ub</strong> (<em>array-like</em>) – Lower and upper bounds.</p></li>
-<li><p><strong>kwargs</strong> (<em>dict</em>) – Optional arguments:
-- x0 : initial guess for first restart
-- n_restart_optimizer : number of random restarts (default=10)
-- debug : bool, print intermediate results (default=False)
-- Any COBYLA options: maxiter, rhobeg, catol, f_target</p></li>
-</ul>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function" id="module-jetgp.hyperparameter_optimizers.jade">
-<dt class="sig sig-object py" id="jetgp.hyperparameter_optimizers.jade.jade">
-<span class="sig-prename descclassname"><span class="pre">jetgp.hyperparameter_optimizers.jade.</span></span><span class="sig-name descname"><span class="pre">jade</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">func</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ub</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/hyperparameter_optimizers/jade.html#jade"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.hyperparameter_optimizers.jade.jade" title="Link to this definition">#</a></dt>
-<dd><p>Wrapper for JADE with unified interface.</p>
+<dt class="sig sig-object py" id="jetgp.hyperparameter_optimizers.get_optimizer">
+<span class="sig-prename descclassname"><span class="pre">jetgp.hyperparameter_optimizers.</span></span><span class="sig-name descname"><span class="pre">get_optimizer</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">optimizer</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/hyperparameter_optimizers.html#get_optimizer"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.hyperparameter_optimizers.get_optimizer" title="Link to this definition">#</a></dt>
+<dd><p>The function that <code class="docutils literal notranslate"><span class="pre">optimizer</span></code> stands for: a name in <code class="docutils literal notranslate"><span class="pre">OPTIMIZERS</span></code>, or a callable
+<code class="docutils literal notranslate"><span class="pre">optimizer(func,</span> <span class="pre">lb,</span> <span class="pre">ub,</span> <span class="pre">**kwargs)</span></code> returning the best point and its value, which is returned as given.</p>
 </dd></dl>
 
 <dl class="py function" id="module-jetgp.hyperparameter_optimizers.lbfgs">
 <dt class="sig sig-object py" id="jetgp.hyperparameter_optimizers.lbfgs.lbfgs">
 <span class="sig-prename descclassname"><span class="pre">jetgp.hyperparameter_optimizers.lbfgs.</span></span><span class="sig-name descname"><span class="pre">lbfgs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">func</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ub</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/hyperparameter_optimizers/lbfgs.html#lbfgs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.hyperparameter_optimizers.lbfgs.lbfgs" title="Link to this definition">#</a></dt>
-<dd><p>L-BFGS-B optimizer with intelligent restart strategies.</p>
+<dd><p>Multistart L-BFGS-B: one bounded descent from each starting point, the lowest end returned, with the
+value of <code class="docutils literal notranslate"><span class="pre">func</span></code> computed there.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -512,25 +491,21 @@ document.write(`
 <li><p><strong>lb</strong> (<em>array-like</em>) – Lower and upper bounds.</p></li>
 <li><p><strong>ub</strong> (<em>array-like</em>) – Lower and upper bounds.</p></li>
 <li><p><strong>kwargs</strong> (<em>dict</em>) – <ul>
-<li><dl class="simple">
-<dt>strategy<span class="classifier">’random’, ‘lhs’, ‘sobol’, ‘exclusion’, ‘adaptive’, ‘clustering’</span></dt><dd><p>(default=’adaptive’)</p>
-</dd>
-</dl>
-</li>
-<li><p>n_restart_optimizer : number of restarts (default=10)</p></li>
-<li><p>x0 : initial guess for first restart</p></li>
-<li><p>maxiter, ftol, gtol, debug, disp : L-BFGS-B options</p></li>
+<li><p>n_restart_optimizer : number of starting points (default=10)</p></li>
+<li><p>x0 : the first starting point, used exactly as given (default: generated like the others)</p></li>
+<li><p>strategy : how the starting points are drawn, ‘lhs’ (Latin hypercube, the default) or ‘sobol’
+(Sobol sequence); any other name draws them uniformly from numpy’s global random state</p></li>
+<li><p>seed : seed of the ‘lhs’ and ‘sobol’ points (default=42); None draws new points at every call</p></li>
+<li><p>start_noise : value given to the last coordinate of every generated starting point, moved to
+the nearest bound if it lies outside them (default=None: the points as drawn). In JetGP’s
+models the last hyperparameter is log10 of the noise standard deviation.</p></li>
+<li><p>func_and_grad : callable returning (value, gradient) in one call; the models pass their own</p></li>
+<li><p>grad_func : callable returning the gradient, if func_and_grad is not given</p></li>
+<li><p>maxiter (200), ftol (1e-8), gtol (1e-8), disp : L-BFGS-B options</p></li>
+<li><p>debug : print the result of every descent (default=False)</p></li>
 </ul>
 </p></li>
-<li><p><strong>descriptions</strong> (<em>Strategy</em>) – <ul>
-<li><p>‘random’: Pure random restarts (original behavior)</p></li>
-<li><p>’lhs’: Latin Hypercube Sampling for space-filling coverage</p></li>
-<li><p>’sobol’: Sobol sequence for low-discrepancy coverage</p></li>
-<li><p>’exclusion’: Avoid regions near previously found optima</p></li>
-<li><p>’adaptive’: Two-phase exploration/exploitation with basin estimation</p></li>
-<li><p>’clustering’: Online clustering to identify and avoid basins</p></li>
-</ul>
-</p></li>
+<li><p><strong>warning.</strong> (<em>An option not in this list is ignored with a</em>)</p></li>
 </ul>
 </dd>
 </dl>
@@ -539,56 +514,8 @@ document.write(`
 <dl class="py function">
 <dt class="sig sig-object py" id="jetgp.hyperparameter_optimizers.lbfgs.lbfgs_smart">
 <span class="sig-prename descclassname"><span class="pre">jetgp.hyperparameter_optimizers.lbfgs.</span></span><span class="sig-name descname"><span class="pre">lbfgs_smart</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">func</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ub</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/hyperparameter_optimizers/lbfgs.html#lbfgs_smart"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.hyperparameter_optimizers.lbfgs.lbfgs_smart" title="Link to this definition">#</a></dt>
-<dd><p>Smart L-BFGS-B optimizer with intelligent restart strategies.</p>
-<p>Strategies:
-- ‘lhs’: Latin Hypercube Sampling for space-filling initial points
-- ‘sobol’: Sobol quasi-random sequence for low-discrepancy coverage
-- ‘exclusion’: Avoid regions near previous optima
-- ‘adaptive’: Combine exclusion with basin size estimation</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>func</strong> (<em>callable</em>) – Function to minimize.</p></li>
-<li><p><strong>lb</strong> (<em>array-like</em>) – Lower and upper bounds.</p></li>
-<li><p><strong>ub</strong> (<em>array-like</em>) – Lower and upper bounds.</p></li>
-<li><p><strong>kwargs</strong> (<em>dict</em>) – <ul>
-<li><p>x0 : initial guess for first restart</p></li>
-<li><p>n_restart_optimizer : number of restarts (default=10)</p></li>
-<li><p>strategy : ‘random’, ‘lhs’, ‘sobol’, ‘exclusion’, ‘adaptive’ (default=’exclusion’)</p></li>
-<li><p>exclusion_radius : fraction of domain to exclude around optima (default=0.1)</p></li>
-<li><p>max_rejection : max attempts to find valid starting point (default=100)</p></li>
-<li><p>maxiter, ftol, gtol, debug, disp : standard L-BFGS-B options</p></li>
-</ul>
-</p></li>
-</ul>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function" id="module-jetgp.hyperparameter_optimizers.powell">
-<dt class="sig sig-object py" id="jetgp.hyperparameter_optimizers.powell.powell">
-<span class="sig-prename descclassname"><span class="pre">jetgp.hyperparameter_optimizers.powell.</span></span><span class="sig-name descname"><span class="pre">powell</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">func</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ub</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/hyperparameter_optimizers/powell.html#powell"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.hyperparameter_optimizers.powell.powell" title="Link to this definition">#</a></dt>
-<dd><p>Powell’s method with bounds and multi-start.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>func</strong> (<em>callable</em>) – Function to minimize.</p></li>
-<li><p><strong>lb</strong> (<em>array-like</em>) – Lower and upper bounds.</p></li>
-<li><p><strong>ub</strong> (<em>array-like</em>) – Lower and upper bounds.</p></li>
-<li><p><strong>kwargs</strong> (<em>dict</em>) – Optional arguments:
-- x0 : initial guess for first restart
-- n_restart_optimizer : number of random restarts (default=10)
-- debug : bool, print intermediate results (default=False)
-- Any Powell-specific options: maxiter, xtol, ftol, disp</p></li>
-</ul>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function" id="module-jetgp.hyperparameter_optimizers.pso">
-<dt class="sig sig-object py" id="jetgp.hyperparameter_optimizers.pso.pso">
-<span class="sig-prename descclassname"><span class="pre">jetgp.hyperparameter_optimizers.pso.</span></span><span class="sig-name descname"><span class="pre">pso</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">func</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ub</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/hyperparameter_optimizers/pso.html#pso"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.hyperparameter_optimizers.pso.pso" title="Link to this definition">#</a></dt>
-<dd><p>Wrapper for PSO with unified interface.</p>
+<dd><p>Multistart L-BFGS-B: one bounded descent from each starting point, the lowest end returned.
+See <a class="reference internal" href="#jetgp.hyperparameter_optimizers.lbfgs.lbfgs" title="jetgp.hyperparameter_optimizers.lbfgs.lbfgs"><code class="xref py py-func docutils literal notranslate"><span class="pre">lbfgs()</span></code></a> for the options.</p>
 </dd></dl>
 
 </section>
@@ -638,12 +565,9 @@ document.write(`
   </div>
   <nav class="bd-toc-nav page-toc">
     <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.hyperparameter_optimizers.cobyla.cobyla"><code class="docutils literal notranslate"><span class="pre">cobyla()</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.hyperparameter_optimizers.jade.jade"><code class="docutils literal notranslate"><span class="pre">jade()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.hyperparameter_optimizers.get_optimizer"><code class="docutils literal notranslate"><span class="pre">get_optimizer()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.hyperparameter_optimizers.lbfgs.lbfgs"><code class="docutils literal notranslate"><span class="pre">lbfgs()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.hyperparameter_optimizers.lbfgs.lbfgs_smart"><code class="docutils literal notranslate"><span class="pre">lbfgs_smart()</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.hyperparameter_optimizers.powell.powell"><code class="docutils literal notranslate"><span class="pre">powell()</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.hyperparameter_optimizers.pso.pso"><code class="docutils literal notranslate"><span class="pre">pso()</span></code></a></li>
 </ul>
   </nav></div>
 

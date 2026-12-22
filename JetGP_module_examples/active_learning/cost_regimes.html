@@ -538,8 +538,7 @@ and picks the larger IMSE reduction per unit cost. An action is offered only whi
 left can pay for it.</p>
 <div class="jupyter_cell jupyter_container docutils container">
 <div class="cell_input code_cell docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">train</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-<span class="n">X_ref</span> <span class="o">=</span> <span class="n">LO</span> <span class="o">+</span> <span class="p">(</span><span class="n">HI</span> <span class="o">-</span> <span class="n">LO</span><span class="p">)</span> <span class="o">*</span> <span class="n">qmc</span><span class="o">.</span><span class="n">Sobol</span><span class="p">(</span><span class="n">d</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">scramble</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">101</span><span class="p">)</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="mi">256</span><span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">X_ref</span> <span class="o">=</span> <span class="n">LO</span> <span class="o">+</span> <span class="p">(</span><span class="n">HI</span> <span class="o">-</span> <span class="n">LO</span><span class="p">)</span> <span class="o">*</span> <span class="n">qmc</span><span class="o">.</span><span class="n">Sobol</span><span class="p">(</span><span class="n">d</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">scramble</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">101</span><span class="p">)</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="mi">256</span><span class="p">)</span>
 <span class="n">X_test</span> <span class="o">=</span> <span class="n">LO</span> <span class="o">+</span> <span class="p">(</span><span class="n">HI</span> <span class="o">-</span> <span class="n">LO</span><span class="p">)</span> <span class="o">*</span> <span class="n">qmc</span><span class="o">.</span><span class="n">Sobol</span><span class="p">(</span><span class="n">d</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">scramble</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">102</span><span class="p">)</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="mi">400</span><span class="p">)</span>
 
 <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">seed</span><span class="p">,</span> <span class="n">c_value</span><span class="p">,</span> <span class="n">c_grad</span><span class="p">,</span> <span class="n">allowed</span><span class="p">,</span> <span class="n">budget</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">retrain_every</span><span class="o">=</span><span class="mi">3</span><span class="p">):</span>
@@ -548,7 +547,7 @@ left can pay for it.</p>
     <span class="n">model</span> <span class="o">=</span> <span class="n">degp</span><span class="p">(</span><span class="n">X0</span><span class="p">,</span> <span class="p">[</span><span class="n">branin</span><span class="p">(</span><span class="n">X0</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)),</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">))],</span> <span class="n">n_order</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
                  <span class="n">n_bases</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">der_indices</span><span class="o">=</span><span class="p">[[[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]],</span> <span class="p">[[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">]]]],</span> <span class="n">derivative_locations</span><span class="o">=</span><span class="p">[[],</span> <span class="p">[]],</span>
                  <span class="n">normalize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">kernel</span><span class="o">=</span><span class="s2">&quot;SE&quot;</span><span class="p">,</span> <span class="n">kernel_type</span><span class="o">=</span><span class="s2">&quot;anisotropic&quot;</span><span class="p">)</span>
-    <span class="n">post</span> <span class="o">=</span> <span class="n">Posterior</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span><span class="o">**</span><span class="n">train</span><span class="p">))</span>
+    <span class="n">post</span> <span class="o">=</span> <span class="n">Posterior</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">())</span>
     <span class="n">value_only</span><span class="p">,</span> <span class="n">spent</span><span class="p">,</span> <span class="n">choices</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">X0</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">,</span> <span class="s2">&quot;&quot;</span>
     <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
         <span class="n">actions</span> <span class="o">=</span> <span class="p">[]</span>
@@ -572,9 +571,9 @@ left can pay for it.</p>
             <span class="n">value_only</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
         <span class="n">choices</span> <span class="o">+=</span> <span class="n">best</span><span class="p">[</span><span class="s2">&quot;action&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">choices</span><span class="p">)</span> <span class="o">%</span> <span class="n">retrain_every</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>                            <span class="c1"># retrain</span>
-            <span class="n">post</span> <span class="o">=</span> <span class="n">Posterior</span><span class="p">(</span><span class="n">post</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="n">post</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span><span class="o">**</span><span class="n">train</span><span class="p">))</span>
+            <span class="n">post</span> <span class="o">=</span> <span class="n">Posterior</span><span class="p">(</span><span class="n">post</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="n">post</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">())</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">choices</span><span class="p">)</span> <span class="o">%</span> <span class="n">retrain_every</span><span class="p">:</span>
-        <span class="n">post</span> <span class="o">=</span> <span class="n">Posterior</span><span class="p">(</span><span class="n">post</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="n">post</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span><span class="o">**</span><span class="n">train</span><span class="p">))</span>
+        <span class="n">post</span> <span class="o">=</span> <span class="n">Posterior</span><span class="p">(</span><span class="n">post</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="n">post</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">())</span>
     <span class="n">pred</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">post</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_test</span><span class="p">,</span> <span class="n">post</span><span class="o">.</span><span class="n">params</span><span class="p">))</span>
     <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">choices</span><span class="o">=</span><span class="n">choices</span><span class="p">,</span> <span class="n">spent</span><span class="o">=</span><span class="n">spent</span><span class="p">,</span>
                 <span class="n">rmse</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">pred</span> <span class="o">-</span> <span class="n">branin</span><span class="p">(</span><span class="n">X_test</span><span class="p">))</span> <span class="o">**</span> <span class="mi">2</span><span class="p">))))</span>
@@ -588,7 +587,7 @@ left can pay for it.</p>
 </section>
 <section id="step-3-two-regimes-five-starting-designs">
 <h2>Step 3: Two regimes, five starting designs<a class="headerlink" href="#step-3-two-regimes-five-starting-designs" title="Link to this heading">#</a></h2>
-<p>Twenty loops (two regimes, two policies, five seeds; about a minute in all):</p>
+<p>Twenty loops (two regimes, two policies, five seeds; under a minute in all):</p>
 <div class="jupyter_cell jupyter_container docutils container">
 <div class="cell_input code_cell docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">regimes</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;gradients cheap&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mf">10.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">&quot;values only&quot;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&quot;value&quot;</span><span class="p">}),</span>
@@ -615,214 +614,14 @@ left can pay for it.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: Objective improvement &lt; 1e-06
-Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-gradients cheap (value 10, gradient 1, budget 20)
-  cost-aware      choices gggggvg                spent 16     RMSE median  20.19 (range 8.30-46.36)
-  values only     choices vv                     spent 20     RMSE median  51.98 (range 34.67-60.06)
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>gradients cheap (value 10, gradient 1, budget 20)
+  cost-aware      choices gggggvg                spent 16     RMSE median  20.49 (range 18.52-46.36)
+  values only     choices vv                     spent 20     RMSE median  35.16 (range 32.44-48.29)
   cost-aware has the lower RMSE on 4 of 5 starting designs
 
 values cheap (value 1, gradient 10, budget 20)
-  cost-aware      choices vvvvvvvvvvvvvvvvvvvv   spent 20     RMSE median   0.91 (range 0.88-1.11)
-  gradients only  choices gg                     spent 20     RMSE median  48.14 (range 25.12-59.83)
+  cost-aware      choices vvvvvvvvvvvvvvvvvvvv   spent 20     RMSE median   1.19 (range 0.95-1.49)
+  gradients only  choices gg                     spent 20     RMSE median  34.03 (range 30.53-56.75)
   cost-aware has the lower RMSE on 5 of 5 starting designs
 
 </pre></div>
@@ -875,9 +674,10 @@ help more than gradients at the five points already there.</p></li>
 <code class="docutils literal notranslate"><span class="pre">spent</span></code> column): gradients are offered only at points that have a value and no gradient, and
 once each has one, what is left may not pay for a new value. A wider action set (gradients at
 new points, single partial derivatives) would spend it.</p></li>
-<li><p><strong>Known observations score nothing.</strong> Retraining here often drives the noise hyperparameter
-to its lower bound. A value at a training point is then known exactly and its reduction is
-zero (<a class="reference internal" href="../../theory/variance_acquisition.html"><span class="doc">MSE and IMSE for Any Observations</span></a>), so the loop never buys one twice.</p></li>
+<li><p><strong>Known observations score almost nothing.</strong> Retraining here usually leaves the noise near
+<span class="math notranslate nohighlight">\(\sigma_n = 10^{-3.5}\)</span>, where the search starts it. A value at a training point is then known
+almost exactly, and measuring it again would gain very little
+(<a class="reference internal" href="../../theory/variance_acquisition.html"><span class="doc">MSE and IMSE for Any Observations</span></a>), so the loops here never buy one twice.</p></li>
 </ul>
 </section>
 <section id="summary">

@@ -690,26 +690,19 @@ derivative_locations: [[0, 1, 2]]
 <h3>Step 5: Optimize hyperparameters<a class="headerlink" href="#step-5-optimize-hyperparameters" title="Link to this heading">#</a></h3>
 <div class="jupyter_cell jupyter_container docutils container">
 <div class="cell_input code_cell docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span>  <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-     <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span>
-     <span class="n">pop_size</span> <span class="o">=</span> <span class="mi">100</span><span class="p">,</span>
-     <span class="n">n_generations</span> <span class="o">=</span> <span class="mi">15</span><span class="p">,</span>
-     <span class="n">local_opt_every</span> <span class="o">=</span> <span class="mi">15</span><span class="p">,</span>
-     <span class="n">debug</span> <span class="o">=</span> <span class="kc">False</span>
-     <span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimized hyperparameters:&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [-0.79579849  0.75080168 -7.40401226]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [-0.79580301  0.75081532 -7.3424917 ]
 </pre></div>
 </div>
 </div>
 </div>
 <p><strong>Explanation:</strong>
-Hyperparameters of the kernel (length scale, variance, noise, etc.) are optimized by maximizing the marginal log likelihood. Particle Swarm Optimization (PSO) is used here for robustness.</p>
+Hyperparameters of the kernel (length scale, variance, noise, etc.) are optimized by maximizing the marginal log likelihood. The default optimizer is L-BFGS from 10 starting points, keeping the best fit (see <a class="reference internal" href="../getting_started/hyperparameter_optimization.html"><span class="doc">Hyperparameter Optimization</span></a>).</p>
 <p>—</p>
 </section>
 <section id="step-6-validate-predictions-at-training-points">
@@ -732,8 +725,8 @@ Hyperparameters of the kernel (length scale, variance, noise, etc.) are optimize
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at training points: [4.40422990e-08 1.36823847e-09 4.26677131e-08]
-Absolute error (derivative) at training points: [1.16551990e-09 4.39508785e-09 1.11439624e-09]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at training points: [4.40385376e-08 1.36949230e-09 4.26771167e-08]
+Absolute error (derivative) at training points: [1.16628773e-09 4.39681536e-09 1.11439624e-09]
 </pre></div>
 </div>
 </div>
@@ -894,55 +887,19 @@ Setting <code class="docutils literal notranslate"><span class="pre">n_order=2</
 <h3>Step 4: Optimize hyperparameters<a class="headerlink" href="#step-4-optimize-hyperparameters" title="Link to this heading">#</a></h3>
 <div class="jupyter_cell jupyter_container docutils container">
 <div class="cell_input code_cell docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-     <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span>
-     <span class="n">pop_size</span> <span class="o">=</span> <span class="mi">100</span><span class="p">,</span>
-     <span class="n">n_generations</span> <span class="o">=</span> <span class="mi">15</span><span class="p">,</span>
-     <span class="n">local_opt_every</span> <span class="o">=</span> <span class="mi">15</span><span class="p">,</span>
-     <span class="n">debug</span> <span class="o">=</span> <span class="kc">True</span>
-     <span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimized hyperparameters:&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 1: [-0.62605014  0.37857369 -7.09169453] -33.24710361034174
-Best after iteration 1: [-0.62605014  0.37857369 -7.09169453] -33.24710361034174
-Best after iteration 2: [-0.62605014  0.37857369 -7.09169453] -33.24710361034174
-Best after iteration 3: [-0.62605014  0.37857369 -7.09169453] -33.24710361034174
-New best for swarm at iteration 4: [ -0.83291889   0.93242868 -13.98717519] -34.30912679576719
-New best for swarm at iteration 4: [ -0.79816574   0.63518547 -11.42098259] -35.45268256860679
-Best after iteration 4: [ -0.79816574   0.63518547 -11.42098259] -35.45268256860679
-New best for swarm at iteration 5: [-0.79413538  0.66002183 -9.42348158] -35.58383515234098
-Best after iteration 5: [-0.79413538  0.66002183 -9.42348158] -35.58383515234098
-Best after iteration 6: [-0.79413538  0.66002183 -9.42348158] -35.58383515234098
-New best for swarm at iteration 7: [-0.78087773  0.60704273 -7.46546092] -35.58981590001881
-New best for swarm at iteration 7: [-0.75998935  0.59607445 -7.96242349] -35.66019270348788
-Best after iteration 7: [-0.75998935  0.59607445 -7.96242349] -35.66019270348788
-Best after iteration 8: [-0.75998935  0.59607445 -7.96242349] -35.66019270348788
-Best after iteration 9: [-0.75998935  0.59607445 -7.96242349] -35.66019270348788
-New best for swarm at iteration 10: [-0.76003225  0.58474846 -7.55891654] -35.66121705387031
-New best for swarm at iteration 10: [-0.7614512   0.58998816 -8.24918546] -35.66257051406462
-Best after iteration 10: [-0.7614512   0.58998816 -8.24918546] -35.66257051406462
-New best for swarm at iteration 11: [-0.76392144  0.59596683 -8.46892643] -35.66296953918863
-Best after iteration 11: [-0.76392144  0.59596683 -8.46892643] -35.66296953918863
-Best after iteration 12: [-0.76392144  0.59596683 -8.46892643] -35.66296953918863
-Best after iteration 13: [-0.76392144  0.59596683 -8.46892643] -35.66296953918863
-New best for swarm at iteration 14: [-0.76182076  0.59420752 -8.71039752] -35.66312302258394
-Best after iteration 14: [-0.76182076  0.59420752 -8.71039752] -35.66312302258394
-New best for swarm at iteration 15: [-0.76384314  0.59763776 -8.48634821] -35.663346826089004
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gradient refinement improved
-Best after iteration 15: [-0.76358736  0.59770899 -8.48634822] -35.663408420937905
-Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [-0.76358736  0.59770899 -8.48634822]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [-0.76356144  0.59763987 -7.87096238]
 </pre></div>
 </div>
 </div>
 </div>
 <p><strong>Explanation:</strong>
-Hyperparameters of the kernel are optimized by maximizing the marginal log likelihood. Particle Swarm Optimization (PSO) is used here for robustness.</p>
+Hyperparameters of the kernel are optimized by maximizing the marginal log likelihood. The default optimizer is L-BFGS from 10 starting points, keeping the best fit (see <a class="reference internal" href="../getting_started/hyperparameter_optimization.html"><span class="doc">Hyperparameter Optimization</span></a>).</p>
 <p>—</p>
 </section>
 <section id="step-5-validate-predictions-at-training-points">
@@ -968,9 +925,9 @@ Hyperparameters of the kernel are optimized by maximizing the marginal log likel
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at training points: [7.19497634e-09 2.81490203e-09 1.00096433e-08]
-Absolute error (1st derivative) at training points: [2.82725920e-09 1.62036173e-09 2.74192191e-09]
-Absolute error (2nd derivative) at training points: [2.93917693e-10 9.54376078e-10 2.07432405e-10]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at training points: [7.10627013e-09 2.81819323e-09 9.91780258e-09]
+Absolute error (1st derivative) at training points: [2.82980250e-09 1.61267188e-09 2.73654743e-09]
+Absolute error (2nd derivative) at training points: [2.95416373e-10 9.58166879e-10 2.08108308e-10]
 </pre></div>
 </div>
 </div>
@@ -1160,20 +1117,13 @@ Here, (<code class="docutils literal notranslate"><span class="pre">n_bases=2</s
 <h3>Step 5: Optimize hyperparameters<a class="headerlink" href="#id9" title="Link to this heading">#</a></h3>
 <div class="jupyter_cell jupyter_container docutils container">
 <div class="cell_input code_cell docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-     <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span>
-     <span class="n">pop_size</span> <span class="o">=</span> <span class="mi">100</span><span class="p">,</span>
-     <span class="n">n_generations</span> <span class="o">=</span> <span class="mi">15</span><span class="p">,</span>
-     <span class="n">local_opt_every</span> <span class="o">=</span> <span class="mi">15</span><span class="p">,</span>
-     <span class="n">debug</span> <span class="o">=</span> <span class="kc">False</span>
-     <span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimized hyperparameters:&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [ -0.71538213  -0.74073867   0.76429105 -11.68079931]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [-0.70427399 -0.73489267  0.70627512 -5.03126913]
 </pre></div>
 </div>
 </div>
@@ -1201,14 +1151,14 @@ Hyperparameter optimization for 2D problems may take longer due to increased dim
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Predictions at training points (function): [-2.45028385e-07  4.79425213e-01  8.41471557e-01  9.97252724e-07
-  4.20735531e-01  7.38459228e-01 -7.60596516e-07  2.59035011e-01
-  4.54649185e-01]
-Predictions at training points (deriv x): [0.99999998 0.87758249 0.54030229 0.8775826  0.7701513  0.47415992
- 0.54030229 0.4741598  0.29192656]
-Predictions at training points (deriv y): [ 7.38654655e-09 -1.06179945e-08  3.29955892e-09  2.77543706e-08
- -2.29848887e-01 -4.03422668e-01  7.05894962e-09 -4.03422690e-01
- -7.08073415e-01]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Predictions at training points (function): [-1.22899898e-07  4.79425071e-01  8.41471558e-01  1.37044600e-06
+  4.20735676e-01  7.38458711e-01 -1.22687530e-06  2.59035008e-01
+  4.54649672e-01]
+Predictions at training points (deriv x): [0.99999958 0.87758082 0.5403018  0.87758367 0.77015566 0.47416116
+ 0.54030164 0.47415718 0.29192582]
+Predictions at training points (deriv y): [ 3.41475525e-07 -3.39453628e-07 -1.60688619e-08  1.21793262e-06
+ -2.29850008e-01 -4.03422788e-01  3.00163634e-07 -4.03422962e-01
+ -7.08073448e-01]
 </pre></div>
 </div>
 </div>
@@ -1232,15 +1182,15 @@ Predictions are split into function values and derivatives for each dimension.</
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at training points: [2.45028385e-07 3.25689968e-07 5.72294287e-07 9.97252724e-07
- 3.84867483e-08 1.03487867e-06 7.60596516e-07 2.87089045e-07
- 4.71940726e-07]
-Absolute error (deriv x) at training points: [1.73907666e-08 6.84628270e-08 1.82795921e-08 3.78776776e-08
- 1.49034880e-07 3.96841831e-08 2.08257778e-08 8.18438114e-08
- 2.17529585e-08]
-Absolute error (deriv y) at training points: [7.38654655e-09 1.06179945e-08 3.29955892e-09 2.77543706e-08
- 4.00737981e-08 1.25115077e-08 7.05894962e-09 1.02192670e-08
- 3.24438620e-09]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at training points: [1.22899898e-07 4.67510513e-07 5.73061568e-07 1.37044600e-06
+ 1.83535521e-07 1.55173912e-06 1.22687530e-06 2.84174416e-07
+ 9.58364737e-07]
+Absolute error (deriv x) at training points: [4.22515399e-07 1.73741405e-06 5.01559692e-07 1.10414960e-06
+ 4.50257716e-06 1.27662577e-06 6.65589525e-07 2.70143153e-06
+ 7.59095149e-07]
+Absolute error (deriv y) at training points: [3.41475525e-07 3.39453628e-07 1.60688619e-08 1.21793262e-06
+ 1.16052452e-06 1.08381352e-07 3.00163634e-07 2.82257700e-07
+ 2.97610458e-08]
 </pre></div>
 </div>
 </div>
@@ -1459,20 +1409,13 @@ Setting <code class="docutils literal notranslate"><span class="pre">n_order=2</
 <h3>Step 5: Optimize hyperparameters<a class="headerlink" href="#id17" title="Link to this heading">#</a></h3>
 <div class="jupyter_cell jupyter_container docutils container">
 <div class="cell_input code_cell docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span>   <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-     <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span>
-     <span class="n">pop_size</span> <span class="o">=</span> <span class="mi">100</span><span class="p">,</span>
-     <span class="n">n_generations</span> <span class="o">=</span> <span class="mi">15</span><span class="p">,</span>
-     <span class="n">local_opt_every</span> <span class="o">=</span> <span class="mi">15</span><span class="p">,</span>
-     <span class="n">debug</span> <span class="o">=</span> <span class="kc">False</span>
-     <span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimized hyperparameters:&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [ -0.67633323  -0.6844302    0.49360836 -11.10443451]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [-0.67377245 -0.68437249  0.48922217 -8.61578333]
 </pre></div>
 </div>
 </div>
@@ -1527,21 +1470,21 @@ Predictions are organized by derivative order and type.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function)       : [2.40200827e-07 5.56389355e-08 3.27465183e-07 1.72490910e-07
- 8.93815094e-09 1.78474803e-07 9.18527512e-08 5.04062154e-08
- 1.54525673e-08]
-Absolute error (derivative x)  : [1.12568124e-08 9.77941084e-09 8.31762204e-09 6.50552457e-08
- 8.87832963e-08 3.90591044e-08 2.28796726e-08 2.81935796e-08
- 1.61333271e-08]
-Absolute error (derivative y)  : [6.40608151e-09 3.11649004e-10 1.53767885e-08 1.99407187e-09
- 2.22578301e-08 3.78710402e-09 2.96830726e-09 2.71799425e-08
- 2.13659177e-08]
-Absolute error (second x-x)    : [1.49497149e-09 1.37182082e-09 3.65000252e-10 5.65124758e-09
- 5.18675225e-09 2.49713850e-09 2.39080484e-09 4.19043894e-09
- 1.01844261e-09]
-Absolute error (second y-y)    : [3.21873349e-10 8.14252610e-10 1.05757725e-09 9.71784877e-09
- 8.26377600e-09 1.04184072e-09 9.26352312e-10 2.96829289e-09
- 1.58716490e-09]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function)       : [2.41085064e-07 5.54295075e-08 3.28342502e-07 1.71104128e-07
+ 8.87277252e-09 1.76982494e-07 8.77629387e-08 5.07162881e-08
+ 1.94821558e-08]
+Absolute error (derivative x)  : [1.00049833e-08 1.12435879e-08 8.78625839e-09 6.55483855e-08
+ 9.29710382e-08 4.14031169e-08 2.45195677e-08 3.37614399e-08
+ 1.89288652e-08]
+Absolute error (derivative y)  : [6.01153653e-09 1.01252702e-09 1.42748866e-08 4.78495847e-09
+ 2.22405532e-08 6.49526077e-09 5.19769406e-09 2.62748979e-08
+ 2.25806179e-08]
+Absolute error (second x-x)    : [1.39527621e-09 9.56661195e-10 3.47400886e-10 5.54417688e-09
+ 4.28288222e-09 2.76367074e-09 2.47071366e-09 3.73509601e-09
+ 1.27144484e-09]
+Absolute error (second y-y)    : [3.70805422e-10 7.36022354e-10 1.00833997e-09 9.87878545e-09
+ 8.20640034e-09 1.18934906e-09 8.13839061e-10 2.87164953e-09
+ 1.66712461e-09]
 </pre></div>
 </div>
 </div>
@@ -1813,20 +1756,13 @@ The <code class="docutils literal notranslate"><span class="pre">derivative_loca
 <h3>Step 5: Optimize hyperparameters<a class="headerlink" href="#id25" title="Link to this heading">#</a></h3>
 <div class="jupyter_cell jupyter_container docutils container">
 <div class="cell_input code_cell docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span>
-    <span class="n">pop_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
-    <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">debug</span><span class="o">=</span><span class="kc">False</span>
-<span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimized hyperparameters:&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [ 5.48120613e-03  4.51724803e-01 -1.17087141e+01]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [ 5.73778339e-03  4.50125526e-01 -8.03961097e+00]
 </pre></div>
 </div>
 </div>
@@ -1864,16 +1800,16 @@ Optimized hyperparameters: [ 5.48120613e-03  4.51724803e-01 -1.17087141e+01]
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Absolute error (function) at all training points:
-  [5.93624552e-08 1.41103786e-07 3.78927095e-09 3.09316093e-08
- 5.05791472e-08 1.96541754e-07 7.38433066e-08]
+  [5.92165434e-08 1.40929763e-07 3.90840987e-09 3.04696530e-08
+ 5.00838505e-08 1.96199062e-07 7.28286178e-08]
 
 Absolute error (1st derivative) at all training points:
-  [1.00159014e-08 2.51139919e-08 3.51278161e-08 1.37499655e-07
- 2.32098360e-07 9.96596583e-08 1.14372551e-08]
+  [9.97775018e-09 2.53971142e-08 3.61779788e-08 1.38375126e-07
+ 2.31455813e-07 9.92741294e-08 1.12605547e-08]
 
 Absolute error (2nd derivative) at interior points only:
-  [7.79643206e-08 3.45608754e-07 5.28303829e-07 3.76493990e-07
- 1.47166078e-07]
+  [7.76209594e-08 3.44126880e-07 5.24484690e-07 3.72698947e-07
+ 1.45937206e-07]
 </pre></div>
 </div>
 </div>
@@ -2202,17 +2138,13 @@ derivative_locations : 1 entry covering all 49 points
 <h3>Step 5: Optimize hyperparameters<a class="headerlink" href="#id31" title="Link to this heading">#</a></h3>
 <div class="jupyter_cell jupyter_container docutils container">
 <div class="cell_input code_cell docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;powell&#39;</span><span class="p">,</span>
-    <span class="n">n_restart_optimizer</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
-    <span class="n">debug</span><span class="o">=</span><span class="kc">False</span>
-<span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimized hyperparameters:&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [ -0.87204202  -0.51838346   0.32185896 -12.94415095]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [ -0.87227253  -0.51963208   0.32386286 -15.03540985]
 </pre></div>
 </div>
 </div>
@@ -2252,8 +2184,8 @@ derivative_locations : 1 entry covering all 49 points
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Function RMSE            : 1.7755e-06
-df/dx2 RMSE (untrained)  : 2.2120e-05
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Function RMSE            : 1.7471e-06
+df/dx2 RMSE (untrained)  : 2.1743e-05
 df/dx2 correlation       : 1.0000
 </pre></div>
 </div>
@@ -2432,20 +2364,13 @@ the training covariance is built from function values alone.</p>
 <h3>Step 4: Optimise hyperparameters<a class="headerlink" href="#step-4-optimise-hyperparameters" title="Link to this heading">#</a></h3>
 <div class="jupyter_cell jupyter_container docutils container">
 <div class="cell_input code_cell docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span>
-    <span class="n">pop_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
-    <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-<span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimised hyperparameters:&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimised hyperparameters: [-1.39083778e-02  4.47278353e-02  4.47652905e-01 -1.43419155e+01]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimised hyperparameters: [-0.01390563  0.04472586  0.44764991 -5.42584592]
 </pre></div>
 </div>
 </div>
@@ -2514,8 +2439,8 @@ are recovered through the kernel’s analytic cross-covariance.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>f        RMSE : 8.8283e-03
-df/dx1   RMSE : 9.9000e-03   Pearson r: 1.000
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>f        RMSE : 8.8282e-03
+df/dx1   RMSE : 9.8999e-03   Pearson r: 1.000
 df/dx2   RMSE : 3.1993e-02   Pearson r: 0.998
 </pre></div>
 </div>

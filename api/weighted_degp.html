@@ -782,7 +782,7 @@ Combines extraction and assignment in one pass for better performance.</p>
 <dt class="sig sig-object py" id="jetgp.wdegp.wdegp_utils.extract_submatrix">
 <span class="sig-prename descclassname"><span class="pre">jetgp.wdegp.wdegp_utils.</span></span><span class="sig-name descname"><span class="pre">extract_submatrix</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">content_full</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">row_indices</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">col_indices</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/wdegp/wdegp_utils.html#extract_submatrix"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.wdegp.wdegp_utils.extract_submatrix" title="Link to this definition">#</a></dt>
 <dd><p>Extract submatrix from content_full at specified row and column indices.
-Replaces the expensive <a href="#id3"><span class="problematic" id="id4">np.ix_</span></a> operation.</p>
+Replaces the expensive <a href="#id1"><span class="problematic" id="id2">np.ix_</span></a> operation.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -822,7 +822,7 @@ offsets/sizes, and mult_dir results for the dd block.</p>
 efficient pre-allocation strategy combined with a single call to
 extract all derivative components.</p>
 <p>This version uses Numba-accelerated functions for efficient matrix slicing,
-replacing expensive <a href="#id5"><span class="problematic" id="id6">np.ix_</span></a> operations.</p>
+replacing expensive <a href="#id3"><span class="problematic" id="id4">np.ix_</span></a> operations.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -974,7 +974,7 @@ x_train, y_train, n_order, n_bases, der_indices, index, bounds, submodel_type, e
 <dl class="py method">
 <dt class="sig sig-object py" id="jetgp.wdegp.optimizer.Optimizer.nll_wrapper">
 <span class="sig-name descname"><span class="pre">nll_wrapper</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/wdegp/optimizer.html#Optimizer.nll_wrapper"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.wdegp.optimizer.Optimizer.nll_wrapper" title="Link to this definition">#</a></dt>
-<dd><p>Wrapper for NLL function to fit PSO optimizer interface.</p>
+<dd><p>Wrapper for NLL function to fit the optimizers’ interface.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>x0</strong> (<em>ndarray</em>) – Hyperparameter vector.</p>
@@ -990,24 +990,26 @@ x_train, y_train, n_order, n_bases, der_indices, index, bounds, submodel_type, e
 
 <dl class="py method">
 <dt class="sig sig-object py" id="jetgp.wdegp.optimizer.Optimizer.optimize_hyperparameters">
-<span class="sig-name descname"><span class="pre">optimize_hyperparameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">optimizer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'pso'</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/wdegp/optimizer.html#Optimizer.optimize_hyperparameters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.wdegp.optimizer.Optimizer.optimize_hyperparameters" title="Link to this definition">#</a></dt>
-<dd><p>Optimize the DEGP model hyperparameters using the specified optimizer.</p>
-<section id="parameters">
-<h2>Parameters:<a class="headerlink" href="#parameters" title="Link to this heading">#</a></h2>
-<dl class="simple">
-<dt>optimizer<span class="classifier">str or callable, default=”pso”</span></dt><dd><p>Name of optimizer or callable. Available: ‘pso’, ‘lbfgs’, ‘jade’, etc.</p>
+<span class="sig-name descname"><span class="pre">optimize_hyperparameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">optimizer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'lbfgs'</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/wdegp/optimizer.html#Optimizer.optimize_hyperparameters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.wdegp.optimizer.Optimizer.optimize_hyperparameters" title="Link to this definition">#</a></dt>
+<dd><p>Find the hyperparameters that minimize the negative log marginal likelihood.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>optimizer</strong> (<em>str</em><em> or </em><em>callable</em><em>, </em><em>default=&quot;lbfgs&quot;</em>) – Name of an optimizer in <code class="docutils literal notranslate"><span class="pre">jetgp.hyperparameter_optimizers.OPTIMIZERS</span></code>, or a callable
+<code class="docutils literal notranslate"><span class="pre">optimizer(func,</span> <span class="pre">lb,</span> <span class="pre">ub,</span> <span class="pre">**kwargs)</span></code> returning the best point and its value.</p></li>
+<li><p><strong>**kwargs</strong> (<em>dict</em>) – Options of the chosen optimizer. The default, multistart L-BFGS-B, runs one descent from
+each of <code class="docutils literal notranslate"><span class="pre">n_restart_optimizer=10</span></code> starting points; every generated starting point has its
+noise at <code class="docutils literal notranslate"><span class="pre">START_NOISE</span></code> unless <code class="docutils literal notranslate"><span class="pre">start_noise</span></code> says otherwise (None: as drawn). All its
+options are listed in <a class="reference internal" href="hyperparameter_optimizers.html#module-jetgp.hyperparameter_optimizers.lbfgs" title="jetgp.hyperparameter_optimizers.lbfgs"><code class="xref py py-func docutils literal notranslate"><span class="pre">jetgp.hyperparameter_optimizers.lbfgs()</span></code></a>.</p></li>
+</ul>
 </dd>
-<dt><a href="#id1"><span class="problematic" id="id2">**</span></a>kwargs<span class="classifier">dict</span></dt><dd><p>Additional arguments passed to the optimizer.</p>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>best_x</strong> – The best hyperparameters found, with log10 of the noise standard deviation last.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
 </dd>
 </dl>
-</section>
-<section id="returns">
-<h2>Returns:<a class="headerlink" href="#returns" title="Link to this heading">#</a></h2>
-<dl class="simple">
-<dt>best_x<span class="classifier">ndarray</span></dt><dd><p>The optimal set of hyperparameters found.</p>
-</dd>
-</dl>
-</section>
 </dd></dl>
 
 </dd></dl>

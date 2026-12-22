@@ -530,8 +530,6 @@ kernel type, and other hyperparameters.</p>
 <span class="n">normalize_data</span> <span class="o">=</span> <span class="kc">True</span>
 <span class="n">kernel</span> <span class="o">=</span> <span class="s2">&quot;SE&quot;</span>
 <span class="n">kernel_type</span> <span class="o">=</span> <span class="s2">&quot;anisotropic&quot;</span>
-<span class="n">n_restarts</span> <span class="o">=</span> <span class="mi">15</span>
-<span class="n">swarm_size</span> <span class="o">=</span> <span class="mi">200</span>
 <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
 </pre></div>
 </div>
@@ -786,13 +784,7 @@ Arrays per submodel: 5
 <span class="p">)</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Optimizing hyperparameters...&quot;</span><span class="p">)</span>
-<span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;jade&#39;</span><span class="p">,</span>
-    <span class="n">pop_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
-    <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">local_opt_every</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-    <span class="n">debug</span><span class="o">=</span><span class="kc">True</span>
-<span class="p">)</span>
+<span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Optimized parameters:&quot;</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
@@ -808,26 +800,9 @@ Arrays per submodel: 5
 Optimizing hyperparameters...
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 1: best f=47.91449789336448
-Gen 2: best f=38.86171117733264
-Gen 3: best f=30.35920499300901
-Gen 4: best f=23.95062520150254
-Gen 5: best f=23.95062520150254
-Gen 6: best f=23.95062520150254
-Gen 7: best f=23.335322120787996
-Gen 8: best f=23.335322120787996
-Gen 9: best f=13.590973147799279
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Gen 10: best f=13.590973147799279
-Gen 11: best f=13.590973147799279
-Gen 12: best f=13.590973147799279
-Gen 13: best f=13.590973147799279
-Gen 14: best f=13.590973147799279
-Gen 15: best f=12.115053427212121
-
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>
 Optimized parameters:
-[-0.27980701 -0.11032807  1.02107076 -7.9274788 ]
+[-0.28435737 -0.04903992  0.83603393 -7.45968016]
 </pre></div>
 </div>
 </div>
@@ -865,9 +840,9 @@ Optimized parameters:
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE: 0.011610
-RMSE:  0.049508
-MAE:   0.031523
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE: 0.013205
+RMSE:  0.056310
+MAE:   0.036805
 </pre></div>
 </div>
 </div>
@@ -969,16 +944,16 @@ Prediction shape: (6, 4)
   Row 4: d²f/dx2² (2nd order, dim 2)
 
 1st order derivatives (df/dx1):
-  Point 5: Pred=-2.697119, True=-2.697119, RelErr=6.74e-09
-  Point 6: Pred=-2.030453, True=-2.030453, RelErr=8.95e-09
-  Point 9: Pred=2.030453, True=2.030453, RelErr=8.94e-09
-  Point 10: Pred=2.697119, True=2.697119, RelErr=6.74e-09
+  Point 5: Pred=-2.697119, True=-2.697119, RelErr=5.66e-09
+  Point 6: Pred=-2.030453, True=-2.030453, RelErr=7.44e-09
+  Point 9: Pred=2.030453, True=2.030453, RelErr=7.45e-09
+  Point 10: Pred=2.697119, True=2.697119, RelErr=5.66e-09
 
 1st order derivatives (df/dx2):
-  Point 5: Pred=1.740741, True=1.740741, RelErr=2.15e-09
-  Point 6: Pred=-2.407407, True=-2.407407, RelErr=1.34e-09
-  Point 9: Pred=2.407407, True=2.407407, RelErr=1.34e-09
-  Point 10: Pred=-1.740741, True=-1.740741, RelErr=2.16e-09
+  Point 5: Pred=1.740741, True=1.740741, RelErr=8.89e-10
+  Point 6: Pred=-2.407407, True=-2.407407, RelErr=5.98e-10
+  Point 9: Pred=2.407407, True=2.407407, RelErr=5.88e-10
+  Point 10: Pred=-1.740741, True=-1.740741, RelErr=8.88e-10
 </pre></div>
 </div>
 </div>

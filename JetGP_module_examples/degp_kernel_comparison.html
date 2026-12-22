@@ -560,9 +560,7 @@ It is the most common GP kernel and produces very smooth predictions.</p>
                 <span class="n">normalize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                 <span class="n">kernel</span><span class="o">=</span><span class="s2">&quot;SE&quot;</span><span class="p">,</span> <span class="n">kernel_type</span><span class="o">=</span><span class="s2">&quot;anisotropic&quot;</span><span class="p">)</span>
 
-<span class="n">params_se</span> <span class="o">=</span> <span class="n">model_se</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">params_se</span> <span class="o">=</span> <span class="n">model_se</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 
 <span class="n">pred_se</span> <span class="o">=</span> <span class="n">model_se</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_test</span><span class="p">,</span> <span class="n">params_se</span><span class="p">,</span> <span class="n">calc_cov</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">return_deriv</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;SE -- Function RMSE: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">pred_se</span><span class="p">[</span><span class="mi">0</span><span class="p">,:]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">f_true</span><span class="o">.</span><span class="n">flatten</span><span class="p">())</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span><span class="si">:</span><span class="s2">.4e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
@@ -571,9 +569,8 @@ It is the most common GP kernel and produces very smooth predictions.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-SE -- Function RMSE: 3.0103e-06
-SE -- Derivative RMSE: 4.8414e-05
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>SE -- Function RMSE: 3.0171e-06
+SE -- Derivative RMSE: 4.8526e-05
 </pre></div>
 </div>
 </div>
@@ -599,9 +596,7 @@ SE -- Derivative RMSE: 4.8414e-05
                     <span class="n">kernel</span><span class="o">=</span><span class="s2">&quot;Matern&quot;</span><span class="p">,</span> <span class="n">kernel_type</span><span class="o">=</span><span class="s2">&quot;anisotropic&quot;</span><span class="p">,</span>
                     <span class="n">smoothness_parameter</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
 
-<span class="n">params_matern</span> <span class="o">=</span> <span class="n">model_matern</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">params_matern</span> <span class="o">=</span> <span class="n">model_matern</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 
 <span class="n">pred_matern</span> <span class="o">=</span> <span class="n">model_matern</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_test</span><span class="p">,</span> <span class="n">params_matern</span><span class="p">,</span> <span class="n">calc_cov</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">return_deriv</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Matern -- Function RMSE: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">pred_matern</span><span class="p">[</span><span class="mi">0</span><span class="p">,:]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">f_true</span><span class="o">.</span><span class="n">flatten</span><span class="p">())</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span><span class="si">:</span><span class="s2">.4e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
@@ -610,8 +605,7 @@ SE -- Derivative RMSE: 4.8414e-05
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Matern -- Function RMSE: 1.1102e-03
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Matern -- Function RMSE: 1.1102e-03
 Matern -- Derivative RMSE: 1.5997e-02
 </pre></div>
 </div>
@@ -633,9 +627,7 @@ the RQ kernel converges to the SE kernel.</p>
                 <span class="n">normalize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                 <span class="n">kernel</span><span class="o">=</span><span class="s2">&quot;RQ&quot;</span><span class="p">,</span> <span class="n">kernel_type</span><span class="o">=</span><span class="s2">&quot;anisotropic&quot;</span><span class="p">)</span>
 
-<span class="n">params_rq</span> <span class="o">=</span> <span class="n">model_rq</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">params_rq</span> <span class="o">=</span> <span class="n">model_rq</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 
 <span class="n">pred_rq</span> <span class="o">=</span> <span class="n">model_rq</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_test</span><span class="p">,</span> <span class="n">params_rq</span><span class="p">,</span> <span class="n">calc_cov</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">return_deriv</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;RQ -- Function RMSE: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">pred_rq</span><span class="p">[</span><span class="mi">0</span><span class="p">,:]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">f_true</span><span class="o">.</span><span class="n">flatten</span><span class="p">())</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span><span class="si">:</span><span class="s2">.4e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
@@ -644,9 +636,8 @@ the RQ kernel converges to the SE kernel.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-RQ -- Function RMSE: 3.0372e-06
-RQ -- Derivative RMSE: 4.8841e-05
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>RQ -- Function RMSE: 3.0494e-06
+RQ -- Derivative RMSE: 4.9043e-05
 </pre></div>
 </div>
 </div>
@@ -667,9 +658,7 @@ natural fit.</p>
                   <span class="n">normalize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                   <span class="n">kernel</span><span class="o">=</span><span class="s2">&quot;SineExp&quot;</span><span class="p">,</span> <span class="n">kernel_type</span><span class="o">=</span><span class="s2">&quot;anisotropic&quot;</span><span class="p">)</span>
 
-<span class="n">params_sine</span> <span class="o">=</span> <span class="n">model_sine</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">params_sine</span> <span class="o">=</span> <span class="n">model_sine</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 
 <span class="n">pred_sine</span> <span class="o">=</span> <span class="n">model_sine</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_test</span><span class="p">,</span> <span class="n">params_sine</span><span class="p">,</span> <span class="n">calc_cov</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">return_deriv</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;SineExp -- Function RMSE: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">pred_sine</span><span class="p">[</span><span class="mi">0</span><span class="p">,:]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">f_true</span><span class="o">.</span><span class="n">flatten</span><span class="p">())</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span><span class="si">:</span><span class="s2">.4e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
@@ -678,9 +667,8 @@ natural fit.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-SineExp -- Function RMSE: 3.2168e-06
-SineExp -- Derivative RMSE: 5.1730e-05
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>SineExp -- Function RMSE: 5.7017e-07
+SineExp -- Derivative RMSE: 5.0035e-06
 </pre></div>
 </div>
 </div>
@@ -770,10 +758,10 @@ SineExp -- Derivative RMSE: 5.1730e-05
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>=======================================================
 Kernel                     f(x) RMSE      f&#39;(x) RMSE
 -------------------------------------------------------
-SE                        3.0103e-06      4.8414e-05
+SE                        3.0171e-06      4.8526e-05
 Matern (nu=2.5)           1.1102e-03      1.5997e-02
-RQ                        3.0372e-06      4.8841e-05
-SineExp                   3.2168e-06      5.1730e-05
+RQ                        3.0494e-06      4.9043e-05
+SineExp                   5.7017e-07      5.0035e-06
 =======================================================
 </pre></div>
 </div>
@@ -926,9 +914,7 @@ configuration. This keeps the example concise while covering all 8 variants.</p>
              <span class="n">normalize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
              <span class="n">kernel</span><span class="o">=</span><span class="n">kern</span><span class="p">,</span> <span class="n">kernel_type</span><span class="o">=</span><span class="n">ktype</span><span class="p">,</span> <span class="o">**</span><span class="n">extra_kw</span><span class="p">)</span>
 
-    <span class="n">p</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-        <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-        <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 
     <span class="n">pred</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_test</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">calc_cov</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">return_deriv</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">rmse</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">((</span><span class="n">pred</span><span class="o">.</span><span class="n">flatten</span><span class="p">()</span> <span class="o">-</span> <span class="n">f_true</span><span class="o">.</span><span class="n">flatten</span><span class="p">())</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span>
@@ -941,43 +927,32 @@ configuration. This keeps the example concise while covering all 8 variants.</p>
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Training SE (aniso) ... 
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-RMSE = 1.0447e-02
-Training SE (isotr) ... 
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-RMSE = 1.0111e-02
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>RMSE = 1.0448e-02
+Training SE (isotr) ... RMSE = 1.0111e-02
 Training Matern (aniso) ... 
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-RMSE = 7.3624e-03
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>RMSE = 7.3624e-03
 Training Matern (isotr) ... 
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-RMSE = 7.0962e-03
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>RMSE = 7.0962e-03
 Training RQ (aniso) ... 
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-RMSE = 8.3784e-03
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>RMSE = 8.3785e-03
 Training RQ (isotr) ... 
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-RMSE = 7.9168e-03
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>RMSE = 7.9170e-03
 Training SineExp (aniso) ... 
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-RMSE = 9.8313e-03
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>RMSE = 9.8315e-03
 Training SineExp (isotr) ... 
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-RMSE = 1.0110e-02
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>RMSE = 9.2968e-03
 </pre></div>
 </div>
 </div>
@@ -1001,14 +976,14 @@ RMSE = 1.0110e-02
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>=============================================
 Kernel                               RMSE
 ---------------------------------------------
-SE (aniso)                     1.0447e-02
+SE (aniso)                     1.0448e-02
 SE (isotr)                     1.0111e-02
 Matern (aniso)                 7.3624e-03
 Matern (isotr)                 7.0962e-03
-RQ (aniso)                     8.3784e-03
-RQ (isotr)                     7.9168e-03
-SineExp (aniso)                9.8313e-03
-SineExp (isotr)                1.0110e-02
+RQ (aniso)                     8.3785e-03
+RQ (isotr)                     7.9170e-03
+SineExp (aniso)                9.8315e-03
+SineExp (isotr)                9.2968e-03
 =============================================
 </pre></div>
 </div>
@@ -1099,9 +1074,11 @@ Franke function because it has bumps at different scales along each axis.</p>
 <ul class="simple">
 <li><p>All 8 kernel variants (4 kernels x 2 types) successfully learn the 2D Franke
 function from 25 training points with first-order partial derivatives.</p></li>
-<li><p><strong>Anisotropic</strong> kernels generally achieve lower RMSE because the Franke function
-has different length scales in each direction. Use anisotropic kernels when the
-number of hyperparameters is manageable (low to moderate dimensionality).</p></li>
+<li><p><strong>Anisotropic</strong> and <strong>isotropic</strong> kernels do about equally well here: the isotropic ones have a 3–6%
+lower RMSE. The Franke function varies at a similar rate in both directions (the fitted length scales
+differ by at most 25%), so a separate length scale per input has little to add. Anisotropic kernels are
+the better choice when the inputs matter to different degrees, which is common, and they are the default
+in JetGP.</p></li>
 <li><p><strong>Isotropic</strong> kernels have fewer hyperparameters and are faster to optimize,
 making them a practical choice for high-dimensional problems where learning
 per-dimension length scales becomes expensive.</p></li>

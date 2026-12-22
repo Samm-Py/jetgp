@@ -479,7 +479,6 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.get_optimization_bounds"><code class="docutils literal notranslate"><span class="pre">get_optimization_bounds()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.get_pdf_params"><code class="docutils literal notranslate"><span class="pre">get_pdf_params()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.get_surrogate_gradient_ray"><code class="docutils literal notranslate"><span class="pre">get_surrogate_gradient_ray()</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.jade"><code class="docutils literal notranslate"><span class="pre">jade()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.local_box_around_point"><code class="docutils literal notranslate"><span class="pre">local_box_around_point()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.matern_even_coefficients"><code class="docutils literal notranslate"><span class="pre">matern_even_coefficients()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.matern_from_sqdist"><code class="docutils literal notranslate"><span class="pre">matern_from_sqdist()</span></code></a></li>
@@ -496,12 +495,9 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.nrmse"><code class="docutils literal notranslate"><span class="pre">nrmse()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.predict_block_size"><code class="docutils literal notranslate"><span class="pre">predict_block_size()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.predict_in_blocks"><code class="docutils literal notranslate"><span class="pre">predict_in_blocks()</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.pso"><code class="docutils literal notranslate"><span class="pre">pso()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.rays_same_at_every_point"><code class="docutils literal notranslate"><span class="pre">rays_same_at_every_point()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.reshape_y_train"><code class="docutils literal notranslate"><span class="pre">reshape_y_train()</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.robust_local_optimization"><code class="docutils literal notranslate"><span class="pre">robust_local_optimization()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.scale_samples"><code class="docutils literal notranslate"><span class="pre">scale_samples()</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.should_accept_local_result"><code class="docutils literal notranslate"><span class="pre">should_accept_local_result()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.sobol_points"><code class="docutils literal notranslate"><span class="pre">sobol_points()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.transform_cov"><code class="docutils literal notranslate"><span class="pre">transform_cov()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.transform_cov_directional"><code class="docutils literal notranslate"><span class="pre">transform_cov_directional()</span></code></a></li>
@@ -1121,38 +1117,6 @@ If the GP mean at x is above threshold, returns -grad; else returns grad.</p>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="jetgp.utils.jade">
-<span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">jade</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">func</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ub</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ieqcons</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f_ieqcons</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">args</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kwargs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">{}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pop_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_generations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">p</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">minstep</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-06</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stagnation_limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">debug</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">local_opt_every</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial_positions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">42</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">local_optimizer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">func_and_grad</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grad_func</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#jade"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.jade" title="Link to this definition">#</a></dt>
-<dd><p>JADE (Adaptive Differential Evolution) with optional local refinement
-and stagnation-based stopping criterion.</p>
-<p>JADE: Adaptive Differential Evolution With Optional External Archive
-<a class="reference external" href="https://ieeexplore.ieee.org/abstract/document/5208221">https://ieeexplore.ieee.org/abstract/document/5208221</a></p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>func</strong> (<em>callable</em>) – Objective function to minimize.</p></li>
-<li><p><strong>lb</strong> (<em>array-like</em>) – Lower and upper bounds.</p></li>
-<li><p><strong>ub</strong> (<em>array-like</em>) – Lower and upper bounds.</p></li>
-<li><p><strong>ieqcons</strong> (<em>list</em>) – List of inequality constraint functions.</p></li>
-<li><p><strong>f_ieqcons</strong> (<em>callable</em><em> or </em><em>None</em>) – Single function returning array of constraint values.</p></li>
-<li><p><strong>args</strong> (<em>tuple</em>) – Extra arguments passed to func.</p></li>
-<li><p><strong>kwargs</strong> (<em>dict</em>) – Extra keyword arguments passed to func.</p></li>
-<li><p><strong>pop_size</strong> (<em>int</em>) – Population size.</p></li>
-<li><p><strong>n_generations</strong> (<em>int</em>) – Maximum number of generations.</p></li>
-<li><p><strong>p</strong> (<em>float</em>) – Fraction of top individuals for p-best selection.</p></li>
-<li><p><strong>c</strong> (<em>float</em>) – Learning rate for parameter adaptation.</p></li>
-<li><p><strong>minstep</strong> (<em>float</em>) – Minimum position change to accept a new best (when improving).</p></li>
-<li><p><strong>stagnation_limit</strong> (<em>int</em>) – Stop if no improvement for this many consecutive generations.</p></li>
-<li><p><strong>debug</strong> (<em>bool</em>) – Print debug information.</p></li>
-<li><p><strong>local_opt_every</strong> (<em>int</em><em> or </em><em>None</em>) – Run local optimization every this many generations. None to disable.</p></li>
-<li><p><strong>initial_positions</strong> (<em>array-like</em><em> or </em><em>None</em>) – Initial positions to seed the population.</p></li>
-<li><p><strong>seed</strong> (<em>int</em>) – Random seed.</p></li>
-</ul>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
 <dt class="sig sig-object py" id="jetgp.utils.local_box_around_point">
 <span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">local_box_around_point</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x_next</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#local_box_around_point"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.local_box_around_point" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
@@ -1616,63 +1580,6 @@ rays_same_at_every_point.</p></li>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="jetgp.utils.pso">
-<span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">pso</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">func</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ub</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ieqcons</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f_ieqcons</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">args</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kwargs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">{}</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pop_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">phip</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">phig</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_generations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">minstep</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-06</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">minfunc</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-06</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">debug</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">42</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">local_opt_every</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial_positions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">local_optimizer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">func_and_grad</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grad_func</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#pso"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.pso" title="Link to this definition">#</a></dt>
-<dd><p>Particle Swarm Optimization with periodic local refinement
-R. C. Eberhart, Y. Shi and J. Kennedy, Swarm Intelligence, CA, San Mateo:Morgan Kaufmann, 2001.
-https://theswissbay.ch/pdf/Gentoomen%20Library/Artificial%20Intelligence/Swarm%20Intelligence/Swarm%20intelligence%20-%20James%20Kennedy.pdf
-Parameters:
-———–
-func : callable</p>
-<blockquote>
-<div><p>Objective function to minimize</p>
-</div></blockquote>
-<dl class="simple">
-<dt>lb<span class="classifier">array_like</span></dt><dd><p>Lower bounds for variables</p>
-</dd>
-<dt>ub<span class="classifier">array_like</span></dt><dd><p>Upper bounds for variables</p>
-</dd>
-<dt>ieqcons<span class="classifier">list, optional</span></dt><dd><p>List of inequality constraint functions</p>
-</dd>
-<dt>f_ieqcons<span class="classifier">callable, optional</span></dt><dd><p>Function returning array of inequality constraints</p>
-</dd>
-<dt>args<span class="classifier">tuple, optional</span></dt><dd><p>Extra arguments passed to objective function</p>
-</dd>
-<dt>kwargs<span class="classifier">dict, optional</span></dt><dd><p>Extra keyword arguments passed to objective function</p>
-</dd>
-<dt>swarmsize<span class="classifier">int, optional</span></dt><dd><p>Number of particles in swarm</p>
-</dd>
-<dt>omega<span class="classifier">float, optional</span></dt><dd><p>Inertia weight</p>
-</dd>
-<dt>phip<span class="classifier">float, optional</span></dt><dd><p>Personal best weight</p>
-</dd>
-<dt>phig<span class="classifier">float, optional</span></dt><dd><p>Global best weight</p>
-</dd>
-<dt>maxiter<span class="classifier">int, optional</span></dt><dd><p>Maximum number of iterations</p>
-</dd>
-<dt>minstep<span class="classifier">float, optional</span></dt><dd><p>Minimum step size for convergence</p>
-</dd>
-<dt>minfunc<span class="classifier">float, optional</span></dt><dd><p>Minimum function improvement for convergence</p>
-</dd>
-<dt>debug<span class="classifier">bool, optional</span></dt><dd><p>Whether to print debug information</p>
-</dd>
-<dt>seed<span class="classifier">int, optional</span></dt><dd><p>Random seed for reproducibility</p>
-</dd>
-<dt>local_opt_every<span class="classifier">int, optional</span></dt><dd><p>Frequency of local optimization (every N iterations)</p>
-</dd>
-</dl>
-<section id="id42">
-<h2>Returns:<a class="headerlink" href="#id42" title="Link to this heading">#</a></h2>
-<dl class="simple">
-<dt>best_position<span class="classifier">ndarray</span></dt><dd><p>Best position found</p>
-</dd>
-<dt>best_value<span class="classifier">float</span></dt><dd><p>Best function value found</p>
-</dd>
-</dl>
-</section>
-</dd></dl>
-
-<dl class="py function">
 <dt class="sig sig-object py" id="jetgp.utils.rays_same_at_every_point">
 <span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">rays_same_at_every_point</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rays</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#rays_same_at_every_point"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.rays_same_at_every_point" title="Link to this definition">#</a></dt>
 <dd><p>Whether prediction rays give every test point the same outputs.</p>
@@ -1685,8 +1592,8 @@ the same at every test point (<code class="docutils literal notranslate"><span c
 <dt class="sig sig-object py" id="jetgp.utils.reshape_y_train">
 <span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">reshape_y_train</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">y_train</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#reshape_y_train"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.reshape_y_train" title="Link to this definition">#</a></dt>
 <dd><p>Flatten and concatenate function values and derivative observations into a single 1D array.</p>
-<section id="id43">
-<h2>Parameters:<a class="headerlink" href="#id43" title="Link to this heading">#</a></h2>
+<section id="id42">
+<h2>Parameters:<a class="headerlink" href="#id42" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>y_train<span class="classifier">list of arrays</span></dt><dd><p>A list where:
 - y_train[0] contains the function values (shape: (n_samples,))
@@ -1694,15 +1601,15 @@ the same at every test point (<code class="docutils literal notranslate"><span c
 </dd>
 </dl>
 </section>
-<section id="id44">
-<h2>Returns:<a class="headerlink" href="#id44" title="Link to this heading">#</a></h2>
+<section id="id43">
+<h2>Returns:<a class="headerlink" href="#id43" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>ndarray of shape (n_total,)</dt><dd><p>A flattened 1D array concatenating function values and all derivatives.</p>
 </dd>
 </dl>
 </section>
-<section id="id45">
-<h2>Example:<a class="headerlink" href="#id45" title="Link to this heading">#</a></h2>
+<section id="id44">
+<h2>Example:<a class="headerlink" href="#id44" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">y_train</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">])]</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">reshape_y_train</span><span class="p">(</span><span class="n">y_train</span><span class="p">)</span>
 <span class="go">array([1.0, 2.0, 0.5, 1.0])</span>
@@ -1712,17 +1619,11 @@ the same at every test point (<code class="docutils literal notranslate"><span c
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="jetgp.utils.robust_local_optimization">
-<span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">robust_local_optimization</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">func</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">args</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lb</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ub</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">debug</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#robust_local_optimization"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.robust_local_optimization" title="Link to this definition">#</a></dt>
-<dd><p>Robust L-BFGS-B optimization with abnormal termination handling</p>
-</dd></dl>
-
-<dl class="py function">
 <dt class="sig sig-object py" id="jetgp.utils.scale_samples">
 <span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">scale_samples</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">samples</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lower_bounds</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">upper_bounds</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#scale_samples"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.scale_samples" title="Link to this definition">#</a></dt>
 <dd><p>Scale each column of samples from the unit interval [0, 1] to user-defined bounds [lb_j, ub_j].</p>
-<section id="id46">
-<h2>Parameters:<a class="headerlink" href="#id46" title="Link to this heading">#</a></h2>
+<section id="id45">
+<h2>Parameters:<a class="headerlink" href="#id45" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>samples<span class="classifier">ndarray of shape (d, n)</span></dt><dd><p>A 2D array where each column represents a sample in [0, 1]^n.</p>
 </dd>
@@ -1732,8 +1633,8 @@ the same at every test point (<code class="docutils literal notranslate"><span c
 </dd>
 </dl>
 </section>
-<section id="id47">
-<h2>Returns:<a class="headerlink" href="#id47" title="Link to this heading">#</a></h2>
+<section id="id46">
+<h2>Returns:<a class="headerlink" href="#id46" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>ndarray of shape (d, n)</dt><dd><p>Scaled samples where each column is mapped from [0, 1] to [lb_j, ub_j] for each dimension.</p>
 </dd>
@@ -1743,8 +1644,8 @@ the same at every test point (<code class="docutils literal notranslate"><span c
 <h2>Notes:<a class="headerlink" href="#notes" title="Link to this heading">#</a></h2>
 <p>This function assumes that each sample is a column vector, and bounds are applied column-wise.</p>
 </section>
-<section id="id48">
-<h2>Example:<a class="headerlink" href="#id48" title="Link to this heading">#</a></h2>
+<section id="id47">
+<h2>Example:<a class="headerlink" href="#id47" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">samples</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">]])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">lower_bounds</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">upper_bounds</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span>
@@ -1754,12 +1655,6 @@ the same at every test point (<code class="docutils literal notranslate"><span c
 </pre></div>
 </div>
 </section>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="jetgp.utils.should_accept_local_result">
-<span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">should_accept_local_result</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">local_res</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">current_best_f</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_feasible</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">debug</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#should_accept_local_result"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.should_accept_local_result" title="Link to this definition">#</a></dt>
-<dd><p>Check if local optimization result should be accepted</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1773,8 +1668,8 @@ the same at every test point (<code class="docutils literal notranslate"><span c
 <dd><p>Rescale the diagonal of a covariance matrix to reflect the original (unnormalized) variance
 of function values and derivatives.</p>
 <p>This function transforms the variance estimates from normalized space back to the original scale.</p>
-<section id="id49">
-<h2>Parameters:<a class="headerlink" href="#id49" title="Link to this heading">#</a></h2>
+<section id="id48">
+<h2>Parameters:<a class="headerlink" href="#id48" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>cov<span class="classifier">ndarray of shape (n_total, n_total)</span></dt><dd><p>Covariance matrix from the GP model (including function values and derivatives).</p>
 </dd>
@@ -1788,15 +1683,15 @@ of function values and derivatives.</p>
 </dd>
 </dl>
 </section>
-<section id="id50">
-<h2>Returns:<a class="headerlink" href="#id50" title="Link to this heading">#</a></h2>
+<section id="id49">
+<h2>Returns:<a class="headerlink" href="#id49" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>y_var_normalized<span class="classifier">ndarray of shape (n_total,)</span></dt><dd><p>Rescaled variances for function values and derivatives in the original space.</p>
 </dd>
 </dl>
 </section>
-<section id="id51">
-<h2>Example:<a class="headerlink" href="#id51" title="Link to this heading">#</a></h2>
+<section id="id50">
+<h2>Example:<a class="headerlink" href="#id50" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">cov</span><span class="o">.</span><span class="n">shape</span> <span class="o">=</span> <span class="p">(</span><span class="n">n_total</span><span class="p">,</span> <span class="n">n_total</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">transform_cov</span><span class="p">(</span><span class="n">cov</span><span class="p">,</span> <span class="n">sigma_y</span><span class="p">,</span> <span class="n">sigmas_x</span><span class="p">,</span> <span class="n">der_indices</span><span class="p">,</span> <span class="n">X_test</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="p">(</span><span class="n">n_total</span><span class="p">,)</span>
 </pre></div>
@@ -1810,8 +1705,8 @@ of function values and derivatives.</p>
 <dd><p>Rescale the diagonal of a covariance matrix for function values and directional derivatives.</p>
 <p>Unlike <cite>transform_cov</cite>, this function assumes <strong>directional derivatives</strong> (not multi-index derivatives),
 so no input scaling (<cite>sigmas_x</cite>) is applied to derivative terms.</p>
-<section id="id52">
-<h2>Parameters:<a class="headerlink" href="#id52" title="Link to this heading">#</a></h2>
+<section id="id51">
+<h2>Parameters:<a class="headerlink" href="#id51" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>cov<span class="classifier">ndarray of shape (n_total, n_total)</span></dt><dd><p>Covariance matrix from the GP model (including function values and directional derivatives).</p>
 </dd>
@@ -1825,15 +1720,15 @@ so no input scaling (<cite>sigmas_x</cite>) is applied to derivative terms.</p>
 </dd>
 </dl>
 </section>
-<section id="id53">
-<h2>Returns:<a class="headerlink" href="#id53" title="Link to this heading">#</a></h2>
+<section id="id52">
+<h2>Returns:<a class="headerlink" href="#id52" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>y_var_normalized<span class="classifier">ndarray of shape (n_total,)</span></dt><dd><p>Rescaled variances for function values and directional derivatives in the original space.</p>
 </dd>
 </dl>
 </section>
-<section id="id54">
-<h2>Example:<a class="headerlink" href="#id54" title="Link to this heading">#</a></h2>
+<section id="id53">
+<h2>Example:<a class="headerlink" href="#id53" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">cov</span><span class="o">.</span><span class="n">shape</span> <span class="o">=</span> <span class="p">(</span><span class="n">n_total</span><span class="p">,</span> <span class="n">n_total</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">transform_cov_directrional</span><span class="p">(</span><span class="n">cov</span><span class="p">,</span> <span class="n">sigma_y</span><span class="p">,</span> <span class="n">sigmas_x</span><span class="p">,</span> <span class="n">der_indices</span><span class="p">,</span> <span class="n">X_test</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="p">(</span><span class="n">n_total</span><span class="p">,)</span>
 </pre></div>
@@ -1847,8 +1742,8 @@ so no input scaling (<cite>sigmas_x</cite>) is applied to derivative terms.</p>
 <dd><p>Rescale predicted function values and derivatives from normalized space back to their original scale.</p>
 <p>This function transforms both function value predictions and <strong>multi-index derivatives</strong>
 back to the original units after GP prediction.</p>
-<section id="id55">
-<h2>Parameters:<a class="headerlink" href="#id55" title="Link to this heading">#</a></h2>
+<section id="id54">
+<h2>Parameters:<a class="headerlink" href="#id54" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>y_pred<span class="classifier">ndarray of shape (n_total,)</span></dt><dd><p>Predicted mean values from the GP model in normalized space
 (includes function values and derivatives).</p>
@@ -1865,15 +1760,15 @@ back to the original units after GP prediction.</p>
 </dd>
 </dl>
 </section>
-<section id="id56">
-<h2>Returns:<a class="headerlink" href="#id56" title="Link to this heading">#</a></h2>
+<section id="id55">
+<h2>Returns:<a class="headerlink" href="#id55" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>y_train_normalized<span class="classifier">ndarray of shape (n_total, 1)</span></dt><dd><p>Rescaled function values and derivatives in the original scale.</p>
 </dd>
 </dl>
 </section>
-<section id="id57">
-<h2>Example:<a class="headerlink" href="#id57" title="Link to this heading">#</a></h2>
+<section id="id56">
+<h2>Example:<a class="headerlink" href="#id56" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">y_pred</span><span class="o">.</span><span class="n">shape</span> <span class="o">=</span> <span class="p">(</span><span class="n">n_total</span><span class="p">,)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">transform_predictions</span><span class="p">(</span><span class="n">y_pred</span><span class="p">,</span> <span class="n">mu_y</span><span class="p">,</span> <span class="n">sigma_y</span><span class="p">,</span> <span class="n">sigmas_x</span><span class="p">,</span> <span class="n">der_indices</span><span class="p">,</span> <span class="n">X_test</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span>
 <span class="go">(n_total, 1)</span>
@@ -1889,8 +1784,8 @@ back to the original units after GP prediction.</p>
 back to their original scale.</p>
 <p>This function assumes the derivatives are <strong>directional</strong> (not multi-index),
 so it applies only output scaling (sigma_y) to derivatives.</p>
-<section id="id58">
-<h2>Parameters:<a class="headerlink" href="#id58" title="Link to this heading">#</a></h2>
+<section id="id57">
+<h2>Parameters:<a class="headerlink" href="#id57" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>y_pred<span class="classifier">ndarray of shape (n_total,)</span></dt><dd><p>Predicted mean values from the GP model in normalized space
 (includes function values and directional derivatives).</p>
@@ -1907,15 +1802,15 @@ so it applies only output scaling (sigma_y) to derivatives.</p>
 </dd>
 </dl>
 </section>
-<section id="id59">
-<h2>Returns:<a class="headerlink" href="#id59" title="Link to this heading">#</a></h2>
+<section id="id58">
+<h2>Returns:<a class="headerlink" href="#id58" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>y_train_normalized<span class="classifier">ndarray of shape (n_total, 1)</span></dt><dd><p>Rescaled function values and directional derivatives in the original scale.</p>
 </dd>
 </dl>
 </section>
-<section id="id60">
-<h2>Example:<a class="headerlink" href="#id60" title="Link to this heading">#</a></h2>
+<section id="id59">
+<h2>Example:<a class="headerlink" href="#id59" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">y_pred</span><span class="o">.</span><span class="n">shape</span> <span class="o">=</span> <span class="p">(</span><span class="n">n_total</span><span class="p">,)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">transform_predictions_directional</span><span class="p">(</span><span class="n">y_pred</span><span class="p">,</span> <span class="n">mu_y</span><span class="p">,</span> <span class="n">sigma_y</span><span class="p">,</span> <span class="n">sigmas_x</span><span class="p">,</span> <span class="n">der_indices</span><span class="p">,</span> <span class="n">X_test</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span>
 <span class="go">(n_total, 1)</span>
@@ -2353,7 +2248,6 @@ Requires jetgp.cmod_writer and jetgp.build_static to be available.</p></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.get_optimization_bounds"><code class="docutils literal notranslate"><span class="pre">get_optimization_bounds()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.get_pdf_params"><code class="docutils literal notranslate"><span class="pre">get_pdf_params()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.get_surrogate_gradient_ray"><code class="docutils literal notranslate"><span class="pre">get_surrogate_gradient_ray()</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.jade"><code class="docutils literal notranslate"><span class="pre">jade()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.local_box_around_point"><code class="docutils literal notranslate"><span class="pre">local_box_around_point()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.matern_even_coefficients"><code class="docutils literal notranslate"><span class="pre">matern_even_coefficients()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.matern_from_sqdist"><code class="docutils literal notranslate"><span class="pre">matern_from_sqdist()</span></code></a></li>
@@ -2370,12 +2264,9 @@ Requires jetgp.cmod_writer and jetgp.build_static to be available.</p></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.nrmse"><code class="docutils literal notranslate"><span class="pre">nrmse()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.predict_block_size"><code class="docutils literal notranslate"><span class="pre">predict_block_size()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.predict_in_blocks"><code class="docutils literal notranslate"><span class="pre">predict_in_blocks()</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.pso"><code class="docutils literal notranslate"><span class="pre">pso()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.rays_same_at_every_point"><code class="docutils literal notranslate"><span class="pre">rays_same_at_every_point()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.reshape_y_train"><code class="docutils literal notranslate"><span class="pre">reshape_y_train()</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.robust_local_optimization"><code class="docutils literal notranslate"><span class="pre">robust_local_optimization()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.scale_samples"><code class="docutils literal notranslate"><span class="pre">scale_samples()</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.should_accept_local_result"><code class="docutils literal notranslate"><span class="pre">should_accept_local_result()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.sobol_points"><code class="docutils literal notranslate"><span class="pre">sobol_points()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.transform_cov"><code class="docutils literal notranslate"><span class="pre">transform_cov()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.transform_cov_directional"><code class="docutils literal notranslate"><span class="pre">transform_cov_directional()</span></code></a></li>

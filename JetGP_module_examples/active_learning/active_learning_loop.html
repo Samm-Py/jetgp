@@ -530,8 +530,7 @@ code: it returns each observation of a bundle (here from the exact function and 
 <span class="n">model</span> <span class="o">=</span> <span class="n">degp</span><span class="p">(</span><span class="n">X0</span><span class="p">,</span> <span class="n">y0</span><span class="p">,</span> <span class="n">n_order</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_bases</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">der_indices</span><span class="o">=</span><span class="p">[[[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]],</span> <span class="p">[[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">]]]],</span>
              <span class="n">derivative_locations</span><span class="o">=</span><span class="p">[</span><span class="n">with_grad</span><span class="p">,</span> <span class="n">with_grad</span><span class="p">],</span> <span class="n">normalize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
              <span class="n">kernel</span><span class="o">=</span><span class="s2">&quot;SE&quot;</span><span class="p">,</span> <span class="n">kernel_type</span><span class="o">=</span><span class="s2">&quot;anisotropic&quot;</span><span class="p">)</span>
-<span class="n">train</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-<span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span><span class="o">**</span><span class="n">train</span><span class="p">)</span>
+<span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 
 <span class="n">post</span> <span class="o">=</span> <span class="n">Posterior</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 <span class="n">X_ref</span> <span class="o">=</span> <span class="n">qmc</span><span class="o">.</span><span class="n">Sobol</span><span class="p">(</span><span class="n">d</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">scramble</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="mi">256</span><span class="p">)</span>      <span class="c1"># where variance matters</span>
@@ -547,8 +546,7 @@ code: it returns each observation of a bundle (here from the exact function and 
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-integrated variance 1.394e-02, test RMSE 1.482e-01
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>integrated variance 1.395e-02, test RMSE 1.483e-01
 </pre></div>
 </div>
 </div>
@@ -584,10 +582,10 @@ two and scores the candidates of the third:</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>value                          best gain 8.287e-03, cost 1.0, gain / cost 8.287e-03
-value + gradient               best gain 1.039e-02, cost 1.5, gain / cost 6.928e-03
-gradient at a training point   best gain 6.027e-03, cost 0.5, gain / cost 1.205e-02
-ActionResult(best: &#39;gradient at a training point&#39; at [0.5842 0.3267], gain 6.0272e-03, cost 0.5, score 1.2054e-02)
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>value                          best gain 8.288e-03, cost 1.0, gain / cost 8.288e-03
+value + gradient               best gain 1.039e-02, cost 1.5, gain / cost 6.925e-03
+gradient at a training point   best gain 6.028e-03, cost 0.5, gain / cost 1.206e-02
+ActionResult(best: &#39;gradient at a training point&#39; at [0.5842 0.3267], gain 6.0280e-03, cost 0.5, score 1.2056e-02)
 </pre></div>
 </div>
 </div>
@@ -611,7 +609,7 @@ normalization are unchanged, and the integrated variance after adding equals the
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>training points: 6 -&gt; 6   derivative locations: [[0, 2, 3, 4], [0, 2, 3, 4]]
 same hyperparameters: True   same normalization: True
-integrated variance: predicted 7.916822e-03, after add 7.916822e-03
+integrated variance: predicted 7.917907e-03, after add 7.917907e-03
 </pre></div>
 </div>
 </div>
@@ -643,7 +641,7 @@ no candidate has a positive gain (the posterior already knows them all): the loo
     <span class="k">elif</span> <span class="n">best</span><span class="p">[</span><span class="s2">&quot;action&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;value&quot;</span><span class="p">:</span>
         <span class="n">value_only</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">rnd</span> <span class="o">%</span> <span class="mi">3</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>                                                   <span class="c1"># retrain</span>
-        <span class="n">post</span> <span class="o">=</span> <span class="n">Posterior</span><span class="p">(</span><span class="n">post</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="n">post</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span><span class="o">**</span><span class="n">train</span><span class="p">))</span>
+        <span class="n">post</span> <span class="o">=</span> <span class="n">Posterior</span><span class="p">(</span><span class="n">post</span><span class="o">.</span><span class="n">model</span><span class="p">,</span> <span class="n">post</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">())</span>
     <span class="n">chosen</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">best</span><span class="p">[</span><span class="s2">&quot;action&quot;</span><span class="p">],</span> <span class="n">x</span><span class="p">))</span>
     <span class="n">history</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">cost</span><span class="o">=</span><span class="n">spent</span><span class="p">,</span> <span class="n">imse</span><span class="o">=</span><span class="n">post</span><span class="o">.</span><span class="n">reference</span><span class="p">(</span><span class="n">X_ref</span><span class="p">)</span><span class="o">.</span><span class="n">imse</span><span class="p">(),</span> <span class="n">rmse</span><span class="o">=</span><span class="n">rmse</span><span class="p">(</span><span class="n">post</span><span class="p">)))</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;round </span><span class="si">{</span><span class="n">rnd</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">best</span><span class="p">[</span><span class="s1">&#39;action&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">30s</span><span class="si">}</span><span class="s2"> at </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="si">}</span><span class="s2">  spent </span><span class="si">{</span><span class="n">spent</span><span class="si">:</span><span class="s2">3.1f</span><span class="si">}</span><span class="s2">  &quot;</span>
@@ -653,32 +651,27 @@ no candidate has a positive gain (the posterior already knows them all): the loo
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>round 1: gradient at a training point   at [0.584 0.327]  spent 0.5  variance 7.92e-03  RMSE 8.44e-02
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>round 1: gradient at a training point   at [0.584 0.327]  spent 0.5  variance 7.92e-03  RMSE 8.43e-02
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>round 2: gradient at a training point   at [0.452 0.167]  spent 1.0  variance 4.55e-03  RMSE 8.71e-02
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>round 2: gradient at a training point   at [0.452 0.167]  spent 1.0  variance 4.59e-03  RMSE 8.72e-02
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-round 3: value                          at [0.924 0.189]  spent 2.0  variance 1.17e-03  RMSE 1.70e-02  (retrained)
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>round 3: value                          at [0.924 0.189]  spent 2.0  variance 1.17e-03  RMSE 1.70e-02  (retrained)
 round 4: gradient at a training point   at [0.924 0.189]  spent 2.5  variance 8.09e-04  RMSE 1.12e-02
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>round 5: gradient at a training point   at [0.015 0.448]  spent 3.0  variance 5.22e-04  RMSE 1.86e-02
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>round 5: gradient at a training point   at [0.015 0.448]  spent 3.0  variance 5.22e-04  RMSE 1.85e-02
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-round 6: value                          at [0.129 0.888]  spent 4.0  variance 1.31e-04  RMSE 1.58e-02  (retrained)
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>round 6: value                          at [0.129 0.888]  spent 4.0  variance 1.32e-04  RMSE 1.58e-02  (retrained)
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>round 7: gradient at a training point   at [0.129 0.888]  spent 4.5  variance 9.48e-05  RMSE 1.50e-02
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>round 7: gradient at a training point   at [0.129 0.888]  spent 4.5  variance 9.50e-05  RMSE 1.50e-02
+round 8: value                          at [0.644 0.47 ]  spent 5.5  variance 2.87e-05  RMSE 5.97e-03
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>round 8: value                          at [0.645 0.473]  spent 5.5  variance 2.87e-05  RMSE 5.98e-03
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-round 9: value                          at [0.071 0.062]  spent 6.5  variance 1.42e-05  RMSE 2.01e-03  (retrained)
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>round 9: value                          at [0.072 0.062]  spent 6.5  variance 1.42e-05  RMSE 2.00e-03  (retrained)
 </pre></div>
 </div>
 </div>

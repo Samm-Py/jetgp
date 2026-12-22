@@ -518,7 +518,8 @@ appear as a column here.  A direction absent from <code class="docutils literal 
 requested via <code class="docutils literal notranslate"><span class="pre">derivs_to_predict</span></code> at prediction time.</p></li>
 <li><p><strong>derivative_locations</strong> (<em>list</em><em> of </em><em>lists</em>) – Which training points have which derivatives.</p></li>
 <li><p><strong>normalize</strong> (<em>bool</em><em>, </em><em>default=True</em>) – Whether to normalize inputs and outputs.</p></li>
-<li><p><strong>sigma_data</strong> (<em>float</em><em> or </em><em>array-like</em><em>, </em><em>optional</em>) – Observation noise standard deviation or diagonal noise values.</p></li>
+<li><p><strong>sigma_data</strong> (<em>array-like</em><em>, </em><em>optional</em>) – Known observation noise: one standard deviation per observation, in original units and in the
+order of <code class="docutils literal notranslate"><span class="pre">y_train</span></code> (the function values, then each derivative at its locations).</p></li>
 <li><p><strong>kernel</strong> (<em>str</em><em>, </em><em>default='SE'</em>) – Kernel type (‘SE’, ‘RQ’, ‘Matern’, etc.).</p></li>
 <li><p><strong>kernel_type</strong> (<em>str</em><em>, </em><em>default='anisotropic'</em>) – Kernel anisotropy (‘anisotropic’ or ‘isotropic’).</p></li>
 <li><p><strong>smoothness_parameter</strong> (<em>int</em><em>, </em><em>optional</em>) – Smoothness p of the Matern kernel (nu = p + 1/2); default 1. Must be at least
@@ -959,26 +960,26 @@ and kernel configuration.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="jetgp.full_ddegp.optimizer.Optimizer.optimize_hyperparameters">
-<span class="sig-name descname"><span class="pre">optimize_hyperparameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">optimizer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'pso'</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/full_ddegp/optimizer.html#Optimizer.optimize_hyperparameters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.full_ddegp.optimizer.Optimizer.optimize_hyperparameters" title="Link to this definition">#</a></dt>
-<dd><p>Optimize the DEGP model hyperparameters using Particle Swarm Optimization (PSO).</p>
-<section id="parameters">
-<h2>Parameters:<a class="headerlink" href="#parameters" title="Link to this heading">#</a></h2>
-<dl class="simple">
-<dt>n_restart_optimizer<span class="classifier">int, default=20</span></dt><dd><p>Maximum number of iterations for PSO.</p>
+<span class="sig-name descname"><span class="pre">optimize_hyperparameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">optimizer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'lbfgs'</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/full_ddegp/optimizer.html#Optimizer.optimize_hyperparameters"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.full_ddegp.optimizer.Optimizer.optimize_hyperparameters" title="Link to this definition">#</a></dt>
+<dd><p>Find the hyperparameters that minimize the negative log marginal likelihood.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>optimizer</strong> (<em>str</em><em> or </em><em>callable</em><em>, </em><em>default=&quot;lbfgs&quot;</em>) – Name of an optimizer in <code class="docutils literal notranslate"><span class="pre">jetgp.hyperparameter_optimizers.OPTIMIZERS</span></code>, or a callable
+<code class="docutils literal notranslate"><span class="pre">optimizer(func,</span> <span class="pre">lb,</span> <span class="pre">ub,</span> <span class="pre">**kwargs)</span></code> returning the best point and its value.</p></li>
+<li><p><strong>**kwargs</strong> (<em>dict</em>) – Options of the chosen optimizer. The default, multistart L-BFGS-B, runs one descent from
+each of <code class="docutils literal notranslate"><span class="pre">n_restart_optimizer=10</span></code> starting points; every generated starting point has its
+noise at <code class="docutils literal notranslate"><span class="pre">START_NOISE</span></code> unless <code class="docutils literal notranslate"><span class="pre">start_noise</span></code> says otherwise (None: as drawn). All its
+options are listed in <a class="reference internal" href="hyperparameter_optimizers.html#module-jetgp.hyperparameter_optimizers.lbfgs" title="jetgp.hyperparameter_optimizers.lbfgs"><code class="xref py py-func docutils literal notranslate"><span class="pre">jetgp.hyperparameter_optimizers.lbfgs()</span></code></a>.</p></li>
+</ul>
 </dd>
-<dt>swarm_size<span class="classifier">int, default=20</span></dt><dd><p>Number of particles in the swarm.</p>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>best_x</strong> – The best hyperparameters found, with log10 of the noise standard deviation last.</p>
 </dd>
-<dt>verbose<span class="classifier">bool, default=True</span></dt><dd><p>Controls verbosity of PSO output.</p>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
 </dd>
 </dl>
-</section>
-<section id="returns">
-<h2>Returns:<a class="headerlink" href="#returns" title="Link to this heading">#</a></h2>
-<dl class="simple">
-<dt>best_x<span class="classifier">ndarray</span></dt><dd><p>The optimal set of hyperparameters found.</p>
-</dd>
-</dl>
-</section>
 </dd></dl>
 
 </dd></dl>

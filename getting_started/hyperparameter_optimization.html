@@ -460,11 +460,8 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#overview">Overview</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#basic-usage">Basic Usage</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-is-optimized">What is Optimized</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#common-arguments">Common Arguments</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#available-optimizers">Available Optimizers</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#diagnosing-optimization-quality">Diagnosing Optimization Quality</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#notes">Notes</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#summary">Summary</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#default-optimizer">Default Optimizer</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#checking-a-fit">Checking a Fit</a></li>
 </ul>
             </nav>
         </div>
@@ -483,13 +480,11 @@ document.write(`
 <p>JetGP uses <strong>maximum likelihood estimation (MLE)</strong> to optimize the hyperparameters of Gaussian Process models.
 The optimization is performed after model initialization and before making predictions.
 All GP modules share a common optimization interface through the <code class="docutils literal notranslate"><span class="pre">optimize_hyperparameters()</span></code> method.</p>
-<p>JetGP supports multiple optimization algorithms, ranging from gradient-based methods to
-population-based metaheuristics, allowing users to choose the most appropriate approach for their problem.</p>
 </section>
 <hr class="docutils" />
 <section id="basic-usage">
 <h2>Basic Usage<a class="headerlink" href="#basic-usage" title="Link to this heading">#</a></h2>
-<p>After initializing a GP model (DEGP, DDEGP, GDDEGP, or WDEGP),
+<p>After initializing a GP model (DEGP, DDEGP, GDDEGP, WDEGP or SDEGP),
 hyperparameters are optimized by calling the <code class="docutils literal notranslate"><span class="pre">optimize_hyperparameters()</span></code> method:</p>
 <p><strong>Example:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># Initialize the model</span>
@@ -499,15 +494,12 @@ hyperparameters are optimized by calling the <code class="docutils literal notra
 <span class="p">)</span>
 
 <span class="c1"># Optimize hyperparameters</span>
-<span class="n">params</span> <span class="o">=</span> <span class="n">gp</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;cobyla&#39;</span><span class="p">,</span>
-    <span class="n">n_restart_optimizer</span><span class="o">=</span><span class="mi">10</span>
-<span class="p">)</span>
+<span class="n">params</span> <span class="o">=</span> <span class="n">gp</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 </pre></div>
 </div>
-<p>The method returns the optimized hyperparameters, which are automatically stored within the model
-and used for subsequent predictions.</p>
-<p>For model initialization details, see <span class="xref std std-doc">initialization</span>.</p>
+<p>The method returns the optimized hyperparameters, which you pass to <code class="docutils literal notranslate"><span class="pre">predict</span></code>
+(see <a class="reference internal" href="making_predictions.html"><span class="doc">Making Predictions</span></a>).</p>
+<p>For model initialization details, see <a class="reference internal" href="Initializing_JetGP_Modules.html"><span class="doc">Initializing JetGP Modules</span></a>.</p>
 </section>
 <hr class="docutils" />
 <section id="what-is-optimized">
@@ -518,7 +510,8 @@ and used for subsequent predictions.</p>
 <li><p><strong>Signal variance</strong> (<span class="math notranslate nohighlight">\(\sigma_f^2\)</span>): Controls the overall magnitude of function variation.
 Larger values indicate greater function amplitude.</p></li>
 <li><p><strong>Length scale(s)</strong> (<span class="math notranslate nohighlight">\(\ell\)</span> or <span class="math notranslate nohighlight">\(\ell_j\)</span>): Controls how quickly correlation decays with distance.
-Smaller length scales allow the model to capture more rapid variation.</p>
+In JetGP, <span class="math notranslate nohighlight">\(\ell\)</span> multiplies the distance, so it is the inverse of the usual length scale: a larger
+<span class="math notranslate nohighlight">\(\ell\)</span> lets the model vary faster.</p>
 <ul>
 <li><p><em>Isotropic kernels</em>: Single <span class="math notranslate nohighlight">\(\ell\)</span> shared across all input dimensions</p></li>
 <li><p><em>Anisotropic kernels</em>: Separate <span class="math notranslate nohighlight">\(\ell_j\)</span> for each input dimension, allowing different
@@ -526,7 +519,7 @@ correlation structures along different axes</p></li>
 </ul>
 </li>
 <li><p><strong>Noise variance</strong> (<span class="math notranslate nohighlight">\(\sigma_n^2\)</span>): Models observation noise or measurement uncertainty.
-Set to a small value (or fixed) for noise-free simulations.</p></li>
+It is fitted like the others, also for noise-free simulations (see <a class="reference internal" href="../theory/observation_noise.html#relative-nugget"><span class="std std-ref">Conditioning: the relative nugget</span></a>).</p></li>
 </ul>
 <p><strong>Kernel-specific hyperparameters:</strong></p>
 <ul class="simple">
@@ -538,6 +531,12 @@ accuracy in its evaluation (a relative rounding error of about <span class="math
 <li><p><strong>Matern</strong>: Smoothness parameter <span class="math notranslate nohighlight">\(\nu\)</span> (typically fixed via <code class="docutils literal notranslate"><span class="pre">smoothness_parameter</span></code>)</p></li>
 <li><p><strong>SineExp</strong>: Period parameters <span class="math notranslate nohighlight">\(p_j\)</span> for periodic structure</p></li>
 </ul>
+<p><strong>Reading the returned values:</strong></p>
+<p>The vector starts with the length scales, then RQ’s <span class="math notranslate nohighlight">\(\alpha\)</span> or SineExp’s periods if the kernel has
+them, then <span class="math notranslate nohighlight">\(\sigma_f\)</span>, and <span class="math notranslate nohighlight">\(\sigma_n\)</span> last. Each value is a <span class="math notranslate nohighlight">\(\log_{10}\)</span>, except
+<span class="math notranslate nohighlight">\(\alpha\)</span> of the isotropic RQ kernel, which is a natural logarithm. With <code class="docutils literal notranslate"><span class="pre">normalize=True</span></code> they refer
+to the normalized data. For example, a length scale of <span class="math notranslate nohighlight">\(-2\)</span>, the lower limit of the anisotropic
+kernels, means that the function hardly changes along that input.</p>
 <p><strong>Number of hyperparameters:</strong></p>
 <div class="pst-scrollable-table-container"><table class="table" id="id1">
 <caption><span class="caption-text">Hyperparameter count by kernel configuration</span><a class="headerlink" href="#id1" title="Link to this table">#</a></caption>
@@ -554,11 +553,11 @@ accuracy in its evaluation (a relative rounding error of about <span class="math
 </thead>
 <tbody>
 <tr class="row-even"><td><p>SE (RBF)</p></td>
-<td><p>3 (<span class="math notranslate nohighlight">\(\sigma_f^2, \ell, \sigma_n^2\)</span>)</p></td>
-<td><p><span class="math notranslate nohighlight">\(2 + d\)</span> (<span class="math notranslate nohighlight">\(\sigma_f^2, \ell_1, \ldots, \ell_d, \sigma_n^2\)</span>)</p></td>
+<td><p>3 (<span class="math notranslate nohighlight">\(\ell, \sigma_f, \sigma_n\)</span>)</p></td>
+<td><p><span class="math notranslate nohighlight">\(2 + d\)</span> (<span class="math notranslate nohighlight">\(\ell_1, \ldots, \ell_d, \sigma_f, \sigma_n\)</span>)</p></td>
 </tr>
 <tr class="row-odd"><td><p>RQ</p></td>
-<td><p>4 (<span class="math notranslate nohighlight">\(\sigma_f^2, \ell, \alpha, \sigma_n^2\)</span>)</p></td>
+<td><p>4 (<span class="math notranslate nohighlight">\(\ell, \alpha, \sigma_f, \sigma_n\)</span>)</p></td>
 <td><p><span class="math notranslate nohighlight">\(3 + d\)</span></p></td>
 </tr>
 <tr class="row-even"><td><p>Matern</p></td>
@@ -566,8 +565,8 @@ accuracy in its evaluation (a relative rounding error of about <span class="math
 <td><p><span class="math notranslate nohighlight">\(2 + d\)</span></p></td>
 </tr>
 <tr class="row-odd"><td><p>SineExp</p></td>
-<td><p><span class="math notranslate nohighlight">\(3 + d\)</span> (includes periods)</p></td>
-<td><p><span class="math notranslate nohighlight">\(2 + 2d\)</span></p></td>
+<td><p>4 (includes the period)</p></td>
+<td><p><span class="math notranslate nohighlight">\(2 + 2d\)</span> (includes the periods)</p></td>
 </tr>
 </tbody>
 </table>
@@ -581,328 +580,83 @@ consistent covariance structure across the weighted ensemble.</p>
 </div>
 </section>
 <hr class="docutils" />
-<section id="common-arguments">
-<h2>Common Arguments<a class="headerlink" href="#common-arguments" title="Link to this heading">#</a></h2>
-<p><strong>optimizer</strong>
-Specifies which optimization algorithm to use for hyperparameter tuning.
-Available options:</p>
+<section id="default-optimizer">
+<h2>Default Optimizer<a class="headerlink" href="#default-optimizer" title="Link to this heading">#</a></h2>
+<p>By default, <code class="docutils literal notranslate"><span class="pre">optimize_hyperparameters()</span></code> runs L-BFGS from 10 starting points and returns the best
+fit it finds. The points are spread over the search bounds by a Latin hypercube with a fixed seed, so
+repeated trainings start from the same places. From each one, L-BFGS follows the analytic gradient of
+the log marginal likelihood to a nearby optimum. One value is not drawn at random: every start has its
+noise at <span class="math notranslate nohighlight">\(\sigma_n = 10^{-3.5}\)</span>. The likelihood hardly changes when the noise is very small, so a
+run that starts there tends to leave the noise where it is, even when a larger value would fit better.</p>
+<p>We tested this default on data that played no part in choosing it: 163 datasets from 27 functions (66 of
+them successive rounds of active-learning loops), covering all five models and the SE, Matern and RQ
+kernels, with 10 trainings on each. A training counts as a miss if its negative log marginal likelihood
+ends more than 0.05 above the best value found by a search from 96 starting points. The default missed
+in 8 of the 1,630 trainings. JetGP’s previous default, a particle swarm, missed in 517 at about the same
+computing cost. With 3 starting points instead of 10, the L-BFGS default missed in 56. These counts leave
+out five datasets where the best value could not be confirmed, because the rounding error of the
+likelihood is itself larger than 0.05, and the periodic SineExp kernel, which is covered below.</p>
+<p>These results are for data with little or no noise, such as the output of a deterministic simulation:
+142 of the 163 datasets had none, and the rest had at most 0.01% of each quantity’s standard deviation.
+For noisier data, tell the model how large the noise is. Training fits a noise of at most
+<span class="math notranslate nohighlight">\(\sigma_n = 10^{-3}\)</span> (0.1%, with <code class="docutils literal notranslate"><span class="pre">normalize=True</span></code>), and beyond that the model starts to follow the
+noise in the data. Pass the noise as <code class="docutils literal notranslate"><span class="pre">sigma_data</span></code> when you create the model: one standard deviation per
+observation, in the order of <code class="docutils literal notranslate"><span class="pre">y_train</span></code> and in its original units. In a small test with 1% noise (a 2-D
+DEGP), this reduced the prediction error from 3–4% of the function’s standard deviation to about 0.5%.
+If the last value returned by <code class="docutils literal notranslate"><span class="pre">optimize_hyperparameters()</span></code> is <span class="math notranslate nohighlight">\(-3\)</span>, the fitted noise is at its
+limit. Your data may then be noisier than the model assumes, but not necessarily: 12% of the trainings
+above ended there on data with little or no noise.</p>
+<p>With nearly noise-free data, the fitted noise often stays close to <span class="math notranslate nohighlight">\(-3.5\)</span>, where the search starts
+it: 634 of the 1,630 trainings ended within 0.1 of that value. This is not an estimate of the noise in
+your data. It usually means that a smaller noise would fit equally well, so nothing moved it. In 572 of
+those 634 trainings, the same optimizer without the fixed noise start reached the same likelihood with a
+noise at least 10 times smaller, and the prediction errors agreed to within 0.3%.</p>
+<p>The SineExp kernel is harder to train, because its likelihood has many separate optima. On 6 datasets from
+two periodic functions, the default reached the best known likelihood in only 1 of 60 trainings. Most of
+the fits were still useful: in 52 of the 60, the prediction error was below 10% of the function’s standard
+deviation, against 47 for the particle swarm. More starting points help: with 3 instead of 10, only 38
+fits were that good. When you use this kernel, check the predictions at points that were not used for
+training, and raise <code class="docutils literal notranslate"><span class="pre">n_restart_optimizer</span></code> if they are poor.</p>
+<p>The defaults need no tuning in most cases. These are the options you are most likely to change:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">&quot;pso&quot;</span></code> – Particle Swarm Optimization</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&quot;jade&quot;</span></code> – JADE (Adaptive Differential Evolution)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&quot;lbfgs&quot;</span></code> – Limited-memory BFGS (gradient-based)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&quot;powell&quot;</span></code> – Powell’s derivative-free method</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&quot;cobyla&quot;</span></code> – Constrained Optimization BY Linear Approximation</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">n_restart_optimizer</span></code> (default 10): the number of starting points. More is slower but less likely to
+miss the best fit.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">x0</span></code> (default none): your own first starting point, such as the result of an earlier training. It is
+used exactly as given, noise included, and the other starting points are generated as usual.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">seed</span></code> (default 42): the seed of the generated starting points. <code class="docutils literal notranslate"><span class="pre">None</span></code> draws new ones on every call.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">start_noise</span></code> (default <span class="math notranslate nohighlight">\(-3.5\)</span>): <span class="math notranslate nohighlight">\(\log_{10}\)</span> of the noise at every generated starting point.
+<code class="docutils literal notranslate"><span class="pre">None</span></code> draws it like the other values.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">maxiter</span></code> (default 200): the most iterations L-BFGS may take from each starting point.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">debug</span></code> (default <code class="docutils literal notranslate"><span class="pre">False</span></code>): prints the result from each starting point.</p></li>
 </ul>
-<p><strong>n_restart_optimizer</strong>
-Number of random restarts for the optimization procedure.
-Multiple restarts help avoid local optima by initializing the search from different starting points.</p>
-<ul class="simple">
-<li><p><strong>For gradient-based and derivative-free methods</strong> (<code class="docutils literal notranslate"><span class="pre">lbfgs</span></code>, <code class="docutils literal notranslate"><span class="pre">powell</span></code>, <code class="docutils literal notranslate"><span class="pre">cobyla</span></code>): Each restart
-begins from a randomly sampled initial hyperparameter configuration (unless <code class="docutils literal notranslate"><span class="pre">x0</span></code> is provided for
-the first restart). The best result across all restarts is returned.</p></li>
-<li><p><strong>For population-based methods</strong> (<code class="docutils literal notranslate"><span class="pre">pso</span></code>, <code class="docutils literal notranslate"><span class="pre">jade</span></code>): This parameter is <strong>ignored</strong>. These methods
-perform a single optimization run using their population-based search strategy, which inherently
-explores multiple regions of the search space.</p></li>
-</ul>
-<p><strong>Default:</strong> <code class="docutils literal notranslate"><span class="pre">10</span></code></p>
-<p><strong>x0</strong> (optional)
-Initial guess for hyperparameters, used only for restart-based methods (<code class="docutils literal notranslate"><span class="pre">lbfgs</span></code>, <code class="docutils literal notranslate"><span class="pre">powell</span></code>, <code class="docutils literal notranslate"><span class="pre">cobyla</span></code>).
-If provided, the first optimization run starts from this point, while subsequent restarts use random initialization.
-Population-based methods (<code class="docutils literal notranslate"><span class="pre">pso</span></code>, <code class="docutils literal notranslate"><span class="pre">jade</span></code>) use <code class="docutils literal notranslate"><span class="pre">initial_positions</span></code> instead.</p>
-<p><strong>debug</strong>
-If <code class="docutils literal notranslate"><span class="pre">True</span></code>, prints intermediate optimization results during execution.
-Useful for monitoring convergence and diagnosing optimization issues.</p>
-<p><strong>Default:</strong> <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
+<p>The <a class="reference internal" href="../api/hyperparameter_optimizers.html"><span class="doc">API reference</span></a> lists the rest. An option that L-BFGS does not
+know is ignored with a warning.</p>
+<p><strong>Example:</strong></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">gp</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span><span class="n">n_restart_optimizer</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">x0</span><span class="o">=</span><span class="n">previous_params</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>L-BFGS is the only optimizer that comes with JetGP. A script that names one of the older ones, for example
+<code class="docutils literal notranslate"><span class="pre">optimizer='pso'</span></code>, gets an error that says what to call instead. To use an optimizer of your own, pass it
+as a function: <code class="docutils literal notranslate"><span class="pre">optimizer(func,</span> <span class="pre">lb,</span> <span class="pre">ub,</span> <span class="pre">**kwargs)</span></code> returns the best point and its value.</p>
 </section>
 <hr class="docutils" />
-<section id="available-optimizers">
-<h2>Available Optimizers<a class="headerlink" href="#available-optimizers" title="Link to this heading">#</a></h2>
-<p><strong>1. pso (Particle Swarm Optimization)</strong></p>
-<p>A population-based metaheuristic that simulates social behavior of particles searching for optima.
-Each particle represents a candidate solution that moves through the search space, influenced by
-its own best position and the global best position found by the swarm.</p>
-<p>Unlike restart-based methods, PSO performs a <strong>single optimization run</strong> without restarts,
-as the population naturally explores multiple regions simultaneously.</p>
-<p><strong>Recommended for:</strong>
-- High-dimensional hyperparameter spaces
-- Non-smooth likelihood surfaces
-- Initial exploration when gradient information is unreliable
-- Multi-modal optimization landscapes</p>
-<p><strong>Additional keyword arguments:</strong></p>
+<section id="checking-a-fit">
+<h2>Checking a Fit<a class="headerlink" href="#checking-a-fit" title="Link to this heading">#</a></h2>
+<p>The best check is the prediction error at points that were not used for training. The fit itself also
+gives some signs:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">pop_size</span></code> – Number of particles in the swarm (default: <code class="docutils literal notranslate"><span class="pre">20</span></code>)
-Larger populations improve exploration but increase computational cost</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">n_generations</span></code> – Maximum number of generations/iterations (default: <code class="docutils literal notranslate"><span class="pre">50</span></code>)
-More generations allow better convergence to global optimum</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">local_opt_every</span></code> – Frequency of local gradient-based refinement (default: <code class="docutils literal notranslate"><span class="pre">15</span></code>)
-Every N generations, applies a gradient-based optimization (L-BFGS-B) to the current global best position.
-This <strong>hybrid approach</strong> combines global exploration from PSO with local exploitation from gradients,
-significantly improving convergence speed and final solution quality. Set to <code class="docutils literal notranslate"><span class="pre">None</span></code> or a large number
-to disable local optimization.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">initial_positions</span></code> – Optional array of initial particle positions (default: <code class="docutils literal notranslate"><span class="pre">None</span></code>)
-Shape: <code class="docutils literal notranslate"><span class="pre">(pop_size,</span> <span class="pre">n_dims)</span></code>. If provided, initializes swarm at specified locations instead of random sampling</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">omega</span></code> – Inertia weight controlling particle momentum (default: <code class="docutils literal notranslate"><span class="pre">0.5</span></code>)
-Higher values (0.7-0.9) encourage exploration; lower values (0.4-0.6) encourage exploitation</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">phip</span></code> – Cognitive acceleration coefficient (default: <code class="docutils literal notranslate"><span class="pre">0.5</span></code>)
-Controls attraction to particle’s personal best position (typical range: 0.5-2.5)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">phig</span></code> – Social acceleration coefficient (default: <code class="docutils literal notranslate"><span class="pre">0.5</span></code>)
-Controls attraction to global best position (typical range: 0.5-2.5)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">seed</span></code> – Random seed for reproducibility (default: <code class="docutils literal notranslate"><span class="pre">42</span></code>)</p></li>
+<li><p><strong>Do the starting points agree?</strong> <code class="docutils literal notranslate"><span class="pre">debug=True</span></code> prints the negative log marginal likelihood reached from
+each one. In our tests, 8 of 10 on average came within 0.05 of the best. If only one gets there, try a
+larger <code class="docutils literal notranslate"><span class="pre">n_restart_optimizer</span></code>.</p></li>
+<li><p><strong>Is the noise at its upper limit,</strong> <span class="math notranslate nohighlight">\(-3\)</span>? The data may be noisier than the model assumes (see
+above).</p></li>
+<li><p><strong>Is a length scale at its upper limit (1 for the anisotropic kernels)?</strong> The model then sees almost no
+relation between the training points. In our tests this happened only with fewer than 20 observations in
+3 inputs, and the predictions were no better than a constant.</p></li>
 </ul>
-<p><strong>Note:</strong> The <code class="docutils literal notranslate"><span class="pre">n_restart_optimizer</span></code> parameter is ignored for PSO.</p>
-<p><strong>Example:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">gp</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span>
-    <span class="n">pop_size</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span>
-    <span class="n">n_generations</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
-    <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>  <span class="c1"># Apply gradient refinement every 20 generations</span>
-    <span class="n">omega</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span>
-    <span class="n">phip</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span>
-    <span class="n">phig</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span>
-    <span class="n">seed</span><span class="o">=</span><span class="mi">123</span><span class="p">,</span>
-    <span class="n">debug</span><span class="o">=</span><span class="kc">True</span>
-<span class="p">)</span>
-</pre></div>
-</div>
-<hr class="docutils" />
-<p><strong>2. jade (Adaptive Differential Evolution)</strong></p>
-<p>An evolutionary algorithm based on the JADE (Adaptive Differential Evolution with Optional External Archive)
-variant. It adaptively adjusts mutation and crossover parameters during optimization and maintains
-an archive of recently explored solutions to improve diversity.</p>
-<p>Like PSO, JADE performs a <strong>single optimization run</strong> without restarts, as the population-based
-search inherently explores multiple regions of the hyperparameter space.</p>
-<p><strong>Recommended for:</strong>
-- Rugged likelihood surfaces with many local optima
-- Problems where gradient-based methods fail to converge
-- Robust global search requirements
-- Complex, non-linear optimization landscapes</p>
-<p><strong>Additional keyword arguments:</strong></p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">pop_size</span></code> – Number of individuals in the population (default: <code class="docutils literal notranslate"><span class="pre">20</span></code>)
-Larger populations improve exploration but increase computational cost</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">n_generations</span></code> – Maximum number of generations (default: <code class="docutils literal notranslate"><span class="pre">50</span></code>)
-More generations allow better convergence to global optimum</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">p</span></code> – Proportion of best individuals for mutation (default: <code class="docutils literal notranslate"><span class="pre">0.1</span></code>)
-Controls the greediness of the mutation strategy (typical range: 0.05-0.2).
-Lower values make the search more exploitative; higher values increase exploration.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">c</span></code> – Learning rate for parameter adaptation (default: <code class="docutils literal notranslate"><span class="pre">0.1</span></code>)
-Controls how quickly F and CR parameters adapt (typical range: 0.05-0.2).
-Higher values lead to faster adaptation but may be less stable.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">local_opt_every</span></code> – Frequency of local gradient-based refinement (default: <code class="docutils literal notranslate"><span class="pre">15</span></code>)
-Every N generations, applies a gradient-based optimization (L-BFGS-B) to the current best individual.
-This <strong>hybrid strategy</strong> combines JADE’s robust global search with gradient-based local refinement,
-improving both convergence speed and solution quality. Set to <code class="docutils literal notranslate"><span class="pre">None</span></code> or a large number to disable.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">initial_positions</span></code> – Optional array of initial population positions (default: <code class="docutils literal notranslate"><span class="pre">None</span></code>)
-Shape: <code class="docutils literal notranslate"><span class="pre">(pop_size,</span> <span class="pre">n_dims)</span></code>. If provided, initializes population at specified locations</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">seed</span></code> – Random seed for reproducibility (default: <code class="docutils literal notranslate"><span class="pre">42</span></code>)</p></li>
-</ul>
-<p><strong>Note:</strong> The <code class="docutils literal notranslate"><span class="pre">n_restart_optimizer</span></code> parameter is ignored for JADE.</p>
-<p><strong>Example:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">gp</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;jade&#39;</span><span class="p">,</span>
-    <span class="n">pop_size</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span>
-    <span class="n">n_generations</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span>
-    <span class="n">p</span><span class="o">=</span><span class="mf">0.15</span><span class="p">,</span>
-    <span class="n">c</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span>
-    <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">25</span><span class="p">,</span>  <span class="c1"># Apply gradient refinement every 25 generations</span>
-    <span class="n">seed</span><span class="o">=</span><span class="mi">456</span><span class="p">,</span>
-    <span class="n">debug</span><span class="o">=</span><span class="kc">True</span>
-<span class="p">)</span>
-</pre></div>
-</div>
-<hr class="docutils" />
-<p><strong>3. lbfgs (Limited-memory BFGS)</strong></p>
-<p>A gradient-based quasi-Newton method that approximates the inverse Hessian matrix using
-limited memory. Extremely efficient for smooth objective functions with reliable gradients.</p>
-<p>This optimizer uses a <strong>multi-restart strategy</strong> to explore different regions of the hyperparameter space
-and avoid local optima.</p>
-<p><strong>Recommended for:</strong>
-- Low to moderate dimensional problems (typically &lt; 20 hyperparameters)
-- Smooth likelihood surfaces
-- Fast convergence when good initial guesses are available
-- Production use when gradients are reliable</p>
-<p><strong>Additional keyword arguments:</strong></p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">x0</span></code> – Initial guess for first restart (default: <code class="docutils literal notranslate"><span class="pre">None</span></code>)
-If not provided, uses random initialization within bounds</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">n_restart_optimizer</span></code> – Number of random restarts (default: <code class="docutils literal notranslate"><span class="pre">10</span></code>)
-More restarts improve robustness against local optima</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">maxiter</span></code> – Maximum number of iterations per restart (default: <code class="docutils literal notranslate"><span class="pre">100</span></code>)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">ftol</span></code> – Function tolerance for convergence (default: <code class="docutils literal notranslate"><span class="pre">1e-8</span></code>)
-Optimization stops when <code class="docutils literal notranslate"><span class="pre">(f^k</span> <span class="pre">-</span> <span class="pre">f^{k+1})/max{|f^k|,|f^{k+1}|,1}</span> <span class="pre">&lt;=</span> <span class="pre">ftol</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">gtol</span></code> – Gradient tolerance for convergence (default: <code class="docutils literal notranslate"><span class="pre">1e-8</span></code>)
-Optimization stops when <code class="docutils literal notranslate"><span class="pre">max{|proj</span> <span class="pre">g_i|}</span> <span class="pre">&lt;=</span> <span class="pre">gtol</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">disp</span></code> – Display convergence messages (default: <code class="docutils literal notranslate"><span class="pre">False</span></code>)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">debug</span></code> – Print intermediate results (default: <code class="docutils literal notranslate"><span class="pre">False</span></code>)</p></li>
-</ul>
-<p><strong>Example:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">gp</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;lbfgs&#39;</span><span class="p">,</span>
-    <span class="n">n_restart_optimizer</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">maxiter</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span>
-    <span class="n">ftol</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span>
-    <span class="n">gtol</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span>
-    <span class="n">debug</span><span class="o">=</span><span class="kc">True</span>
-<span class="p">)</span>
-</pre></div>
-</div>
-<hr class="docutils" />
-<p><strong>4. powell (Powell’s Method)</strong></p>
-<p>A derivative-free optimization algorithm that performs sequential line searches along
-conjugate directions. Does not require gradient information but can still achieve
-fast convergence on smooth problems.</p>
-<p>This optimizer uses a <strong>multi-restart strategy</strong> to explore different initial conditions
-and improve robustness.</p>
-<p><strong>Recommended for:</strong>
-- Problems where gradient computation is expensive or unavailable
-- Moderate-dimensional spaces (typically &lt; 15 hyperparameters)
-- Situations where analytical derivatives are unreliable
-- Smooth but noisy objective functions</p>
-<p><strong>Additional keyword arguments:</strong></p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">x0</span></code> – Initial guess for first restart (default: <code class="docutils literal notranslate"><span class="pre">None</span></code>)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">n_restart_optimizer</span></code> – Number of random restarts (default: <code class="docutils literal notranslate"><span class="pre">10</span></code>)
-More restarts improve robustness against local optima</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">maxiter</span></code> – Maximum number of iterations per restart (default: SciPy default)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">xtol</span></code> – Relative tolerance for parameter convergence (default: SciPy default)
-Absolute error in solution acceptable for convergence</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">ftol</span></code> – Relative tolerance for function convergence (default: SciPy default)
-Relative error in objective function acceptable for convergence</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">disp</span></code> – Display convergence messages (default: <code class="docutils literal notranslate"><span class="pre">False</span></code>)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">debug</span></code> – Print intermediate results (default: <code class="docutils literal notranslate"><span class="pre">False</span></code>)</p></li>
-</ul>
-<p><strong>Example:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">gp</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;powell&#39;</span><span class="p">,</span>
-    <span class="n">n_restart_optimizer</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
-    <span class="n">maxiter</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span>
-    <span class="n">xtol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">,</span>
-    <span class="n">ftol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">,</span>
-    <span class="n">debug</span><span class="o">=</span><span class="kc">True</span>
-<span class="p">)</span>
-</pre></div>
-</div>
-<hr class="docutils" />
-<p><strong>5. cobyla (Constrained Optimization BY Linear Approximation)</strong></p>
-<p>A derivative-free method designed for constrained optimization problems.
-Constructs linear approximations of the objective function and handles bounds
-through inequality constraints.</p>
-<p>This optimizer uses a <strong>multi-restart strategy</strong> to explore different starting points
-and avoid local optima.</p>
-<p><strong>Recommended for:</strong>
-- Problems with bound constraints on hyperparameters
-- When gradients are unavailable or unreliable
-- Moderate-dimensional optimization (typically &lt; 15 hyperparameters)
-- Noisy or discontinuous objective functions</p>
-<p><strong>Additional keyword arguments:</strong></p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">x0</span></code> – Initial guess for first restart (default: <code class="docutils literal notranslate"><span class="pre">None</span></code>)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">n_restart_optimizer</span></code> – Number of random restarts (default: <code class="docutils literal notranslate"><span class="pre">10</span></code>)
-More restarts improve robustness against local optima</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">maxiter</span></code> – Maximum number of function evaluations per restart (default: SciPy default)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rhobeg</span></code> – Initial trust region radius (default: SciPy default, typically 1.0)
-Controls the initial step size</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">catol</span></code> – Absolute tolerance for constraint violations (default: SciPy default)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">f_target</span></code> – Target function value; stops if reached (default: SciPy default)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">disp</span></code> – Display convergence messages (default: <code class="docutils literal notranslate"><span class="pre">False</span></code>)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">debug</span></code> – Print intermediate results (default: <code class="docutils literal notranslate"><span class="pre">False</span></code>)</p></li>
-</ul>
-<p><strong>Example:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">gp</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;cobyla&#39;</span><span class="p">,</span>
-    <span class="n">n_restart_optimizer</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
-    <span class="n">maxiter</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span>
-    <span class="n">rhobeg</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span>
-    <span class="n">catol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">,</span>
-    <span class="n">debug</span><span class="o">=</span><span class="kc">True</span>
-<span class="p">)</span>
-</pre></div>
-</div>
-</section>
-<hr class="docutils" />
-<section id="diagnosing-optimization-quality">
-<h2>Diagnosing Optimization Quality<a class="headerlink" href="#diagnosing-optimization-quality" title="Link to this heading">#</a></h2>
-<p>Successful hyperparameter optimization is critical for accurate GP predictions.
-Here are signs to look for when evaluating optimization results.</p>
-<p><strong>Signs of successful optimization:</strong></p>
-<ul class="simple">
-<li><p>Consistent log-likelihood values across multiple restarts (for restart-based methods)</p></li>
-<li><p>Log-likelihood stabilizes before reaching maximum iterations (for population-based methods)</p></li>
-<li><p>Predictions show reasonable uncertainty (not too wide or too narrow)</p></li>
-<li><p>Length scales are within a reasonable range relative to the data spread</p></li>
-<li><p>Hyperparameters do not hit bounds</p></li>
-</ul>
-<p><strong>Signs of potential issues:</strong></p>
-<ul class="simple">
-<li><p>Very different log-likelihood values across restarts (indicates multiple local optima)</p></li>
-<li><p>Hyperparameters frequently hitting bounds (may need to adjust bound settings)</p></li>
-<li><p>Very large length scales (<span class="math notranslate nohighlight">\(\ell \gg\)</span> data range): Model is underfitting, treating data as nearly constant</p></li>
-<li><p>Very small length scales (<span class="math notranslate nohighlight">\(\ell \ll\)</span> typical point spacing): Model may be overfitting or capturing noise</p></li>
-<li><p>Very small noise variance with noisy data: Model may be interpolating noise</p></li>
-<li><p>Optimization fails to converge within iteration limits</p></li>
-</ul>
-<p><strong>Troubleshooting strategies:</strong></p>
-<ol class="arabic simple">
-<li><p><strong>Multiple local optima:</strong> Increase <code class="docutils literal notranslate"><span class="pre">n_restart_optimizer</span></code> for restart-based methods,
-or switch to population-based methods (<code class="docutils literal notranslate"><span class="pre">pso</span></code>, <code class="docutils literal notranslate"><span class="pre">jade</span></code>)</p></li>
-<li><p><strong>Slow convergence:</strong> For population-based methods, increase <code class="docutils literal notranslate"><span class="pre">n_generations</span></code> or <code class="docutils literal notranslate"><span class="pre">pop_size</span></code>.
-Enable hybrid refinement with <code class="docutils literal notranslate"><span class="pre">local_opt_every=15-25</span></code></p></li>
-<li><p><strong>Hitting bounds:</strong> Check if data is properly normalized (<code class="docutils literal notranslate"><span class="pre">normalize=True</span></code>).
-Consider if the kernel choice is appropriate for the problem</p></li>
-<li><p><strong>Unreasonable length scales:</strong> Verify data scaling and consider using <code class="docutils literal notranslate"><span class="pre">normalize=True</span></code>.
-Check if the number of training points is sufficient</p></li>
-<li><p><strong>Poor predictions despite convergence:</strong> Try a different kernel or kernel type.
-Consider whether derivative information is helping or introducing numerical issues</p></li>
-</ol>
-</section>
-<hr class="docutils" />
-<section id="notes">
-<h2>Notes<a class="headerlink" href="#notes" title="Link to this heading">#</a></h2>
-<ul class="simple">
-<li><p>All optimizers maximize the <strong>log marginal likelihood</strong> (or equivalently minimize its negative).</p></li>
-<li><p>Hyperparameter bounds are typically set automatically based on the data scale and problem characteristics.</p></li>
-<li><p>The optimization is performed in the normalized space when <code class="docutils literal notranslate"><span class="pre">normalize=True</span></code>,
-with hyperparameters automatically transformed back to the original scale.</p></li>
-<li><p><strong>Gradient-based methods</strong> (<code class="docutils literal notranslate"><span class="pre">lbfgs</span></code>):
-- Use gradients for efficient convergence on smooth surfaces
-- Use multiple restarts controlled by <code class="docutils literal notranslate"><span class="pre">n_restart_optimizer</span></code>
-- First restart uses <code class="docutils literal notranslate"><span class="pre">x0</span></code> if provided; subsequent restarts use random initialization</p></li>
-<li><p><strong>Derivative-free methods</strong> (<code class="docutils literal notranslate"><span class="pre">powell</span></code>, <code class="docutils literal notranslate"><span class="pre">cobyla</span></code>):
-- Do not require gradient information
-- Use multiple restarts controlled by <code class="docutils literal notranslate"><span class="pre">n_restart_optimizer</span></code>
-- First restart uses <code class="docutils literal notranslate"><span class="pre">x0</span></code> if provided; subsequent restarts use random initialization</p></li>
-<li><p><strong>Population-based methods</strong> (<code class="docutils literal notranslate"><span class="pre">pso</span></code>, <code class="docutils literal notranslate"><span class="pre">jade</span></code>):
-- Perform a single run; <code class="docutils literal notranslate"><span class="pre">n_restart_optimizer</span></code> is ignored
-- Use <code class="docutils literal notranslate"><span class="pre">initial_positions</span></code> instead of <code class="docutils literal notranslate"><span class="pre">x0</span></code> to specify starting population
-- The <code class="docutils literal notranslate"><span class="pre">local_opt_every</span></code> parameter enables hybrid optimization by periodically applying gradient-based refinement</p></li>
-</ul>
-</section>
-<hr class="docutils" />
-<section id="summary">
-<h2>Summary<a class="headerlink" href="#summary" title="Link to this heading">#</a></h2>
-<p>JetGP provides a flexible hyperparameter optimization framework supporting both
-gradient-based and gradient-free methods. The unified interface allows easy experimentation
-with different optimizers while maintaining consistent model behavior.</p>
-<p><strong>Quick reference:</strong></p>
-<ul class="simple">
-<li><p><strong>Fastest, smooth problems:</strong> <code class="docutils literal notranslate"><span class="pre">lbfgs</span></code> with 10-20 restarts</p></li>
-<li><p><strong>No gradients, moderate complexity:</strong> <code class="docutils literal notranslate"><span class="pre">powell</span></code> or <code class="docutils literal notranslate"><span class="pre">cobyla</span></code> with 15-25 restarts</p></li>
-<li><p><strong>Multi-modal, global search:</strong> <code class="docutils literal notranslate"><span class="pre">pso</span></code> or <code class="docutils literal notranslate"><span class="pre">jade</span></code> with hybrid refinement (<code class="docutils literal notranslate"><span class="pre">local_opt_every=15-25</span></code>)</p></li>
-<li><p><strong>Highly non-smooth problems:</strong> <code class="docutils literal notranslate"><span class="pre">pso</span></code> or <code class="docutils literal notranslate"><span class="pre">jade</span></code> without gradient refinement (<code class="docutils literal notranslate"><span class="pre">local_opt_every=None</span></code>)</p></li>
-<li><p><strong>Default recommendation:</strong> Start with <code class="docutils literal notranslate"><span class="pre">lbfgs</span></code> (n_restart_optimizer=10-20); fall back to <code class="docutils literal notranslate"><span class="pre">pso</span></code> with <code class="docutils literal notranslate"><span class="pre">local_opt_every=15</span></code> if needed</p></li>
-</ul>
-<p><strong>Key distinctions:</strong></p>
-<ul class="simple">
-<li><p>Gradient-based methods (<code class="docutils literal notranslate"><span class="pre">lbfgs</span></code>) use gradients for efficient local convergence</p></li>
-<li><p>Derivative-free methods (<code class="docutils literal notranslate"><span class="pre">powell</span></code>, <code class="docutils literal notranslate"><span class="pre">cobyla</span></code>) work without gradient information</p></li>
-<li><p>Both gradient-based and derivative-free methods use <strong>multiple restarts</strong> to explore different starting points</p></li>
-<li><p>Population-based methods (<code class="docutils literal notranslate"><span class="pre">pso</span></code>, <code class="docutils literal notranslate"><span class="pre">jade</span></code>) use <strong>single runs</strong> with inherent parallel exploration</p></li>
-<li><p>The <code class="docutils literal notranslate"><span class="pre">local_opt_every</span></code> parameter in PSO and JADE enables <strong>hybrid optimization</strong>,
-combining global exploration with gradient-based local refinement for improved performance</p></li>
-</ul>
-<p>For most applications, starting with <code class="docutils literal notranslate"><span class="pre">lbfgs</span></code> and falling back to hybrid <code class="docutils literal notranslate"><span class="pre">pso</span></code> or <code class="docutils literal notranslate"><span class="pre">jade</span></code>
-for difficult cases provides a robust and efficient optimization strategy.</p>
-<p>For making predictions with optimized parameters, see <span class="xref std std-doc">predictions</span>.</p>
+<p>A length scale at its <em>lower</em> limit is normal: it happened in 41% of our trainings, and means that the
+model sees hardly any change along that input.</p>
+<p>If the predictions are poor, try more data, another kernel, or <code class="docutils literal notranslate"><span class="pre">sigma_data</span></code> if the data are noisy.</p>
 </section>
 </section>
 
@@ -954,11 +708,8 @@ for difficult cases provides a robust and efficient optimization strategy.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#overview">Overview</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#basic-usage">Basic Usage</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-is-optimized">What is Optimized</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#common-arguments">Common Arguments</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#available-optimizers">Available Optimizers</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#diagnosing-optimization-quality">Diagnosing Optimization Quality</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#notes">Notes</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#summary">Summary</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#default-optimizer">Default Optimizer</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#checking-a-fit">Checking a Fit</a></li>
 </ul>
   </nav></div>
 

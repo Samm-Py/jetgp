@@ -378,43 +378,39 @@ document.write(`
                 <article class="bd-article">
                   
   <h1>Source code for jetgp.hyperparameter_optimizers.lbfgs</h1><div class="highlight"><pre>
-<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">minimize</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.spatial.distance</span><span class="w"> </span><span class="kn">import</span> <span class="n">cdist</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">qmc</span>  <span class="c1"># For quasi-random sequences</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_remembering</span><span class="p">(</span><span class="n">fun</span><span class="p">,</span> <span class="n">returns_gradient</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    fun, wrapped so that every value it returns is kept, and the dict of those values (keyed by the point&#39;s bytes).</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="p">{}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">wrapped</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="n">fun</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+        <span class="n">values</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">tobytes</span><span class="p">()]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">returns_gradient</span> <span class="k">else</span> <span class="n">out</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="k">return</span> <span class="n">wrapped</span><span class="p">,</span> <span class="n">values</span>
 
 
 <div class="viewcode-block" id="lbfgs_smart">
 <a class="viewcode-back" href="../../../api/hyperparameter_optimizers.html#jetgp.hyperparameter_optimizers.lbfgs.lbfgs_smart">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">lbfgs_smart</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="n">lb</span><span class="p">,</span> <span class="n">ub</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Smart L-BFGS-B optimizer with intelligent restart strategies.</span>
-<span class="sd">    </span>
-<span class="sd">    Strategies:</span>
-<span class="sd">    - &#39;lhs&#39;: Latin Hypercube Sampling for space-filling initial points</span>
-<span class="sd">    - &#39;sobol&#39;: Sobol quasi-random sequence for low-discrepancy coverage</span>
-<span class="sd">    - &#39;exclusion&#39;: Avoid regions near previous optima</span>
-<span class="sd">    - &#39;adaptive&#39;: Combine exclusion with basin size estimation</span>
-<span class="sd">    </span>
-<span class="sd">    Parameters</span>
-<span class="sd">    ----------</span>
-<span class="sd">    func : callable</span>
-<span class="sd">        Function to minimize.</span>
-<span class="sd">    lb, ub : array-like</span>
-<span class="sd">        Lower and upper bounds.</span>
-<span class="sd">    kwargs : dict</span>
-<span class="sd">        - x0 : initial guess for first restart</span>
-<span class="sd">        - n_restart_optimizer : number of restarts (default=10)</span>
-<span class="sd">        - strategy : &#39;random&#39;, &#39;lhs&#39;, &#39;sobol&#39;, &#39;exclusion&#39;, &#39;adaptive&#39; (default=&#39;exclusion&#39;)</span>
-<span class="sd">        - exclusion_radius : fraction of domain to exclude around optima (default=0.1)</span>
-<span class="sd">        - max_rejection : max attempts to find valid starting point (default=100)</span>
-<span class="sd">        - maxiter, ftol, gtol, debug, disp : standard L-BFGS-B options</span>
+<span class="sd">    Multistart L-BFGS-B: one bounded descent from each starting point, the lowest end returned.</span>
+<span class="sd">    See :func:`lbfgs` for the options.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">x0</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;x0&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="n">n_restarts</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;n_restart_optimizer&quot;</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>
     <span class="n">strategy</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;strategy&quot;</span><span class="p">,</span> <span class="s2">&quot;lhs&quot;</span><span class="p">)</span>
-    <span class="n">exclusion_radius</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;exclusion_radius&quot;</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">)</span>
-    <span class="n">max_rejection</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;max_rejection&quot;</span><span class="p">,</span> <span class="mi">100</span><span class="p">)</span>
+    <span class="n">seed</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;seed&quot;</span><span class="p">,</span> <span class="mi">42</span><span class="p">)</span>
+    <span class="n">start_noise</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;start_noise&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="n">maxiter</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;maxiter&quot;</span><span class="p">,</span> <span class="mi">200</span><span class="p">)</span>
     <span class="n">ftol</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;ftol&quot;</span><span class="p">,</span> <span class="mf">1e-8</span><span class="p">)</span>
     <span class="n">gtol</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;gtol&quot;</span><span class="p">,</span> <span class="mf">1e-8</span><span class="p">)</span>
@@ -422,28 +418,26 @@ document.write(`
     <span class="n">disp</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;disp&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
     <span class="n">func_and_grad</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;func_and_grad&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>  <span class="c1"># callable returning (f, g) — preferred</span>
     <span class="n">grad_func</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;grad_func&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>           <span class="c1"># fallback: separate gradient callable</span>
-    
+
+    <span class="k">if</span> <span class="n">kwargs</span><span class="p">:</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;lbfgs does not know the option(s) </span><span class="si">{</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">kwargs</span><span class="p">))</span><span class="si">}</span><span class="s2"> and ignores them. Its options are &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;listed in help(jetgp.hyperparameter_optimizers.lbfgs).&quot;</span><span class="p">,</span> <span class="ne">UserWarning</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+
     <span class="n">lb</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">lb</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
     <span class="n">ub</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">ub</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
     <span class="n">ndim</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">lb</span><span class="p">)</span>
-    
-    <span class="c1"># Normalize to unit hypercube for distance calculations</span>
-    <span class="n">scale</span> <span class="o">=</span> <span class="n">ub</span> <span class="o">-</span> <span class="n">lb</span>
-    
+
     <span class="n">best_x</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">best_val</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span>
     
-    <span class="c1"># Track all found optima (normalized coordinates)</span>
-    <span class="n">found_optima</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="n">found_values</span> <span class="o">=</span> <span class="p">[]</span>
-    
     <span class="c1"># Pre-generate starting points based on strategy</span>
     <span class="k">if</span> <span class="n">strategy</span> <span class="o">==</span> <span class="s1">&#39;lhs&#39;</span><span class="p">:</span>
-        <span class="n">sampler</span> <span class="o">=</span> <span class="n">qmc</span><span class="o">.</span><span class="n">LatinHypercube</span><span class="p">(</span><span class="n">d</span><span class="o">=</span><span class="n">ndim</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+        <span class="n">sampler</span> <span class="o">=</span> <span class="n">qmc</span><span class="o">.</span><span class="n">LatinHypercube</span><span class="p">(</span><span class="n">d</span><span class="o">=</span><span class="n">ndim</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">)</span>
         <span class="n">samples</span> <span class="o">=</span> <span class="n">sampler</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="n">n_restarts</span><span class="p">)</span>
         <span class="n">starting_points</span> <span class="o">=</span> <span class="n">qmc</span><span class="o">.</span><span class="n">scale</span><span class="p">(</span><span class="n">samples</span><span class="p">,</span> <span class="n">lb</span><span class="p">,</span> <span class="n">ub</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">strategy</span> <span class="o">==</span> <span class="s1">&#39;sobol&#39;</span><span class="p">:</span>
-        <span class="n">sampler</span> <span class="o">=</span> <span class="n">qmc</span><span class="o">.</span><span class="n">Sobol</span><span class="p">(</span><span class="n">d</span><span class="o">=</span><span class="n">ndim</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+        <span class="n">sampler</span> <span class="o">=</span> <span class="n">qmc</span><span class="o">.</span><span class="n">Sobol</span><span class="p">(</span><span class="n">d</span><span class="o">=</span><span class="n">ndim</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">)</span>
         <span class="n">samples</span> <span class="o">=</span> <span class="n">sampler</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="n">n_restarts</span><span class="p">)</span>
         <span class="n">starting_points</span> <span class="o">=</span> <span class="n">qmc</span><span class="o">.</span><span class="n">scale</span><span class="p">(</span><span class="n">samples</span><span class="p">,</span> <span class="n">lb</span><span class="p">,</span> <span class="n">ub</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
@@ -457,35 +451,43 @@ document.write(`
             <span class="n">x_init</span> <span class="o">=</span> <span class="n">starting_points</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
         <span class="k">else</span><span class="p">:</span>  <span class="c1"># random</span>
             <span class="n">x_init</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="n">lb</span><span class="p">,</span> <span class="n">ub</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">start_noise</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">x0</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">i</span> <span class="o">==</span> <span class="mi">0</span><span class="p">):</span>
+            <span class="c1"># The generated starts only: a caller&#39;s x0 is used as given.</span>
+            <span class="n">x_init</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">start_noise</span><span class="p">,</span> <span class="n">lb</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">ub</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
         
         <span class="c1"># Run optimization</span>
         <span class="n">opts</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;maxiter&quot;</span><span class="p">:</span> <span class="n">maxiter</span><span class="p">,</span> <span class="s2">&quot;ftol&quot;</span><span class="p">:</span> <span class="n">ftol</span><span class="p">,</span> <span class="s2">&quot;gtol&quot;</span><span class="p">:</span> <span class="n">gtol</span><span class="p">,</span> <span class="s2">&quot;disp&quot;</span><span class="p">:</span> <span class="n">disp</span><span class="p">}</span>
         <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">func_and_grad</span><span class="p">):</span>
             <span class="c1"># Single call returns (f, g) — one Cholesky per step</span>
-            <span class="n">res</span> <span class="o">=</span> <span class="n">minimize</span><span class="p">(</span><span class="n">func_and_grad</span><span class="p">,</span> <span class="n">x_init</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;L-BFGS-B&quot;</span><span class="p">,</span> <span class="n">jac</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="n">fun</span><span class="p">,</span> <span class="n">values</span> <span class="o">=</span> <span class="n">_remembering</span><span class="p">(</span><span class="n">func_and_grad</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+            <span class="n">res</span> <span class="o">=</span> <span class="n">minimize</span><span class="p">(</span><span class="n">fun</span><span class="p">,</span> <span class="n">x_init</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;L-BFGS-B&quot;</span><span class="p">,</span> <span class="n">jac</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                            <span class="n">bounds</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">lb</span><span class="p">,</span> <span class="n">ub</span><span class="p">)),</span> <span class="n">options</span><span class="o">=</span><span class="n">opts</span><span class="p">)</span>
         <span class="k">elif</span> <span class="nb">callable</span><span class="p">(</span><span class="n">grad_func</span><span class="p">):</span>
             <span class="c1"># Separate calls — two Cholesky per step (kept for back-compat)</span>
             <span class="k">def</span><span class="w"> </span><span class="nf">_fg</span><span class="p">(</span><span class="n">x</span><span class="p">):</span> <span class="k">return</span> <span class="n">func</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">grad_func</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
-            <span class="n">res</span> <span class="o">=</span> <span class="n">minimize</span><span class="p">(</span><span class="n">_fg</span><span class="p">,</span> <span class="n">x_init</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;L-BFGS-B&quot;</span><span class="p">,</span> <span class="n">jac</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="n">fun</span><span class="p">,</span> <span class="n">values</span> <span class="o">=</span> <span class="n">_remembering</span><span class="p">(</span><span class="n">_fg</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+            <span class="n">res</span> <span class="o">=</span> <span class="n">minimize</span><span class="p">(</span><span class="n">fun</span><span class="p">,</span> <span class="n">x_init</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;L-BFGS-B&quot;</span><span class="p">,</span> <span class="n">jac</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                            <span class="n">bounds</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">lb</span><span class="p">,</span> <span class="n">ub</span><span class="p">)),</span> <span class="n">options</span><span class="o">=</span><span class="n">opts</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">res</span> <span class="o">=</span> <span class="n">minimize</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="n">x_init</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;L-BFGS-B&quot;</span><span class="p">,</span>
+            <span class="n">fun</span><span class="p">,</span> <span class="n">values</span> <span class="o">=</span> <span class="n">_remembering</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+            <span class="n">res</span> <span class="o">=</span> <span class="n">minimize</span><span class="p">(</span><span class="n">fun</span><span class="p">,</span> <span class="n">x_init</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;L-BFGS-B&quot;</span><span class="p">,</span>
                            <span class="n">bounds</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">lb</span><span class="p">,</span> <span class="n">ub</span><span class="p">)),</span> <span class="n">options</span><span class="o">=</span><span class="n">opts</span><span class="p">)</span>
         
-        <span class="c1"># Store optimum (normalized)</span>
-        <span class="n">x_opt_norm</span> <span class="o">=</span> <span class="p">(</span><span class="n">res</span><span class="o">.</span><span class="n">x</span> <span class="o">-</span> <span class="n">lb</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span>
-        <span class="n">found_optima</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">x_opt_norm</span><span class="p">)</span>
-        <span class="n">found_values</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">res</span><span class="o">.</span><span class="n">fun</span><span class="p">)</span>
-        
+        <span class="c1"># The value at the end point, as it was computed during the descent. After a line search that ends</span>
+        <span class="c1"># abnormally, res.fun can belong to another point than res.x.</span>
+        <span class="n">end_val</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">res</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">tobytes</span><span class="p">())</span>
+        <span class="k">if</span> <span class="n">end_val</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">end_val</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">func</span><span class="p">(</span><span class="n">res</span><span class="o">.</span><span class="n">x</span><span class="p">))</span>
+
         <span class="c1"># Update best</span>
-        <span class="k">if</span> <span class="n">res</span><span class="o">.</span><span class="n">fun</span> <span class="o">&lt;</span> <span class="n">best_val</span><span class="p">:</span>
-            <span class="n">best_val</span> <span class="o">=</span> <span class="n">res</span><span class="o">.</span><span class="n">fun</span>
+        <span class="k">if</span> <span class="n">end_val</span> <span class="o">&lt;</span> <span class="n">best_val</span><span class="p">:</span>
+            <span class="n">best_val</span> <span class="o">=</span> <span class="n">end_val</span>
             <span class="n">best_x</span> <span class="o">=</span> <span class="n">res</span><span class="o">.</span><span class="n">x</span>
         
         <span class="k">if</span> <span class="n">debug</span><span class="p">:</span>
             <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;[L-BFGS-B </span><span class="si">{</span><span class="n">strategy</span><span class="si">}</span><span class="s2">] Restart </span><span class="si">{</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">n_restarts</span><span class="si">}</span><span class="s2"> | &quot;</span>
-                  <span class="sa">f</span><span class="s2">&quot;f=</span><span class="si">{</span><span class="n">res</span><span class="o">.</span><span class="n">fun</span><span class="si">:</span><span class="s2">.6e</span><span class="si">}</span><span class="s2"> | best=</span><span class="si">{</span><span class="n">best_val</span><span class="si">:</span><span class="s2">.6e</span><span class="si">}</span><span class="s2"> | &quot;</span><span class="p">)</span>
+                  <span class="sa">f</span><span class="s2">&quot;f=</span><span class="si">{</span><span class="n">end_val</span><span class="si">:</span><span class="s2">.6e</span><span class="si">}</span><span class="s2"> | best=</span><span class="si">{</span><span class="n">best_val</span><span class="si">:</span><span class="s2">.6e</span><span class="si">}</span><span class="s2"> | &quot;</span><span class="p">)</span>
     
     
     <span class="k">return</span> <span class="n">best_x</span><span class="p">,</span> <span class="n">best_val</span></div>
@@ -501,8 +503,9 @@ document.write(`
 <a class="viewcode-back" href="../../../api/hyperparameter_optimizers.html#jetgp.hyperparameter_optimizers.lbfgs.lbfgs">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">lbfgs</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="n">lb</span><span class="p">,</span> <span class="n">ub</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    L-BFGS-B optimizer with intelligent restart strategies.</span>
-<span class="sd">    </span>
+<span class="sd">    Multistart L-BFGS-B: one bounded descent from each starting point, the lowest end returned, with the</span>
+<span class="sd">    value of ``func`` computed there.</span>
+
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    func : callable</span>
@@ -510,19 +513,20 @@ document.write(`
 <span class="sd">    lb, ub : array-like</span>
 <span class="sd">        Lower and upper bounds.</span>
 <span class="sd">    kwargs : dict</span>
-<span class="sd">        - strategy : &#39;random&#39;, &#39;lhs&#39;, &#39;sobol&#39;, &#39;exclusion&#39;, &#39;adaptive&#39;, &#39;clustering&#39;</span>
-<span class="sd">                     (default=&#39;adaptive&#39;)</span>
-<span class="sd">        - n_restart_optimizer : number of restarts (default=10)</span>
-<span class="sd">        - x0 : initial guess for first restart</span>
-<span class="sd">        - maxiter, ftol, gtol, debug, disp : L-BFGS-B options</span>
-<span class="sd">        </span>
-<span class="sd">    Strategy descriptions:</span>
-<span class="sd">        - &#39;random&#39;: Pure random restarts (original behavior)</span>
-<span class="sd">        - &#39;lhs&#39;: Latin Hypercube Sampling for space-filling coverage</span>
-<span class="sd">        - &#39;sobol&#39;: Sobol sequence for low-discrepancy coverage</span>
-<span class="sd">        - &#39;exclusion&#39;: Avoid regions near previously found optima</span>
-<span class="sd">        - &#39;adaptive&#39;: Two-phase exploration/exploitation with basin estimation</span>
-<span class="sd">        - &#39;clustering&#39;: Online clustering to identify and avoid basins</span>
+<span class="sd">        - n_restart_optimizer : number of starting points (default=10)</span>
+<span class="sd">        - x0 : the first starting point, used exactly as given (default: generated like the others)</span>
+<span class="sd">        - strategy : how the starting points are drawn, &#39;lhs&#39; (Latin hypercube, the default) or &#39;sobol&#39;</span>
+<span class="sd">          (Sobol sequence); any other name draws them uniformly from numpy&#39;s global random state</span>
+<span class="sd">        - seed : seed of the &#39;lhs&#39; and &#39;sobol&#39; points (default=42); None draws new points at every call</span>
+<span class="sd">        - start_noise : value given to the last coordinate of every generated starting point, moved to</span>
+<span class="sd">          the nearest bound if it lies outside them (default=None: the points as drawn). In JetGP&#39;s</span>
+<span class="sd">          models the last hyperparameter is log10 of the noise standard deviation.</span>
+<span class="sd">        - func_and_grad : callable returning (value, gradient) in one call; the models pass their own</span>
+<span class="sd">        - grad_func : callable returning the gradient, if func_and_grad is not given</span>
+<span class="sd">        - maxiter (200), ftol (1e-8), gtol (1e-8), disp : L-BFGS-B options</span>
+<span class="sd">        - debug : print the result of every descent (default=False)</span>
+
+<span class="sd">    An option not in this list is ignored with a warning.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">strategy</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;strategy&quot;</span><span class="p">,</span> <span class="s2">&quot;lhs&quot;</span><span class="p">)</span>
     

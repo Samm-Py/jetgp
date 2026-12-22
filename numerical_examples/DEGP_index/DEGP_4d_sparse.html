@@ -536,8 +536,6 @@ kernel type, and other hyperparameters.</p>
 <span class="n">normalize_data</span> <span class="o">=</span> <span class="kc">True</span>
 <span class="n">kernel</span> <span class="o">=</span> <span class="s2">&quot;SE&quot;</span>
 <span class="n">kernel_type</span> <span class="o">=</span> <span class="s2">&quot;anisotropic&quot;</span>
-<span class="n">n_restarts</span> <span class="o">=</span> <span class="mi">15</span>
-<span class="n">swarm_size</span> <span class="o">=</span> <span class="mi">200</span>
 <span class="n">random_seed</span> <span class="o">=</span> <span class="mi">1354</span>
 <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="n">random_seed</span><span class="p">)</span>
 </pre></div>
@@ -642,13 +640,13 @@ list to specify that all derivatives are available at all training points.</p>
 </section>
 <section id="model-training">
 <h2><a class="toc-backref" href="#id6" role="doc-backlink">Model Training</a><a class="headerlink" href="#model-training" title="Link to this heading">#</a></h2>
-<p>We initialize the DEGP model and optimize its hyperparameters using <strong>JADE
-optimization</strong>. The model incorporates both function values and selected
+<p>We initialize the DEGP model and optimize its hyperparameters with the
+default optimizer. The model incorporates both function values and selected
 derivatives, with <code class="docutils literal notranslate"><span class="pre">derivative_locations</span></code> specifying where each derivative
 is available.</p>
 <div class="jupyter_cell jupyter_container docutils container">
 <div class="cell_input code_cell docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">train_model</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train_list</span><span class="p">,</span> <span class="n">n_order</span><span class="p">,</span> <span class="n">n_bases</span><span class="p">,</span> <span class="n">der_indices</span><span class="p">,</span> <span class="n">derivative_locations</span><span class="p">,</span> <span class="n">normalize_data</span><span class="p">,</span> <span class="n">kernel</span><span class="p">,</span> <span class="n">kernel_type</span><span class="p">,</span> <span class="n">n_restarts</span><span class="p">,</span> <span class="n">swarm_size</span><span class="p">):</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">train_model</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train_list</span><span class="p">,</span> <span class="n">n_order</span><span class="p">,</span> <span class="n">n_bases</span><span class="p">,</span> <span class="n">der_indices</span><span class="p">,</span> <span class="n">derivative_locations</span><span class="p">,</span> <span class="n">normalize_data</span><span class="p">,</span> <span class="n">kernel</span><span class="p">,</span> <span class="n">kernel_type</span><span class="p">):</span>
     <span class="n">gp_model</span> <span class="o">=</span> <span class="n">degp</span><span class="p">(</span>
         <span class="n">X_train</span><span class="p">,</span> <span class="n">y_train_list</span><span class="p">,</span> <span class="n">n_order</span><span class="p">,</span> <span class="n">n_bases</span><span class="p">,</span>
         <span class="n">der_indices</span><span class="p">,</span>
@@ -656,13 +654,7 @@ is available.</p>
         <span class="n">normalize</span><span class="o">=</span><span class="n">normalize_data</span><span class="p">,</span>
         <span class="n">kernel</span><span class="o">=</span><span class="n">kernel</span><span class="p">,</span> <span class="n">kernel_type</span><span class="o">=</span><span class="n">kernel_type</span>
     <span class="p">)</span>
-    <span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span>
-        <span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span>
-        <span class="n">pop_size</span><span class="o">=</span><span class="mi">250</span><span class="p">,</span>
-        <span class="n">n_generations</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span>
-        <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span>
-        <span class="n">debug</span><span class="o">=</span><span class="kc">True</span>
-    <span class="p">)</span>
+    <span class="n">params</span> <span class="o">=</span> <span class="n">gp_model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
     <span class="k">return</span> <span class="n">gp_model</span><span class="p">,</span> <span class="n">params</span>
 </pre></div>
 </div>
@@ -761,8 +753,7 @@ and visualize the results.</p>
 <span class="n">gp_model</span><span class="p">,</span> <span class="n">params</span> <span class="o">=</span> <span class="n">train_model</span><span class="p">(</span>
     <span class="n">X_train</span><span class="p">,</span> <span class="n">y_train_list</span><span class="p">,</span> <span class="n">n_order</span><span class="p">,</span> <span class="n">n_bases</span><span class="p">,</span>
     <span class="n">der_indices</span><span class="p">,</span> <span class="n">derivative_locations</span><span class="p">,</span>
-    <span class="n">normalize_data</span><span class="p">,</span> <span class="n">kernel</span><span class="p">,</span> <span class="n">kernel_type</span><span class="p">,</span>
-    <span class="n">n_restarts</span><span class="p">,</span> <span class="n">swarm_size</span>
+    <span class="n">normalize_data</span><span class="p">,</span> <span class="n">kernel</span><span class="p">,</span> <span class="n">kernel_type</span>
 <span class="p">)</span>
 
 <span class="c1"># Evaluate a 2D slice with the last two dimensions fixed at zero</span>
@@ -781,187 +772,7 @@ Total observations: 288
 Derivative locations: 8 entries, each with 32 points
 </pre></div>
 </div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 1: [ 0.02279516  0.09497524  0.20586795  0.13493861  0.69434126 -5.72591109] 874.2092347797131
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 1: [ 0.02279516  0.09497524  0.20586795  0.13493861  0.69434126 -5.72591109] 874.2092347797131
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 2: [ 0.02279516  0.09497524  0.20586795  0.13493861  0.69434126 -5.72591109] 874.2092347797131
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 3: [ 0.02279516  0.09497524  0.20586795  0.13493861  0.69434126 -5.72591109] 874.2092347797131
-New best for swarm at iteration 4: [-0.52792148 -0.59595544 -0.42607659 -0.04898391  2.26851654 -4.92261444] 733.1087939380484
-New best for swarm at iteration 4: [-0.05289643 -0.27106972 -0.27228311 -0.35820002  1.32619633 -6.50719494] 686.5901399818663
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 4: [-0.05289643 -0.27106972 -0.27228311 -0.35820002  1.32619633 -6.50719494] 686.5901399818663
-New best for swarm at iteration 5: [-0.16262365 -0.35500397 -0.15334722 -0.21605115  1.39487511 -5.79232752] 676.4874074976528
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 5: [-0.16262365 -0.35500397 -0.15334722 -0.21605115  1.39487511 -5.79232752] 676.4874074976528
-New best for swarm at iteration 6: [-0.49085227 -0.33234045 -0.44585357 -0.45186372  2.44342637 -6.1626242 ] 635.2446266809817
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 6: [-0.49085227 -0.33234045 -0.44585357 -0.45186372  2.44342637 -6.1626242 ] 635.2446266809817
-New best for swarm at iteration 7: [ -0.63968267  -0.65201488  -0.34413879  -0.50699909   2.7315164
- -11.50996055] 533.1652227767138
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 7: [-0.27968218 -0.43347607 -0.4848309  -0.52215682  1.99354123 -5.16345516] 515.2730383280609
-Best after iteration 7: [-0.27968218 -0.43347607 -0.4848309  -0.52215682  1.99354123 -5.16345516] 515.2730383280609
-New best for swarm at iteration 8: [-0.50534774 -0.66867298 -0.40268871 -0.59416273  2.73383049 -9.26158454] 500.07349572304804
-New best for swarm at iteration 8: [-0.42712813 -0.52815463 -0.37056671 -0.44596878  2.08882973 -6.33802325] 451.69831241028726
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 8: [-0.42712813 -0.52815463 -0.37056671 -0.44596878  2.08882973 -6.33802325] 451.69831241028726
-New best for swarm at iteration 9: [-0.44670521 -0.49907315 -0.49431646 -0.45357195  2.18179214 -6.36570667] 388.0549438149008
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 9: [-0.5432267  -0.49432025 -0.58203965 -0.56400255  2.41420653 -5.57797962] 322.22073491566545
-Best after iteration 9: [-0.5432267  -0.49432025 -0.58203965 -0.56400255  2.41420653 -5.57797962] 322.22073491566545
-New best for swarm at iteration 10: [-0.53754575 -0.59000581 -0.60549851 -0.51996423  2.35609375 -6.012241  ] 315.6511635568678
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 10: [-0.61402131 -0.59464903 -0.61479132 -0.65196758  2.60330938 -6.03452087] 236.211815781697
-Best after iteration 10: [-0.61402131 -0.59464903 -0.61479132 -0.65196758  2.60330938 -6.03452087] 236.211815781697
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 11: [-0.64941862 -0.64481342 -0.63116716 -0.69595009  2.69786081 -6.2627915 ] 210.7709435432983
-Best after iteration 11: [-0.64941862 -0.64481342 -0.63116716 -0.69595009  2.69786081 -6.2627915 ] 210.7709435432983
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 12: [-0.68500364 -0.67445267 -0.6847166  -0.64960828  2.80105812 -5.76285656] 177.8156439648601
-Best after iteration 12: [-0.68500364 -0.67445267 -0.6847166  -0.64960828  2.80105812 -5.76285656] 177.8156439648601
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 13: [-0.716082   -0.75411156 -0.7259384  -0.67466249  2.8711176  -5.80532009] 175.53623424131496
-New best for swarm at iteration 13: [-0.70044459 -0.68648361 -0.71401457 -0.68098508  2.79906391 -5.90441015] 173.050681747535
-Best after iteration 13: [-0.70044459 -0.68648361 -0.71401457 -0.68098508  2.79906391 -5.90441015] 173.050681747535
-New best for swarm at iteration 14: [-0.70940311 -0.68930919 -0.71772025 -0.70129113  2.81926437 -6.15146734] 168.21213580899365
-New best for swarm at iteration 14: [-0.70398104 -0.70882662 -0.7133822  -0.70965997  2.87098904 -6.08664055] 147.98953326697716
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 14: [-0.73987631 -0.70372863 -0.70861137 -0.71169186  2.9083879  -6.0459984 ] 146.2211000331783
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 14: [-0.73987631 -0.70372863 -0.70861137 -0.71169186  2.9083879  -6.0459984 ] 146.2211000331783
-New best for swarm at iteration 15: [-0.73709372 -0.71955064 -0.74517539 -0.7036957   2.94719738 -5.92713032] 138.7308921137332
-New best for swarm at iteration 15: [-0.74662368 -0.72237346 -0.70816211 -0.70757955  2.9663161  -6.17677386] 136.37122896598612
-New best for swarm at iteration 15: [-0.71947514 -0.74192672 -0.72721998 -0.72386764  2.93261752 -6.04308373] 134.87508994143985
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 15: [-0.71947514 -0.74192672 -0.72721998 -0.72386764  2.93261752 -6.04308373] 134.87508994143985
-New best for swarm at iteration 16: [-0.72325118 -0.74776994 -0.7287639  -0.70729355  2.95443758 -6.01252414] 133.2310391001118
-New best for swarm at iteration 16: [-0.74828504 -0.75377922 -0.74040279 -0.7134019   3.02645942 -6.14856811] 120.08403131000671
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 16: [-0.74828504 -0.75377922 -0.74040279 -0.7134019   3.02645942 -6.14856811] 120.08403131000671
-New best for swarm at iteration 17: [-0.7372897  -0.75502153 -0.74496635 -0.72881214  3.02975276 -6.01550032] 115.2516211506773
-New best for swarm at iteration 17: [-0.75856443 -0.72589201 -0.74504785 -0.74404372  3.05915692 -6.07387551] 115.05827900337152
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 17: [-0.75338931 -0.77443677 -0.75151024 -0.72683554  3.07999544 -6.08694267] 110.24786119250973
-Best after iteration 17: [-0.75338931 -0.77443677 -0.75151024 -0.72683554  3.07999544 -6.08694267] 110.24786119250973
-New best for swarm at iteration 18: [-0.74695374 -0.76255385 -0.75396119 -0.73923058  3.08447806 -6.04993673] 105.9656081988943
-New best for swarm at iteration 18: [-0.7806231  -0.7629189  -0.77949393 -0.72917892  3.1577345  -6.10248602] 104.52450957026804
-New best for swarm at iteration 18: [-0.77925732 -0.77518399 -0.74095493 -0.74904815  3.12454265 -6.04787092] 102.54685568172096
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 18: [-0.77925732 -0.77518399 -0.74095493 -0.74904815  3.12454265 -6.04787092] 102.54685568172096
-New best for swarm at iteration 19: [-0.75932887 -0.76652684 -0.75720532 -0.74784279  3.11408033 -6.06650612] 99.73057541471468
-New best for swarm at iteration 19: [-0.77657795 -0.77212368 -0.76002889 -0.74653639  3.1305947  -6.06941224] 97.63659757522947
-New best for swarm at iteration 19: [-0.79777661 -0.78682846 -0.7816907  -0.74329629  3.20260196 -6.07114783] 92.97196332465461
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 19: [-0.79777661 -0.78682846 -0.7816907  -0.74329629  3.20260196 -6.07114783] 92.97196332465461
-New best for swarm at iteration 20: [-0.79360605 -0.77742476 -0.77618601 -0.74889792  3.18074733 -6.07839355] 92.73336613620711
-New best for swarm at iteration 20: [-0.77384016 -0.77222336 -0.76678028 -0.75691835  3.16373348 -6.12886242] 92.35520667674274
-New best for swarm at iteration 20: [-0.80635336 -0.79878324 -0.78278909 -0.75035498  3.22503569 -6.05547873] 88.80392288880995
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 20: [-0.79111288 -0.7843517  -0.78193603 -0.75596154  3.20508244 -6.0885882 ] 87.21081489924649
-Best after iteration 20: [-0.79111288 -0.7843517  -0.78193603 -0.75596154  3.20508244 -6.0885882 ] 87.21081489924649
-New best for swarm at iteration 21: [-0.78395912 -0.78789835 -0.77927748 -0.76474006  3.2320451  -6.11896303] 85.23339472983952
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 21: [-0.80205564 -0.79254971 -0.78928032 -0.75940782  3.22427598 -6.08817029] 83.8364921056916
-Best after iteration 21: [-0.80205564 -0.79254971 -0.78928032 -0.75940782  3.22427598 -6.08817029] 83.8364921056916
-New best for swarm at iteration 22: [-0.79251539 -0.79068338 -0.77659452 -0.76882921  3.24248864 -6.07360524] 83.28640696515544
-New best for swarm at iteration 22: [-0.79187722 -0.79712045 -0.78594684 -0.76681486  3.26550599 -6.10091548] 82.20476906871181
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 22: [-0.81607211 -0.79634536 -0.78596163 -0.77087778  3.2914671  -6.03718126] 80.98005153177348
-New best for swarm at iteration 22: [-0.79320176 -0.80716682 -0.78161797 -0.77119227  3.25021921 -6.08117569] 79.56312047864282
-Best after iteration 22: [-0.79320176 -0.80716682 -0.78161797 -0.77119227  3.25021921 -6.08117569] 79.56312047864282
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 23: [-0.79597831 -0.8052865  -0.78851247 -0.7697533   3.28071157 -6.08974163] 79.51248109983635
-New best for swarm at iteration 23: [-0.80181471 -0.80177412 -0.79585447 -0.76406181  3.25572958 -6.08058682] 79.37561837386988
-New best for swarm at iteration 23: [-0.81686618 -0.81010417 -0.78867057 -0.76976343  3.29405044 -6.05030107] 78.20378635720101
-New best for swarm at iteration 23: [-0.80998516 -0.80141073 -0.79214376 -0.77012232  3.25664097 -6.08806858] 77.65693854185508
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 23: [-0.79532668 -0.81023516 -0.78658979 -0.7780802   3.26545798 -6.0904008 ] 75.80577803014188
-Best after iteration 23: [-0.79532668 -0.81023516 -0.78658979 -0.7780802   3.26545798 -6.0904008 ] 75.80577803014188
-New best for swarm at iteration 24: [-0.80266318 -0.80624063 -0.78755856 -0.77596853  3.25875849 -6.07360074] 75.74685206593347
-New best for swarm at iteration 24: [-0.8054249  -0.8068695  -0.78790877 -0.78135491  3.24394968 -6.08223697] 74.93078675324
-New best for swarm at iteration 24: [-0.80226261 -0.80377837 -0.79246444 -0.77672301  3.26907271 -6.08874222] 74.68636455675698
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 24: [-0.80654253 -0.80545603 -0.7915227  -0.77701474  3.2704979  -6.08676945] 74.41625071695881
-New best for swarm at iteration 24: [-0.80820378 -0.8083349  -0.79936928 -0.77482885  3.28164585 -6.13313093] 73.5156733215253
-Best after iteration 24: [-0.80820378 -0.8083349  -0.79936928 -0.77482885  3.28164585 -6.13313093] 73.5156733215253
-New best for swarm at iteration 25: [-0.79910393 -0.80862021 -0.79655767 -0.77804691  3.28017358 -6.10663732] 73.51526246185682
-New best for swarm at iteration 25: [-0.80498132 -0.80872455 -0.795893   -0.77827261  3.26697326 -6.11392727] 73.0925091221846
-New best for swarm at iteration 25: [-0.80205366 -0.8082074  -0.79515783 -0.78243584  3.28753084 -6.09671479] 72.06870574523356
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 25: [-0.80479465 -0.80829101 -0.79286457 -0.78630453  3.26554911 -6.0829042 ] 71.30912119240799
-New best for swarm at iteration 25: [-0.80514901 -0.81528836 -0.80049704 -0.78612028  3.28937434 -6.1333797 ] 69.03269293294062
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 25: [-0.80514901 -0.81528836 -0.80049704 -0.78612028  3.28937434 -6.1333797 ] 69.03269293294062
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 26: [-0.80362163 -0.81876509 -0.80106091 -0.79176599  3.29323859 -6.13350409] 67.3778481145768
-Best after iteration 26: [-0.80362163 -0.81876509 -0.80106091 -0.79176599  3.29323859 -6.13350409] 67.3778481145768
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 27: [-0.80748383 -0.82062612 -0.80131982 -0.79064567  3.32254304 -6.12478081] 67.1951089436464
-New best for swarm at iteration 27: [-0.80285794 -0.82050346 -0.80134285 -0.79458885  3.29517071 -6.13356628] 66.7052615577125
-New best for swarm at iteration 27: [-0.81038802 -0.82163223 -0.80398122 -0.78960142  3.30991965 -6.1374565 ] 66.39016355236271
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 27: [-0.81038802 -0.82163223 -0.80398122 -0.78960142  3.30991965 -6.1374565 ] 66.39016355236271
-New best for swarm at iteration 28: [-0.80668847 -0.81818952 -0.80221979 -0.79415541  3.29579776 -6.14486414] 66.14487287813239
-New best for swarm at iteration 28: [-0.80628917 -0.81514572 -0.80451163 -0.79477778  3.29592045 -6.13671663] 65.80831567139802
-New best for swarm at iteration 28: [-0.80674242 -0.81910522 -0.8032992  -0.79372683  3.31253326 -6.14270362] 65.76671582929282
-New best for swarm at iteration 28: [-0.80877508 -0.82015569 -0.80330879 -0.79421293  3.30195117 -6.14591397] 65.51479055160809
-New best for swarm at iteration 28: [-0.80565531 -0.81916385 -0.80643186 -0.79487772  3.30381176 -6.14196479] 65.21574143969195
-New best for swarm at iteration 28: [-0.80748303 -0.81951195 -0.80881153 -0.79424913  3.30218759 -6.13396689] 64.95639463039782
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 28: [-0.80641493 -0.82125156 -0.80773042 -0.79886616  3.30710012 -6.14199978] 63.85204253749498
-Best after iteration 28: [-0.80641493 -0.82125156 -0.80773042 -0.79886616  3.30710012 -6.14199978] 63.85204253749498
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 29: [-0.80682447 -0.82133318 -0.80827612 -0.7987205   3.30739523 -6.14615544] 63.75220892621809
-New best for swarm at iteration 29: [-0.80822206 -0.82150499 -0.80981164 -0.7987746   3.30467229 -6.13959202] 63.569431944027826
-New best for swarm at iteration 29: [-0.80953969 -0.82356274 -0.80882585 -0.80146812  3.31259089 -6.1475233 ] 62.50035358609978
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 29: [-0.80953969 -0.82356274 -0.80882585 -0.80146812  3.31259089 -6.1475233 ] 62.50035358609978
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>New best for swarm at iteration 30: [-0.81110208 -0.82471834 -0.80937356 -0.8027691   3.31533628 -6.15028506] 61.85441344551208
-</pre></div>
-</div>
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Best after iteration 30: [-0.81110208 -0.82471834 -0.80937356 -0.8027691   3.31533628 -6.15028506] 61.85441344551208
-Stopping: maximum iterations reached --&gt; 30
-</pre></div>
-</div>
-<img alt="../../_images/DEGP_4d_sparse_8_38.png" src="../../_images/DEGP_4d_sparse_8_38.png" />
+<img alt="../../_images/DEGP_4d_sparse_8_1.png" src="../../_images/DEGP_4d_sparse_8_1.png" />
 </div>
 </div>
 </section>

@@ -522,15 +522,13 @@ Hessian entries. The theory is in <a class="reference internal" href="../../theo
 
 <span class="n">model</span> <span class="o">=</span> <span class="n">degp</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">n_order</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_bases</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">der_indices</span><span class="o">=</span><span class="p">[[[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]],</span> <span class="p">[[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">]]]],</span>
              <span class="n">normalize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">kernel</span><span class="o">=</span><span class="s2">&quot;SE&quot;</span><span class="p">,</span> <span class="n">kernel_type</span><span class="o">=</span><span class="s2">&quot;anisotropic&quot;</span><span class="p">)</span>
-<span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span><span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-                                        <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Optimized hyperparameters:&quot;</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-Optimized hyperparameters: [ -0.25247694  -0.41248542   0.4430709  -10.33738912]
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Optimized hyperparameters: [-0.25247786 -0.41248556  0.44307256 -6.43361628]
 </pre></div>
 </div>
 </div>
@@ -619,8 +617,8 @@ units. A directional derivative is a combination of partial derivatives, so its 
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>[[ 5.00e-06 -3.60e-05 -1.20e-05]
  [-3.60e-05  2.71e-04  7.10e-05]
  [-1.20e-05  7.10e-05  7.80e-05]]
-Var(D_v f):           0.00021585710545054724
-v^T Cov(grad f) v:    0.00021585710545054724
+Var(D_v f):           0.00021585712399864747
+v^T Cov(grad f) v:    0.00021585712399864747
 </pre></div>
 </div>
 </div>
@@ -656,7 +654,7 @@ needed: for fixed hyperparameters the posterior variance does not depend on them
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Integrated posterior variance now: 0.0020286370552500053
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Integrated posterior variance now: 0.002028635613005515
 </pre></div>
 </div>
 </div>

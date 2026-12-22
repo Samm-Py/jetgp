@@ -386,7 +386,7 @@ document.write(`
 <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.full_ddegp</span><span class="w"> </span><span class="kn">import</span> <span class="n">ddegp_utils</span> <span class="k">as</span> <span class="n">utils</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">line_profiler</span><span class="w"> </span><span class="kn">import</span> <span class="n">profile</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">jetgp.utils</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gen_utils</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.hyperparameter_optimizers</span><span class="w"> </span><span class="kn">import</span> <span class="n">OPTIMIZERS</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.hyperparameter_optimizers</span><span class="w"> </span><span class="kn">import</span> <span class="n">START_NOISE</span><span class="p">,</span> <span class="n">get_optimizer</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">matern_kernel_grad_builder</span><span class="p">,</span> <span class="n">matern_from_sqdist</span>
 
 
@@ -419,6 +419,7 @@ document.write(`
         <span class="bp">self</span><span class="o">.</span><span class="n">_kernel_buf_size</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_W_proj_buf</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_W_proj_shape</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_failed</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># set when the last nll/grad call failed (its Cholesky)</span>
         <span class="c1"># Length-scale gradients (SE, RQ, Matern) from the structure of the differences, as in</span>
         <span class="c1"># GDDEGP (jetgp.full_gddegp.structured, global rays); False uses the per-dimension loop.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">use_structured_gradient</span> <span class="o">=</span> <span class="kc">True</span>
@@ -559,6 +560,7 @@ document.write(`
 <span class="sd">        float</span>
 <span class="sd">            Value of the negative log marginal likelihood.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_failed</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="n">ell</span> <span class="o">=</span> <span class="n">x0</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
         <span class="n">sigma_n</span> <span class="o">=</span> <span class="n">x0</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
         <span class="n">llhood</span> <span class="o">=</span> <span class="mi">0</span>
@@ -595,6 +597,7 @@ document.write(`
             <span class="n">const</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">N</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">data_fit</span> <span class="o">+</span> <span class="n">complexity</span> <span class="o">+</span> <span class="n">const</span>
         <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_failed</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="k">return</span> <span class="mf">1e6</span></div>
 
 
@@ -621,6 +624,7 @@ document.write(`
 <a class="viewcode-back" href="../../../api/full_ddegp.html#jetgp.full_ddegp.optimizer.Optimizer.nll_grad">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">nll_grad</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x0</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Analytic gradient of the NLL w.r.t. log10-scaled hyperparameters.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_failed</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="n">ln10</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">10.0</span><span class="p">)</span>
 
         <span class="n">kernel</span>      <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">kernel</span>
@@ -646,6 +650,7 @@ document.write(`
             <span class="n">N</span>       <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">y_train</span><span class="p">)</span>
             <span class="n">W</span> <span class="o">=</span> <span class="n">inv_minus_outer_from_cholesky</span><span class="p">(</span><span class="n">L</span><span class="p">,</span> <span class="n">alpha_v</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_failed</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x0</span><span class="p">))</span>
         <span class="c1"># the noise&#39;s gradient takes W; the kernel&#39;s take the nugget&#39;s W~</span>
         <span class="n">noise_grad</span> <span class="o">=</span> <span class="n">ln10</span> <span class="o">*</span> <span class="n">sigma_n_sq</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diagonal</span><span class="p">(</span><span class="n">W</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">noise_scale</span><span class="p">)</span>
@@ -875,6 +880,7 @@ document.write(`
 <a class="viewcode-back" href="../../../api/full_ddegp.html#jetgp.full_ddegp.optimizer.Optimizer.nll_and_grad">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">nll_and_grad</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x0</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Compute NLL and its gradient in a single pass, sharing one Cholesky.&quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_failed</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="n">ln10</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">10.0</span><span class="p">)</span>
 
         <span class="n">kernel</span>      <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">kernel</span>
@@ -912,6 +918,7 @@ document.write(`
             <span class="c1"># W matrix for gradient (reuse same Cholesky)</span>
             <span class="n">W</span> <span class="o">=</span> <span class="n">inv_minus_outer_from_cholesky</span><span class="p">(</span><span class="n">L</span><span class="p">,</span> <span class="n">alpha_v</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_failed</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="k">return</span> <span class="mf">1e6</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x0</span><span class="p">))</span>
         <span class="c1"># the noise&#39;s gradient takes W; the kernel&#39;s take the nugget&#39;s W~</span>
         <span class="n">noise_grad</span> <span class="o">=</span> <span class="n">ln10</span> <span class="o">*</span> <span class="n">sigma_n_sq</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diagonal</span><span class="p">(</span><span class="n">W</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">noise_scale</span><span class="p">)</span>
@@ -1146,41 +1153,38 @@ document.write(`
 <div class="viewcode-block" id="Optimizer.optimize_hyperparameters">
 <a class="viewcode-back" href="../../../api/full_ddegp.html#jetgp.full_ddegp.optimizer.Optimizer.optimize_hyperparameters">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">optimize_hyperparameters</span><span class="p">(</span>    <span class="bp">self</span><span class="p">,</span>
-    <span class="n">optimizer</span><span class="o">=</span><span class="s2">&quot;pso&quot;</span><span class="p">,</span>
+    <span class="n">optimizer</span><span class="o">=</span><span class="s2">&quot;lbfgs&quot;</span><span class="p">,</span>
     <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">        Optimize the DEGP model hyperparameters using Particle Swarm Optimization (PSO).</span>
+<span class="sd">        Find the hyperparameters that minimize the negative log marginal likelihood.</span>
 
-<span class="sd">        Parameters:</span>
+<span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
-<span class="sd">        n_restart_optimizer : int, default=20</span>
-<span class="sd">            Maximum number of iterations for PSO.</span>
-<span class="sd">        swarm_size : int, default=20</span>
-<span class="sd">            Number of particles in the swarm.</span>
-<span class="sd">        verbose : bool, default=True</span>
-<span class="sd">            Controls verbosity of PSO output.</span>
+<span class="sd">        optimizer : str or callable, default=&quot;lbfgs&quot;</span>
+<span class="sd">            Name of an optimizer in ``jetgp.hyperparameter_optimizers.OPTIMIZERS``, or a callable</span>
+<span class="sd">            ``optimizer(func, lb, ub, **kwargs)`` returning the best point and its value.</span>
+<span class="sd">        **kwargs : dict</span>
+<span class="sd">            Options of the chosen optimizer. The default, multistart L-BFGS-B, runs one descent from</span>
+<span class="sd">            each of ``n_restart_optimizer=10`` starting points; every generated starting point has its</span>
+<span class="sd">            noise at ``START_NOISE`` unless ``start_noise`` says otherwise (None: as drawn). All its</span>
+<span class="sd">            options are listed in :func:`jetgp.hyperparameter_optimizers.lbfgs`.</span>
 
-<span class="sd">        Returns:</span>
+<span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        best_x : ndarray</span>
-<span class="sd">            The optimal set of hyperparameters found.</span>
+<span class="sd">            The best hyperparameters found, with log10 of the noise standard deviation last.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
 
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">optimizer</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">optimizer</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">OPTIMIZERS</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">&quot;Unknown optimizer &#39;</span><span class="si">{</span><span class="n">optimizer</span><span class="si">}</span><span class="s2">&#39;. Available: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">OPTIMIZERS</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span><span class="si">}</span><span class="s2">&quot;</span>
-                <span class="p">)</span>
-            <span class="n">optimizer_fn</span> <span class="o">=</span> <span class="n">OPTIMIZERS</span><span class="p">[</span><span class="n">optimizer</span><span class="p">]</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">optimizer_fn</span> <span class="o">=</span> <span class="n">optimizer</span>  <span class="c1"># allow passing a callable directly</span>
+        <span class="n">optimizer_fn</span> <span class="o">=</span> <span class="n">get_optimizer</span><span class="p">(</span><span class="n">optimizer</span><span class="p">)</span>
 
         <span class="n">bounds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">bounds</span>
         <span class="n">lb</span> <span class="o">=</span> <span class="p">[</span><span class="n">b</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">bounds</span><span class="p">]</span>
         <span class="n">ub</span> <span class="o">=</span> <span class="p">[</span><span class="n">b</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">bounds</span><span class="p">]</span>
 
-        <span class="k">if</span> <span class="n">optimizer</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">&#39;lbfgs&#39;</span><span class="p">,</span> <span class="s1">&#39;jade&#39;</span><span class="p">,</span> <span class="s1">&#39;pso&#39;</span><span class="p">)</span> <span class="ow">and</span> <span class="s1">&#39;func_and_grad&#39;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">kwargs</span> <span class="ow">and</span> <span class="s1">&#39;grad_func&#39;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">optimizer</span> <span class="o">==</span> <span class="s1">&#39;lbfgs&#39;</span> <span class="ow">and</span> <span class="s1">&#39;func_and_grad&#39;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">kwargs</span> <span class="ow">and</span> <span class="s1">&#39;grad_func&#39;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
             <span class="n">kwargs</span><span class="p">[</span><span class="s1">&#39;func_and_grad&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">nll_and_grad</span>
+        <span class="k">if</span> <span class="n">optimizer</span> <span class="o">==</span> <span class="s1">&#39;lbfgs&#39;</span><span class="p">:</span>
+            <span class="n">kwargs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s1">&#39;start_noise&#39;</span><span class="p">,</span> <span class="n">START_NOISE</span><span class="p">)</span>
 
         <span class="n">best_x</span><span class="p">,</span> <span class="n">best_val</span> <span class="o">=</span> <span class="n">optimizer_fn</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">nll_wrapper</span><span class="p">,</span> <span class="n">lb</span><span class="p">,</span> <span class="n">ub</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 

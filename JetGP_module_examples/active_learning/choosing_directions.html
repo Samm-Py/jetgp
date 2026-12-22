@@ -528,8 +528,7 @@ direction.</p>
 <span class="n">model</span> <span class="o">=</span> <span class="n">degp</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">n_order</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_bases</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">der_indices</span><span class="o">=</span><span class="p">[[[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]],</span> <span class="p">[[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">]]]],</span>
              <span class="n">derivative_locations</span><span class="o">=</span><span class="p">[</span><span class="n">with_grad</span><span class="p">,</span> <span class="n">with_grad</span><span class="p">],</span> <span class="n">normalize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
              <span class="n">kernel</span><span class="o">=</span><span class="s2">&quot;SE&quot;</span><span class="p">,</span> <span class="n">kernel_type</span><span class="o">=</span><span class="s2">&quot;anisotropic&quot;</span><span class="p">)</span>
-<span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span><span class="n">optimizer</span><span class="o">=</span><span class="s1">&#39;pso&#39;</span><span class="p">,</span> <span class="n">pop_size</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">n_generations</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-                                        <span class="n">local_opt_every</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">params</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">()</span>
 
 <span class="n">post</span> <span class="o">=</span> <span class="n">Posterior</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
 <span class="n">ref</span> <span class="o">=</span> <span class="n">post</span><span class="o">.</span><span class="n">reference</span><span class="p">(</span><span class="n">qmc</span><span class="o">.</span><span class="n">Sobol</span><span class="p">(</span><span class="n">d</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">scramble</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="mi">256</span><span class="p">))</span>
@@ -537,9 +536,6 @@ direction.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Stopping: maximum iterations reached --&gt; 15
-</pre></div>
-</div>
 </div>
 </div>
 <p>—</p>
@@ -574,8 +570,8 @@ derivative. The MSE direction, and the best coordinate axis, give less:</p>
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>IMSE direction: [0.307 0.952]  gain: 7.3492e-04
 same, via imse_reduction: 7.3492e-04
 MSE direction:  [ 0.858 -0.514]  IMSE gain: 3.8332e-04
-best coordinate axis: [0. 1.]  gain: 6.5087e-04
-over 181 directions: best 7.3492e-04  worst 3.1645e-04
+best coordinate axis: [0. 1.]  gain: 6.5086e-04
+over 181 directions: best 7.3491e-04  worst 3.1645e-04
 </pre></div>
 </div>
 </div>
@@ -674,8 +670,8 @@ on the unit sphere, from the coordinate axes and random starts.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>best second-order direction: [0.696 0.718]  gain: 9.7329e-04
-check: 9.7329e-04
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>best second-order direction: [-0.696 -0.718]  gain: 9.7328e-04
+check: 9.7328e-04
 </pre></div>
 </div>
 </div>
@@ -744,7 +740,7 @@ points with L-BFGS-B, keeping the best of both:</p>
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>new value                        box: gain 1.1457e-03 at [0.937 0.349]   25 x 25 grid: 1.1431e-03
-new value + its best derivative  box: gain 1.4854e-03 at [0.606 0.355]   25 x 25 grid: 1.4752e-03
+new value + its best derivative  box: gain 1.4881e-03 at [0.598 0.344]   25 x 25 grid: 1.4752e-03
 </pre></div>
 </div>
 </div>
@@ -784,7 +780,7 @@ directions at a point nothing is left to gain.</p>
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>derivative at a training point   at [0.898 0.046]   gain 1.042e-03
 derivative at a training point   at [0.452 0.167]   gain 5.316e-04
 derivative at a training point   at [0.015 0.448]   gain 3.065e-04
-at x: first [0.307 0.952] gain 7.349e-04;  then [-0.952  0.307] gain 3.165e-04;  |cos| 0.000
+at x: first [0.307 0.952] gain 7.349e-04;  then [-0.952  0.307] gain 3.164e-04;  |cos| 0.000
 </pre></div>
 </div>
 </div>
@@ -832,7 +828,7 @@ hyperparameters, its integrated variance drops by exactly that gain.</p>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>DEGP:   [0.307 0.952]  gain 7.3492e-04
 GDDEGP: [0.307 0.952]  gain 7.3492e-04
-trained on D_v f(x): integrated variance 2.4348e-03 -&gt; 1.6998e-03  drop 7.3492e-04
+trained on D_v f(x): integrated variance 2.4347e-03 -&gt; 1.6998e-03  drop 7.3492e-04
 </pre></div>
 </div>
 </div>
