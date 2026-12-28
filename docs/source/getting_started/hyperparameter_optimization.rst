@@ -154,18 +154,23 @@ value and every derivative, you can ask for a faster search in two stages:
 
 ::
 
-    params = gp.optimize_hyperparameters(rough_iterations=20)
+    params = gp.optimize_hyperparameters(n_restart_optimizer=10, rough_iterations=20)
 
-Each start first gets a short run of 20 iterations on a sparse version of the model (an SDEGP on the same data). This
-is much cheaper, and it shows which optimum the start is heading for. JetGP stops launching starts once six of them
-agree on the best one, and then runs L-BFGS on the full model once for each different optimum found.
+The number of starting points stays at 10; ``rough_iterations`` sets the length of the short runs. Each start first
+gets at most 20 L-BFGS iterations on a sparse version of the model (an SDEGP on the same data). This is much cheaper,
+and it shows which optimum the start is heading for. JetGP stops launching starts once six of them agree on the best
+one, and then runs L-BFGS on the full model once for each different optimum found.
 
-We compared this search with the default on nine problems with 600 to 720 observations, 54 trainings each. It took 41%
-of the default's training time (the median; 17% to 67% across the designs), and the prediction errors were the same.
+We compared this search with the default on nine problems with 600 to 720 observations, 54 trainings with each search. It
+took 41% of the default's training time (the median; 17% to 67% across the designs), and the prediction errors were the same.
 No training ended more than 0.05 above the best known negative log marginal likelihood. The search is less exact,
 though: 23 of the 54 trainings ended more than 0.01 above it, against 5 with the default. That is why it is not the
 default. Keep the 10 starting points when you use it: with 3, it missed by more than 0.05 in 5 of 54 trainings,
 against 1 with the default.
+
+We do not recommend this search for smaller models, which train quickly anyway, or for WDEGP and SDEGP. Those two have
+no sparse version to use, so the short runs are made on the model itself, and in our tests that form missed the best
+fit more often than the default.
 
 The defaults need no tuning in most cases. These are the options you are most likely to change:
 
