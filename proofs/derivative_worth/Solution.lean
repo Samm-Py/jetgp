@@ -1,6 +1,7 @@
 import DerivativeWorth.Variance
 import DerivativeWorth.FeatureMap
 import DerivativeWorth.NextOrder
+import DerivativeWorth.AtMost
 import DerivativeWorth.Directions
 import DerivativeWorth.OwnSlopes
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
@@ -115,13 +116,13 @@ lemma span_derivs_stretch {κ : Type*} {n : ℕ} (V : Fin d → Fin d → ℝ) (
     have := Submodule.smul_mem _ ((ℓ⁻¹) ^ (L a).length)⁻¹ (Submodule.subset_span (s := derivs V L (stretch ℓ φ) x) ⟨j, a, rfl⟩)
     rwa [key, smul_smul, inv_mul_cancel₀ (hne _), one_smul] at this
 
-lemma worth_of_deadEven {κ : Type*} {L : κ → List (Fin d)} {r : ℕ} (hφ : ∀ k : ℕ, ContDiff ℝ k φ) (h : DeadEven V L r φ) : WorthOneRunPerNumber V L r φ := by
+lemma worth_of_deadEven {κ : Type*} {L : κ → List (Fin d)} {r : ℕ} (hφ : ∀ k : ℕ, ContDiff ℝ k φ) (h : DeadEven V L r φ) : WorthAtLeast V L r φ := by
   classical
   intro K hK hKi δ hδ
   obtain ⟨N, hN⟩ := h K hK hKi δ hδ
   refine ⟨N, fun n hn => ?_⟩
-  obtain ⟨x, t₀, ht₀, hx⟩ := hN n hn
-  refine ⟨x, t₀⁻¹, inv_pos.2 ht₀, fun ℓ hℓ P hP => ?_⟩
+  obtain ⟨x, hxK, t₀, ht₀, hx⟩ := hN n hn
+  refine ⟨x, hxK, t₀⁻¹, inv_pos.2 ht₀, fun ℓ hℓ P hP => ?_⟩
   have hℓ0 : 0 < ℓ := (inv_pos.2 ht₀).trans hℓ
   obtain ⟨y, hy, hb⟩ := hx ℓ⁻¹ (inv_pos.2 hℓ0) (inv_lt_of_inv_lt₀ ht₀ hℓ) (P.image (ℓ⁻¹ • ·)) (le_trans (by exact_mod_cast Finset.card_image_le) hP)
   refine ⟨y, hy, fun z hz => ?_⟩
@@ -136,25 +137,72 @@ theorem exists_isGaussian {d : ℕ} (B : Matrix (Fin d) (Fin d) ℝ) :
   let ⟨φ, h⟩ := exists_isGaussian_aux B
   ⟨Fock d, inferInstance, inferInstance, φ, h⟩
 
+theorem worth_at_most (hd : 0 < d) (hφ : IsGaussian B φ) (hB : IsUnit B.det) {K : Set (Fin d → ℝ)} (hK : IsCompact K) (hKi : (interior K).Nonempty)
+    {δ : ℝ} (hδ : 0 < δ) :
+    ∃ N : ℕ, ∀ n ≥ N, ∃ P : Finset (Fin d → ℝ), (P.card : ℝ) ≤ (1 + δ) * n ∧ (∀ p ∈ P, p ∈ interior K) ∧ ∃ ℓ₀ : ℝ, 0 < ℓ₀ ∧ ∀ ℓ > ℓ₀, ∀ v : Fin n → H,
+      Beats (stretch ℓ φ) K (values (stretch ℓ φ) P) (range v) := by
+  classical
+  obtain ⟨N₀, hN₀⟩ := plain_beats hd hφ hB hK hKi (δ := δ / (2 * (1 + δ))) (by positivity)
+  refine ⟨max N₀ ⌈2 / δ⌉₊, fun n hn => ?_⟩
+  have hn1 : 2 / δ ≤ n := (Nat.le_ceil _).trans (by exact_mod_cast (le_max_right _ _).trans hn)
+  have hn2 : 2 ≤ δ * n := by rw [div_le_iff₀ hδ] at hn1; linarith
+  -- the number of plain runs
+  set q := ⌊(1 + δ) * n⌋₊ with hq
+  have hq1 : (q : ℝ) ≤ (1 + δ) * n := Nat.floor_le (by positivity)
+  have hq2 : (1 + δ) * n < q + 1 := Nat.lt_floor_add_one _
+  have hnq : n ≤ q := Nat.le_floor (by nlinarith)
+  obtain ⟨x, hxK, t₀, ht₀, hx⟩ := hN₀ q (((le_max_left _ _).trans hn).trans hnq)
+  refine ⟨Finset.univ.image x, ?_, ?_, t₀⁻¹, inv_pos.2 ht₀, fun ℓ hℓ v => ?_⟩
+  · refine le_trans ?_ hq1
+    have := Finset.card_image_le (s := Finset.univ) (f := x)
+    rw [Finset.card_univ, Fintype.card_fin] at this
+    exact_mod_cast this
+  · intro p hp
+    obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 hp
+    exact hxK j
+  have hℓ0 : 0 < ℓ := (inv_pos.2 ht₀).trans hℓ
+  have : FiniteDimensional ℝ (Submodule.span ℝ (range v)) := FiniteDimensional.span_of_finite ℝ (finite_range v)
+  have hdim : (finrank ℝ (Submodule.span ℝ (range v)) : ℝ) ≤ (1 - δ / (2 * (1 + δ))) * q := by
+    have h1 : finrank ℝ (Submodule.span ℝ (range v)) ≤ n := (finrank_range_le_card v).trans (by simp)
+    have h2 : (n : ℝ) ≤ (1 - δ / (2 * (1 + δ))) * q := by
+      have e : 1 - δ / (2 * (1 + δ)) = (2 + δ) / (2 * (1 + δ)) := by field_simp; ring
+      rw [e, div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+      nlinarith
+    exact le_trans (by exact_mod_cast h1) h2
+  obtain ⟨y, hy, hb⟩ := hx ℓ⁻¹ (inv_pos.2 hℓ0) (inv_lt_of_inv_lt₀ ht₀ hℓ) (Submodule.span ℝ (range v)) hdim
+  refine ⟨y, hy, fun z hz => ?_⟩
+  have e : values (stretch ℓ φ) (Finset.univ.image x) = dataL (slopes (∅ : Finset (Fin d))) φ fun j => ℓ⁻¹ • x j := by
+    ext w; constructor
+    · rintro ⟨p, hp, rfl⟩
+      obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hp)
+      exact ⟨j, none, rfl⟩
+    · rintro ⟨j, a, rfl⟩
+      rcases a with _ | i
+      · exact ⟨x j, by simp, rfl⟩
+      · exact absurd i.2 (Finset.notMem_empty _)
+  unfold sd
+  rw [e]
+  exact hb z hz
+
 theorem worth_first (hd : 0 < d) (hφ : IsGaussian B φ) (hB : IsUnit B.det) (hV : LinearIndependent ℝ V) (J : Finset (Fin d)) :
-    WorthOneRunPerNumber V (slopes J) (J.card + 1) φ :=
+    WorthAtLeast V (slopes J) (J.card + 1) φ :=
   worth_of_deadEven hφ.smooth (worth_first_aux hd hφ.smooth hB hφ.kernel hV J)
 
 theorem worth_one (hφ : IsGaussian B φ) (hB : IsUnit B.det) (hV : LinearIndependent ℝ V) (p : ℕ) (i : Fin d) :
-    WorthOneRunPerNumber V (alongOne p i) (p + 1) φ :=
+    WorthAtLeast V (alongOne p i) (p + 1) φ :=
   worth_of_deadEven hφ.smooth (worth_one_aux hφ.smooth hB hφ.kernel hV p i)
 
 theorem worth_two (hφ : IsGaussian B φ) (hB : IsUnit B.det) (hV : LinearIndependent ℝ V) (p : ℕ) {i₀ i₁ : Fin d} (h : i₀ ≠ i₁) :
-    WorthOneRunPerNumber V (alongTwo p i₀ i₁) ((p + 2).choose 2) φ :=
+    WorthAtLeast V (alongTwo p i₀ i₁) ((p + 2).choose 2) φ :=
   worth_of_deadEven hφ.smooth (worth_two_aux hφ.smooth hB hφ.kernel hV p h)
 
 theorem worth_own_slopes {n m : ℕ} (hcount : (m + d).choose d ≤ 2 * n) (hφ : IsGaussian B φ) (hB : IsUnit B.det) {K : Set (Fin d → ℝ)}
     (hK : IsCompact K) (hKi : (interior K).Nonempty) :
-    ∃ x v : Fin n → Fin d → ℝ, ∃ ℓ₀ : ℝ, 0 < ℓ₀ ∧ ∀ ℓ > ℓ₀, ∀ P : Finset (Fin d → ℝ), P.card < (m + d).choose d →
+    ∃ x v : Fin n → Fin d → ℝ, (∀ j, x j ∈ interior K) ∧ ∃ ℓ₀ : ℝ, 0 < ℓ₀ ∧ ∀ ℓ > ℓ₀, ∀ P : Finset (Fin d → ℝ), P.card < (m + d).choose d →
       Beats (stretch ℓ φ) K (ownSlopes (stretch ℓ φ) x v) (values (stretch ℓ φ) P) := by
   classical
-  obtain ⟨x, v, t₀, ht₀, h⟩ := own_direction_worth hcount (hφ.smooth _) (independent_of_matrix hφ.smooth hB hφ.kernel m) hK hKi
-  refine ⟨x, v, t₀⁻¹, inv_pos.2 ht₀, fun ℓ hℓ P hP => ?_⟩
+  obtain ⟨x, v, hin, t₀, ht₀, h⟩ := own_direction_worth hcount (hφ.smooth _) (independent_of_matrix hφ.smooth hB hφ.kernel m) hK hKi
+  refine ⟨x, v, hin, t₀⁻¹, inv_pos.2 ht₀, fun ℓ hℓ P hP => ?_⟩
   have hℓ0 : 0 < ℓ := (inv_pos.2 ht₀).trans hℓ
   have e : values (stretch ℓ φ) P = (P.image (stretch ℓ φ) : Finset H) := by simp [values]
   have : FiniteDimensional ℝ (Submodule.span ℝ (values (stretch ℓ φ) P)) := by rw [e]; exact FiniteDimensional.span_finset ℝ _

@@ -190,7 +190,7 @@ def BeatsV {κ : Type*} {n : ℕ} (V : Fin d → Fin d → ℝ) (L : κ → List
 the derivatives `L` along `V` beat every design of at most `(1 - δ) n r` plain points. -/
 def DeadEven {κ : Type*} (V : Fin d → Fin d → ℝ) (L : κ → List (Fin d)) (r : ℕ) (φ : (Fin d → ℝ) → H) : Prop :=
   ∀ K : Set (Fin d → ℝ), IsCompact K → (interior K).Nonempty → ∀ δ : ℝ, 0 < δ →
-    ∃ N₀ : ℕ, ∀ n ≥ N₀, ∃ x : Fin n → Fin d → ℝ, ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t, 0 < t → t < t₀ → ∀ P : Finset (Fin d → ℝ),
+    ∃ N₀ : ℕ, ∀ n ≥ N₀, ∃ x : Fin n → Fin d → ℝ, (∀ j, x j ∈ interior K) ∧ ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t, 0 < t → t < t₀ → ∀ P : Finset (Fin d → ℝ),
       (P.card : ℝ) ≤ (1 - δ) * (n * r) → BeatsV V L φ K t x P
 
 /-- Change of coordinates: from the inputs to any `d` independent directions. -/
@@ -212,8 +212,12 @@ lemma deadEven_directions {κ : Type*} {V : Fin d → Fin d → ℝ} (hV : Linea
       exact this (by simpa using hy)⟩
   obtain ⟨N₀, hN₀⟩ := h A hA _ hK' hKi' δ hδ
   refine ⟨N₀, fun n hn => ?_⟩
-  obtain ⟨x, t₀, ht₀, hx⟩ := hN₀ n hn
-  refine ⟨fun j => A (x j), t₀, ht₀, fun t ht htt P hP => ?_⟩
+  obtain ⟨x, hxK, t₀, ht₀, hx⟩ := hN₀ n hn
+  have hin : ∀ j, A (x j) ∈ interior K := fun j => by
+    have h1 : x j ∈ interior (Ac.toHomeomorph ⁻¹' K) := hxK j
+    rw [← Ac.toHomeomorph.preimage_interior] at h1
+    exact h1
+  refine ⟨fun j => A (x j), hin, t₀, ht₀, fun t ht htt P hP => ?_⟩
   obtain ⟨y, hy, hb'⟩ := hx t ht htt (P.image A.symm) (le_trans (by exact_mod_cast Finset.card_image_le) hP)
   refine ⟨A y, hy, fun z hz => ?_⟩
   have h1 := hb' (A.symm z) (by show A (A.symm z) ∈ K; simpa using hz)

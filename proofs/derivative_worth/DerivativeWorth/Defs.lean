@@ -63,11 +63,13 @@ structure IsGaussian (B : Matrix (Fin d) (Fin d) ℝ) (φ : (Fin d → ℝ) → 
   smooth : ∀ k : ℕ, ContDiff ℝ k φ
   kernel : ∀ x y, inner ℝ (φ x) (φ y) = Real.exp (-((B *ᵥ (x - y)) ⬝ᵥ (B *ᵥ (x - y))) / 2)
 
-/-- **Every number is worth one plain run, in the limit.** Points carry `r` numbers each (the derivatives `L` along `V`). For every region `K` and
-every `δ > 0`: if `n` is large enough, some `n` points beat EVERY design of at most `(1 - δ) n r` plain runs, once the length scales are long enough. -/
-def WorthOneRunPerNumber {κ : Type*} (V : Fin d → Fin d → ℝ) (L : κ → List (Fin d)) (r : ℕ) (φ : (Fin d → ℝ) → H) : Prop :=
+/-- **A point is worth at least `r` plain runs, in the limit.** Each point observes the derivatives `L` along `V`. For every compact region `K` with an
+interior and every `δ > 0`: if `n` is large enough, some `n` points inside `K` beat EVERY design of at most `(1 - δ) n r` plain runs, once the length scales
+are long enough. (How large `n` must be depends on `K` and `δ`, and how long the length scales must be depends on the points.) -/
+def WorthAtLeast {κ : Type*} (V : Fin d → Fin d → ℝ) (L : κ → List (Fin d)) (r : ℕ) (φ : (Fin d → ℝ) → H) : Prop :=
   ∀ K : Set (Fin d → ℝ), IsCompact K → (interior K).Nonempty → ∀ δ : ℝ, 0 < δ →
-    ∃ N : ℕ, ∀ n ≥ N, ∃ x : Fin n → Fin d → ℝ, ∃ ℓ₀ : ℝ, 0 < ℓ₀ ∧ ∀ ℓ > ℓ₀, ∀ P : Finset (Fin d → ℝ), (P.card : ℝ) ≤ (1 - δ) * (n * r) →
+    ∃ N : ℕ, ∀ n ≥ N, ∃ x : Fin n → Fin d → ℝ, (∀ j, x j ∈ interior K) ∧ ∃ ℓ₀ : ℝ, 0 < ℓ₀ ∧ ∀ ℓ > ℓ₀, ∀ P : Finset (Fin d → ℝ),
+      (P.card : ℝ) ≤ (1 - δ) * (n * r) →
       Beats (stretch ℓ φ) K (derivs V L (stretch ℓ φ) x) (values (stretch ℓ φ) P)
 
 /-- The value, and the slope along each direction in `J`. -/

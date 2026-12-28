@@ -1,4 +1,4 @@
-import DerivativeWorth.Counting
+import DerivativeWorth.Inside
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Inv
 
@@ -309,19 +309,35 @@ theorem own_error_le {m : ℕ} {φ : (Fin d → ℝ) → H} (hφ : ContDiff ℝ 
     _ = C' * t ^ (m + 1) := by
         rw [hC', add_mul, add_mul, Finset.sum_mul, Finset.sum_mul]; congr 2 <;> exact Finset.sum_congr rfl fun _ _ => by ring
 
-/-- **One slope per point, own directions: counting is exact, for EVERY `n`.** If `C(m + d, d) ≤ 2 n`, some `n` points with a value and one slope each, along
-directions of their own, beat ANY fewer than `C(m + d, d)` numbers, for long length scales. No exceptions, no large `n`, nothing borrowed. -/
+/-- **One slope per point, own directions: for every `n`.** If `C(m + d, d) ≤ 2 n`, some `n` points with a value and one slope each, along
+directions of their own, beat ANY fewer than `C(m + d, d)` numbers, for long length scales. -/
 theorem own_direction_worth {m : ℕ} (hcount : (m + d).choose d ≤ 2 * n) {φ : (Fin d → ℝ) → H} (hφ : ContDiff ℝ ((m + 1 : ℕ)) φ)
     (hind : LinearIndependent ℝ fun α : shapes d m => mixedDeriv ax (α.1 : Fin d → ℕ) φ 0)
     {K : Set (Fin d → ℝ)} (hK : IsCompact K) (hKi : (interior K).Nonempty) :
-    ∃ x v : Fin n → Fin d → ℝ, ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t, 0 < t → t < t₀ → ∀ (V : Submodule ℝ H) [FiniteDimensional ℝ V],
+    ∃ x v : Fin n → Fin d → ℝ, (∀ j, x j ∈ interior K) ∧ ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t, 0 < t → t < t₀ → ∀ (V : Submodule ℝ H) [FiniteDimensional ℝ V],
       finrank ℝ V < (m + d).choose d → ∃ y ∈ K, ∀ z ∈ K,
         infDist (φ (t • z)) (Submodule.span ℝ (dataOwn φ (fun j => t • x j) v) : Set H) < infDist (φ (t • y)) (V : Set H) := by
-  obtain ⟨x, v, U, hfin, hU, hmem⟩ := exists_own_design (d := d) m n
+  obtain ⟨x₀, v, U, hfin, hU, hmem⟩ := exists_own_design (d := d) m n
   have hU0 : U = ⊥ := Submodule.finrank_eq_zero.1 (by omega)
   obtain ⟨c, t1, hc, ht1, hlow⟩ := any_error_ge hφ hind hK hKi
-  obtain ⟨C, t2, ht2, hup⟩ := own_error_le hφ (x := x) (v := v) (fun P hP h0 h1 => by simpa [hU0] using hmem P hP h0 h1) hK
-  refine ⟨x, v, min (min t1 t2) (c / (|C| + 1)), by positivity, fun t ht htt V _ hV => ?_⟩
+  -- shift and rescale the design into the region
+  obtain ⟨b, c', hc', hin⟩ := exists_shrink x₀ hKi
+  set x : Fin n → Fin d → ℝ := fun j => b + c' • x₀ j with hxdef
+  have hsees : ∀ P : MvPolynomial (Fin d) ℝ, P.totalDegree ≤ m → (∀ j, MvPolynomial.eval (x j) P = 0) → (∀ j, slope P (x j) (v j) = 0) → P = 0 := by
+    intro P hP h0 h1
+    have hQ : affP b c' P = 0 := by
+      have := hmem (affP b c' P) ((deg_affP b c' P).trans hP) (fun j => by rw [eval_affP]; exact h0 j) fun j => by
+        have e : slope (affP b c' P) (x₀ j) (v j) = c' * slope P (x j) (v j) := by
+          simp only [slope, eval_pderiv_affP, Finset.mul_sum]
+          exact Finset.sum_congr rfl fun i _ => by ring
+        rw [e, h1 j, mul_zero]
+      simpa [hU0] using this
+    refine MvPolynomial.funext fun y => ?_
+    have := eval_affP b c' P (c'⁻¹ • (y - b))
+    rw [hQ, smul_smul, mul_inv_cancel₀ hc'.ne', one_smul, add_sub_cancel] at this
+    rw [← this]; simp
+  obtain ⟨C, t2, ht2, hup⟩ := own_error_le hφ (x := x) (v := v) hsees hK
+  refine ⟨x, v, hin, min (min t1 t2) (c / (|C| + 1)), by positivity, fun t ht htt V _ hV => ?_⟩
   obtain ⟨y, hyK, hy⟩ := hlow t ht (htt.trans_le ((min_le_left _ _).trans (min_le_left _ _))) V (by rwa [card_shapes])
   refine ⟨y, hyK, fun z hz => ?_⟩
   have h1 := hup t ht (htt.trans_le ((min_le_left _ _).trans (min_le_right _ _))) z hz

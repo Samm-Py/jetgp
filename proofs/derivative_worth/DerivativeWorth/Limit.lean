@@ -1,4 +1,4 @@
-import DerivativeWorth.UpperBound
+import DerivativeWorth.Inside
 import DerivativeWorth.CellsFirst
 import DerivativeWorth.CellsHigh
 
@@ -166,15 +166,16 @@ theorem dead_even_cells (hd : 0 < d) [Nonempty κ] {L : κ → List (Fin d)} {Q 
     (hcell : HasCell (wtL L) Q N) (hone : ∃ a, L a = []) {φ : (Fin d → ℝ) → H} (hφ : ∀ k : ℕ, ContDiff ℝ k φ)
     (hind : ∀ m, LinearIndependent ℝ fun α : shapes d m => mixedDeriv ax (α.1 : Fin d → ℕ) φ 0)
     {K : Set (Fin d → ℝ)} (hK : IsCompact K) (hKi : (interior K).Nonempty) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ N₀ : ℕ, ∀ n ≥ N₀, ∃ x : Fin n → Fin d → ℝ, ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t, 0 < t → t < t₀ → ∀ P : Finset (Fin d → ℝ),
+    ∃ N₀ : ℕ, ∀ n ≥ N₀, ∃ x : Fin n → Fin d → ℝ, (∀ j, x j ∈ interior K) ∧ ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t, 0 < t → t < t₀ → ∀ P : Finset (Fin d → ℝ),
       (P.card : ℝ) ≤ (1 - δ) * (n * Fintype.card κ) → BeatsL L φ K t x P := by
   classical
   obtain ⟨N₀, hN₀⟩ := efficient hd hQ hN hcell hone hδ
   refine ⟨N₀, fun n hn => ?_⟩
-  obtain ⟨m, ⟨x, hx⟩, hq⟩ := hN₀ n hn
+  obtain ⟨m, ⟨x₀, hx₀⟩, hq⟩ := hN₀ n hn
+  obtain ⟨x, hxK, hx⟩ := sees_in hx₀ hKi
   obtain ⟨c, t1, hc, ht1, hlow⟩ := any_error_ge (m := m) (hφ _) (hind m) hK hKi
   obtain ⟨C, t2, ht2, hup⟩ := data_error_le hφ hx hK
-  refine ⟨x, min (min t1 t2) (c / (|C| + 1)), by positivity, fun t ht htt P hP => ?_⟩
+  refine ⟨x, hxK, min (min t1 t2) (c / (|C| + 1)), by positivity, fun t ht htt P hP => ?_⟩
   have e : φ '' (P : Set (Fin d → ℝ)) = (P.image φ : Finset H) := by simp
   have : FiniteDimensional ℝ (Submodule.span ℝ (φ '' (P : Set (Fin d → ℝ)))) := by
     rw [e]; exact FiniteDimensional.span_finset ℝ _
@@ -195,7 +196,7 @@ theorem dead_even_cells (hd : 0 < d) [Nonempty κ] {L : κ → List (Fin d)} {Q 
 theorem dead_even_first (hd : 0 < d) (J : Finset (Fin d)) {φ : (Fin d → ℝ) → H} (hφ : ∀ k : ℕ, ContDiff ℝ k φ)
     (hind : ∀ m, LinearIndependent ℝ fun α : shapes d m => mixedDeriv ax (α.1 : Fin d → ℕ) φ 0)
     {K : Set (Fin d → ℝ)} (hK : IsCompact K) (hKi : (interior K).Nonempty) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ N₀ : ℕ, ∀ n ≥ N₀, ∃ x : Fin n → Fin d → ℝ, ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t, 0 < t → t < t₀ → ∀ P : Finset (Fin d → ℝ),
+    ∃ N₀ : ℕ, ∀ n ≥ N₀, ∃ x : Fin n → Fin d → ℝ, (∀ j, x j ∈ interior K) ∧ ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t, 0 < t → t < t₀ → ∀ P : Finset (Fin d → ℝ),
       (P.card : ℝ) ≤ (1 - δ) * (n * (J.card + 1)) → BeatsL (slopes J) φ K t x P := by
   classical
   obtain ⟨N, hN, hcell⟩ := hasCell_first J
@@ -217,7 +218,7 @@ theorem dead_even_first (hd : 0 < d) (J : Finset (Fin d)) {φ : (Fin d → ℝ) 
 theorem dead_even_one (p : ℕ) (i₀ : Fin d) {φ : (Fin d → ℝ) → H} (hφ : ∀ k : ℕ, ContDiff ℝ k φ)
     (hind : ∀ m, LinearIndependent ℝ fun α : shapes d m => mixedDeriv ax (α.1 : Fin d → ℕ) φ 0)
     {K : Set (Fin d → ℝ)} (hK : IsCompact K) (hKi : (interior K).Nonempty) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ N₀ : ℕ, ∀ n ≥ N₀, ∃ x : Fin n → Fin d → ℝ, ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t, 0 < t → t < t₀ → ∀ P : Finset (Fin d → ℝ),
+    ∃ N₀ : ℕ, ∀ n ≥ N₀, ∃ x : Fin n → Fin d → ℝ, (∀ j, x j ∈ interior K) ∧ ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t, 0 < t → t < t₀ → ∀ P : Finset (Fin d → ℝ),
       (P.card : ℝ) ≤ (1 - δ) * (n * (p + 1)) → BeatsL (fun a : Fin (p + 1) => List.replicate a.1 i₀) φ K t x P := by
   classical
   have hw : wtL (fun a : Fin (p + 1) => List.replicate a.1 i₀) = wOne p i₀ := by
@@ -233,7 +234,7 @@ theorem dead_even_one (p : ℕ) (i₀ : Fin d) {φ : (Fin d → ℝ) → H} (hφ
 theorem dead_even_two (p : ℕ) {i₀ i₁ : Fin d} (h01 : i₀ ≠ i₁) {φ : (Fin d → ℝ) → H} (hφ : ∀ k : ℕ, ContDiff ℝ k φ)
     (hind : ∀ m, LinearIndependent ℝ fun α : shapes d m => mixedDeriv ax (α.1 : Fin d → ℕ) φ 0)
     {K : Set (Fin d → ℝ)} (hK : IsCompact K) (hKi : (interior K).Nonempty) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ N₀ : ℕ, ∀ n ≥ N₀, ∃ x : Fin n → Fin d → ℝ, ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t, 0 < t → t < t₀ → ∀ P : Finset (Fin d → ℝ),
+    ∃ N₀ : ℕ, ∀ n ≥ N₀, ∃ x : Fin n → Fin d → ℝ, (∀ j, x j ∈ interior K) ∧ ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t, 0 < t → t < t₀ → ∀ P : Finset (Fin d → ℝ),
       (P.card : ℝ) ≤ (1 - δ) * (n * ((p + 2).choose 2 : ℕ)) →
         BeatsL (fun a : Pairs p => List.replicate a.1.1 i₀ ++ List.replicate a.1.2 i₁) φ K t x P := by
   classical

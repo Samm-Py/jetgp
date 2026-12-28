@@ -30,7 +30,9 @@ theorem listDeriv_one_dim {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
     listDeriv (List.replicate k (1 : ℝ)) f = iteratedDeriv k f := by
   sorry
 
-/-! ### Always: a number is worth at most one plain run (any smooth kernel, any length scale, any number of points) -/
+/-! ### Always: a number is worth at most one plain run, if every derivative comes with all lower ones
+
+Any smooth kernel, any length scale, any number of points. -/
 
 section Always
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup H] [NormedSpace ℝ H] {m n p : ℕ}
@@ -54,7 +56,9 @@ theorem next_order {φ : E → H} (hφ : ContDiff ℝ p φ) (V : Fin m → E) (x
 
 end Always
 
-/-! ### In the limit: a number is worth one plain run (squared-exponential kernel, long length scales) -/
+/-! ### In the limit: a number is worth one plain run (squared-exponential kernel, many points, long length scales)
+
+`worth_at_most` says at most one, for numbers of any kind; `worth_first`, `worth_one` and `worth_two` say at least one, for the derivatives they name. -/
 
 section Limit
 variable {d : ℕ} {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {B : Matrix (Fin d) (Fin d) ℝ} {φ : (Fin d → ℝ) → H}
@@ -65,26 +69,37 @@ theorem exists_isGaussian {d : ℕ} (B : Matrix (Fin d) (Fin d) ℝ) :
     ∃ (H : Type) (_ : NormedAddCommGroup H) (_ : InnerProductSpace ℝ H) (φ : (Fin d → ℝ) → H), IsGaussian B φ := by
   sorry
 
-/-- **First order.** The value and the slopes along any `|J|` of `d` independent directions: `|J| + 1` numbers. All `d` of them are the full gradient. -/
+/-- **At most one run each, whatever is observed.** For every compact region `K` with an interior and every `δ > 0`: if `n` is large enough, some design of at
+most `(1 + δ) n` plain runs inside `K` beats ANY `n` numbers `v`, once the length scales are long enough. A number is any vector of `H`, that is, any linear
+observation: values, averages, and derivatives of every order, with or without the lower ones, along any directions, at any points. -/
+theorem worth_at_most (hd : 0 < d) (hφ : IsGaussian B φ) (hB : IsUnit B.det) {K : Set (Fin d → ℝ)} (hK : IsCompact K) (hKi : (interior K).Nonempty)
+    {δ : ℝ} (hδ : 0 < δ) :
+    ∃ N : ℕ, ∀ n ≥ N, ∃ P : Finset (Fin d → ℝ), (P.card : ℝ) ≤ (1 + δ) * n ∧ (∀ p ∈ P, p ∈ interior K) ∧ ∃ ℓ₀ : ℝ, 0 < ℓ₀ ∧ ∀ ℓ > ℓ₀, ∀ v : Fin n → H,
+      Beats (stretch ℓ φ) K (values (stretch ℓ φ) P) (range v) := by
+  sorry
+
+/-- **At least one run each: first order.** The value and the slopes along any `|J|` of `d` independent directions: `|J| + 1` numbers. All `d` of them are
+the full gradient. -/
 theorem worth_first (hd : 0 < d) (hφ : IsGaussian B φ) (hB : IsUnit B.det) (hV : LinearIndependent ℝ V) (J : Finset (Fin d)) :
-    WorthOneRunPerNumber V (slopes J) (J.card + 1) φ := by
+    WorthAtLeast V (slopes J) (J.card + 1) φ := by
   sorry
 
 /-- **One direction, any order:** the derivatives of order `0, ..., p` along `V i`, `p + 1` numbers. -/
 theorem worth_one (hφ : IsGaussian B φ) (hB : IsUnit B.det) (hV : LinearIndependent ℝ V) (p : ℕ) (i : Fin d) :
-    WorthOneRunPerNumber V (alongOne p i) (p + 1) φ := by
+    WorthAtLeast V (alongOne p i) (p + 1) φ := by
   sorry
 
 /-- **Two directions, any order:** all derivatives of total order at most `p` along `V i₀` and `V i₁`, `C(p + 2, 2)` numbers. -/
 theorem worth_two (hφ : IsGaussian B φ) (hB : IsUnit B.det) (hV : LinearIndependent ℝ V) (p : ℕ) {i₀ i₁ : Fin d} (h : i₀ ≠ i₁) :
-    WorthOneRunPerNumber V (alongTwo p i₀ i₁) ((p + 2).choose 2) φ := by
+    WorthAtLeast V (alongTwo p i₀ i₁) ((p + 2).choose 2) φ := by
   sorry
 
-/-- **One slope per point, each along its own direction: no waste for ANY `n`.** `n` such points carry `2 n` numbers. If `C(m + d, d) ≤ 2 n`, some of them
-beat every design of fewer than `C(m + d, d)` plain runs, once the length scales are long enough. -/
+/-- **One slope per point, each along its own direction.** `n` such points carry `2 n` numbers. For every `n` and `m` with `C(m + d, d) ≤ 2 n`, some choice of
+`n` points inside `K` and of their directions beats every design of fewer than `C(m + d, d)` plain runs, once the length scales are long enough. So nothing is
+wasted when `2 n = C(m + d, d)`; between two such counts the theorem promises less than `2 n`. -/
 theorem worth_own_slopes {n m : ℕ} (hcount : (m + d).choose d ≤ 2 * n) (hφ : IsGaussian B φ) (hB : IsUnit B.det) {K : Set (Fin d → ℝ)}
     (hK : IsCompact K) (hKi : (interior K).Nonempty) :
-    ∃ x v : Fin n → Fin d → ℝ, ∃ ℓ₀ : ℝ, 0 < ℓ₀ ∧ ∀ ℓ > ℓ₀, ∀ P : Finset (Fin d → ℝ), P.card < (m + d).choose d →
+    ∃ x v : Fin n → Fin d → ℝ, (∀ j, x j ∈ interior K) ∧ ∃ ℓ₀ : ℝ, 0 < ℓ₀ ∧ ∀ ℓ > ℓ₀, ∀ P : Finset (Fin d → ℝ), P.card < (m + d).choose d →
       Beats (stretch ℓ φ) K (ownSlopes (stretch ℓ φ) x v) (values (stretch ℓ φ) P) := by
   sorry
 
