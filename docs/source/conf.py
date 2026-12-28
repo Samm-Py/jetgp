@@ -165,10 +165,15 @@ exclude_patterns = []
 # a list of builtin themes.
 #
 html_theme = "sphinx_book_theme"
-html_logo = "_static/JetGP_logo.png"
 html_static_path = ['_static']  # Remove 'coverage' from here
 html_theme_options = {
-    "logo": {"text": release},
+    # drawn by docs/draw_logo.py
+    "logo": {
+        "text": release,
+        "image_light": "_static/JetGP_logo_small.svg",
+        "image_dark": "_static/JetGP_logo_small_dark.svg",
+        "alt_text": "JetGP",
+    },
     "content_footer_items": ["last-updated"],
     "navigation_depth": 4,
     "repository_url": "https://github.com/Samm-Py/jetgp",
