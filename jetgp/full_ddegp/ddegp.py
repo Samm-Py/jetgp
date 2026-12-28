@@ -76,9 +76,10 @@ class ddegp:
                 UserWarning
         )
             
-        elif der_indices is None and n_order == 0:
-            der_indices = []
-            derivative_locations = []
+        elif n_order == 0:
+            # function values only: der_indices and derivative_locations may each be None or empty
+            der_indices = [] if der_indices is None else der_indices
+            derivative_locations = [] if derivative_locations is None else derivative_locations
         
         # the inputs as given (original units); the attributes below are normalized copies
         self.x_train_input = np.asarray(x_train, dtype=float).copy()
@@ -282,10 +283,11 @@ class ddegp:
         else:
             # Build training kernel matrix
             phi_train = self.kernel_func(self.differences_by_dim, length_scales)
-            self.n_bases_rays = phi_train.get_active_bases()[-1]
             if self.n_order > 0:
+                self.n_bases_rays = phi_train.get_active_bases()[-1]
                 phi_exp_train = phi_train.get_all_derivs(self.n_bases_rays, 2 * self.n_order)
             else:
+                self.n_bases_rays = 0
                 phi_exp_train = phi_train.real
                 phi_exp_train = phi_exp_train[np.newaxis, :, :]
 
@@ -307,6 +309,11 @@ class ddegp:
                 cho_solve_failed = True
                 alpha = np.linalg.solve(K, self.y_train)
                 print('Warning: Cholesky decomposition failed via scipy, using standard np solve instead.')
+
+        if self.n_order == 0 and predict_order > 0:
+            # The training kernel of a values-only model has no bases; the predicted derivatives
+            # have one per ray.
+            self.n_bases_rays = self.n_rays
 
         # Normalize test inputs
         if self.normalize:
@@ -342,11 +349,12 @@ class ddegp:
                 X_rows, X_rows, self.rays, predict_order, predict_oti,
                 return_deriv=return_deriv)
             phi = predict_kernel_func(diff, length_scales)
-            bases = phi.get_active_bases()
-            n_bases = bases[-1] if len(bases) > 0 else 0
             if predict_order > 0:
+                bases = phi.get_active_bases()
+                n_bases = bases[-1] if len(bases) > 0 else 0
                 phi_exp = phi.get_all_derivs(n_bases, 2 * predict_order)
             else:
+                n_bases = 0
                 phi_exp = phi.real[np.newaxis, :, :]
             locations = ([list(range(X_rows.shape[0])) for _ in common_derivs]
                          if return_deriv else None)
