@@ -31,7 +31,7 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
 ## Checks
 
 - `python -m pytest tests/ -q` (~1.2 min, about 1000 tests).
-- `MPLBACKEND=Agg python -m pytest unit_tests -q -p no:cacheprovider` (~70 s, 340 tests).
+- `MPLBACKEND=Agg python -m pytest unit_tests -q -p no:cacheprovider` (~50 s, 306 tests).
   `pytest.ini` widens the file pattern so that files like `DEGP_unit_test_2.py` are
   collected (pytest's defaults skip them): name a new test file `test_*.py`, `*_test.py` or
   `*_test_*.py`.
