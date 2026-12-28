@@ -165,6 +165,7 @@ exclude_patterns = []
 # a list of builtin themes.
 #
 html_theme = "sphinx_book_theme"
+html_favicon = "_static/JetGP_icon.png"  # drawn by docs/draw_logo.py
 html_static_path = ['_static']  # Remove 'coverage' from here
 html_theme_options = {
     # drawn by docs/draw_logo.py

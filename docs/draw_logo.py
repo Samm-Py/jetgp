@@ -5,6 +5,10 @@ and a slope: where the curve touches the J, the e, the G (twice) and the P. At e
 share value and slope, i.e. the same 1-jet. Hyperparameters are learned by maximum likelihood; the thin lines
 are the posterior mean +/- 0.5, 1, 1.5 and 2 standard deviations, not rescaled.
 
+JetGP_logo and JetGP_logo_small come in light and dark versions, for the docs. JetGP_logo_auto, for the README, is
+the full logo that follows the page's colour scheme. JetGP_icon is the browser tab's: the J, its contact and the curve
+up to the next one.
+
     python docs/draw_logo.py [output folder]      (needs jetgp and rsvg-convert; default: docs/source/_static)
 """
 import os
@@ -72,10 +76,12 @@ def circles(colour, r):
     return "".join(f'<circle cx="{a:.2f}" cy="{b:.2f}" r="{r}" fill="{colour}"/>' for a, b, _ in contacts)
 
 
-def save(name, body, box, px):
+def save(name, body, box, px=None):
     svg = OUT / f"{name}.svg"
     svg.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{" ".join(map(str, box))}">'
                    f"<title>JetGP</title>{body}</svg>\n")
+    if px is None:
+        return
     # posix_spawn, not subprocess: with pyoti imported, fork() can fail for lack of memory
     pid = os.posix_spawnp("rsvg-convert", ["rsvg-convert", "-w", str(px), str(svg), "-o", str(svg.with_suffix(".png"))],
                           os.environ)
@@ -87,13 +93,22 @@ if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     top, bottom = (y - 2 * sd).min(), (y + 2 * sd).max()
     full = (145, round(top - 18), 735, round(bottom - top + 36))
-    for suffix, navy, blue, thin in (("", "#0f406f", "#4a8fbc", "#8fb1c1"), ("_dark", "#e6eef5", "#6db3e0", "#54788e")):
+    light, dark = ("#0f406f", "#4a8fbc", "#8fb1c1"), ("#e6eef5", "#6db3e0", "#54788e")
+    for suffix, (navy, blue, thin) in (("", light), ("_dark", dark)):
         fan = "".join(line(x, y + k * sd, thin, 1.4) for k in (-2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2))
         gap = (f'<mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">'
                f'<rect width="1024" height="1024" fill="#fff"/>{circles("#000", 10)}</mask>')
-        save("JetGP_logo" + suffix, f'{gap}<g mask="url(#gap)">{fan}{line(x, y, blue, W)}{letters(navy, W)}</g>'
-             f"{circles(navy, 7.2)}", full, 1470)
+        logo = (f'{gap}<g mask="url(#gap)">{fan}{line(x, y, blue, W)}{letters(navy, W)}</g>{circles(navy, 7.2)}')
+        save("JetGP_logo" + suffix, logo, full, 1470)
+        if not suffix:
+            rules = "".join(f'[stroke="{a}"]{{stroke:{b}}}[fill="{a}"]{{fill:{b}}}' for a, b in zip(light, dark))
+            save("JetGP_logo_auto", f"<style>@media (prefers-color-scheme: dark){{{rules}}}</style>{logo}", full)
         save("JetGP_logo_small" + suffix, line(x, y, blue, 15) + letters(navy, 15), (145, 340, 735, 345), 735)
+    wave = x <= contacts[1, 0]
+    side = 347
+    save("JetGP_icon", f'<rect x="116" y="306" width="{side}" height="{side}" rx="{0.2 * side:.0f}" fill="{light[0]}"/>'
+         + line(x[wave], y[wave], dark[1], 24) + line(np.r_[265.3, arc(J, 0, -180)[0]], np.r_[433, arc(J, 0, -180)[1]], "#fff", 24)
+         + f'<circle cx="{contacts[0, 0]:.2f}" cy="{contacts[0, 1]:.2f}" r="22" fill="#fff"/>', (116, 306, side, side), 64)
     ell = contacts[:, 0].std() / 10 ** params[0]
     peaks = [y[x < contacts[1, 0]].min(), y[(x > contacts[1, 0]) & (x < contacts[2, 0])].max(), y[x > contacts[2, 0]].min()]
     print(f"learned length scale {ell:.1f} px; peak, trough, peak at y = {np.round(peaks, 1)}; "
