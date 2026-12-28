@@ -16,5 +16,6 @@ from jetgp.active_learning.actions import Action, ActionResult
 from jetgp.active_learning.observations import Observations
 from jetgp.active_learning.posterior import Posterior, Reference
 from jetgp.active_learning.selection import Selection
+from jetgp.active_learning.worth import DerivativeWorth
 
-__all__ = ["Action", "ActionResult", "Observations", "Posterior", "Reference", "Selection"]
+__all__ = ["Action", "ActionResult", "DerivativeWorth", "Observations", "Posterior", "Reference", "Selection"]

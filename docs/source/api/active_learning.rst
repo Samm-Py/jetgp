@@ -29,7 +29,7 @@ Posterior and reference points
 
 .. autoclass:: jetgp.active_learning.Posterior
     :members: cov, prior_cov, var, noise, mse, best_direction, best_directions, reference,
-              condition, add, conditioned_on
+              condition, add, conditioned_on, derivative_worth
 
 .. autoclass:: jetgp.active_learning.Reference
     :members: imse, imse_reduction, imse_reductions, best_direction, best_directions,
@@ -37,6 +37,12 @@ Posterior and reference points
 
 .. autoclass:: jetgp.active_learning.Selection
     :members: fraction
+
+What a derivative is worth
+--------------------------
+
+.. autoclass:: jetgp.active_learning.DerivativeWorth
+    :members: pays
 
 Actions and costs
 -----------------
