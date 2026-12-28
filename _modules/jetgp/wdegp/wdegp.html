@@ -47,6 +47,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@^1.0.1/dist/embed-amd.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/jetgp/wdegp/wdegp';</script>
+    <link rel="icon" href="../../../_static/JetGP_icon.png"/>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -142,8 +143,8 @@
       
     
     
-    <img src="../../../_static/JetGP_logo.png" class="logo__image only-light" alt=""/>
-    <script>document.write(`<img src="../../../_static/JetGP_logo.png" class="logo__image only-dark" alt=""/>`);</script>
+    <img src="../../../_static/JetGP_logo_small.svg" class="logo__image only-light" alt="JetGP"/>
+    <script>document.write(`<img src="../../../_static/JetGP_logo_small_dark.svg" class="logo__image only-dark" alt="JetGP"/>`);</script>
   
   
     <p class="title logo__title">0.0.1</p>
@@ -166,7 +167,7 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../../../index.html">
-                    JetGP
+                    Module Overview
                 </a>
             </li>
         </ul>
@@ -441,7 +442,8 @@ document.write(`
 <span class="sd">        Known observation noise: standard deviations in original units, one per training</span>
 <span class="sd">        observation as y_train lists them (for each submodel its function values, then each</span>
 <span class="sd">        derivative at its derivative_locations), or a scalar for all. Each submodel adds its</span>
-<span class="sd">        block to its own covariance.</span>
+<span class="sd">        block to its own covariance. Every submodel holds the value at every training point, and</span>
+<span class="sd">        its noise must be the same in all of them (``ValueError`` otherwise).</span>
 <span class="sd">    kernel : str, default=&#39;SE&#39;</span>
 <span class="sd">        Type of kernel to use: &#39;SE&#39;, &#39;RQ&#39;, &#39;Matern&#39;, or &#39;SineExp&#39;.</span>
 <span class="sd">    kernel_type : str, default=&#39;anisotropic&#39;</span>
@@ -514,6 +516,9 @@ document.write(`
         
         <span class="c1"># Process derivative indices</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_setup_derivative_indices</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">num_submodels</span><span class="p">):</span>
+            <span class="n">utils</span><span class="o">.</span><span class="n">check_training_data</span><span class="p">(</span><span class="n">y_train</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">[</span><span class="n">k</span><span class="p">]),</span>
+                                      <span class="bp">self</span><span class="o">.</span><span class="n">num_points</span><span class="p">,</span> <span class="n">where</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;submodel </span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">: &quot;</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">submodel_type</span> <span class="o">==</span> <span class="s1">&#39;gddegp&#39;</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_order</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.full_gddegp.gddegp</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_ray_locations</span>
             <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">num_submodels</span><span class="p">):</span>
@@ -645,7 +650,28 @@ document.write(`
                 <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">noise</span><span class="o">.</span><span class="n">size</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">noise</span><span class="p">))</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">noise</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;sigma_data must be finite and non-negative&quot;</span><span class="p">)</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="p">[</span><span class="n">parts</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">parts</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_noise_by_component</span><span class="p">(</span><span class="n">noise</span><span class="p">)]</span>
+        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_submodels</span><span class="p">):</span>
+            <span class="n">differs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">0.0</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">differs</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+                <span class="n">j</span> <span class="o">=</span> <span class="n">differs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;sigma_data gives a function value one noise in submodel 0 and another in submodel </span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">, &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;first at training point </span><span class="si">{</span><span class="n">j</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="n">j</span><span class="p">]</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="n">values</span><span class="p">[</span><span class="n">k</span><span class="p">][</span><span class="n">j</span><span class="p">]</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2">. A value is one &quot;</span>
+                    <span class="sa">f</span><span class="s2">&quot;observation, so its noise must be the same in every submodel&quot;</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">noise</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_noise_by_component</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">noise</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;noise (one entry per row of y_train) as y_train is nested: for each submodel, the array</span>
+<span class="sd">        of its function values, then the array of each derivative.&quot;&quot;&quot;</span>
+        <span class="n">out</span><span class="p">,</span> <span class="n">start</span> <span class="o">=</span> <span class="p">[],</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">locs_k</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">:</span>
+            <span class="n">parts</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">size</span> <span class="ow">in</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">num_points</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">locs</span><span class="p">)</span> <span class="k">for</span> <span class="n">locs</span> <span class="ow">in</span> <span class="n">locs_k</span><span class="p">]:</span>
+                <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">noise</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">start</span> <span class="o">+</span> <span class="n">size</span><span class="p">])</span>
+                <span class="n">start</span> <span class="o">+=</span> <span class="n">size</span>
+            <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">out</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_submodel_noise_sq</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
@@ -656,12 +682,10 @@ document.write(`
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma_data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
-        <span class="n">out</span><span class="p">,</span> <span class="n">start</span> <span class="o">=</span> <span class="p">[],</span> <span class="mi">0</span>
-        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">num_submodels</span><span class="p">):</span>
-            <span class="n">locs_k</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
-            <span class="n">sizes</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">num_points</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">locs</span><span class="p">)</span> <span class="k">for</span> <span class="n">locs</span> <span class="ow">in</span> <span class="n">locs_k</span><span class="p">]</span>
-            <span class="n">noise</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma_data</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">start</span> <span class="o">+</span> <span class="nb">sum</span><span class="p">(</span><span class="n">sizes</span><span class="p">)]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-            <span class="n">start</span> <span class="o">+=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">sizes</span><span class="p">)</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">parts</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_noise_by_component</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sigma_data</span><span class="p">)):</span>
+            <span class="n">sizes</span> <span class="o">=</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">part</span><span class="p">)</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">parts</span><span class="p">]</span>
+            <span class="n">noise</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">normalize</span><span class="p">:</span>
                 <span class="n">sigma_y</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sigma_y</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
                 <span class="n">sigmas_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sigmas_x</span><span class="p">)</span>
@@ -956,12 +980,17 @@ document.write(`
 <span class="sd">        -------</span>
 <span class="sd">        full_locs : list of list of int</span>
 <span class="sd">        full_y_derivs : list of ndarray (n_obs, 1)</span>
+<span class="sd">        full_noise : list of ndarray (n_obs,)</span>
+<span class="sd">            Known noise of each derivative (empty list without sigma_data).</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">n_components</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">flattened_der_indices</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">noise</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma_data</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_noise_by_component</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sigma_data</span><span class="p">)</span>
         <span class="n">full_locs</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="n">full_y_derivs</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">full_noise</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">comp</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_components</span><span class="p">):</span>
             <span class="n">merged</span> <span class="o">=</span> <span class="p">{}</span>
+            <span class="n">merged_noise</span> <span class="o">=</span> <span class="p">{}</span>
             <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">num_submodels</span><span class="p">):</span>
                 <span class="n">locs_k</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">derivative_locations</span><span class="p">[</span><span class="n">k</span><span class="p">][</span><span class="n">comp</span><span class="p">]</span>
                 <span class="n">y_k</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">y_train_input</span><span class="p">[</span><span class="n">k</span><span class="p">][</span><span class="n">comp</span> <span class="o">+</span> <span class="mi">1</span><span class="p">])</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
@@ -973,12 +1002,16 @@ document.write(`
                             <span class="sa">f</span><span class="s2">&quot;component </span><span class="si">{</span><span class="n">comp</span><span class="si">}</span><span class="s2"> across submodels.&quot;</span>
                         <span class="p">)</span>
                     <span class="n">merged</span><span class="p">[</span><span class="n">pt</span><span class="p">]</span> <span class="o">=</span> <span class="n">val</span>
+                    <span class="k">if</span> <span class="n">noise</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="n">merged_noise</span><span class="p">[</span><span class="n">pt</span><span class="p">]</span> <span class="o">=</span> <span class="n">noise</span><span class="p">[</span><span class="n">k</span><span class="p">][</span><span class="n">comp</span> <span class="o">+</span> <span class="mi">1</span><span class="p">][</span><span class="n">local_i</span><span class="p">]</span>
             <span class="n">sorted_pts</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">merged</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
             <span class="n">full_locs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">sorted_pts</span><span class="p">)</span>
             <span class="n">full_y_derivs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
                 <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">merged</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">sorted_pts</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
             <span class="p">)</span>
-        <span class="k">return</span> <span class="n">full_locs</span><span class="p">,</span> <span class="n">full_y_derivs</span>
+            <span class="k">if</span> <span class="n">noise</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">full_noise</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">merged_noise</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">sorted_pts</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">full_locs</span><span class="p">,</span> <span class="n">full_y_derivs</span><span class="p">,</span> <span class="n">full_noise</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_build_full_predict_model</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Build a non-weighted full model over the union of submodel observations.</span>
@@ -990,9 +1023,14 @@ document.write(`
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">smoothness_param</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">kernel_factory</span><span class="p">,</span> <span class="s1">&#39;alpha&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="n">y_func_ref</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_check_full_predict_compat</span><span class="p">()</span>
+        <span class="c1"># Known noise in original units, in the full model&#39;s order: the values, then each derivative</span>
+        <span class="n">noise</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">sigma_data</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_noise_by_component</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sigma_data</span><span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">known_noise</span><span class="p">(</span><span class="n">derivatives</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">noise</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">noise</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]]</span> <span class="o">+</span> <span class="n">derivatives</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">submodel_type</span> <span class="o">==</span> <span class="s1">&#39;degp&#39;</span><span class="p">:</span>
-            <span class="n">full_locs</span><span class="p">,</span> <span class="n">full_y_derivs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_union_degp_derivs</span><span class="p">()</span>
+            <span class="n">full_locs</span><span class="p">,</span> <span class="n">full_y_derivs</span><span class="p">,</span> <span class="n">full_noise</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_union_degp_derivs</span><span class="p">()</span>
             <span class="n">y_train_full</span> <span class="o">=</span> <span class="p">[</span><span class="n">y_func_ref</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)]</span> <span class="o">+</span> <span class="n">full_y_derivs</span>
 
             <span class="kn">from</span><span class="w"> </span><span class="nn">jetgp.full_degp.degp</span><span class="w"> </span><span class="kn">import</span> <span class="n">degp</span>
@@ -1004,13 +1042,14 @@ document.write(`
                 <span class="n">der_indices</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">der_indices</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
                 <span class="n">derivative_locations</span><span class="o">=</span><span class="n">full_locs</span><span class="p">,</span>
                 <span class="n">normalize</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">normalize</span><span class="p">,</span>
+                <span class="n">sigma_data</span><span class="o">=</span><span class="n">known_noise</span><span class="p">(</span><span class="n">full_noise</span><span class="p">),</span>
                 <span class="n">kernel</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">kernel</span><span class="p">,</span>
                 <span class="n">kernel_type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">kernel_type</span><span class="p">,</span>
                 <span class="n">smoothness_parameter</span><span class="o">=</span><span class="n">smoothness_param</span><span class="p">,</span>
             <span class="p">)</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">submodel_type</span> <span class="o">==</span> <span class="s1">&#39;ddegp&#39;</span><span class="p">:</span>
-            <span class="n">full_locs</span><span class="p">,</span> <span class="n">full_y_derivs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_union_degp_derivs</span><span class="p">()</span>
+            <span class="n">full_locs</span><span class="p">,</span> <span class="n">full_y_derivs</span><span class="p">,</span> <span class="n">full_noise</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_union_degp_derivs</span><span class="p">()</span>
             <span class="n">y_train_full</span> <span class="o">=</span> <span class="p">[</span><span class="n">y_func_ref</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)]</span> <span class="o">+</span> <span class="n">full_y_derivs</span>
 
             <span class="c1"># self.rays was normalized in place during _normalize_data; recover.</span>
@@ -1028,6 +1067,7 @@ document.write(`
                 <span class="n">rays</span><span class="o">=</span><span class="n">raw_rays</span><span class="p">,</span>
                 <span class="n">derivative_locations</span><span class="o">=</span><span class="n">full_locs</span><span class="p">,</span>
                 <span class="n">normalize</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">normalize</span><span class="p">,</span>
+                <span class="n">sigma_data</span><span class="o">=</span><span class="n">known_noise</span><span class="p">(</span><span class="n">full_noise</span><span class="p">),</span>
                 <span class="n">kernel</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">kernel</span><span class="p">,</span>
                 <span class="n">kernel_type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">kernel_type</span><span class="p">,</span>
                 <span class="n">smoothness_parameter</span><span class="o">=</span><span class="n">smoothness_param</span><span class="p">,</span>
@@ -1049,6 +1089,7 @@ document.write(`
             <span class="n">full_rays_list</span> <span class="o">=</span> <span class="p">[]</span>
             <span class="n">full_locs</span> <span class="o">=</span> <span class="p">[]</span>
             <span class="n">full_y_per_dir</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="n">full_noise</span> <span class="o">=</span> <span class="p">[]</span>
             <span class="k">for</span> <span class="n">dir_idx</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_dirs_ref</span><span class="p">):</span>
                 <span class="n">rays_parts</span> <span class="o">=</span> <span class="p">[]</span>
                 <span class="n">locs_parts</span> <span class="o">=</span> <span class="p">[]</span>
@@ -1065,6 +1106,8 @@ document.write(`
                 <span class="n">full_rays_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">hstack</span><span class="p">(</span><span class="n">rays_parts</span><span class="p">))</span>
                 <span class="n">full_locs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">locs_parts</span><span class="p">)</span>
                 <span class="n">full_y_per_dir</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span><span class="n">y_parts</span><span class="p">))</span>
+                <span class="k">if</span> <span class="n">noise</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="n">full_noise</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">parts</span><span class="p">[</span><span class="n">dir_idx</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">parts</span> <span class="ow">in</span> <span class="n">noise</span><span class="p">)</span>
 
             <span class="n">y_train_full</span> <span class="o">=</span> <span class="p">[</span><span class="n">y_func_ref</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)]</span> <span class="o">+</span> <span class="n">full_y_per_dir</span>
 
@@ -1078,6 +1121,7 @@ document.write(`
                 <span class="n">derivative_locations</span><span class="o">=</span><span class="n">full_locs</span><span class="p">,</span>
                 <span class="n">n_bases</span><span class="o">=</span><span class="mi">2</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_bases</span><span class="p">,</span>
                 <span class="n">normalize</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">normalize</span><span class="p">,</span>
+                <span class="n">sigma_data</span><span class="o">=</span><span class="n">known_noise</span><span class="p">(</span><span class="n">full_noise</span><span class="p">),</span>
                 <span class="n">kernel</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">kernel</span><span class="p">,</span>
                 <span class="n">kernel_type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">kernel_type</span><span class="p">,</span>
                 <span class="n">smoothness_parameter</span><span class="o">=</span><span class="n">smoothness_param</span><span class="p">,</span>
@@ -1544,18 +1588,14 @@ document.write(`
         <span class="n">y_std</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">r</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">results</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="n">calc_cov</span> <span class="k">else</span> <span class="kc">None</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_order</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="n">calc_cov</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">y_val</span>
-            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_submodels</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">y_val</span><span class="p">,</span> <span class="n">y_std</span>
-            <span class="k">return</span> <span class="n">y_val</span><span class="p">,</span> <span class="n">y_std</span> <span class="o">**</span> <span class="mi">2</span>
+            <span class="k">return</span> <span class="p">(</span><span class="n">y_val</span><span class="p">,</span> <span class="n">y_std</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span> <span class="k">if</span> <span class="n">calc_cov</span> <span class="k">else</span> <span class="n">y_val</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">num_submodels</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
             <span class="k">return</span> <span class="p">(</span><span class="n">y_val</span><span class="p">,</span> <span class="n">y_std</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span> <span class="k">if</span> <span class="n">calc_cov</span> <span class="k">else</span> <span class="n">y_val</span>
         <span class="k">if</span> <span class="n">return_submodels</span><span class="p">:</span>
             <span class="n">submodel_vals</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">r</span><span class="p">[</span><span class="mi">2</span><span class="p">][</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">results</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
                              <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">submodels</span><span class="p">))]</span>
             <span class="k">if</span> <span class="n">calc_cov</span><span class="p">:</span>
-                <span class="n">submodel_cov</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">r</span><span class="p">[</span><span class="mi">3</span><span class="p">][</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">results</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+                <span class="n">submodel_cov</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">r</span><span class="p">[</span><span class="mi">3</span><span class="p">][</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">results</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
                                 <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">submodels</span><span class="p">))]</span>
                 <span class="k">return</span> <span class="p">(</span><span class="n">y_val</span><span class="p">,</span> <span class="n">y_std</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="n">submodel_vals</span><span class="p">,</span> <span class="n">submodel_cov</span><span class="p">)</span>
             <span class="k">return</span> <span class="p">(</span><span class="n">y_val</span><span class="p">,</span> <span class="n">submodel_vals</span><span class="p">)</span>

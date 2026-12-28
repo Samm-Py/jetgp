@@ -54,8 +54,8 @@
             </div>
         </aside>
         <h2>
-            <span class="text">524 statements &nbsp;</span>
-            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">388<span class="text"> run</span></button>
+            <span class="text">522 statements &nbsp;</span>
+            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">386<span class="text"> run</span></button>
             <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">136<span class="text"> missing</span></button>
             <button type="button" class="exc show_exc button_toggle_exc" value="exc" data-shortcut="x" title="Toggle lines excluded">0<span class="text"> excluded</span></button>
         </h2>
@@ -65,7 +65,7 @@
             <a id="nextFileLink" class="nav" href="z_05c70f7e74646622_structured_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.10.7">coverage.py v7.10.7</a>,
-            created at 2026-12-21 18:18 -0600
+            created at 2026-12-28 11:35 -0600
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -88,7 +88,7 @@
     <p class="run"><span class="n"><a id="t6" href="#t6">6</a></span><span class="t"><span class="key">from</span> <span class="nam">jetgp</span><span class="op">.</span><span class="nam">full_degp</span> <span class="key">import</span> <span class="nam">degp_utils</span> <span class="key">as</span> <span class="nam">utils</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t7" href="#t7">7</a></span><span class="t"><span class="key">from</span> <span class="nam">line_profiler</span> <span class="key">import</span> <span class="nam">profile</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t8" href="#t8">8</a></span><span class="t"><span class="key">import</span> <span class="nam">jetgp</span><span class="op">.</span><span class="nam">utils</span> <span class="key">as</span> <span class="nam">gen_utils</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t9" href="#t9">9</a></span><span class="t"><span class="key">from</span> <span class="nam">jetgp</span><span class="op">.</span><span class="nam">hyperparameter_optimizers</span> <span class="key">import</span> <span class="nam">START_NOISE</span><span class="op">,</span> <span class="nam">get_optimizer</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t9" href="#t9">9</a></span><span class="t"><span class="key">from</span> <span class="nam">jetgp</span><span class="op">.</span><span class="nam">hyperparameter_optimizers</span> <span class="key">import</span> <span class="nam">get_optimizer</span><span class="op">,</span> <span class="nam">model_options</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t10" href="#t10">10</a></span><span class="t"><span class="key">from</span> <span class="nam">jetgp</span><span class="op">.</span><span class="nam">utils</span> <span class="key">import</span> <span class="nam">matern_kernel_grad_builder</span><span class="op">,</span> <span class="nam">matern_from_sqdist</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t11" href="#t11">11</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t12" href="#t12">12</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
@@ -843,26 +843,26 @@
     <p class="pln"><span class="n"><a id="t761" href="#t761">761</a></span><span class="t"><span class="str">        **kwargs : dict</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t762" href="#t762">762</a></span><span class="t"><span class="str">            Options of the chosen optimizer. The default, multistart L-BFGS-B, runs one descent from</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t763" href="#t763">763</a></span><span class="t"><span class="str">            each of ``n_restart_optimizer=10`` starting points; every generated starting point has its</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t764" href="#t764">764</a></span><span class="t"><span class="str">            noise at ``START_NOISE`` unless ``start_noise`` says otherwise (None: as drawn). All its</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t765" href="#t765">765</a></span><span class="t"><span class="str">            options are listed in :func:`jetgp.hyperparameter_optimizers.lbfgs`.</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t766" href="#t766">766</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t767" href="#t767">767</a></span><span class="t"><span class="str">        Returns</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t768" href="#t768">768</a></span><span class="t"><span class="str">        -------</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t769" href="#t769">769</a></span><span class="t"><span class="str">        best_x : ndarray</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t770" href="#t770">770</a></span><span class="t"><span class="str">            The best hyperparameters found, with log10 of the noise standard deviation last.</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t771" href="#t771">771</a></span><span class="t"><span class="str">        """</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t772" href="#t772">772</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t773" href="#t773">773</a></span><span class="t">        <span class="nam">optimizer_fn</span> <span class="op">=</span> <span class="nam">get_optimizer</span><span class="op">(</span><span class="nam">optimizer</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t774" href="#t774">774</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t775" href="#t775">775</a></span><span class="t">        <span class="nam">bounds</span> <span class="op">=</span> <span class="nam">self</span><span class="op">.</span><span class="nam">model</span><span class="op">.</span><span class="nam">bounds</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t776" href="#t776">776</a></span><span class="t">        <span class="nam">lb</span> <span class="op">=</span> <span class="op">[</span><span class="nam">b</span><span class="op">[</span><span class="num">0</span><span class="op">]</span> <span class="key">for</span> <span class="nam">b</span> <span class="key">in</span> <span class="nam">bounds</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t777" href="#t777">777</a></span><span class="t">        <span class="nam">ub</span> <span class="op">=</span> <span class="op">[</span><span class="nam">b</span><span class="op">[</span><span class="num">1</span><span class="op">]</span> <span class="key">for</span> <span class="nam">b</span> <span class="key">in</span> <span class="nam">bounds</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t778" href="#t778">778</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t779" href="#t779">779</a></span><span class="t">        <span class="com"># Value and gradient from one Cholesky per step.</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t780" href="#t780">780</a></span><span class="t">        <span class="key">if</span> <span class="nam">optimizer</span> <span class="op">==</span> <span class="str">'lbfgs'</span> <span class="key">and</span> <span class="str">'func_and_grad'</span> <span class="key">not</span> <span class="key">in</span> <span class="nam">kwargs</span> <span class="key">and</span> <span class="str">'grad_func'</span> <span class="key">not</span> <span class="key">in</span> <span class="nam">kwargs</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t781" href="#t781">781</a></span><span class="t">            <span class="nam">kwargs</span><span class="op">[</span><span class="str">'func_and_grad'</span><span class="op">]</span> <span class="op">=</span> <span class="nam">self</span><span class="op">.</span><span class="nam">nll_and_grad</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t764" href="#t764">764</a></span><span class="t"><span class="str">            noise at ``START_NOISE`` unless ``start_noise`` says otherwise (None: as drawn).</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t765" href="#t765">765</a></span><span class="t"><span class="str">            On large training sets, ``rough_iterations=20`` trains faster and slightly less exactly: short, rough</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t766" href="#t766">766</a></span><span class="t"><span class="str">            descents on a sparse version of the model first show which optimum each start leads to, and one full</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t767" href="#t767">767</a></span><span class="t"><span class="str">            descent for each optimum follows. All its</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t768" href="#t768">768</a></span><span class="t"><span class="str">            options are listed in :func:`jetgp.hyperparameter_optimizers.lbfgs`.</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t769" href="#t769">769</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t770" href="#t770">770</a></span><span class="t"><span class="str">        Returns</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t771" href="#t771">771</a></span><span class="t"><span class="str">        -------</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t772" href="#t772">772</a></span><span class="t"><span class="str">        best_x : ndarray</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t773" href="#t773">773</a></span><span class="t"><span class="str">            The best hyperparameters found, with log10 of the noise standard deviation last.</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t774" href="#t774">774</a></span><span class="t"><span class="str">        """</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t775" href="#t775">775</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t776" href="#t776">776</a></span><span class="t">        <span class="nam">optimizer_fn</span> <span class="op">=</span> <span class="nam">get_optimizer</span><span class="op">(</span><span class="nam">optimizer</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t777" href="#t777">777</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t778" href="#t778">778</a></span><span class="t">        <span class="nam">bounds</span> <span class="op">=</span> <span class="nam">self</span><span class="op">.</span><span class="nam">model</span><span class="op">.</span><span class="nam">bounds</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t779" href="#t779">779</a></span><span class="t">        <span class="nam">lb</span> <span class="op">=</span> <span class="op">[</span><span class="nam">b</span><span class="op">[</span><span class="num">0</span><span class="op">]</span> <span class="key">for</span> <span class="nam">b</span> <span class="key">in</span> <span class="nam">bounds</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t780" href="#t780">780</a></span><span class="t">        <span class="nam">ub</span> <span class="op">=</span> <span class="op">[</span><span class="nam">b</span><span class="op">[</span><span class="num">1</span><span class="op">]</span> <span class="key">for</span> <span class="nam">b</span> <span class="key">in</span> <span class="nam">bounds</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t781" href="#t781">781</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t782" href="#t782">782</a></span><span class="t">        <span class="key">if</span> <span class="nam">optimizer</span> <span class="op">==</span> <span class="str">'lbfgs'</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t783" href="#t783">783</a></span><span class="t">            <span class="nam">kwargs</span><span class="op">.</span><span class="nam">setdefault</span><span class="op">(</span><span class="str">'start_noise'</span><span class="op">,</span> <span class="nam">START_NOISE</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t783" href="#t783">783</a></span><span class="t">            <span class="nam">kwargs</span> <span class="op">=</span> <span class="nam">model_options</span><span class="op">(</span><span class="nam">self</span><span class="op">.</span><span class="nam">model</span><span class="op">,</span> <span class="nam">self</span><span class="op">.</span><span class="nam">nll_and_grad</span><span class="op">,</span> <span class="nam">kwargs</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t784" href="#t784">784</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t785" href="#t785">785</a></span><span class="t">        <span class="nam">best_x</span><span class="op">,</span> <span class="nam">best_val</span> <span class="op">=</span> <span class="nam">optimizer_fn</span><span class="op">(</span><span class="nam">self</span><span class="op">.</span><span class="nam">nll_wrapper</span><span class="op">,</span> <span class="nam">lb</span><span class="op">,</span> <span class="nam">ub</span><span class="op">,</span> <span class="op">**</span><span class="nam">kwargs</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t786" href="#t786">786</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
@@ -880,7 +880,7 @@
             <a class="nav" href="z_05c70f7e74646622_structured_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.10.7">coverage.py v7.10.7</a>,
-            created at 2026-12-21 18:18 -0600
+            created at 2026-12-28 11:35 -0600
         </p>
     </div>
 </footer>

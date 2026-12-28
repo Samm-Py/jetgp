@@ -48,6 +48,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@^1.0.1/dist/embed-amd.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/hyperparameter_optimizers';</script>
+    <link rel="icon" href="../_static/JetGP_icon.png"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Utilities and Helpers" href="utilities_and_helpers.html" />
@@ -143,8 +144,8 @@
       
     
     
-    <img src="../_static/JetGP_logo.png" class="logo__image only-light" alt=""/>
-    <script>document.write(`<img src="../_static/JetGP_logo.png" class="logo__image only-dark" alt=""/>`);</script>
+    <img src="../_static/JetGP_logo_small.svg" class="logo__image only-light" alt="JetGP"/>
+    <script>document.write(`<img src="../_static/JetGP_logo_small_dark.svg" class="logo__image only-dark" alt="JetGP"/>`);</script>
   
   
     <p class="title logo__title">0.0.1</p>
@@ -167,7 +168,7 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../index.html">
-                    JetGP
+                    Module Overview
                 </a>
             </li>
         </ul>
@@ -482,8 +483,11 @@ document.write(`
 <dl class="py function" id="module-jetgp.hyperparameter_optimizers.lbfgs">
 <dt class="sig sig-object py" id="jetgp.hyperparameter_optimizers.lbfgs.lbfgs">
 <span class="sig-prename descclassname"><span class="pre">jetgp.hyperparameter_optimizers.lbfgs.</span></span><span class="sig-name descname"><span class="pre">lbfgs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">func</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ub</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/hyperparameter_optimizers/lbfgs.html#lbfgs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.hyperparameter_optimizers.lbfgs.lbfgs" title="Link to this definition">#</a></dt>
-<dd><p>Multistart L-BFGS-B: one bounded descent from each starting point, the lowest end returned, with the
+<dd><p>Multistart L-BFGS-B: bounded descents from several starting points, the lowest end returned, with the
 value of <code class="docutils literal notranslate"><span class="pre">func</span></code> computed there.</p>
+<p>By default every start is descended to its end. With <code class="docutils literal notranslate"><span class="pre">rough_iterations</span></code>, the search has two stages: every start gets a short, rough descent, which shows the valley it leads to, and one full descent
+follows from the lowest rough end of every valley found. No more starts are launched once <code class="docutils literal notranslate"><span class="pre">agree</span></code> rough
+descents share the lowest one’s valley. The rough descents can use a cheaper function (<code class="docutils literal notranslate"><span class="pre">rough_func_and_grad</span></code>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -496,12 +500,19 @@ value of <code class="docutils literal notranslate"><span class="pre">func</span
 <li><p>strategy : how the starting points are drawn, ‘lhs’ (Latin hypercube, the default) or ‘sobol’
 (Sobol sequence); any other name draws them uniformly from numpy’s global random state</p></li>
 <li><p>seed : seed of the ‘lhs’ and ‘sobol’ points (default=42); None draws new points at every call</p></li>
-<li><p>start_noise : value given to the last coordinate of every generated starting point, moved to
-the nearest bound if it lies outside them (default=None: the points as drawn). In JetGP’s
+<li><p>start_noise : value given to the last coordinate of every generated starting point, and of the starts of
+the full descents that follow rough ones on <code class="docutils literal notranslate"><span class="pre">rough_func_and_grad</span></code>, moved to the nearest bound if it lies outside them (default=None: the points as drawn). In JetGP’s
 models the last hyperparameter is log10 of the noise standard deviation.</p></li>
 <li><p>func_and_grad : callable returning (value, gradient) in one call; the models pass their own</p></li>
 <li><p>grad_func : callable returning the gradient, if func_and_grad is not given</p></li>
-<li><p>maxiter (200), ftol (1e-8), gtol (1e-8), disp : L-BFGS-B options</p></li>
+<li><p>rough_iterations : iterations of a rough descent (default=None: one stage, every start descended to its
+end). A single starting point is always descended to its end.</p></li>
+<li><p>rough_func_and_grad : callable returning (value, gradient) of a cheaper function with its valleys in about
+the same places, for the rough descents (default=None: the function itself)</p></li>
+<li><p>agree : rough descents that must share the lowest one’s valley to stop launching starts (default=6)</p></li>
+<li><p>valley_radius : two ends share a valley when every coordinate differs by at most this much (default=0.3);
+the last coordinate is left out if <code class="docutils literal notranslate"><span class="pre">start_noise</span></code> is given</p></li>
+<li><p>maxiter (200), ftol (1e-8), gtol (1e-8), disp : L-BFGS-B options (maxiter: of a full descent)</p></li>
 <li><p>debug : print the result of every descent (default=False)</p></li>
 </ul>
 </p></li>
@@ -514,7 +525,7 @@ models the last hyperparameter is log10 of the noise standard deviation.</p></li
 <dl class="py function">
 <dt class="sig sig-object py" id="jetgp.hyperparameter_optimizers.lbfgs.lbfgs_smart">
 <span class="sig-prename descclassname"><span class="pre">jetgp.hyperparameter_optimizers.lbfgs.</span></span><span class="sig-name descname"><span class="pre">lbfgs_smart</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">func</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ub</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/hyperparameter_optimizers/lbfgs.html#lbfgs_smart"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.hyperparameter_optimizers.lbfgs.lbfgs_smart" title="Link to this definition">#</a></dt>
-<dd><p>Multistart L-BFGS-B: one bounded descent from each starting point, the lowest end returned.
+<dd><p>Multistart L-BFGS-B: bounded descents from several starting points, the lowest end returned.
 See <a class="reference internal" href="#jetgp.hyperparameter_optimizers.lbfgs.lbfgs" title="jetgp.hyperparameter_optimizers.lbfgs.lbfgs"><code class="xref py py-func docutils literal notranslate"><span class="pre">lbfgs()</span></code></a> for the options.</p>
 </dd></dl>
 

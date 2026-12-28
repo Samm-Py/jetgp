@@ -30,7 +30,7 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
-    <link rel="stylesheet" type="text/css" href="../_static/jupyter-sphinx.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/jupyter-sphinx.css?v=572af1d6" />
     <link rel="stylesheet" type="text/css" href="../_static/thebelab.css" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
   
@@ -48,6 +48,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@^1.0.1/dist/embed-amd.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/utilities_and_helpers';</script>
+    <link rel="icon" href="../_static/JetGP_icon.png"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Getting Started with JetGP" href="../getting_started/index.html" />
@@ -143,8 +144,8 @@
       
     
     
-    <img src="../_static/JetGP_logo.png" class="logo__image only-light" alt=""/>
-    <script>document.write(`<img src="../_static/JetGP_logo.png" class="logo__image only-dark" alt=""/>`);</script>
+    <img src="../_static/JetGP_logo_small.svg" class="logo__image only-light" alt="JetGP"/>
+    <script>document.write(`<img src="../_static/JetGP_logo_small_dark.svg" class="logo__image only-dark" alt="JetGP"/>`);</script>
   
   
     <p class="title logo__title">0.0.1</p>
@@ -459,6 +460,7 @@ document.write(`
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.build_companion_array"><code class="docutils literal notranslate"><span class="pre">build_companion_array()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.build_companion_array_predict"><code class="docutils literal notranslate"><span class="pre">build_companion_array_predict()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.check_gp_gradient"><code class="docutils literal notranslate"><span class="pre">check_gp_gradient()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.check_training_data"><code class="docutils literal notranslate"><span class="pre">check_training_data()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.compare_OTI_indices"><code class="docutils literal notranslate"><span class="pre">compare_OTI_indices()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.convert_index_to_exponent_form"><code class="docutils literal notranslate"><span class="pre">convert_index_to_exponent_form()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.diag_block_size"><code class="docutils literal notranslate"><span class="pre">diag_block_size()</span></code></a></li>
@@ -630,13 +632,36 @@ Prints and returns both.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="jetgp.utils.check_training_data">
+<span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">check_training_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">y_train</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">derivative_locations</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_derivatives</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_points</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">where</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#check_training_data"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.check_training_data" title="Link to this definition">#</a></dt>
+<dd><p>Raise a ValueError unless y_train holds one value per training point, then one array per derivative with one
+value for each point in its derivative_locations. Mismatched lengths with the right total would otherwise put
+values at the wrong points.</p>
+<section id="id4">
+<h2>Parameters:<a class="headerlink" href="#id4" title="Link to this heading">#</a></h2>
+<dl class="simple">
+<dt>y_train<span class="classifier">list of arrays</span></dt><dd><p>The function values, then one array per derivative.</p>
+</dd>
+<dt>derivative_locations<span class="classifier">list of lists or None</span></dt><dd><p>For each derivative, the indices of the training points where it is observed.</p>
+</dd>
+<dt>n_derivatives<span class="classifier">int</span></dt><dd><p>Number of derivatives in der_indices (flattened).</p>
+</dd>
+<dt>n_points<span class="classifier">int</span></dt><dd><p>Number of training points.</p>
+</dd>
+<dt>where<span class="classifier">str, default=””</span></dt><dd><p>Start of the messages, such as “submodel 1: “.</p>
+</dd>
+</dl>
+</section>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="jetgp.utils.compare_OTI_indices">
 <span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">compare_OTI_indices</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">nvars</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">term_check</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#compare_OTI_indices"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.compare_OTI_indices" title="Link to this definition">#</a></dt>
 <dd><p>Compare a given multi-index term against all basis terms in the OTI number system.</p>
 <p>This function searches through all OTI basis terms (multi-indices) up to the specified order
 and identifies the <strong>order</strong> of the matching term.</p>
-<section id="id4">
-<h2>Parameters:<a class="headerlink" href="#id4" title="Link to this heading">#</a></h2>
+<section id="id5">
+<h2>Parameters:<a class="headerlink" href="#id5" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>nvars<span class="classifier">int</span></dt><dd><p>Number of variables (input dimensions).</p>
 </dd>
@@ -646,16 +671,16 @@ and identifies the <strong>order</strong> of the matching term.</p>
 </dd>
 </dl>
 </section>
-<section id="id5">
-<h2>Returns:<a class="headerlink" href="#id5" title="Link to this heading">#</a></h2>
+<section id="id6">
+<h2>Returns:<a class="headerlink" href="#id6" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>int</dt><dd><p>The order of the term in the OTI basis (1, 2, …, order).
 Returns -1 if no matching term is found.</p>
 </dd>
 </dl>
 </section>
-<section id="id6">
-<h2>Example:<a class="headerlink" href="#id6" title="Link to this heading">#</a></h2>
+<section id="id7">
+<h2>Example:<a class="headerlink" href="#id7" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">nvars</span> <span class="o">=</span> <span class="mi">2</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">order</span> <span class="o">=</span> <span class="mi">2</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">term_check</span> <span class="o">=</span> <span class="p">[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">]]</span>  <span class="c1"># Represents ∂²/∂x₁²</span>
@@ -672,23 +697,23 @@ Returns -1 if no matching term is found.</p>
 <dd><p>Convert a list of indices into exponent form.</p>
 <p>For a given list of integers, the function compresses consecutive identical elements
 into pairs [value, count], where ‘value’ is the element and ‘count’ is its occurrence.</p>
-<section id="id7">
-<h2>Parameters:<a class="headerlink" href="#id7" title="Link to this heading">#</a></h2>
+<section id="id8">
+<h2>Parameters:<a class="headerlink" href="#id8" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>lst<span class="classifier">list of int</span></dt><dd><p>A list of integers representing variable indices.</p>
 </dd>
 </dl>
 </section>
-<section id="id8">
-<h2>Returns:<a class="headerlink" href="#id8" title="Link to this heading">#</a></h2>
+<section id="id9">
+<h2>Returns:<a class="headerlink" href="#id9" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>list of [int, int]</dt><dd><p>A compressed list where each entry is [value, count], representing the multiplicity
 of each unique value in the original list.</p>
 </dd>
 </dl>
 </section>
-<section id="id9">
-<h2>Example:<a class="headerlink" href="#id9" title="Link to this heading">#</a></h2>
+<section id="id10">
+<h2>Example:<a class="headerlink" href="#id10" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">lst</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">convert_index_to_exponent_form</span><span class="p">(</span><span class="n">lst</span><span class="p">)</span>
 <span class="go">[[1, 2], [2, 3], [3, 1]]</span>
@@ -713,8 +738,8 @@ real (n_outputs t) x (n_outputs t) covariance.</p>
 ECL(x | S_N, g) = -P(g(Y(x)) &gt; 0) log P(g(Y(x)) &gt; 0) - P(g(Y(x)) ≤ 0) log P(g(Y(x)) ≤ 0)</p>
 <p>Where g is the affine limit state function g(Y(x)) = Y(x) - T and the failure
 region G is defined by g(Y(x)) ≤ 0.</p>
-<section id="id10">
-<h2>Parameters:<a class="headerlink" href="#id10" title="Link to this heading">#</a></h2>
+<section id="id11">
+<h2>Parameters:<a class="headerlink" href="#id11" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>gp_model<span class="classifier">gddegp</span></dt><dd><p>Trained gp model instance</p>
 </dd>
@@ -729,8 +754,8 @@ Default is 0.0, meaning failure region is defined by Y(x) ≤ 0</p>
 </dd>
 </dl>
 </section>
-<section id="id11">
-<h2>Returns:<a class="headerlink" href="#id11" title="Link to this heading">#</a></h2>
+<section id="id12">
+<h2>Returns:<a class="headerlink" href="#id12" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>ecl_values<span class="classifier">array-like, shape (n_points,) or float</span></dt><dd><p>ECL acquisition function values (higher values indicate more informative points)</p>
 </dd>
@@ -753,8 +778,8 @@ Default is 0.0, meaning failure region is defined by Y(x) ≤ 0</p>
 <dd><p>Batch ECL acquisition function that selects multiple points simultaneously.</p>
 <p>Uses a greedy approach to select the next batch_size points that maximize
 the ECL criterion while maintaining diversity.</p>
-<section id="id12">
-<h2>Parameters:<a class="headerlink" href="#id12" title="Link to this heading">#</a></h2>
+<section id="id13">
+<h2>Parameters:<a class="headerlink" href="#id13" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>gp_model<span class="classifier">gddegp</span></dt><dd><p>Trained gddegp model instance</p>
 </dd>
@@ -770,8 +795,8 @@ the ECL criterion while maintaining diversity.</p>
 </dd>
 </dl>
 </section>
-<section id="id13">
-<h2>Returns:<a class="headerlink" href="#id13" title="Link to this heading">#</a></h2>
+<section id="id14">
+<h2>Returns:<a class="headerlink" href="#id14" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>selected_indices<span class="classifier">array-like, shape (batch_size,)</span></dt><dd><p>Indices of selected points from X</p>
 </dd>
@@ -779,8 +804,8 @@ the ECL criterion while maintaining diversity.</p>
 </dd>
 </dl>
 </section>
-<section id="id14">
-<h2>Examples:<a class="headerlink" href="#id14" title="Link to this heading">#</a></h2>
+<section id="id15">
+<h2>Examples:<a class="headerlink" href="#id15" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">indices</span><span class="p">,</span> <span class="n">points</span> <span class="o">=</span> <span class="n">ecl_batch_acquisition</span><span class="p">(</span><span class="n">gp_model</span><span class="p">,</span> <span class="n">candidates</span><span class="p">,</span> <span class="n">rays</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">next_experiments</span> <span class="o">=</span> <span class="n">points</span>
 </pre></div>
@@ -824,22 +849,22 @@ when K is nearly singular.</p>
 <dt class="sig sig-object py" id="jetgp.utils.flatten_der_indices">
 <span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">flatten_der_indices</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">indices</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#flatten_der_indices"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.flatten_der_indices" title="Link to this definition">#</a></dt>
 <dd><p>Flatten a nested list of derivative indices.</p>
-<section id="id15">
-<h2>Parameters:<a class="headerlink" href="#id15" title="Link to this heading">#</a></h2>
+<section id="id16">
+<h2>Parameters:<a class="headerlink" href="#id16" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>indices<span class="classifier">list of lists</span></dt><dd><p>A nested list where each sublist contains derivative index specifications.</p>
 </dd>
 </dl>
 </section>
-<section id="id16">
-<h2>Returns:<a class="headerlink" href="#id16" title="Link to this heading">#</a></h2>
+<section id="id17">
+<h2>Returns:<a class="headerlink" href="#id17" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>list</dt><dd><p>A single flattened list containing all derivative index entries.</p>
 </dd>
 </dl>
 </section>
-<section id="id17">
-<h2>Example:<a class="headerlink" href="#id17" title="Link to this heading">#</a></h2>
+<section id="id18">
+<h2>Example:<a class="headerlink" href="#id18" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">indices</span> <span class="o">=</span> <span class="p">[[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]],</span> <span class="p">[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">]]]</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">flatten_der_indices</span><span class="p">(</span><span class="n">indices</span><span class="p">)</span>
 <span class="go">[[1, 1], [1, 2], [2, 1]]</span>
@@ -854,8 +879,8 @@ when K is nearly singular.</p>
 <dd><p>Generate the list of OTI (Order-Truncated Imaginary) basis indices in exponent form.</p>
 <p>For a given number of variables and maximum derivative order, this function produces the
 multi-index representations for all basis terms in the OTI number system.</p>
-<section id="id18">
-<h2>Parameters:<a class="headerlink" href="#id18" title="Link to this heading">#</a></h2>
+<section id="id19">
+<h2>Parameters:<a class="headerlink" href="#id19" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>nvars<span class="classifier">int</span></dt><dd><p>Number of variables (input dimensions).</p>
 </dd>
@@ -863,8 +888,8 @@ multi-index representations for all basis terms in the OTI number system.</p>
 </dd>
 </dl>
 </section>
-<section id="id19">
-<h2>Returns:<a class="headerlink" href="#id19" title="Link to this heading">#</a></h2>
+<section id="id20">
+<h2>Returns:<a class="headerlink" href="#id20" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>list of lists</dt><dd><p>A nested list where:
 - The outer list has length <cite>order</cite> (one entry per derivative order).
@@ -872,8 +897,8 @@ multi-index representations for all basis terms in the OTI number system.</p>
 </dd>
 </dl>
 </section>
-<section id="id20">
-<h2>Example:<a class="headerlink" href="#id20" title="Link to this heading">#</a></h2>
+<section id="id21">
+<h2>Example:<a class="headerlink" href="#id21" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">nvars</span> <span class="o">=</span> <span class="mi">2</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">order</span> <span class="o">=</span> <span class="mi">2</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">gen_OTI_indices</span><span class="p">(</span><span class="n">nvars</span><span class="p">,</span> <span class="n">order</span><span class="p">)</span>
@@ -1236,8 +1261,8 @@ standard deviations, output mean and standard deviation (a model’s
 <dd><p>Normalize direction vectors (rays) based on input scaling.</p>
 <p>This function rescales direction vectors used for <strong>directional derivatives</strong> so that
 they are consistent with normalized input space.</p>
-<section id="id21">
-<h2>Parameters:<a class="headerlink" href="#id21" title="Link to this heading">#</a></h2>
+<section id="id22">
+<h2>Parameters:<a class="headerlink" href="#id22" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>sigmas_x<span class="classifier">ndarray of shape (1, nvars)</span></dt><dd><p>Standard deviations of the input variables (used for scaling each direction).</p>
 </dd>
@@ -1245,15 +1270,15 @@ they are consistent with normalized input space.</p>
 </dd>
 </dl>
 </section>
-<section id="id22">
-<h2>Returns:<a class="headerlink" href="#id22" title="Link to this heading">#</a></h2>
+<section id="id23">
+<h2>Returns:<a class="headerlink" href="#id23" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>transformed_rays<span class="classifier">ndarray of shape (nvars, n_directions)</span></dt><dd><p>Normalized direction vectors.</p>
 </dd>
 </dl>
 </section>
-<section id="id23">
-<h2>Example:<a class="headerlink" href="#id23" title="Link to this heading">#</a></h2>
+<section id="id24">
+<h2>Example:<a class="headerlink" href="#id24" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">sigmas_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">rays</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">normalize_directions</span><span class="p">(</span><span class="n">sigmas_x</span><span class="p">,</span> <span class="n">rays</span><span class="p">)</span>
@@ -1270,8 +1295,8 @@ they are consistent with normalized input space.</p>
 <dd><p>Normalize direction vectors (rays) based on input scaling.</p>
 <p>This function rescales direction vectors used for <strong>directional derivatives</strong> so that
 they are consistent with normalized input space.</p>
-<section id="id24">
-<h2>Parameters:<a class="headerlink" href="#id24" title="Link to this heading">#</a></h2>
+<section id="id25">
+<h2>Parameters:<a class="headerlink" href="#id25" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>sigmas_x<span class="classifier">ndarray of shape (1, nvars)</span></dt><dd><p>Standard deviations of the input variables (used for scaling each direction).</p>
 </dd>
@@ -1279,15 +1304,15 @@ they are consistent with normalized input space.</p>
 </dd>
 </dl>
 </section>
-<section id="id25">
-<h2>Returns:<a class="headerlink" href="#id25" title="Link to this heading">#</a></h2>
+<section id="id26">
+<h2>Returns:<a class="headerlink" href="#id26" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>transformed_rays<span class="classifier">ndarray of shape (nvars, n_directions)</span></dt><dd><p>Normalized direction vectors.</p>
 </dd>
 </dl>
 </section>
-<section id="id26">
-<h2>Example:<a class="headerlink" href="#id26" title="Link to this heading">#</a></h2>
+<section id="id27">
+<h2>Example:<a class="headerlink" href="#id27" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">sigmas_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">rays</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">normalize_directions</span><span class="p">(</span><span class="n">sigmas_x</span><span class="p">,</span> <span class="n">rays</span><span class="p">)</span>
@@ -1302,8 +1327,8 @@ they are consistent with normalized input space.</p>
 <dt class="sig sig-object py" id="jetgp.utils.normalize_x_data_test">
 <span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">normalize_x_data_test</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X_test</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sigmas_x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mus_x</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#normalize_x_data_test"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.normalize_x_data_test" title="Link to this definition">#</a></dt>
 <dd><p>Normalize test input data using the mean and standard deviation from the training inputs.</p>
-<section id="id27">
-<h2>Parameters:<a class="headerlink" href="#id27" title="Link to this heading">#</a></h2>
+<section id="id28">
+<h2>Parameters:<a class="headerlink" href="#id28" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>X_test<span class="classifier">ndarray of shape (n_samples, nvars)</span></dt><dd><p>Test input points to be normalized.</p>
 </dd>
@@ -1313,15 +1338,15 @@ they are consistent with normalized input space.</p>
 </dd>
 </dl>
 </section>
-<section id="id28">
-<h2>Returns:<a class="headerlink" href="#id28" title="Link to this heading">#</a></h2>
+<section id="id29">
+<h2>Returns:<a class="headerlink" href="#id29" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>X_train_normalized<span class="classifier">ndarray of shape (n_samples, nvars)</span></dt><dd><p>Normalized test inputs.</p>
 </dd>
 </dl>
 </section>
-<section id="id29">
-<h2>Example:<a class="headerlink" href="#id29" title="Link to this heading">#</a></h2>
+<section id="id30">
+<h2>Example:<a class="headerlink" href="#id30" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">X_test</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">]])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">sigmas_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">]])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">mus_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]])</span>
@@ -1336,15 +1361,15 @@ they are consistent with normalized input space.</p>
 <dt class="sig sig-object py" id="jetgp.utils.normalize_x_data_train">
 <span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">normalize_x_data_train</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X_train</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#normalize_x_data_train"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.normalize_x_data_train" title="Link to this definition">#</a></dt>
 <dd><p>Normalize training input data by centering and scaling each variable.</p>
-<section id="id30">
-<h2>Parameters:<a class="headerlink" href="#id30" title="Link to this heading">#</a></h2>
+<section id="id31">
+<h2>Parameters:<a class="headerlink" href="#id31" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>X_train<span class="classifier">ndarray of shape (n_samples, nvars)</span></dt><dd><p>Training input points.</p>
 </dd>
 </dl>
 </section>
-<section id="id31">
-<h2>Returns:<a class="headerlink" href="#id31" title="Link to this heading">#</a></h2>
+<section id="id32">
+<h2>Returns:<a class="headerlink" href="#id32" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>X_train_normalized<span class="classifier">ndarray of shape (n_samples, nvars)</span></dt><dd><p>Normalized training inputs.</p>
 </dd>
@@ -1354,8 +1379,8 @@ they are consistent with normalized input space.</p>
 </dd>
 </dl>
 </section>
-<section id="id32">
-<h2>Example:<a class="headerlink" href="#id32" title="Link to this heading">#</a></h2>
+<section id="id33">
+<h2>Example:<a class="headerlink" href="#id33" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">X_train</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">3.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">]])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">normalize_x_data_train</span><span class="p">(</span><span class="n">X_train</span><span class="p">)</span>
 <span class="go">(array([[-1., -1.], [ 1.,  1.]]), array([[2., 3.]]), array([[1., 1.]]))</span>
@@ -1372,8 +1397,8 @@ they are consistent with normalized input space.</p>
 - Normalizes function values (<cite>y_train[0]</cite>) to have zero mean and unit variance.
 - Scales <strong>derivatives</strong> using the chain rule, considering input normalization.
 - Scales <strong>observational noise</strong> (<cite>sigma_data</cite>) accordingly.</p>
-<section id="id33">
-<h2>Parameters:<a class="headerlink" href="#id33" title="Link to this heading">#</a></h2>
+<section id="id34">
+<h2>Parameters:<a class="headerlink" href="#id34" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>X_train<span class="classifier">ndarray of shape (n_samples, nvars)</span></dt><dd><p>Training input points (used to compute input normalization statistics).</p>
 </dd>
@@ -1394,8 +1419,8 @@ with more data in the same units.</p>
 </dd>
 </dl>
 </section>
-<section id="id34">
-<h2>Returns:<a class="headerlink" href="#id34" title="Link to this heading">#</a></h2>
+<section id="id35">
+<h2>Returns:<a class="headerlink" href="#id35" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>y_train_normalized<span class="classifier">ndarray of shape (n_total,)</span></dt><dd><p>Normalized function values and derivatives (flattened).</p>
 </dd>
@@ -1411,8 +1436,8 @@ with more data in the same units.</p>
 </dd>
 </dl>
 </section>
-<section id="id35">
-<h2>Example:<a class="headerlink" href="#id35" title="Link to this heading">#</a></h2>
+<section id="id36">
+<h2>Example:<a class="headerlink" href="#id36" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">normalize_y_data</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">sigma_data</span><span class="o">=</span><span class="mf">0.75</span><span class="p">,</span> <span class="n">der_indices</span><span class="o">=</span><span class="p">[[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]]])</span>
 <span class="go">(y_train_normalized, mean_vec_y, std_vec_y,</span>
 <span class="go"> std_vec_x, mean_vec_x, noise_std_normalized)</span>
@@ -1428,8 +1453,8 @@ with more data in the same units.</p>
 <p>This function:
 - Normalizes <strong>function values (`y_train[0]`)</strong> to have zero mean and unit variance.
 - Scales <strong>directional derivatives</strong> (<cite>y_train[1:]</cite>) by the <strong>function value standard deviation (`std_vec_y`)</strong>.</p>
-<section id="id36">
-<h2>Parameters:<a class="headerlink" href="#id36" title="Link to this heading">#</a></h2>
+<section id="id37">
+<h2>Parameters:<a class="headerlink" href="#id37" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>X_train<span class="classifier">ndarray of shape (n_samples, nvars)</span></dt><dd><p>Training input points (used to compute input normalization statistics).</p>
 </dd>
@@ -1444,8 +1469,8 @@ the statistics of <code class="docutils literal notranslate"><span class="pre">X
 </dd>
 </dl>
 </section>
-<section id="id37">
-<h2>Returns:<a class="headerlink" href="#id37" title="Link to this heading">#</a></h2>
+<section id="id38">
+<h2>Returns:<a class="headerlink" href="#id38" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>y_train_normalized<span class="classifier">ndarray of shape (n_total,)</span></dt><dd><p>Normalized function values and directional derivatives (flattened).</p>
 </dd>
@@ -1459,8 +1484,8 @@ the statistics of <code class="docutils literal notranslate"><span class="pre">X
 </dd>
 </dl>
 </section>
-<section id="id38">
-<h2>Example:<a class="headerlink" href="#id38" title="Link to this heading">#</a></h2>
+<section id="id39">
+<h2>Example:<a class="headerlink" href="#id39" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">normalize_y_data_directional</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">der_indices</span><span class="o">=</span><span class="p">[[[</span><span class="mi">1</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">],</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]]])</span>
 <span class="go">(y_train_normalized, mean_vec_y, std_vec_y, std_vec_x, mean_vec_x)</span>
 </pre></div>
@@ -1472,12 +1497,13 @@ the statistics of <code class="docutils literal notranslate"><span class="pre">X
 <dt class="sig sig-object py" id="jetgp.utils.nrmse">
 <span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">nrmse</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">y_true</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y_pred</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">norm_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'minmax'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#nrmse"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.nrmse" title="Link to this definition">#</a></dt>
 <dd><p>Compute the Normalized Root Mean Squared Error (NRMSE) between true and predicted values.</p>
-<section id="id39">
-<h2>Parameters:<a class="headerlink" href="#id39" title="Link to this heading">#</a></h2>
+<section id="id40">
+<h2>Parameters:<a class="headerlink" href="#id40" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>y_true<span class="classifier">array-like</span></dt><dd><p>Ground truth or reference values.</p>
 </dd>
-<dt>y_pred<span class="classifier">array-like</span></dt><dd><p>Predicted values to compare against the ground truth.</p>
+<dt>y_pred<span class="classifier">array-like</span></dt><dd><p>Predicted values to compare against the ground truth: the shape of <cite>y_true</cite>, up to axes of
+length 1 (a column against a flat array), or a single number.</p>
 </dd>
 <dt>norm_type<span class="classifier">str, default=”minmax”</span></dt><dd><p>The method used to normalize the RMSE:
 - ‘minmax’: Normalize by the range (max - min) of <cite>y_true</cite>.
@@ -1486,8 +1512,8 @@ the statistics of <code class="docutils literal notranslate"><span class="pre">X
 </dd>
 </dl>
 </section>
-<section id="id40">
-<h2>Returns:<a class="headerlink" href="#id40" title="Link to this heading">#</a></h2>
+<section id="id41">
+<h2>Returns:<a class="headerlink" href="#id41" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>float</dt><dd><p>The normalized root mean squared error.</p>
 </dd>
@@ -1496,12 +1522,12 @@ the statistics of <code class="docutils literal notranslate"><span class="pre">X
 <section id="raises">
 <h2>Raises:<a class="headerlink" href="#raises" title="Link to this heading">#</a></h2>
 <dl class="simple">
-<dt>ValueError</dt><dd><p>If <cite>norm_type</cite> is not one of {‘minmax’, ‘mean’, ‘std’}.</p>
+<dt>ValueError</dt><dd><p>If <cite>norm_type</cite> is not one of {‘minmax’, ‘mean’, ‘std’}, or the shapes differ.</p>
 </dd>
 </dl>
 </section>
-<section id="id41">
-<h2>Example:<a class="headerlink" href="#id41" title="Link to this heading">#</a></h2>
+<section id="id42">
+<h2>Example:<a class="headerlink" href="#id42" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">y_true</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">3</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">7</span><span class="p">])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">y_pred</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">2.5</span><span class="p">,</span> <span class="mf">5.5</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">8</span><span class="p">])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">nrmse</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_pred</span><span class="p">,</span> <span class="n">norm_type</span><span class="o">=</span><span class="s2">&quot;mean&quot;</span><span class="p">)</span>
@@ -1592,8 +1618,8 @@ the same at every test point (<code class="docutils literal notranslate"><span c
 <dt class="sig sig-object py" id="jetgp.utils.reshape_y_train">
 <span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">reshape_y_train</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">y_train</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#reshape_y_train"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.reshape_y_train" title="Link to this definition">#</a></dt>
 <dd><p>Flatten and concatenate function values and derivative observations into a single 1D array.</p>
-<section id="id42">
-<h2>Parameters:<a class="headerlink" href="#id42" title="Link to this heading">#</a></h2>
+<section id="id43">
+<h2>Parameters:<a class="headerlink" href="#id43" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>y_train<span class="classifier">list of arrays</span></dt><dd><p>A list where:
 - y_train[0] contains the function values (shape: (n_samples,))
@@ -1601,15 +1627,15 @@ the same at every test point (<code class="docutils literal notranslate"><span c
 </dd>
 </dl>
 </section>
-<section id="id43">
-<h2>Returns:<a class="headerlink" href="#id43" title="Link to this heading">#</a></h2>
+<section id="id44">
+<h2>Returns:<a class="headerlink" href="#id44" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>ndarray of shape (n_total,)</dt><dd><p>A flattened 1D array concatenating function values and all derivatives.</p>
 </dd>
 </dl>
 </section>
-<section id="id44">
-<h2>Example:<a class="headerlink" href="#id44" title="Link to this heading">#</a></h2>
+<section id="id45">
+<h2>Example:<a class="headerlink" href="#id45" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">y_train</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">])]</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">reshape_y_train</span><span class="p">(</span><span class="n">y_train</span><span class="p">)</span>
 <span class="go">array([1.0, 2.0, 0.5, 1.0])</span>
@@ -1622,8 +1648,8 @@ the same at every test point (<code class="docutils literal notranslate"><span c
 <dt class="sig sig-object py" id="jetgp.utils.scale_samples">
 <span class="sig-prename descclassname"><span class="pre">jetgp.utils.</span></span><span class="sig-name descname"><span class="pre">scale_samples</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">samples</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lower_bounds</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">upper_bounds</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/jetgp/utils.html#scale_samples"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#jetgp.utils.scale_samples" title="Link to this definition">#</a></dt>
 <dd><p>Scale each column of samples from the unit interval [0, 1] to user-defined bounds [lb_j, ub_j].</p>
-<section id="id45">
-<h2>Parameters:<a class="headerlink" href="#id45" title="Link to this heading">#</a></h2>
+<section id="id46">
+<h2>Parameters:<a class="headerlink" href="#id46" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>samples<span class="classifier">ndarray of shape (d, n)</span></dt><dd><p>A 2D array where each column represents a sample in [0, 1]^n.</p>
 </dd>
@@ -1633,8 +1659,8 @@ the same at every test point (<code class="docutils literal notranslate"><span c
 </dd>
 </dl>
 </section>
-<section id="id46">
-<h2>Returns:<a class="headerlink" href="#id46" title="Link to this heading">#</a></h2>
+<section id="id47">
+<h2>Returns:<a class="headerlink" href="#id47" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>ndarray of shape (d, n)</dt><dd><p>Scaled samples where each column is mapped from [0, 1] to [lb_j, ub_j] for each dimension.</p>
 </dd>
@@ -1644,8 +1670,8 @@ the same at every test point (<code class="docutils literal notranslate"><span c
 <h2>Notes:<a class="headerlink" href="#notes" title="Link to this heading">#</a></h2>
 <p>This function assumes that each sample is a column vector, and bounds are applied column-wise.</p>
 </section>
-<section id="id47">
-<h2>Example:<a class="headerlink" href="#id47" title="Link to this heading">#</a></h2>
+<section id="id48">
+<h2>Example:<a class="headerlink" href="#id48" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">samples</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">]])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">lower_bounds</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">upper_bounds</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span>
@@ -1668,8 +1694,8 @@ the same at every test point (<code class="docutils literal notranslate"><span c
 <dd><p>Rescale the diagonal of a covariance matrix to reflect the original (unnormalized) variance
 of function values and derivatives.</p>
 <p>This function transforms the variance estimates from normalized space back to the original scale.</p>
-<section id="id48">
-<h2>Parameters:<a class="headerlink" href="#id48" title="Link to this heading">#</a></h2>
+<section id="id49">
+<h2>Parameters:<a class="headerlink" href="#id49" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>cov<span class="classifier">ndarray of shape (n_total, n_total)</span></dt><dd><p>Covariance matrix from the GP model (including function values and derivatives).</p>
 </dd>
@@ -1683,15 +1709,15 @@ of function values and derivatives.</p>
 </dd>
 </dl>
 </section>
-<section id="id49">
-<h2>Returns:<a class="headerlink" href="#id49" title="Link to this heading">#</a></h2>
+<section id="id50">
+<h2>Returns:<a class="headerlink" href="#id50" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>y_var_normalized<span class="classifier">ndarray of shape (n_total,)</span></dt><dd><p>Rescaled variances for function values and derivatives in the original space.</p>
 </dd>
 </dl>
 </section>
-<section id="id50">
-<h2>Example:<a class="headerlink" href="#id50" title="Link to this heading">#</a></h2>
+<section id="id51">
+<h2>Example:<a class="headerlink" href="#id51" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">cov</span><span class="o">.</span><span class="n">shape</span> <span class="o">=</span> <span class="p">(</span><span class="n">n_total</span><span class="p">,</span> <span class="n">n_total</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">transform_cov</span><span class="p">(</span><span class="n">cov</span><span class="p">,</span> <span class="n">sigma_y</span><span class="p">,</span> <span class="n">sigmas_x</span><span class="p">,</span> <span class="n">der_indices</span><span class="p">,</span> <span class="n">X_test</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="p">(</span><span class="n">n_total</span><span class="p">,)</span>
 </pre></div>
@@ -1705,8 +1731,8 @@ of function values and derivatives.</p>
 <dd><p>Rescale the diagonal of a covariance matrix for function values and directional derivatives.</p>
 <p>Unlike <cite>transform_cov</cite>, this function assumes <strong>directional derivatives</strong> (not multi-index derivatives),
 so no input scaling (<cite>sigmas_x</cite>) is applied to derivative terms.</p>
-<section id="id51">
-<h2>Parameters:<a class="headerlink" href="#id51" title="Link to this heading">#</a></h2>
+<section id="id52">
+<h2>Parameters:<a class="headerlink" href="#id52" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>cov<span class="classifier">ndarray of shape (n_total, n_total)</span></dt><dd><p>Covariance matrix from the GP model (including function values and directional derivatives).</p>
 </dd>
@@ -1720,15 +1746,15 @@ so no input scaling (<cite>sigmas_x</cite>) is applied to derivative terms.</p>
 </dd>
 </dl>
 </section>
-<section id="id52">
-<h2>Returns:<a class="headerlink" href="#id52" title="Link to this heading">#</a></h2>
+<section id="id53">
+<h2>Returns:<a class="headerlink" href="#id53" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>y_var_normalized<span class="classifier">ndarray of shape (n_total,)</span></dt><dd><p>Rescaled variances for function values and directional derivatives in the original space.</p>
 </dd>
 </dl>
 </section>
-<section id="id53">
-<h2>Example:<a class="headerlink" href="#id53" title="Link to this heading">#</a></h2>
+<section id="id54">
+<h2>Example:<a class="headerlink" href="#id54" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">cov</span><span class="o">.</span><span class="n">shape</span> <span class="o">=</span> <span class="p">(</span><span class="n">n_total</span><span class="p">,</span> <span class="n">n_total</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">transform_cov_directrional</span><span class="p">(</span><span class="n">cov</span><span class="p">,</span> <span class="n">sigma_y</span><span class="p">,</span> <span class="n">sigmas_x</span><span class="p">,</span> <span class="n">der_indices</span><span class="p">,</span> <span class="n">X_test</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="p">(</span><span class="n">n_total</span><span class="p">,)</span>
 </pre></div>
@@ -1742,8 +1768,8 @@ so no input scaling (<cite>sigmas_x</cite>) is applied to derivative terms.</p>
 <dd><p>Rescale predicted function values and derivatives from normalized space back to their original scale.</p>
 <p>This function transforms both function value predictions and <strong>multi-index derivatives</strong>
 back to the original units after GP prediction.</p>
-<section id="id54">
-<h2>Parameters:<a class="headerlink" href="#id54" title="Link to this heading">#</a></h2>
+<section id="id55">
+<h2>Parameters:<a class="headerlink" href="#id55" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>y_pred<span class="classifier">ndarray of shape (n_total,)</span></dt><dd><p>Predicted mean values from the GP model in normalized space
 (includes function values and derivatives).</p>
@@ -1760,15 +1786,15 @@ back to the original units after GP prediction.</p>
 </dd>
 </dl>
 </section>
-<section id="id55">
-<h2>Returns:<a class="headerlink" href="#id55" title="Link to this heading">#</a></h2>
+<section id="id56">
+<h2>Returns:<a class="headerlink" href="#id56" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>y_train_normalized<span class="classifier">ndarray of shape (n_total, 1)</span></dt><dd><p>Rescaled function values and derivatives in the original scale.</p>
 </dd>
 </dl>
 </section>
-<section id="id56">
-<h2>Example:<a class="headerlink" href="#id56" title="Link to this heading">#</a></h2>
+<section id="id57">
+<h2>Example:<a class="headerlink" href="#id57" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">y_pred</span><span class="o">.</span><span class="n">shape</span> <span class="o">=</span> <span class="p">(</span><span class="n">n_total</span><span class="p">,)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">transform_predictions</span><span class="p">(</span><span class="n">y_pred</span><span class="p">,</span> <span class="n">mu_y</span><span class="p">,</span> <span class="n">sigma_y</span><span class="p">,</span> <span class="n">sigmas_x</span><span class="p">,</span> <span class="n">der_indices</span><span class="p">,</span> <span class="n">X_test</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span>
 <span class="go">(n_total, 1)</span>
@@ -1784,8 +1810,8 @@ back to the original units after GP prediction.</p>
 back to their original scale.</p>
 <p>This function assumes the derivatives are <strong>directional</strong> (not multi-index),
 so it applies only output scaling (sigma_y) to derivatives.</p>
-<section id="id57">
-<h2>Parameters:<a class="headerlink" href="#id57" title="Link to this heading">#</a></h2>
+<section id="id58">
+<h2>Parameters:<a class="headerlink" href="#id58" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>y_pred<span class="classifier">ndarray of shape (n_total,)</span></dt><dd><p>Predicted mean values from the GP model in normalized space
 (includes function values and directional derivatives).</p>
@@ -1802,15 +1828,15 @@ so it applies only output scaling (sigma_y) to derivatives.</p>
 </dd>
 </dl>
 </section>
-<section id="id58">
-<h2>Returns:<a class="headerlink" href="#id58" title="Link to this heading">#</a></h2>
+<section id="id59">
+<h2>Returns:<a class="headerlink" href="#id59" title="Link to this heading">#</a></h2>
 <dl class="simple">
 <dt>y_train_normalized<span class="classifier">ndarray of shape (n_total, 1)</span></dt><dd><p>Rescaled function values and directional derivatives in the original scale.</p>
 </dd>
 </dl>
 </section>
-<section id="id59">
-<h2>Example:<a class="headerlink" href="#id59" title="Link to this heading">#</a></h2>
+<section id="id60">
+<h2>Example:<a class="headerlink" href="#id60" title="Link to this heading">#</a></h2>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">y_pred</span><span class="o">.</span><span class="n">shape</span> <span class="o">=</span> <span class="p">(</span><span class="n">n_total</span><span class="p">,)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">transform_predictions_directional</span><span class="p">(</span><span class="n">y_pred</span><span class="p">,</span> <span class="n">mu_y</span><span class="p">,</span> <span class="n">sigma_y</span><span class="p">,</span> <span class="n">sigmas_x</span><span class="p">,</span> <span class="n">der_indices</span><span class="p">,</span> <span class="n">X_test</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span>
 <span class="go">(n_total, 1)</span>
@@ -2228,6 +2254,7 @@ Requires jetgp.cmod_writer and jetgp.build_static to be available.</p></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.build_companion_array"><code class="docutils literal notranslate"><span class="pre">build_companion_array()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.build_companion_array_predict"><code class="docutils literal notranslate"><span class="pre">build_companion_array_predict()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.check_gp_gradient"><code class="docutils literal notranslate"><span class="pre">check_gp_gradient()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.check_training_data"><code class="docutils literal notranslate"><span class="pre">check_training_data()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.compare_OTI_indices"><code class="docutils literal notranslate"><span class="pre">compare_OTI_indices()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.convert_index_to_exponent_form"><code class="docutils literal notranslate"><span class="pre">convert_index_to_exponent_form()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#jetgp.utils.diag_block_size"><code class="docutils literal notranslate"><span class="pre">diag_block_size()</span></code></a></li>

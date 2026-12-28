@@ -49,6 +49,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@^1.0.1/dist/embed-amd.js"></script>
     <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'numerical_examples/WDEGP_index/4d_WDEGP_sparse_ders';</script>
+    <link rel="icon" href="../../_static/JetGP_icon.png"/>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="Derivative-Enhanced Gaussian Processes" href="../DDEGP_index/index.html" />
@@ -144,8 +145,8 @@
       
     
     
-    <img src="../../_static/JetGP_logo.png" class="logo__image only-light" alt=""/>
-    <script>document.write(`<img src="../../_static/JetGP_logo.png" class="logo__image only-dark" alt=""/>`);</script>
+    <img src="../../_static/JetGP_logo_small.svg" class="logo__image only-light" alt="JetGP"/>
+    <script>document.write(`<img src="../../_static/JetGP_logo_small_dark.svg" class="logo__image only-dark" alt="JetGP"/>`);</script>
   
   
     <p class="title logo__title">0.0.1</p>
@@ -168,7 +169,7 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../../index.html">
-                    JetGP
+                    Module Overview
                 </a>
             </li>
         </ul>
@@ -619,13 +620,13 @@ the original cluster assignments directly.</p>
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Number of submodels: 3
-Points per cluster: [11, 15, 10]
+Points per cluster: [10, 16, 10]
 Derivatives per submodel: 8
 
 submodel_indices structure (one entry per derivative):
-  Submodel 0: 8 derivatives, point indices = [3, 5, 7, 13, 15, 17, 19, 25, 27, 33, 35]
-  Submodel 1: 8 derivatives, point indices = [1, 6, 9, 11, 12, 14, 16, 18, 21, 23, 26, 29, 31, 32, 34]
-  Submodel 2: 8 derivatives, point indices = [0, 2, 4, 8, 10, 20, 22, 24, 28, 30]
+  Submodel 0: 8 derivatives, point indices = [0, 3, 8, 10, 13, 15, 19, 20, 29, 31]
+  Submodel 1: 8 derivatives, point indices = [2, 5, 7, 9, 11, 12, 17, 18, 21, 23, 25, 27, 28, 30, 33, 35]
+  Submodel 2: 8 derivatives, point indices = [1, 4, 6, 14, 16, 22, 24, 26, 32, 34]
 </pre></div>
 </div>
 </div>
@@ -746,14 +747,14 @@ Derivative specs structure:
 Submodel 0 data structure:
   Total arrays: 9 (1 func + 2 derivs)
     [0] Function values: shape (36, 1)
-    [1] Order 1, dim 1: shape (11, 1)
-    [2] Order 1, dim 2: shape (11, 1)
-    [3] Order 1, dim 3: shape (11, 1)
-    [4] Order 1, dim 4: shape (11, 1)
-    [5] Order 2, dim 1: shape (11, 1)
-    [6] Order 2, dim 2: shape (11, 1)
-    [7] Order 2, dim 3: shape (11, 1)
-    [8] Order 2, dim 4: shape (11, 1)
+    [1] Order 1, dim 1: shape (10, 1)
+    [2] Order 1, dim 2: shape (10, 1)
+    [3] Order 1, dim 3: shape (10, 1)
+    [4] Order 1, dim 4: shape (10, 1)
+    [5] Order 2, dim 1: shape (10, 1)
+    [6] Order 2, dim 2: shape (10, 1)
+    [7] Order 2, dim 3: shape (10, 1)
+    [8] Order 2, dim 4: shape (10, 1)
 
 Number of submodels: 3
 </pre></div>
@@ -841,9 +842,9 @@ GP model built and optimized.
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>Test set size: 5000
-RMSE: 18.407269
-NRMSE: 0.036044
-MAE: 6.976922
+RMSE: 17.774798
+NRMSE: 0.038855
+MAE: 7.026822
 </pre></div>
 </div>
 </div>

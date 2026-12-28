@@ -30,7 +30,7 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
-    <link rel="stylesheet" type="text/css" href="../_static/jupyter-sphinx.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/jupyter-sphinx.css?v=572af1d6" />
     <link rel="stylesheet" type="text/css" href="../_static/thebelab.css" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
   
@@ -48,6 +48,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@^1.0.1/dist/embed-amd.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/weighted_degp';</script>
+    <link rel="icon" href="../_static/JetGP_icon.png"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Full DDEGP" href="full_ddegp.html" />
@@ -143,8 +144,8 @@
       
     
     
-    <img src="../_static/JetGP_logo.png" class="logo__image only-light" alt=""/>
-    <script>document.write(`<img src="../_static/JetGP_logo.png" class="logo__image only-dark" alt=""/>`);</script>
+    <img src="../_static/JetGP_logo_small.svg" class="logo__image only-light" alt="JetGP"/>
+    <script>document.write(`<img src="../_static/JetGP_logo_small_dark.svg" class="logo__image only-dark" alt="JetGP"/>`);</script>
   
   
     <p class="title logo__title">0.0.1</p>
@@ -539,7 +540,8 @@ Example: rays_list[0] = [rays_dir1_sm1, rays_dir2_sm1] for submodel 1.</p></li>
 <li><p><strong>sigma_data</strong> (<em>float</em><em> or </em><em>ndarray</em><em>, </em><em>optional</em>) – Known observation noise: standard deviations in original units, one per training
 observation as y_train lists them (for each submodel its function values, then each
 derivative at its derivative_locations), or a scalar for all. Each submodel adds its
-block to its own covariance.</p></li>
+block to its own covariance. Every submodel holds the value at every training point, and
+its noise must be the same in all of them (<code class="docutils literal notranslate"><span class="pre">ValueError</span></code> otherwise).</p></li>
 <li><p><strong>kernel</strong> (<em>str</em><em>, </em><em>default='SE'</em>) – Type of kernel to use: ‘SE’, ‘RQ’, ‘Matern’, or ‘SineExp’.</p></li>
 <li><p><strong>kernel_type</strong> (<em>str</em><em>, </em><em>default='anisotropic'</em>) – Whether kernel is ‘anisotropic’ or ‘isotropic’.</p></li>
 <li><p><strong>smoothness_parameter</strong> (<em>int</em><em>, </em><em>optional</em>) – Smoothness p of the Matern kernel (nu = p + 1/2); default 1. Must be at least

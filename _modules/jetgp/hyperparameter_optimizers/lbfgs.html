@@ -47,6 +47,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@^1.0.1/dist/embed-amd.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/jetgp/hyperparameter_optimizers/lbfgs';</script>
+    <link rel="icon" href="../../../_static/JetGP_icon.png"/>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -142,8 +143,8 @@
       
     
     
-    <img src="../../../_static/JetGP_logo.png" class="logo__image only-light" alt=""/>
-    <script>document.write(`<img src="../../../_static/JetGP_logo.png" class="logo__image only-dark" alt=""/>`);</script>
+    <img src="../../../_static/JetGP_logo_small.svg" class="logo__image only-light" alt="JetGP"/>
+    <script>document.write(`<img src="../../../_static/JetGP_logo_small_dark.svg" class="logo__image only-dark" alt="JetGP"/>`);</script>
   
   
     <p class="title logo__title">0.0.1</p>
@@ -166,7 +167,7 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../../../index.html">
-                    JetGP
+                    Module Overview
                 </a>
             </li>
         </ul>
@@ -399,11 +400,26 @@ document.write(`
     <span class="k">return</span> <span class="n">wrapped</span><span class="p">,</span> <span class="n">values</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_same_valley</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">radius</span><span class="p">,</span> <span class="n">noise_last</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Whether two ends differ by at most radius in every coordinate (the noise, if it is the last one, left out).&quot;&quot;&quot;</span>
+    <span class="n">gap</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">a</span> <span class="o">-</span> <span class="n">b</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">bool</span><span class="p">((</span><span class="n">gap</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">noise_last</span> <span class="k">else</span> <span class="n">gap</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">initial</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">radius</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_valleys</span><span class="p">(</span><span class="n">ends</span><span class="p">,</span> <span class="n">radius</span><span class="p">,</span> <span class="n">noise_last</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;The lowest end (value, point) of every valley, lowest first.&quot;&quot;&quot;</span>
+    <span class="n">found</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">end</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">ends</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">e</span><span class="p">:</span> <span class="n">e</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">_same_valley</span><span class="p">(</span><span class="n">end</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">other</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">radius</span><span class="p">,</span> <span class="n">noise_last</span><span class="p">)</span> <span class="k">for</span> <span class="n">other</span> <span class="ow">in</span> <span class="n">found</span><span class="p">):</span>
+            <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">end</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">found</span>
+
+
 <div class="viewcode-block" id="lbfgs_smart">
 <a class="viewcode-back" href="../../../api/hyperparameter_optimizers.html#jetgp.hyperparameter_optimizers.lbfgs.lbfgs_smart">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">lbfgs_smart</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="n">lb</span><span class="p">,</span> <span class="n">ub</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Multistart L-BFGS-B: one bounded descent from each starting point, the lowest end returned.</span>
+<span class="sd">    Multistart L-BFGS-B: bounded descents from several starting points, the lowest end returned.</span>
 <span class="sd">    See :func:`lbfgs` for the options.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">x0</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;x0&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
@@ -418,6 +434,10 @@ document.write(`
     <span class="n">disp</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;disp&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
     <span class="n">func_and_grad</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;func_and_grad&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>  <span class="c1"># callable returning (f, g) — preferred</span>
     <span class="n">grad_func</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;grad_func&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>           <span class="c1"># fallback: separate gradient callable</span>
+    <span class="n">rough_iterations</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;rough_iterations&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">rough_func_and_grad</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;rough_func_and_grad&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">agree</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;agree&quot;</span><span class="p">,</span> <span class="mi">6</span><span class="p">)</span>
+    <span class="n">valley_radius</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">&quot;valley_radius&quot;</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">kwargs</span><span class="p">:</span>
         <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
@@ -442,7 +462,33 @@ document.write(`
         <span class="n">starting_points</span> <span class="o">=</span> <span class="n">qmc</span><span class="o">.</span><span class="n">scale</span><span class="p">(</span><span class="n">samples</span><span class="p">,</span> <span class="n">lb</span><span class="p">,</span> <span class="n">ub</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">starting_points</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># Generate on-the-fly</span>
-    
+
+    <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">func_and_grad</span><span class="p">):</span>
+        <span class="n">objective</span><span class="p">,</span> <span class="n">has_gradient</span> <span class="o">=</span> <span class="n">func_and_grad</span><span class="p">,</span> <span class="kc">True</span>       <span class="c1"># one call returns (f, g): one Cholesky per step</span>
+    <span class="k">elif</span> <span class="nb">callable</span><span class="p">(</span><span class="n">grad_func</span><span class="p">):</span>
+        <span class="c1"># Separate calls: two Cholesky per step (kept for back-compat)</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">objective</span><span class="p">(</span><span class="n">x</span><span class="p">):</span> <span class="k">return</span> <span class="n">func</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">grad_func</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+        <span class="n">has_gradient</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">objective</span><span class="p">,</span> <span class="n">has_gradient</span> <span class="o">=</span> <span class="n">func</span><span class="p">,</span> <span class="kc">False</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">descend</span><span class="p">(</span><span class="n">x_init</span><span class="p">,</span> <span class="n">iterations</span><span class="p">,</span> <span class="n">objective</span><span class="o">=</span><span class="n">objective</span><span class="p">,</span> <span class="n">has_gradient</span><span class="o">=</span><span class="n">has_gradient</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;One descent: the value at its end point, and the end point.&quot;&quot;&quot;</span>
+        <span class="n">fun</span><span class="p">,</span> <span class="n">values</span> <span class="o">=</span> <span class="n">_remembering</span><span class="p">(</span><span class="n">objective</span><span class="p">,</span> <span class="n">has_gradient</span><span class="p">)</span>
+        <span class="n">res</span> <span class="o">=</span> <span class="n">minimize</span><span class="p">(</span><span class="n">fun</span><span class="p">,</span> <span class="n">x_init</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;L-BFGS-B&quot;</span><span class="p">,</span> <span class="n">jac</span><span class="o">=</span><span class="kc">True</span> <span class="k">if</span> <span class="n">has_gradient</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+                       <span class="n">bounds</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">lb</span><span class="p">,</span> <span class="n">ub</span><span class="p">)),</span>
+                       <span class="n">options</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;maxiter&quot;</span><span class="p">:</span> <span class="n">iterations</span><span class="p">,</span> <span class="s2">&quot;ftol&quot;</span><span class="p">:</span> <span class="n">ftol</span><span class="p">,</span> <span class="s2">&quot;gtol&quot;</span><span class="p">:</span> <span class="n">gtol</span><span class="p">,</span> <span class="s2">&quot;disp&quot;</span><span class="p">:</span> <span class="n">disp</span><span class="p">})</span>
+        <span class="c1"># The value at the end point, as it was computed during the descent. After a line search that ends</span>
+        <span class="c1"># abnormally, res.fun can belong to another point than res.x.</span>
+        <span class="n">end_val</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">res</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">tobytes</span><span class="p">())</span>
+        <span class="k">if</span> <span class="n">end_val</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">out</span> <span class="o">=</span> <span class="n">objective</span><span class="p">(</span><span class="n">res</span><span class="o">.</span><span class="n">x</span><span class="p">)</span>
+            <span class="n">end_val</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">has_gradient</span> <span class="k">else</span> <span class="n">out</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">end_val</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">x</span>
+
+    <span class="n">noise_last</span> <span class="o">=</span> <span class="n">start_noise</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+    <span class="n">rough</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">rough_iterations</span><span class="p">)</span> <span class="ow">and</span> <span class="n">n_restarts</span> <span class="o">&gt;</span> <span class="mi">1</span>       <span class="c1"># a single start is simply descended to its end</span>
+    <span class="n">ends</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_restarts</span><span class="p">):</span>
         <span class="c1"># Determine starting point</span>
         <span class="k">if</span> <span class="n">x0</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">i</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
@@ -455,41 +501,42 @@ document.write(`
         <span class="k">if</span> <span class="n">start_noise</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">x0</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">i</span> <span class="o">==</span> <span class="mi">0</span><span class="p">):</span>
             <span class="c1"># The generated starts only: a caller&#39;s x0 is used as given.</span>
             <span class="n">x_init</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">start_noise</span><span class="p">,</span> <span class="n">lb</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">ub</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
-        
-        <span class="c1"># Run optimization</span>
-        <span class="n">opts</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;maxiter&quot;</span><span class="p">:</span> <span class="n">maxiter</span><span class="p">,</span> <span class="s2">&quot;ftol&quot;</span><span class="p">:</span> <span class="n">ftol</span><span class="p">,</span> <span class="s2">&quot;gtol&quot;</span><span class="p">:</span> <span class="n">gtol</span><span class="p">,</span> <span class="s2">&quot;disp&quot;</span><span class="p">:</span> <span class="n">disp</span><span class="p">}</span>
-        <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">func_and_grad</span><span class="p">):</span>
-            <span class="c1"># Single call returns (f, g) — one Cholesky per step</span>
-            <span class="n">fun</span><span class="p">,</span> <span class="n">values</span> <span class="o">=</span> <span class="n">_remembering</span><span class="p">(</span><span class="n">func_and_grad</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
-            <span class="n">res</span> <span class="o">=</span> <span class="n">minimize</span><span class="p">(</span><span class="n">fun</span><span class="p">,</span> <span class="n">x_init</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;L-BFGS-B&quot;</span><span class="p">,</span> <span class="n">jac</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-                           <span class="n">bounds</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">lb</span><span class="p">,</span> <span class="n">ub</span><span class="p">)),</span> <span class="n">options</span><span class="o">=</span><span class="n">opts</span><span class="p">)</span>
-        <span class="k">elif</span> <span class="nb">callable</span><span class="p">(</span><span class="n">grad_func</span><span class="p">):</span>
-            <span class="c1"># Separate calls — two Cholesky per step (kept for back-compat)</span>
-            <span class="k">def</span><span class="w"> </span><span class="nf">_fg</span><span class="p">(</span><span class="n">x</span><span class="p">):</span> <span class="k">return</span> <span class="n">func</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">grad_func</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
-            <span class="n">fun</span><span class="p">,</span> <span class="n">values</span> <span class="o">=</span> <span class="n">_remembering</span><span class="p">(</span><span class="n">_fg</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
-            <span class="n">res</span> <span class="o">=</span> <span class="n">minimize</span><span class="p">(</span><span class="n">fun</span><span class="p">,</span> <span class="n">x_init</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;L-BFGS-B&quot;</span><span class="p">,</span> <span class="n">jac</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-                           <span class="n">bounds</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">lb</span><span class="p">,</span> <span class="n">ub</span><span class="p">)),</span> <span class="n">options</span><span class="o">=</span><span class="n">opts</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">fun</span><span class="p">,</span> <span class="n">values</span> <span class="o">=</span> <span class="n">_remembering</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
-            <span class="n">res</span> <span class="o">=</span> <span class="n">minimize</span><span class="p">(</span><span class="n">fun</span><span class="p">,</span> <span class="n">x_init</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;L-BFGS-B&quot;</span><span class="p">,</span>
-                           <span class="n">bounds</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">lb</span><span class="p">,</span> <span class="n">ub</span><span class="p">)),</span> <span class="n">options</span><span class="o">=</span><span class="n">opts</span><span class="p">)</span>
-        
-        <span class="c1"># The value at the end point, as it was computed during the descent. After a line search that ends</span>
-        <span class="c1"># abnormally, res.fun can belong to another point than res.x.</span>
-        <span class="n">end_val</span> <span class="o">=</span> <span class="n">values</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">res</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">tobytes</span><span class="p">())</span>
-        <span class="k">if</span> <span class="n">end_val</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">end_val</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">func</span><span class="p">(</span><span class="n">res</span><span class="o">.</span><span class="n">x</span><span class="p">))</span>
 
-        <span class="c1"># Update best</span>
-        <span class="k">if</span> <span class="n">end_val</span> <span class="o">&lt;</span> <span class="n">best_val</span><span class="p">:</span>
-            <span class="n">best_val</span> <span class="o">=</span> <span class="n">end_val</span>
-            <span class="n">best_x</span> <span class="o">=</span> <span class="n">res</span><span class="o">.</span><span class="n">x</span>
-        
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">rough</span><span class="p">:</span>
+            <span class="n">ends</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">descend</span><span class="p">(</span><span class="n">x_init</span><span class="p">,</span> <span class="n">maxiter</span><span class="p">))</span>
+        <span class="k">elif</span> <span class="nb">callable</span><span class="p">(</span><span class="n">rough_func_and_grad</span><span class="p">):</span>
+            <span class="n">ends</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">descend</span><span class="p">(</span><span class="n">x_init</span><span class="p">,</span> <span class="n">rough_iterations</span><span class="p">,</span> <span class="n">rough_func_and_grad</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">ends</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">descend</span><span class="p">(</span><span class="n">x_init</span><span class="p">,</span> <span class="n">rough_iterations</span><span class="p">))</span>
+
         <span class="k">if</span> <span class="n">debug</span><span class="p">:</span>
-            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;[L-BFGS-B </span><span class="si">{</span><span class="n">strategy</span><span class="si">}</span><span class="s2">] Restart </span><span class="si">{</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">n_restarts</span><span class="si">}</span><span class="s2"> | &quot;</span>
-                  <span class="sa">f</span><span class="s2">&quot;f=</span><span class="si">{</span><span class="n">end_val</span><span class="si">:</span><span class="s2">.6e</span><span class="si">}</span><span class="s2"> | best=</span><span class="si">{</span><span class="n">best_val</span><span class="si">:</span><span class="s2">.6e</span><span class="si">}</span><span class="s2"> | &quot;</span><span class="p">)</span>
-    
-    
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;[L-BFGS-B </span><span class="si">{</span><span class="n">strategy</span><span class="si">}</span><span class="s2">] </span><span class="si">{</span><span class="s1">&#39;Rough start&#39;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">rough</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">&#39;Restart&#39;</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">n_restarts</span><span class="si">}</span><span class="s2"> | &quot;</span>
+                  <span class="sa">f</span><span class="s2">&quot;f=</span><span class="si">{</span><span class="n">ends</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.6e</span><span class="si">}</span><span class="s2"> | best=</span><span class="si">{</span><span class="nb">min</span><span class="p">(</span><span class="n">e</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">ends</span><span class="p">)</span><span class="si">:</span><span class="s2">.6e</span><span class="si">}</span><span class="s2"> | &quot;</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">rough</span><span class="p">:</span>
+            <span class="n">low</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">ends</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">e</span><span class="p">:</span> <span class="n">e</span><span class="p">[</span><span class="mi">0</span><span class="p">])[</span><span class="mi">1</span><span class="p">]</span>
+            <span class="k">if</span> <span class="nb">sum</span><span class="p">(</span><span class="n">_same_valley</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">low</span><span class="p">,</span> <span class="n">valley_radius</span><span class="p">,</span> <span class="n">noise_last</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">ends</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">agree</span><span class="p">:</span>
+                <span class="k">break</span>
+
+    <span class="k">if</span> <span class="n">rough</span><span class="p">:</span>
+        <span class="c1"># One full descent of the function itself from the lowest rough end of every valley</span>
+        <span class="n">found</span> <span class="o">=</span> <span class="n">_valleys</span><span class="p">(</span><span class="n">ends</span><span class="p">,</span> <span class="n">valley_radius</span><span class="p">,</span> <span class="n">noise_last</span><span class="p">)</span>
+        <span class="n">ends</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">found</span><span class="p">):</span>
+            <span class="n">x</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">noise_last</span> <span class="ow">and</span> <span class="nb">callable</span><span class="p">(</span><span class="n">rough_func_and_grad</span><span class="p">):</span>
+                <span class="c1"># The noise fitted to the cheaper function is not this one&#39;s, and where it is so small that this</span>
+                <span class="c1"># one is flat in it, the descent stalls. After rough descents of the function itself it is kept.</span>
+                <span class="n">x</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">start_noise</span><span class="p">,</span> <span class="n">lb</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">ub</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+            <span class="n">ends</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">descend</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">maxiter</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">debug</span><span class="p">:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;[L-BFGS-B </span><span class="si">{</span><span class="n">strategy</span><span class="si">}</span><span class="s2">] Valley </span><span class="si">{</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span><span class="si">}</span><span class="s2"> | f=</span><span class="si">{</span><span class="n">ends</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.6e</span><span class="si">}</span><span class="s2"> | &quot;</span>
+                      <span class="sa">f</span><span class="s2">&quot;best=</span><span class="si">{</span><span class="nb">min</span><span class="p">(</span><span class="n">e</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">ends</span><span class="p">)</span><span class="si">:</span><span class="s2">.6e</span><span class="si">}</span><span class="s2"> | &quot;</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">end_val</span><span class="p">,</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">ends</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">end_val</span> <span class="o">&lt;</span> <span class="n">best_val</span><span class="p">:</span>
+            <span class="n">best_val</span><span class="p">,</span> <span class="n">best_x</span> <span class="o">=</span> <span class="n">end_val</span><span class="p">,</span> <span class="n">x</span>
+
     <span class="k">return</span> <span class="n">best_x</span><span class="p">,</span> <span class="n">best_val</span></div>
 
 
@@ -503,8 +550,12 @@ document.write(`
 <a class="viewcode-back" href="../../../api/hyperparameter_optimizers.html#jetgp.hyperparameter_optimizers.lbfgs.lbfgs">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">lbfgs</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="n">lb</span><span class="p">,</span> <span class="n">ub</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Multistart L-BFGS-B: one bounded descent from each starting point, the lowest end returned, with the</span>
+<span class="sd">    Multistart L-BFGS-B: bounded descents from several starting points, the lowest end returned, with the</span>
 <span class="sd">    value of ``func`` computed there.</span>
+
+<span class="sd">    By default every start is descended to its end. With ``rough_iterations``, the search has two stages: every start gets a short, rough descent, which shows the valley it leads to, and one full descent</span>
+<span class="sd">    follows from the lowest rough end of every valley found. No more starts are launched once ``agree`` rough</span>
+<span class="sd">    descents share the lowest one&#39;s valley. The rough descents can use a cheaper function (``rough_func_and_grad``).</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -518,12 +569,19 @@ document.write(`
 <span class="sd">        - strategy : how the starting points are drawn, &#39;lhs&#39; (Latin hypercube, the default) or &#39;sobol&#39;</span>
 <span class="sd">          (Sobol sequence); any other name draws them uniformly from numpy&#39;s global random state</span>
 <span class="sd">        - seed : seed of the &#39;lhs&#39; and &#39;sobol&#39; points (default=42); None draws new points at every call</span>
-<span class="sd">        - start_noise : value given to the last coordinate of every generated starting point, moved to</span>
-<span class="sd">          the nearest bound if it lies outside them (default=None: the points as drawn). In JetGP&#39;s</span>
+<span class="sd">        - start_noise : value given to the last coordinate of every generated starting point, and of the starts of</span>
+<span class="sd">          the full descents that follow rough ones on ``rough_func_and_grad``, moved to the nearest bound if it lies outside them (default=None: the points as drawn). In JetGP&#39;s</span>
 <span class="sd">          models the last hyperparameter is log10 of the noise standard deviation.</span>
 <span class="sd">        - func_and_grad : callable returning (value, gradient) in one call; the models pass their own</span>
 <span class="sd">        - grad_func : callable returning the gradient, if func_and_grad is not given</span>
-<span class="sd">        - maxiter (200), ftol (1e-8), gtol (1e-8), disp : L-BFGS-B options</span>
+<span class="sd">        - rough_iterations : iterations of a rough descent (default=None: one stage, every start descended to its</span>
+<span class="sd">          end). A single starting point is always descended to its end.</span>
+<span class="sd">        - rough_func_and_grad : callable returning (value, gradient) of a cheaper function with its valleys in about</span>
+<span class="sd">          the same places, for the rough descents (default=None: the function itself)</span>
+<span class="sd">        - agree : rough descents that must share the lowest one&#39;s valley to stop launching starts (default=6)</span>
+<span class="sd">        - valley_radius : two ends share a valley when every coordinate differs by at most this much (default=0.3);</span>
+<span class="sd">          the last coordinate is left out if ``start_noise`` is given</span>
+<span class="sd">        - maxiter (200), ftol (1e-8), gtol (1e-8), disp : L-BFGS-B options (maxiter: of a full descent)</span>
 <span class="sd">        - debug : print the result of every descent (default=False)</span>
 
 <span class="sd">    An option not in this list is ignored with a warning.</span>

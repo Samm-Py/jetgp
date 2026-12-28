@@ -49,6 +49,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@^1.0.1/dist/embed-amd.js"></script>
     <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'getting_started/hyperparameter_optimization';</script>
+    <link rel="icon" href="../_static/JetGP_icon.png"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Making Predictions" href="making_predictions.html" />
@@ -144,8 +145,8 @@
       
     
     
-    <img src="../_static/JetGP_logo.png" class="logo__image only-light" alt=""/>
-    <script>document.write(`<img src="../_static/JetGP_logo.png" class="logo__image only-dark" alt=""/>`);</script>
+    <img src="../_static/JetGP_logo_small.svg" class="logo__image only-light" alt="JetGP"/>
+    <script>document.write(`<img src="../_static/JetGP_logo_small_dark.svg" class="logo__image only-dark" alt="JetGP"/>`);</script>
   
   
     <p class="title logo__title">0.0.1</p>
@@ -168,7 +169,7 @@
         <ul class="nav bd-sidenav bd-sidenav__home-link">
             <li class="toctree-l1">
                 <a class="reference internal" href="../index.html">
-                    JetGP
+                    Module Overview
                 </a>
             </li>
         </ul>
@@ -617,6 +618,25 @@ the fits were still useful: in 52 of the 60, the prediction error was below 10% 
 deviation, against 47 for the particle swarm. More starting points help: with 3 instead of 10, only 38
 fits were that good. When you use this kernel, check the predictions at points that were not used for
 training, and raise <code class="docutils literal notranslate"><span class="pre">n_restart_optimizer</span></code> if they are poor.</p>
+<p><strong>Large training sets.</strong> With many observations, following every starting point to the end becomes slow, and most
+of the starts end at the same fit. For DEGP, DDEGP and GDDEGP models with 500 or more observations, counting every
+value and every derivative, you can ask for a faster search in two stages:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">params</span> <span class="o">=</span> <span class="n">gp</span><span class="o">.</span><span class="n">optimize_hyperparameters</span><span class="p">(</span><span class="n">n_restart_optimizer</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">rough_iterations</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The number of starting points stays at 10; <code class="docutils literal notranslate"><span class="pre">rough_iterations</span></code> sets the length of the short runs. Each start first
+gets at most 20 L-BFGS iterations on a sparse version of the model (an SDEGP on the same data). This is much cheaper,
+and it shows which optimum the start is heading for. JetGP stops launching starts once six of them agree on the best
+one, and then runs L-BFGS on the full model once for each different optimum found.</p>
+<p>We compared this search with the default on nine problems with 600 to 720 observations, 54 trainings with each search. It
+took 41% of the default’s training time (the median; 17% to 67% across the designs), and the prediction errors were the same.
+No training ended more than 0.05 above the best known negative log marginal likelihood. The search is less exact,
+though: 23 of the 54 trainings ended more than 0.01 above it, against 5 with the default. That is why it is not the
+default. Keep the 10 starting points when you use it: with 3, it missed by more than 0.05 in 5 of 54 trainings,
+against 1 with the default.</p>
+<p>We do not recommend this search for smaller models, which train quickly anyway, or for WDEGP and SDEGP. Those two have
+no sparse version to use, so the short runs are made on the model itself, and in our tests that form missed the best
+fit more often than the default.</p>
 <p>The defaults need no tuning in most cases. These are the options you are most likely to change:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">n_restart_optimizer</span></code> (default 10): the number of starting points. More is slower but less likely to
@@ -627,6 +647,8 @@ used exactly as given, noise included, and the other starting points are generat
 <li><p><code class="docutils literal notranslate"><span class="pre">start_noise</span></code> (default <span class="math notranslate nohighlight">\(-3.5\)</span>): <span class="math notranslate nohighlight">\(\log_{10}\)</span> of the noise at every generated starting point.
 <code class="docutils literal notranslate"><span class="pre">None</span></code> draws it like the other values.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">maxiter</span></code> (default 200): the most iterations L-BFGS may take from each starting point.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rough_iterations</span></code> (default <code class="docutils literal notranslate"><span class="pre">None</span></code>: off): turns on the two-stage search described above. The value is the
+length of the short runs; we tested 20.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">debug</span></code> (default <code class="docutils literal notranslate"><span class="pre">False</span></code>): prints the result from each starting point.</p></li>
 </ul>
 <p>The <a class="reference internal" href="../api/hyperparameter_optimizers.html"><span class="doc">API reference</span></a> lists the rest. An option that L-BFGS does not

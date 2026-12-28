@@ -30,7 +30,7 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=eba8b062" />
-    <link rel="stylesheet" type="text/css" href="../_static/jupyter-sphinx.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/jupyter-sphinx.css?v=572af1d6" />
     <link rel="stylesheet" type="text/css" href="../_static/thebelab.css" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
   
@@ -48,6 +48,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@^1.0.1/dist/embed-amd.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/full_gddegp';</script>
+    <link rel="icon" href="../_static/JetGP_icon.png"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Active Learning" href="active_learning.html" />
@@ -143,8 +144,8 @@
       
     
     
-    <img src="../_static/JetGP_logo.png" class="logo__image only-light" alt=""/>
-    <script>document.write(`<img src="../_static/JetGP_logo.png" class="logo__image only-dark" alt=""/>`);</script>
+    <img src="../_static/JetGP_logo_small.svg" class="logo__image only-light" alt="JetGP"/>
+    <script>document.write(`<img src="../_static/JetGP_logo_small_dark.svg" class="logo__image only-dark" alt="JetGP"/>`);</script>
   
   
     <p class="title logo__title">0.0.1</p>
@@ -1089,7 +1090,10 @@ and kernel configuration.</p>
 <code class="docutils literal notranslate"><span class="pre">optimizer(func,</span> <span class="pre">lb,</span> <span class="pre">ub,</span> <span class="pre">**kwargs)</span></code> returning the best point and its value.</p></li>
 <li><p><strong>**kwargs</strong> (<em>dict</em>) – Options of the chosen optimizer. The default, multistart L-BFGS-B, runs one descent from
 each of <code class="docutils literal notranslate"><span class="pre">n_restart_optimizer=10</span></code> starting points; every generated starting point has its
-noise at <code class="docutils literal notranslate"><span class="pre">START_NOISE</span></code> unless <code class="docutils literal notranslate"><span class="pre">start_noise</span></code> says otherwise (None: as drawn). All its
+noise at <code class="docutils literal notranslate"><span class="pre">START_NOISE</span></code> unless <code class="docutils literal notranslate"><span class="pre">start_noise</span></code> says otherwise (None: as drawn).
+On large training sets, <code class="docutils literal notranslate"><span class="pre">rough_iterations=20</span></code> trains faster and slightly less exactly: short, rough
+descents on a sparse version of the model first show which optimum each start leads to, and one full
+descent for each optimum follows. All its
 options are listed in <a class="reference internal" href="hyperparameter_optimizers.html#module-jetgp.hyperparameter_optimizers.lbfgs" title="jetgp.hyperparameter_optimizers.lbfgs"><code class="xref py py-func docutils literal notranslate"><span class="pre">jetgp.hyperparameter_optimizers.lbfgs()</span></code></a>.</p></li>
 </ul>
 </dd>
