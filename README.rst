@@ -1,6 +1,8 @@
-#####
-JetGP
-#####
+.. image:: docs/source/_static/JetGP_logo_auto.svg
+   :alt: JetGP
+   :width: 460
+   :align: center
+   :target: https://samm-py.github.io/jetgp/
 
 A Gaussian Process library with support for arbitrary-order derivative-enhanced training data.
 
