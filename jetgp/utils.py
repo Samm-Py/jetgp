@@ -104,7 +104,8 @@ def nrmse(y_true, y_pred, norm_type="minmax"):
     y_true : array-like
         Ground truth or reference values.
     y_pred : array-like
-        Predicted values to compare against the ground truth.
+        Predicted values to compare against the ground truth: the shape of `y_true`, up to axes of
+        length 1 (a column against a flat array), or a single number.
     norm_type : str, default="minmax"
         The method used to normalize the RMSE:
         - 'minmax': Normalize by the range (max - min) of `y_true`.
@@ -119,7 +120,7 @@ def nrmse(y_true, y_pred, norm_type="minmax"):
     Raises:
     -------
     ValueError
-        If `norm_type` is not one of {'minmax', 'mean', 'std'}.
+        If `norm_type` is not one of {'minmax', 'mean', 'std'}, or the shapes differ.
 
     Example:
     --------
@@ -131,6 +132,11 @@ def nrmse(y_true, y_pred, norm_type="minmax"):
 
     y_true = np.asarray(y_true)
     y_pred = np.asarray(y_pred)
+    if y_true.shape != y_pred.shape and y_pred.ndim > 0:
+        # Subtracting (n,) from (n, 1) would give the difference of every pair of values.
+        if np.squeeze(y_true).shape != np.squeeze(y_pred).shape:
+            raise ValueError(f"y_true and y_pred have different shapes: {y_true.shape} and {y_pred.shape}")
+        y_true, y_pred = np.squeeze(y_true), np.squeeze(y_pred)
 
     mse = np.mean((y_true - y_pred) ** 2)
     rmse = np.sqrt(mse)
@@ -359,6 +365,44 @@ def gen_OTI_indices(nvars, order):
             i[idx] = convert_index_to_exponent_form(dH.get_fulldir(idx, ordi))
         ind[ordi - 1] = i
     return ind
+
+
+def check_training_data(y_train, derivative_locations, n_derivatives, n_points, where=""):
+    """
+    Raise a ValueError unless y_train holds one value per training point, then one array per derivative with one
+    value for each point in its derivative_locations. Mismatched lengths with the right total would otherwise put
+    values at the wrong points.
+
+    Parameters:
+    ----------
+    y_train : list of arrays
+        The function values, then one array per derivative.
+    derivative_locations : list of lists or None
+        For each derivative, the indices of the training points where it is observed.
+    n_derivatives : int
+        Number of derivatives in der_indices (flattened).
+    n_points : int
+        Number of training points.
+    where : str, default=""
+        Start of the messages, such as "submodel 1: ".
+    """
+    if np.size(y_train[0]) != n_points:
+        raise ValueError(
+            f"{where}y_train[0] needs one value per training point ({n_points}), got {np.size(y_train[0])}")
+    if len(y_train) != 1 + n_derivatives:
+        raise ValueError(
+            f"{where}y_train needs 1 + {n_derivatives} arrays: the function values, then one per derivative in "
+            f"der_indices; got {len(y_train)}")
+    locations = [] if derivative_locations is None else derivative_locations
+    if len(locations) != n_derivatives:
+        raise ValueError(
+            f"{where}derivative_locations needs one list per derivative in der_indices ({n_derivatives}), got "
+            f"{len(locations)}")
+    for j, points in enumerate(locations):
+        if np.size(y_train[j + 1]) != len(points):
+            raise ValueError(
+                f"{where}y_train[{j + 1}] has {np.size(y_train[j + 1])} values but derivative_locations[{j}] lists "
+                f"{len(points)} points")
 
 
 def reshape_y_train(y_train):

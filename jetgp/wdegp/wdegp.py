@@ -59,7 +59,8 @@ class wdegp:
         Known observation noise: standard deviations in original units, one per training
         observation as y_train lists them (for each submodel its function values, then each
         derivative at its derivative_locations), or a scalar for all. Each submodel adds its
-        block to its own covariance.
+        block to its own covariance. Every submodel holds the value at every training point, and
+        its noise must be the same in all of them (``ValueError`` otherwise).
     kernel : str, default='SE'
         Type of kernel to use: 'SE', 'RQ', 'Matern', or 'SineExp'.
     kernel_type : str, default='anisotropic'
@@ -132,6 +133,9 @@ class wdegp:
         
         # Process derivative indices
         self._setup_derivative_indices()
+        for k in range(self.num_submodels):
+            utils.check_training_data(y_train[k], self.derivative_locations[k], len(self.flattened_der_indices[k]),
+                                      self.num_points, where=f"submodel {k}: ")
         if self.submodel_type == 'gddegp' and self.n_order > 0:
             from jetgp.full_gddegp.gddegp import check_ray_locations
             for k in range(self.num_submodels):
@@ -263,7 +267,28 @@ class wdegp:
                 f"{noise.size}")
         if not np.all(np.isfinite(noise)) or np.any(noise < 0):
             raise ValueError("sigma_data must be finite and non-negative")
+        values = [parts[0] for parts in self._noise_by_component(noise)]
+        for k in range(1, self.num_submodels):
+            differs = np.flatnonzero(~np.isclose(values[k], values[0], rtol=1e-8, atol=0.0))
+            if differs.size:
+                j = differs[0]
+                raise ValueError(
+                    f"sigma_data gives a function value one noise in submodel 0 and another in submodel {k}, "
+                    f"first at training point {j}: {values[0][j]:g} and {values[k][j]:g}. A value is one "
+                    f"observation, so its noise must be the same in every submodel")
         return noise
+
+    def _noise_by_component(self, noise):
+        """noise (one entry per row of y_train) as y_train is nested: for each submodel, the array
+        of its function values, then the array of each derivative."""
+        out, start = [], 0
+        for locs_k in self.derivative_locations:
+            parts = []
+            for size in [self.num_points] + [len(locs) for locs in locs_k]:
+                parts.append(noise[start:start + size])
+                start += size
+            out.append(parts)
+        return out
 
     def _submodel_noise_sq(self):
         """
@@ -274,12 +299,10 @@ class wdegp:
         """
         if self.sigma_data is None:
             return None
-        out, start = [], 0
-        for k in range(self.num_submodels):
-            locs_k = self.derivative_locations[k]
-            sizes = [self.num_points] + [len(locs) for locs in locs_k]
-            noise = self.sigma_data[start:start + sum(sizes)].copy()
-            start += sum(sizes)
+        out = []
+        for k, parts in enumerate(self._noise_by_component(self.sigma_data)):
+            sizes = [len(part) for part in parts]
+            noise = np.concatenate(parts)
             if self.normalize:
                 sigma_y = float(np.ravel(self.sigma_y)[0])
                 sigmas_x = np.ravel(self.sigmas_x)
@@ -574,12 +597,17 @@ class wdegp:
         -------
         full_locs : list of list of int
         full_y_derivs : list of ndarray (n_obs, 1)
+        full_noise : list of ndarray (n_obs,)
+            Known noise of each derivative (empty list without sigma_data).
         """
         n_components = len(self.flattened_der_indices[0])
+        noise = None if self.sigma_data is None else self._noise_by_component(self.sigma_data)
         full_locs = []
         full_y_derivs = []
+        full_noise = []
         for comp in range(n_components):
             merged = {}
+            merged_noise = {}
             for k in range(self.num_submodels):
                 locs_k = self.derivative_locations[k][comp]
                 y_k = np.asarray(self.y_train_input[k][comp + 1]).ravel()
@@ -591,12 +619,16 @@ class wdegp:
                             f"component {comp} across submodels."
                         )
                     merged[pt] = val
+                    if noise is not None:
+                        merged_noise[pt] = noise[k][comp + 1][local_i]
             sorted_pts = sorted(merged.keys())
             full_locs.append(sorted_pts)
             full_y_derivs.append(
                 np.array([merged[p] for p in sorted_pts], dtype=float).reshape(-1, 1)
             )
-        return full_locs, full_y_derivs
+            if noise is not None:
+                full_noise.append(np.array([merged_noise[p] for p in sorted_pts], dtype=float))
+        return full_locs, full_y_derivs, full_noise
 
     def _build_full_predict_model(self):
         """Build a non-weighted full model over the union of submodel observations.
@@ -608,9 +640,14 @@ class wdegp:
         """
         smoothness_param = getattr(self.kernel_factory, 'alpha', None)
         y_func_ref = self._check_full_predict_compat()
+        # Known noise in original units, in the full model's order: the values, then each derivative
+        noise = None if self.sigma_data is None else self._noise_by_component(self.sigma_data)
+
+        def known_noise(derivatives):
+            return None if noise is None else np.concatenate([noise[0][0]] + derivatives)
 
         if self.submodel_type == 'degp':
-            full_locs, full_y_derivs = self._union_degp_derivs()
+            full_locs, full_y_derivs, full_noise = self._union_degp_derivs()
             y_train_full = [y_func_ref.reshape(-1, 1)] + full_y_derivs
 
             from jetgp.full_degp.degp import degp
@@ -622,13 +659,14 @@ class wdegp:
                 der_indices=self.der_indices[0],
                 derivative_locations=full_locs,
                 normalize=self.normalize,
+                sigma_data=known_noise(full_noise),
                 kernel=self.kernel,
                 kernel_type=self.kernel_type,
                 smoothness_parameter=smoothness_param,
             )
 
         if self.submodel_type == 'ddegp':
-            full_locs, full_y_derivs = self._union_degp_derivs()
+            full_locs, full_y_derivs, full_noise = self._union_degp_derivs()
             y_train_full = [y_func_ref.reshape(-1, 1)] + full_y_derivs
 
             # self.rays was normalized in place during _normalize_data; recover.
@@ -646,6 +684,7 @@ class wdegp:
                 rays=raw_rays,
                 derivative_locations=full_locs,
                 normalize=self.normalize,
+                sigma_data=known_noise(full_noise),
                 kernel=self.kernel,
                 kernel_type=self.kernel_type,
                 smoothness_parameter=smoothness_param,
@@ -667,6 +706,7 @@ class wdegp:
             full_rays_list = []
             full_locs = []
             full_y_per_dir = []
+            full_noise = []
             for dir_idx in range(n_dirs_ref):
                 rays_parts = []
                 locs_parts = []
@@ -683,6 +723,8 @@ class wdegp:
                 full_rays_list.append(np.hstack(rays_parts))
                 full_locs.append(locs_parts)
                 full_y_per_dir.append(np.vstack(y_parts))
+                if noise is not None:
+                    full_noise.extend(parts[dir_idx + 1] for parts in noise)
 
             y_train_full = [y_func_ref.reshape(-1, 1)] + full_y_per_dir
 
@@ -696,6 +738,7 @@ class wdegp:
                 derivative_locations=full_locs,
                 n_bases=2 * self.n_bases,
                 normalize=self.normalize,
+                sigma_data=known_noise(full_noise),
                 kernel=self.kernel,
                 kernel_type=self.kernel_type,
                 smoothness_parameter=smoothness_param,
@@ -1157,18 +1200,14 @@ class wdegp:
         y_std = np.concatenate([r[1] for r in results], axis=1) if calc_cov else None
 
         if self.n_order == 0:
-            if not calc_cov:
-                return y_val
-            if self.num_submodels > 1:
-                return y_val, y_std
-            return y_val, y_std ** 2
+            return (y_val, y_std ** 2) if calc_cov else y_val
         if self.num_submodels == 1:
             return (y_val, y_std ** 2) if calc_cov else y_val
         if return_submodels:
             submodel_vals = [np.concatenate([r[2][k] for r in results], axis=1)
                              for k in range(len(submodels))]
             if calc_cov:
-                submodel_cov = [np.concatenate([r[3][k] for r in results], axis=1)
+                submodel_cov = [np.concatenate([r[3][k] for r in results], axis=1) ** 2
                                 for k in range(len(submodels))]
                 return (y_val, y_std ** 2, submodel_vals, submodel_cov)
             return (y_val, submodel_vals)

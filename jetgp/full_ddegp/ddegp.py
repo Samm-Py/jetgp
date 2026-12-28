@@ -102,6 +102,7 @@ class ddegp:
         self.oti = get_oti_module(self.n_rays, n_order)
 
         self.flattened_der_indices = utils.flatten_der_indices(der_indices)
+        utils.check_training_data(y_train, derivative_locations, len(self.flattened_der_indices), len(x_train))
 
         if normalize:
             self.y_train, self.mu_y, self.sigma_y, self.sigmas_x, self.mus_x, sigma_data = \

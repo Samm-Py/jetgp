@@ -101,6 +101,7 @@ class degp:
 
         # Prepare indices and powers
         self.flattened_der_indices = utils.flatten_der_indices(der_indices)
+        utils.check_training_data(y_train, derivative_locations, len(self.flattened_der_indices), len(x_train))
         self.powers = utils.build_companion_array(n_bases, n_order, der_indices)
 
         # Normalize data if required

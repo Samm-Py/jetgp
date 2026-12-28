@@ -149,6 +149,7 @@ class gddegp:
         # An explicit n_bases can be passed to support function-only training
         # (der_indices=[]) while still reserving OTI space for derivative predictions.
         self.flattened_der_indices = utils.flatten_der_indices(der_indices)
+        utils.check_training_data(y_train, derivative_locations, len(self.flattened_der_indices), len(x_train))
         if n_order > 0:
             check_ray_locations(self.flattened_der_indices, self.derivative_locations,
                                 len(rays_list) if rays_list is not None else 0)

@@ -69,7 +69,7 @@ def test_two_submodels_nll_is_the_sum_of_their_blocks():
     _, X, y, G = _data()
     groups = [list(range(0, N, 2)), list(range(1, N, 2))]
     yl = [[y, G[g, :1], G[g, 1:]] for g in groups]
-    blocks = [np.r_[0.03 * np.ones(N), 0.15 * np.ones(2 * len(g))] * (1 + k)
+    blocks = [np.r_[0.03 * np.ones(N), 0.15 * (1 + k) * np.ones(2 * len(g))]
               for k, g in enumerate(groups)]
     kw = dict(kernel="SE", kernel_type="anisotropic")
     w = wdegp(X, yl, 1, D, [FIRST] * 2, derivative_locations=[[g, g] for g in groups],
