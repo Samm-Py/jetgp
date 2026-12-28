@@ -4,6 +4,8 @@
    :align: center
    :target: https://samm-py.github.io/jetgp/
 
+.. The docs' front page (docs/source/index.rst) includes this file from here on.
+
 A Gaussian Process library with support for arbitrary-order derivative-enhanced training data.
 
 `Documentation <https://samm-py.github.io/jetgp/>`_
