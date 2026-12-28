@@ -1,4 +1,9 @@
+#####
+JetGP
+#####
+
 .. include:: ../../README.rst
+   :start-after: includes this file from here on.
 
 Quick Access
 ============

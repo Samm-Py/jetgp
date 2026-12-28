@@ -1,6 +1,6 @@
 # JetGP status
 
-Rewritten 2026-12-28 (the two-stage search stays an option; its case for the default is closed). Condensed on
+Rewritten 2026-12-28 (a bug pass, a new logo, the docs published; the two-stage search stays an option). Condensed on
 12-19 from 1184 lines (the long form is `git show 78596be:STATUS.md`); every session summary and decision is in the design records named
 below. Rewrite this file in place: session history goes to the design records, not here. The
 to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
@@ -16,22 +16,26 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
   (`hyperparameter_optimizers.START_NOISE`), the ends compared by their own value (#132, #133, #135, 12-21). PSO, JADE,
   Adam, Rprop, Powell and COBYLA are gone (#137, tag `archive/optimizers`), and so are the sparse models (#136, tag
   `archive/sparse-models`); a callable is still accepted.
-- **Docs**: published 12-21 through #138 (gh-pages `fa193a7`): every example trains with the default, and the optimizer
+- **Docs**: published 12-28 through the PR of this rewrite (gh-pages `5a574c2`). Every example trains with the default, and the optimizer
   reference page is new (what the default does, how often it misses, noisy data, how to check a fit).
 - **The optimizer study has reached its finish line** (record `/root/Research/jetgp_optimizer/README.md`). Held out (12-21),
   the default missed the best NLL (0.05) in 8 of 1,630 searches, 3 starts in 56, the old PSO default in 517 (SineExp and
   five unresolved designs apart). Where the likelihood is flat in the noise, the fitted noise stays near -3.5, harmless to
   predictions. Its price on a big model: Morris 20-D, 100 points with gradients, trains in 194 s (DEGP; SDEGP 22 to 49 s).
+- **The two-stage search is an option for good, not the default** (`rough_iterations=20`, #141; Sammie and Wren, 12-28): on big models
+  (600 to 720 rows, 10 starts) 0.41 of the training time with the same test errors and no miss at 0.05, but less exact (18 of 54 lost at
+  0.01; with 3 starts, 4 of 54 at 0.05). Small models, WDEGP and SDEGP should keep the default search. Record: the optimizer README,
+  from "How many starts must agree" to "Next session".
+- **The bug pass of 12-28** (#144, #146; scripts in `/root/Research/jetgp_bug_pass/`): five quiet wrong numbers and the values-only crashes.
+  WDEGP now returns variances where it returned standard deviations, uses `sigma_data` in `mode='full'`, and refuses one value with two
+  noises; every model checks derivative data against `derivative_locations`. Isotropic RQ's natural-log alpha stays: documented, and
+  saved hyperparameters depend on it.
+- **The logo** (#145, #147) is a DEGP posterior mean through five points with slopes; `docs/draw_logo.py` draws every version.
 - GDDEGP takes `rays_list=None` as `[]` (#140, 12-21), which also repairs `Posterior.add` of values to a values-only GDDEGP.
 
 ## Next
 
-1. **Publish the docs**: the optimizer page describes the two-stage search (`rough_iterations=20`, #141; Sammie's idea: rough
-   runs on a sparse twin, stop once 6 agree, one full descent per valley), and the site does not yet. **It stays an option for good, not the
-   default** (Sammie and Wren, 12-28): on big models (600 to 720 rows, 10 starts) it took 0.41 of the training time with the same test errors and no
-   miss at 0.05, but it is less exact (18 of 54 lost at 0.01; with 3 starts, 4 of 54 at 0.05). Small models, WDEGP and SDEGP should keep
-   the default search. Record: the optimizer README, from "How many starts must agree" to "Next session".
-2. **The Benchmarks page redone with the final optimizer** (Sammie, 12-21; after 1). Its JetGP runs used JADE at 10 x 10.
+1. **The Benchmarks page redone with the final optimizer** (Sammie, 12-21; "can keep until we get everything sorted", 12-28). Its JetGP runs used JADE at 10 x 10.
    GPyTorch and GEKPLS ran on this laptop (12-06) and need no rerun if December's CPU timings still hold.
 
 ## Open (in this order)
@@ -54,7 +58,7 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
      `/root/jetgp-nugget`.
 2. **Kanran follow-up**: #74, #76 (`if best is None: break`), the nugget, and her script, which names PSO: on a new JetGP it
    stops with an error that says what to call instead. Send it moved to the default.
-3. (Docs: published 12-21. The number stays free so that other records' references hold.)
+3. (Docs: done. The number stays free so that other records' references hold.)
 4. **DEGP prediction without the n x n differences** (`/root/Research/jetgp_sdegp_predict_scaling/`).
 5. **A better optimizer, the deeper look** (record: the study README; none of it scheduled). Why the two-stage search's finish
    stops 0.01 to 0.03 above the best; C's hand-off and top 5, the
@@ -80,6 +84,11 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
    periods estimated from the data, and a penalty in place of a box (Sammie liked it; it needs
    held-out test error, and near an optimum the test error moves by tens of percent both ways).
 
+## Active outside this repository
+
+- **What is a derivative worth?** (Sammie's question, 12-22; active since 12-28, in another session): `/root/Research/jetgp_derivative_worth/README.md`.
+  A docs page comes later, after tests with learned kernels.
+
 ## Waiting on someone
 
 - **Kanran**: does she reuse or warm-start hyperparameters after rebuilding with
@@ -104,26 +113,20 @@ Noticed in passing; the numbers behind each are in `git show 78596be:STATUS.md`.
   produced with the nugget up to 4020 rows); DDEGP `normalize=False` training can end on the
   failure penalty; the scope probe did not cover SDEGP's submodel matrices or DDEGP (WDEGP has
   its row). SDEGP's 1e8 threshold: Open item 1.
-- **Crashes and bugs**: GDDEGP with `n_order=0`, `der_indices=[]` leaves `derivative_locations` None;
-  DDEGP cannot predict with `n_order=0`; DEGP `n_order=0` with `derivative_locations=None`
-  crashes in training; DEGP does not check derivative data lengths against
-  `derivative_locations`; WDEGP `n_order=0` with several submodels returns a standard deviation;
-  WDEGP `mode='full'` ignores `sigma_data`; isotropic RQ reads alpha with `np.exp`, anisotropic
-  with `10**`.
+- **Checks**: two WDEGP submodels that give one point different function *values* are refused only by `mode='full'`, not when the
+  model is built (their noises are, since #144).
 - **Speed**: WDEGP prediction slow; SDEGP prediction ~2x DEGP's; lower-order OTI modules for
   value-only predictions; SDEGP sizes its own OTI space by 2 x entries; scoring time grows as
   ray types accumulate in long GDDEGP loops (cause unverified); the gradient's numba loop
   (`chol_utils._fill_sym_minus_outer`) starts 16 threads whatever the BLAS limit says.
 - **API**: `rays_list` vs `rays_array` naming; the starting points need upper > lower bound, so a
-  hyperparameter cannot be fixed through its bounds (a 0.01-wide bound works); `utils.nrmse`
-  does not flatten its arguments, so (n, 1) against (n,) silently gives every pair's
-  difference.
+  hyperparameter cannot be fixed through its bounds (a 0.01-wide bound works).
 - **Housekeeping**: auto-compile should use the env's `cmake` and clean up after a failure;
   `utils.py` docstring underlines one dash short; reorganize `tests/`; untrack
   `docs/source/coverage/` and stale `jupyter_execute/` files; 102 docs warnings in a full build (broken cross-references on the two
   getting-started pages, bare `np.ix_` in `*_utils.py` docstrings, five equation labels shared by
   `gemogp.rst` and `derivative_enhanced_gaussian_processes.rst`); the bib file: the Krige entry
-  (which work to cite is Sammie's call) and two uncited entries that cannot be rendered; 74
+  (which work to cite is Sammie's call) and two uncited entries that cannot be rendered; 116
   merged local branches to delete, and two whose PRs merged (#17, #63) with one stray commit
   each (look before deleting); the old-checkout backup bundle
   (`/root/Research/old_jetgp_checkout_backup/`, 400 MB) can go once its WDEGP stash is checked;
@@ -141,9 +144,9 @@ Noticed in passing; the numbers behind each are in `git show 78596be:STATUS.md`.
   Cheap first checks: does a quadratic basis remove Branin's sigma_f inflation (camel_mixed a
   second case), and Branin's two basins at order 2 (optimizer README, "Why Branin splits at
   order 2")?
-- **What is a derivative worth?** (Sammie, 12-22: prove it, verify the proof in Lean, add a docs page; parked so that it does
-  not spiral.) His bet: a point with its gradient is worth d + 1 plain points, so gradients pay when they cost less than finite
-  differences. Sketch, test script (not run), prior work and plan: `/root/Research/jetgp_derivative_worth/README.md`.
+- **Starting points from past fits** (Sammie, 12-28): a distribution of the best hyperparameters saved in the optimizer study, quantized as
+  Honeycomb places its anchors, shipped as a small table. The aim: 3 starts that do the work of 10. Its bigger relative, a network that
+  proposes the starts, must beat that table. Also his: do k-means starts beat a Latin hypercube? Record: the optimizer README, "Next session".
 - **HYPAD spread vs density** (the removed page's question, with a fair budget), as a study.
 - **Ray placement decoupled from derivative entries** (GDDEGP API; #55 refuses such input for now).
 - **Forsythe's conjecture resolved** (relevant if prediction moves to an iterative solver).

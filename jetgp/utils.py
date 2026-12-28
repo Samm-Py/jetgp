@@ -374,7 +374,7 @@ def check_training_data(y_train, derivative_locations, n_derivatives, n_points, 
     values at the wrong points.
 
     Parameters:
-    ----------
+    -----------
     y_train : list of arrays
         The function values, then one array per derivative.
     derivative_locations : list of lists or None
