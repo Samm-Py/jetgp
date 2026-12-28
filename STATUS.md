@@ -1,6 +1,6 @@
 # JetGP status
 
-Rewritten 2026-12-21 (night: the optimizer switch is complete and the docs are published). Condensed on
+Rewritten 2026-12-22 (evening: the two-stage search is an option since #141; the default is unchanged). Condensed on
 12-19 from 1184 lines (the long form is `git show 78596be:STATUS.md`); every session summary and decision is in the design records named
 below. Rewrite this file in place: session history goes to the design records, not here. The
 to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
@@ -22,18 +22,19 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
   the default missed the best NLL (0.05) in 8 of 1,630 searches, 3 starts in 56, the old PSO default in 517 (SineExp and
   five unresolved designs apart). Where the likelihood is flat in the noise, the fitted noise stays near -3.5, harmless to
   predictions. Its price on a big model: Morris 20-D, 100 points with gradients, trains in 194 s (DEGP; SDEGP 22 to 49 s).
-- **Local, not pushed**: `fix/gddegp-rays-none` (worktree `/root/jetgp-fix-rays`, based on main): GDDEGP takes
-  `rays_list=None` as `[]`, which repairs `Posterior.add` of new values to a values-only GDDEGP (met in the loop case;
-  4 new tests; tests/ and unit_tests pass). Waiting for Sammie's look before a push and PR.
+- GDDEGP takes `rays_list=None` as `[]` (#140, 12-21), which also repairs `Posterior.add` of values to a values-only GDDEGP.
 
 ## Next
 
 In this order: what fits before Sammie's break (from about 12-22, evening), the rest in January.
-1. **`fix/gddegp-rays-none`** (above): Sammie's look, then a PR.
-2. **The "more juice" chat**: Sammie's early stopping (83 to 91% of a 10-start search's calls go to starts that end at the
-   same fit, so: stop launching starts once a few agree), which the 194 s above makes worth the squeeze; whether the -9
-   noise floor (left out) still saves calls.
-3. **The Benchmarks page redone with the final optimizer** (Sammie, 12-21; after 2). Its JetGP runs used JADE at 10 x 10.
+1. **The two-stage search is an option since #141 (merged 12-22)**: `rough_iterations=20` (Sammie's idea: rough
+   runs on a sparse twin, stop once 6 agree, one full descent per valley). **Not the default**: on big models (600 to 720 rows, 10 starts)
+   it took 0.41 of the training time with the same test errors and no miss at 0.05, but it failed the marks written before the run (18 of 54 lost at 0.01;
+   with 3 starts, 4 of 54 at 0.05). Record: the optimizer README, from "How many starts must agree" to "The test on big models: results". **To do: publish the docs** (the optimizer page describes the option; the site does not yet).
+   **January**: why its finish stops 0.01 to 0.03 high; whether fewer than 6 starts should use it at all; then new problems, new marks, and the default for big
+   models. Small models keep today's search (0.5 s a training; the rule without a twin failed held out). A paused held-out run (SDEGP twin, small models, 2,634
+   of 3,480 searches, unread) can be resumed with `more_juice/rule/run_rule2.sh`.
+2. **The Benchmarks page redone with the final optimizer** (Sammie, 12-21; after 1). Its JetGP runs used JADE at 10 x 10.
    GPyTorch and GEKPLS ran on this laptop (12-06) and need no rerun if December's CPU timings still hold.
 
 ## Open (in this order)
@@ -61,8 +62,8 @@ In this order: what fits before Sammie's break (from about 12-22, evening), the 
 5. **A better optimizer, the deeper look** (record: the study README; none of it scheduled). C's hand-off and top 5, the
    second finish, the adaptive refinement start, A's informed starts with noise -3.5 (they help on RQ), why A failed on
    values-only fits at small and trails on SineExp. Then, in Sammie's order after the "more juice" chat, the
-   active-learning optimizers: the loop's hyperparameters, and the search of the MSE/IMSE score for the next point
-   (`best_action` screens 256 Sobol points and refines the best 3 with L-BFGS-B on finite differences; read, not tested).
+   active-learning optimizers: the loop's hyperparameters. (The search for the next point is settled for 3 and 4 inputs, 12-22: at least 99% of the
+   best score in 166 of 168 searches on saved loops, `/root/Research/jetgp_active_learning/point_search/`; more inputs untested.)
 6. **Front-facing docs**: SDEGP API page, README items (pinned).
 7. **Observation Noise page** (all models), `sigma_data` units-invariance test (#16); the
    conditioning section of PR 6 belongs with it. The page should say that training fits a noise of at most 1e-3 and what
@@ -105,8 +106,7 @@ Noticed in passing; the numbers behind each are in `git show 78596be:STATUS.md`.
   produced with the nugget up to 4020 rows); DDEGP `normalize=False` training can end on the
   failure penalty; the scope probe did not cover SDEGP's submodel matrices or DDEGP (WDEGP has
   its row). SDEGP's 1e8 threshold: Open item 1.
-- **Crashes and bugs**: GDDEGP with `rays_list=None` and `normalize=True` crashes in the
-  constructor (fixed on the local branch `fix/gddegp-rays-none`, 12-21); GDDEGP with `n_order=0`, `der_indices=[]` leaves `derivative_locations` None;
+- **Crashes and bugs**: GDDEGP with `n_order=0`, `der_indices=[]` leaves `derivative_locations` None;
   DDEGP cannot predict with `n_order=0`; DEGP `n_order=0` with `derivative_locations=None`
   crashes in training; DEGP does not check derivative data lengths against
   `derivative_locations`; WDEGP `n_order=0` with several submodels returns a standard deviation;
@@ -143,6 +143,9 @@ Noticed in passing; the numbers behind each are in `git show 78596be:STATUS.md`.
   Cheap first checks: does a quadratic basis remove Branin's sigma_f inflation (camel_mixed a
   second case), and Branin's two basins at order 2 (optimizer README, "Why Branin splits at
   order 2")?
+- **What is a derivative worth?** (Sammie, 12-22: prove it, verify the proof in Lean, add a docs page; parked so that it does
+  not spiral.) His bet: a point with its gradient is worth d + 1 plain points, so gradients pay when they cost less than finite
+  differences. Sketch, test script (not run), prior work and plan: `/root/Research/jetgp_derivative_worth/README.md`.
 - **HYPAD spread vs density** (the removed page's question, with a fair budget), as a study.
 - **Ray placement decoupled from derivative entries** (GDDEGP API; #55 refuses such input for now).
 - **Forsythe's conjecture resolved** (relevant if prediction moves to an iterative solver).
