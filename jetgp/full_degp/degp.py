@@ -78,9 +78,10 @@ class degp:
                 UserWarning
         )
             
-        elif der_indices is None and n_order == 0:
-            der_indices = []
-            derivative_locations = []
+        elif n_order == 0:
+            # function values only: der_indices and derivative_locations may each be None or empty
+            der_indices = [] if der_indices is None else der_indices
+            derivative_locations = [] if derivative_locations is None else derivative_locations
         self.n_order = n_order
         self.n_bases = n_bases
         self.dim = x_train.shape[1]
