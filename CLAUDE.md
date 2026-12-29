@@ -56,6 +56,13 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
   heading at the end of the page, so that each page lists the works it cites. Not `:cite:` with
   `.. bibliography::`: that list repeats every cited work on every page and warns about duplicates.
 
+## Proofs
+
+- `proofs/derivative_worth/`: Lean proofs of what a derivative can be worth (its README has the statements and the commands). Separate from the
+  Python code and from its tests; nothing imports it.
+- Trusted files: `DerivativeWorth/Defs.lean` and `Challenge.lean`. After changing any Lean file, `lake build` and `lake comparator` must pass,
+  and `lake comparator --paranoid` before a merge (about 4 min). Say in the docs only what `Challenge.lean` states.
+
 ## Conventions
 
 - Work on a branch (`feat/`, `fix/`, `perf/`, `chore/`, `docs/`) and open a PR into `main`; the

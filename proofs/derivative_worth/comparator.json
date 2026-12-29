@@ -1,0 +1,17 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "DerivativeWorth.sd_sq",
+    "DerivativeWorth.listDeriv_one_dim",
+    "DerivativeWorth.ceiling",
+    "DerivativeWorth.next_order",
+    "DerivativeWorth.exists_isGaussian",
+    "DerivativeWorth.worth_at_most",
+    "DerivativeWorth.worth_first",
+    "DerivativeWorth.worth_one",
+    "DerivativeWorth.worth_two",
+    "DerivativeWorth.worth_own_slopes"
+  ],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}
