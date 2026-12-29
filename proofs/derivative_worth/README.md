@@ -52,8 +52,7 @@ stretched together. "Beats" compares the largest posterior standard deviation ov
   point they can be badly conditioned.
 - The limits do not say how many points or how long a length scale is enough, and with many inputs the number of points can be far beyond any real
   budget. In 20 tests of prediction error, with learned kernels on three functions, a Latin hypercube of as many plain runs as numbers beat gradients in 18.
-- The limits compare the *largest* posterior standard deviation over the region. JetGP's `Posterior.derivative_worth` estimates the worth of a derivative
-  for a kernel you have fitted, and compares the *average* variance.
+- The limits compare the *largest* posterior standard deviation over the region, not the average.
 - `next_order`, `worth_first`, `worth_one` and `worth_two` use the same directions at every point; `ceiling` and `worth_own_slopes` do not.
 - Not proved in the limit, that a number is worth *at least* one run for: all derivatives up to order 2 or more along three or more directions, several
   slopes per point with directions of their own, other sets of derivatives, points that observe different sets, and other kernels.
