@@ -217,60 +217,6 @@ class Posterior:
         from jetgp.active_learning.adapters import ConditionedAdapter
         return self._adapter.Z if isinstance(self._adapter, ConditionedAdapter) else None
 
-    def derivative_worth(self, bounds, observe=None, n=None, n_designs=8, n_ref=128, seed=0):
-        """
-        How many plain runs is one point with derivatives worth, for this fitted kernel?
-
-        Compares designs from scratch: ``n`` points with derivatives against plain function
-        values, both random Latin hypercubes in the box, by the average posterior variance they
-        leave. Nothing is evaluated, so it can be asked before buying any derivative, for example
-        after fitting a few plain runs. Use it to plan; inside a loop, ``Reference.best_action``
-        weighs gain against cost for the next step.
-
-        Parameters
-        ----------
-        bounds : array-like of shape (d, 2)
-            The input box (lower, upper per input, original units).
-        observe : callable or dict of callables, optional
-            ``observe(X) -> Observations`` for points X of shape (n, d): what each point gives.
-            By default the value and the full gradient. A dict of named options compares them on
-            the same designs and returns a dict.
-        n : int, optional
-            Points with derivatives, by default d + 1.
-        n_designs, n_ref, seed : int
-            Random designs per size, reference points, and the random seed.
-
-        Returns
-        -------
-        DerivativeWorth
-            ``worth`` (plain runs per point: derivatives pay if the whole point costs less),
-            ``numbers`` per point, ``share``, ``sampling_range`` (random designs only, not a
-            confidence interval) and ``pays(cost)``, which leaves a safety margin.
-
-        Notes
-        -----
-        The answer is as good as the fitted kernel: it assumes that the hyperparameters are right
-        and that the only noise is the model's. The training data matter only through them. On
-        three real functions it was 0.9 to 1.4 times the measured worth at first order, and 0.7
-        and 1.55 times at second order, so treat a cost close to ``worth`` as undecided.
-
-        Examples
-        --------
-        >>> post = Posterior(model, params)                                # doctest: +SKIP
-        >>> w = post.derivative_worth(bounds)                              # doctest: +SKIP
-        >>> w.worth, w.pays(cost=2.5)                                      # doctest: +SKIP
-        >>> value = Observations.value                                     # doctest: +SKIP
-        >>> post.derivative_worth(bounds, {                                # doctest: +SKIP
-        ...     "slope along input 1": lambda X: value(X) + Observations.partial(X, [[1, 1]]),
-        ...     "slope along v": lambda X: value(X) + Observations.directional(
-        ...         X, np.tile(v, (len(X), 1))),
-        ...     "gradient": lambda X: value(X) + Observations.gradient(X),
-        ...     "up to order 2": lambda X: value(X) + Observations.gradient(X)
-        ...         + Observations.hessian(X)})
-        """
-        from jetgp.active_learning.worth import derivative_worth
-        return derivative_worth(self, bounds, observe, n, n_designs, n_ref, seed)
-
     def cov(self, a, b=None):
         """
         Posterior covariance between observation lists ``a`` and ``b`` (``b`` defaults to
