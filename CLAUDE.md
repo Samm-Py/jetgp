@@ -28,6 +28,13 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
 - BLAS threads are limited to physical cores inside model methods (`jetgp/threads.py`);
   `JETGP_BLAS_THREADS=<n>|off` overrides.
 
+## The new core (`jetgp/core`, in progress)
+
+- `python -m jetgp.core.build` compiles it (about 45 s the first time, with downloads; about 10 s after a change to the C++). Its tests, `tests/test_core_*.py`, are skipped when it is not built: rebuild
+  after switching branches. The plan and the decisions: `/root/Research/jetgp_sparrow_backend/PLAN.md`.
+- One C++ source serves the CPU and the GPU. The GPU build is described in `jetgp/core/build.py`; on this laptop: g++-11, CUDA in `/usr/local/cuda-12.5`, `-DKokkos_ARCH_TURING75=ON`, and
+  `LD_LIBRARY_PATH=/usr/lib/wsl/lib` to run. Run the core's tests on it before merging changes to the C++: it finds mistakes the CPU build accepts.
+
 ## Checks
 
 - `python -m pytest tests/ -q` (~1.2 min, about 1000 tests).

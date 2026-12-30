@@ -1,0 +1,103 @@
+"""
+Observations of any kind, and the covariance matrix between them.
+
+An observation is a point and a list of directions: no direction for a value, one for a slope, two for a second derivative (the same direction twice for a
+pure one), and so on. DEGP's directions are the coordinate axes, DDEGP's are shared by all points, GDDEGP's differ from point to point; here they are the
+same thing.
+"""
+import os
+
+import numpy as np
+
+from jetgp.threads import physical_cores
+
+try:
+    from jetgp.core import _core
+except ImportError as error:
+    raise ImportError("The compiled part of jetgp.core is missing or does not load. Build it with: python -m jetgp.core.build") from error
+
+# One thread per physical core, unless the user chose a number (as jetgp.threads does for the linear algebra).
+_core.initialize(0 if os.environ.get("OMP_NUM_THREADS") else physical_cores() or 0)
+
+MAX_ORDER = _core.max_order
+
+
+class Observations:
+    """
+    A list of observations, in blocks that share their number of directions.
+
+    Parameters
+    ----------
+    X : ndarray, shape (n, d)
+        The points.
+    blocks : sequence of (points, directions)
+        ``points`` are row numbers of ``X``, one per observation; ``directions`` is a list with one entry per order of the derivative, each an array of
+        shape (d,), the same for all of the block's points, or (len(points), d), one row per point. The matrix has the blocks in this order.
+        Default: the values at every point.
+
+    Examples
+    --------
+    Values everywhere, the slope along the first input at points 0 and 2, and a mixed second derivative at point 1::
+
+        Observations(X, [(range(n), []), ([0, 2], [e1]), ([1], [e1, e2])])
+    """
+
+    def __init__(self, X, blocks=None):
+        X = np.asarray(X, dtype=float)
+        if X.ndim != 2:
+            raise ValueError(f"X needs shape (points, inputs), not {X.shape}")
+        n, d = X.shape
+        blocks = [(range(n), [])] if blocks is None else blocks
+        point, count, lists = [], [], []
+        for number, (points, directions) in enumerate(blocks):
+            points = np.asarray(points, dtype=int).ravel()
+            if points.size and (points.min() < 0 or points.max() >= n):
+                raise ValueError(f"block {number} names a point outside 0 to {n - 1}")
+            if len(directions) > MAX_ORDER:
+                raise ValueError(f"block {number} has order {len(directions)}; the highest order is {MAX_ORDER}")
+            rows = []
+            for v in directions:
+                v = np.asarray(v, dtype=float)
+                if v.shape not in ((d,), (len(points), d)):
+                    raise ValueError(f"block {number}: a direction needs shape ({d},) or ({len(points)}, {d}), not {v.shape}")
+                rows.append(np.broadcast_to(v, (len(points), d)))
+            point.append(points)
+            count.append(np.full(len(points), len(directions)))
+            if rows:
+                lists.append(np.stack(rows, axis=1).reshape(-1, d))
+        used = np.concatenate(lists) if lists else np.zeros((0, d))
+        if not (np.isfinite(X).all() and np.isfinite(used).all()):
+            raise ValueError("the points and the directions must be finite")
+        if used.size:
+            unique, which = np.unique(used + 0.0, axis=0, return_inverse=True)   # + 0.0: -0.0 and 0.0 are one direction
+        else:
+            unique, which = np.zeros((0, d)), np.zeros(0, dtype=int)
+        self.X = X
+        self.point = np.concatenate(point) if point else np.zeros(0, dtype=int)
+        self.order = np.concatenate(count) if count else np.zeros(0, dtype=int)
+        self._core = _core.Observations(X, unique, self.point, np.r_[0, np.cumsum(self.order)], which.ravel())
+
+    def __len__(self):
+        return self._core.rows
+
+
+def covariance(a, b=None, *, theta, signal_variance=1.0, kernel="SE", smoothness=None, out=None):
+    """
+    The prior covariance between the observations ``a`` (rows) and ``b`` (columns; default: ``a`` itself).
+
+    Parameters
+    ----------
+    a, b : Observations
+    theta : array_like, shape (d,)
+        One factor per input: the kernel sees ``theta * (x - x')`` (as in JetGP's models, whose length-scale hyperparameters are ``log10(theta)``).
+    signal_variance : float
+    kernel : {"SE", "Matern"}
+    smoothness : int, optional
+        Matern's p, with nu = p + 1/2; at least the highest derivative order (default: that order, and at least 1).
+    out : ndarray, optional
+        A C-ordered array to fill and return, instead of a new one. Reuse one when calling repeatedly: from about 2,000 rows, getting fresh memory from
+        the system takes longer than computing the matrix.
+    """
+    if smoothness is None:
+        smoothness = max(1, a._core.order, b._core.order if b is not None else 0)
+    return _core.covariance(a._core, None if b is None else b._core, kernel, int(smoothness), np.asarray(theta, dtype=float), float(signal_variance), out)

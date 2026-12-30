@@ -60,3 +60,7 @@ utils.py
 # Profiler output (cProfile / line_profiler)
 *.prof
 *.lprof
+
+# Compiled part of jetgp.core (python -m jetgp.core.build)
+jetgp/core/cpp/build/
+jetgp/core/_core*.so
