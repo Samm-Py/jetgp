@@ -139,12 +139,23 @@ struct Slopes {                                        // c . grad s for every r
     U(a, q) = u;
   }
 };
+struct OwnPairs {                                      // c' H c for the pairs of an observation's own directions, (i, j) with i < j at j (j - 1) / 2 + i
+  Side A; Device<const double**> W; Device<double**> P;
+  KOKKOS_INLINE_FUNCTION void operator()(long r, long) const {
+    int at = 0;
+    for (int j = 1; j < A.row_order(r); ++j) for (int i = 0; i < j; ++i) {
+      const int a = A.ray(A.row_rays(r, i)), b = A.ray(A.row_rays(r, j)); double h = 0;
+      for (size_t k = 0; k < W.extent(1); ++k) h += A.V(a, k) * W(b, k);
+      P(r, at++) = h;
+    }
+  }
+};
 // Then the matrix: every entry looks up what it needs.
 struct Entries {
   Side A, B; bool tabled; long d;
   Device<const double***> G; Device<const double**> UA, UB, H, WA, WB;
   Device<const int*> split_start, split_blocks; Device<const int***> split;
-  Device<double**> K;
+  Device<double**> K; Device<const double**> PA, PB;
 
   KOKKOS_INLINE_FUNCTION double dot(const double* a, const double* b) const { double h = 0; for (long i = 0; i < d; ++i) h += a[i] * b[i]; return h; }
   KOKKOS_INLINE_FUNCTION double cross(int a, int b) const { return tabled ? H(A.ray(a), B.ray(b)) : dot(&A.V(A.ray(a), 0), &WB(B.ray(b), 0)); }
@@ -156,7 +167,22 @@ struct Entries {
     else if (ma == 1 && mb == 0) K(r, e) = G(p, q, 1) * UA(A.row_rays(r, 0), q);
     else if (ma == 0 && mb == 1) K(r, e) = G(p, q, 1) * UB(B.row_rays(e, 0), p);
     else if (ma == 1 && mb == 1) { const int a = A.row_rays(r, 0), b = B.row_rays(e, 0); K(r, e) = G(p, q, 2) * (UA(a, q) * UB(b, p)) - G(p, q, 1) * cross(a, b); }
+    else if (ma <= 2 && mb <= 2) K(r, e) = second_order(r, e, p, q, ma, mb);
     else K(r, e) = any_order(r, e, p, q, ma, mb);
+  }
+
+  // The splits of up to two directions on each side, written out: a, c are the row's and b, f the column's; u, w and v, z their slopes.
+  KOKKOS_INLINE_FUNCTION double second_order(long r, long e, int p, int q, int ma, int mb) const {
+    const double* g = &G(p, q, 0);
+    if (mb == 0) return g[2] * UA(A.row_rays(r, 0), q) * UA(A.row_rays(r, 1), q) + g[1] * PA(r, 0);
+    if (ma == 0) return g[2] * UB(B.row_rays(e, 0), p) * UB(B.row_rays(e, 1), p) + g[1] * PB(e, 0);
+    const int a = A.row_rays(r, 0), b = B.row_rays(e, 0);
+    const double u = UA(a, q), v = UB(b, p), ab = cross(a, b);
+    if (mb == 1) { const int c = A.row_rays(r, 1); const double w = UA(c, q); return g[3] * u * w * v + g[2] * (PA(r, 0) * v - ab * w - cross(c, b) * u); }
+    const int f = B.row_rays(e, 1); const double z = UB(f, p), af = cross(a, f);
+    if (ma == 1) return g[3] * u * v * z + g[2] * (PB(e, 0) * u - ab * z - af * v);
+    const int c = A.row_rays(r, 1); const double w = UA(c, q), cb = cross(c, b), cf = cross(c, f), hA = PA(r, 0), hB = PB(e, 0), uw = u * w, vz = v * z;
+    return g[4] * uw * vz + g[3] * (hA * vz + hB * uw - w * (ab * z + af * v) - u * (cb * z + cf * v)) + g[2] * (hA * hB + ab * cf + af * cb);
   }
 
   KOKKOS_INLINE_FUNCTION double any_order(long r, long e, int p, int q, int ma, int mb) const {
@@ -167,7 +193,7 @@ struct Entries {
       u[i] = i < ma ? UA(a, q) : -UB(a, p);
       for (int j = i + 1; j < m; ++j) {
         const int b = j < ma ? A.row_rays(r, j) : B.row_rays(e, j - ma);
-        h[i][j] = i < ma && j >= ma ? cross(a, b) : i < ma ? dot(&A.V(A.ray(a), 0), &WA(A.ray(b), 0)) : dot(&B.V(B.ray(a), 0), &WB(B.ray(b), 0));
+        h[i][j] = i < ma && j >= ma ? cross(a, b) : i < ma ? PA(r, j * (j - 1) / 2 + i) : PB(e, (j - ma) * (j - ma - 1) / 2 + i - ma);
       }
     }
     double sum = 0;
@@ -203,6 +229,7 @@ class Covariance {
         H(fresh<double**>("H", tabled ? A.directions : 0, tabled ? B.directions : 0)), G(Kokkos::view_alloc(Kokkos::WithoutInitializing, "G"), A.points, B.points, jets + 1),
         UA(fresh<double**>("UA", A.rays, B.points)), UB(symmetric ? UA : fresh<double**>("UB", B.rays, A.points)) {
     if (b && b->inputs != d) throw std::invalid_argument("the numbers of inputs differ");
+    PA = fresh<double**>("PA", rows, a.order * (a.order - 1) / 2); PB = symmetric ? PA : fresh<double**>("PB", columns, b->order * (b->order - 1) / 2);
     const Splits s(order);
     split_start = copy(s.start); split_blocks = copy(s.blocks);
     Device<int***> member(Kokkos::view_alloc(Kokkos::WithoutInitializing, "splits"), s.blocks.size(), s.width, 2);
@@ -221,14 +248,16 @@ class Covariance {
     sweep("jetgp::jets", A.points, B.points, Jets{A.X, B.X, theta2, kernel, jets, signal, G});
     sweep("jetgp::slopes", A.rays, B.points, Slopes{A.X, B.X, WA, A.ray, A.ray_point, UA});
     if (!symmetric) sweep("jetgp::slopes", B.rays, A.points, Slopes{B.X, A.X, WB, B.ray, B.ray_point, UB});
-    sweep("jetgp::entries", rows, columns, Entries{A, B, tabled, d, G, UA, UB, H, WA, WB, split_start, split_blocks, split, K}, symmetric);
+    if (PA.extent(1)) sweep("jetgp::pairs", rows, 1, OwnPairs{A, WA, PA});
+    if (!symmetric && PB.extent(1)) sweep("jetgp::pairs", columns, 1, OwnPairs{B, WB, PB});
+    sweep("jetgp::entries", rows, columns, Entries{A, B, tabled, d, G, UA, UB, H, WA, WB, split_start, split_blocks, split, K, PA, PB}, symmetric);
   }
   static void mirror(const Device<double**>& K) { const long blocks = (K.extent(0) + Mirror::tile - 1) / Mirror::tile; sweep("jetgp::mirror", blocks, blocks, Mirror{K}, true); }
 
  private:
   friend class Likelihood;                             // goes backwards through the tables
   long d; Side A, B; Kernel kernel; int order, jets; bool tabled;    // tabled: few enough directions for a table of c' H c (DEGP and DDEGP share theirs); at most half a megabyte
-  Device<double*> theta2; Device<double**> WA, WB, H; Device<double***> G; Device<double**> UA, UB;
+  Device<double*> theta2; Device<double**> WA, WB, H; Device<double***> G; Device<double**> UA, UB, PA, PB;
   Device<const int*> split_start, split_blocks; Device<const int***> split;
 };
 
