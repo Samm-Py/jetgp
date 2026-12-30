@@ -385,6 +385,15 @@ class gddegp:
             else:
                 common_derivs = self.flattened_der_indices
 
+            # Every requested derivative needs the ray array of its direction
+            highest = max(int(t) for spec in common_derivs for t, _ in spec)
+            if highest > len(rays_predict):
+                raise ValueError(
+                    f"A derivative along ray type {highest} was requested, but rays_predict has "
+                    f"{len(rays_predict)} ray array(s): it needs one per ray type, up to the highest "
+                    f"type in derivs_to_predict."
+                )
+
             # Determine prediction order from requested derivatives
             required_order = max(
                 sum(pair[1] for pair in deriv_spec)
@@ -495,12 +504,18 @@ class gddegp:
             return ([list(range(n_rows)) for _ in common_derivs]
                     if return_deriv else None)
 
+        def ray_locations_at(rows):
+            """Where each prediction ray type is placed: every row. One list per ray array, however many
+            derivatives are requested (``locations_at`` has one per derivative)."""
+            n_rows = rows.stop - rows.start
+            return [list(range(n_rows)) for _ in rays_test] if return_deriv else None
+
         def train_test_cov(rows):
             """Covariance (n_obs x outputs) between the training data and the outputs at rows."""
             diff = gddegp_utils.differences_by_dim_func(
                 self.x_train, X_test[rows],
                 self.rays_list, rays_at(rows),
-                self.derivative_locations, locations_at(rows),
+                self.derivative_locations, ray_locations_at(rows),
                 predict_order, predict_oti, return_deriv=return_deriv
             )
             phi = predict_kernel_func(diff, length_scales)
@@ -522,7 +537,7 @@ class gddegp:
             diff = gddegp_utils.differences_by_dim_func(
                 X_test[rows], X_test[rows],
                 rays_at(rows), rays_at(rows),
-                locations_at(rows), locations_at(rows),
+                ray_locations_at(rows), ray_locations_at(rows),
                 predict_order, predict_oti, return_deriv=return_deriv
             )
             phi = predict_kernel_func(diff, length_scales)
