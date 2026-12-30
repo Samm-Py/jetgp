@@ -40,7 +40,11 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
    order, training and prediction; 8 digits against today's JetGP; the old names keep working and switch one model at a time; no new features until it does what today's JetGP does.
    The prototype (DEGP, SE, slopes, 20 inputs) agrees to 13 digits, is 1.3 to 1.5 times faster per training step, and needs about a tenth of the memory.
    **Before working on an item below that concerns the old code (Open 1 and 4, most of Speed), ask whether the new core makes it moot.**
-2. **The Benchmarks page redone** with the final optimizer, once JetGP runs on Sparrow (Sammie, 12-30: one redo, not two). Its JetGP runs used JADE at 10 x 10. Recheck the front page's
+2. **The cap on the length scale, a small study of its own**, after the Sparrow core (Sammie, 12-30; it opens Open item 8). `kernel_funcs.py`, bounds (-2, 1) for every model and kernel (normalized data, anisotropic), keeps a GP from switching off an input that does nothing.
+   With the bound at -4 and the same data, the error with 6 idle inputs fell to 0.57 (values only) and 0.61 (gradients, 4 points per input) of today's; with none it did not change. Exploratory: SE, DEGP, no noise, functions made for the question. First the marks, with Sammie; what to cover:
+   `/root/Research/jetgp_derivative_worth/climbing_loop/NOTES.md`, last section.
+3. **The shopping-list loop in JetGP** (Sammie's idea, 12-29): which points to run and which derivatives to buy in each batch, at known prices. **Its held-out test passed on 12-30** (see "What is a derivative worth?"). After the Sparrow core and the cap study (Sammie, 12-30): `select_greedy` plus prices and a budget.
+4. **The Benchmarks page redone** with the final optimizer, once JetGP runs on Sparrow (Sammie, 12-30: one redo, not two). Its JetGP runs used JADE at 10 x 10. Recheck the front page's
    "lowest error in all nine cases" then (closest: OTL, 30 points, 1.15 times).
    GPyTorch and GEKPLS ran on this laptop (12-06) and need no rerun if December's CPU timings still hold.
 
@@ -80,7 +84,7 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
    two candidates, the noise at its top (12%) and the shortest length scale (2%). First test: on the 30 datasets that
    ended at the noise's top, does raising it improve the fit?
 8. **Kernel bounds study** (Sammie, 12-15: needed for a while; evidence: noise-floor README,
-   "The bounds", and the item's long form in its last section). The longest length scale is the bound hit most (41% of the held-out trainings). SineExp's periods reach 1e5 where the normalized data spans about 3.5: tie
+   "The bounds", and the item's long form in its last section). The longest length scale is the bound hit most (41% of the held-out trainings): first, as Next item 2. SineExp's periods reach 1e5 where the normalized data spans about 3.5: tie
    the bound to the data's range and test on a periodic function; SineExp's best optimum
    needs a search of its own (12-20: in the dev race no arm reliably finds its reference basin,
    which catches 0 to 2 of 64 random starts, and one reference was beaten by 64 nats; good fits
@@ -96,8 +100,10 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
 - **The proofs**, in Lean: never more than one run each, counted together; almost one each for designs planned in advance; a loop that skips what it practically knows wastes nothing when a layer is complete (the last two in the limit of long length scales, squared-exponential kernel).
   On main in `proofs/derivative_worth/`: a first version (#150), replaced on 12-29 by a shorter, more general one (#152). `Posterior.derivative_worth` was added and removed again (#149, #151).
 - **The docs page**, "Is a Derivative Worth Its Cost?" (#153), is online.
-- Record: `/root/Research/jetgp_derivative_worth/README.md`. Its open ideas: leave the slopes of inputs that do not matter out of the training (6 idle inputs cost a gradient about one run of its worth; Sammie: improve the learning there); a loop that climbs the orders as the residual method does
-  (`climbing_loop/NOTES.md`); does "function values are enough" (Krieg and Ullrich) still hold with gradients at random points; does the ceiling hold for any algorithm, MCMC for example.
+- **The shopping-list loop** (12-30; `climbing_loop/PLAN.md` and `NOTES.md`): marks agreed first, 12 new functions, 2 to 5 inputs, orders 1 and 2, equal total cost. Its error is 0.95, 0.76, 0.89 and 1.05 times that of the better simple habit
+  (only values, or every derivative, picked with hindsight) when a derivative costs 1/85, 0.1, 0.5 and 1 run, and 0.84 times that of the 0.6 rule. The advantage grows with more idle inputs (Sammie's bet: 0.94 with 2, 0.82 with 6). Not tested: noise, other kernels.
+  When the idle directions are not coordinates it needs directional slopes; the gradients find those directions (quick check, 12-30).
+- Record: `/root/Research/jetgp_derivative_worth/README.md`. Its open ideas: leave the slopes of inputs that do not matter out of the training (6 idle inputs cost a gradient about one run of its worth; Sammie: improve the learning there); does "function values are enough" (Krieg and Ullrich) still hold with gradients at random points; does the ceiling hold for any algorithm, MCMC for example.
 
 ## Waiting on someone
 
