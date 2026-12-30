@@ -162,13 +162,11 @@ def test_many_different_rays(order):
     assert (K == K.T).all()
 
 
-def test_many_directions_at_one_point():
-    """300 directions at a point need more scratch memory than the fast level has; 1,700 are more than there is, and it says so."""
-    def gradients(d):
-        return Observations(np.zeros((2, d)), [([p] * d, [np.eye(d)]) for p in (0, 1)])
-    np.testing.assert_allclose(covariance(gradients(300), theta=np.ones(300), signal_variance=2.0), 2 * np.kron(np.ones((2, 2)), np.eye(300)), atol=0)
-    with pytest.raises(ValueError, match="too many different directions"):
-        covariance(gradients(1700), theta=np.ones(1700))
+@pytest.mark.parametrize("d", [200, 1700])
+def test_many_directions_at_one_point(d):
+    """Gradients in many inputs at one place; from 257 directions on, their products are not tabled."""
+    a = Observations(np.zeros((2, d)), [([p] * d, [np.eye(d)]) for p in (0, 1)])
+    np.testing.assert_allclose(covariance(a, theta=np.ones(d), signal_variance=2.0), 2 * np.kron(np.ones((2, 2)), np.eye(d)), atol=0)
 
 
 def test_highest_order_runs():
