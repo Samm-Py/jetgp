@@ -200,6 +200,7 @@
 </ul>
 <ul class="current nav bd-sidenav">
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Getting Started with JetGP</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="installation.html">Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="module_overview.html">JetGP Modules Overview</a></li>
 <li class="toctree-l2"><a class="reference internal" href="derivative_worth.html">Is a Derivative Worth Its Cost?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="otilib_setup.html">otilib Setup</a></li>
@@ -221,6 +222,7 @@
 
 <li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/noisy_data.html">Noisy Data</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../JetGP_module_examples/active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
@@ -228,6 +230,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../JetGP_module_examples/active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
+<li class="toctree-l2"><a class="reference internal" href="../JetGP_module_examples/paper_examples.html">The Paper’s Examples, Up to Date</a></li>
 </ul>
 </details></li>
 </ul>
@@ -536,12 +539,13 @@ Boolean flag controlling whether derivative predictions are returned alongside f
 <li><p><code class="docutils literal notranslate"><span class="pre">False</span></code> → Returns only function value predictions</p></li>
 </ul>
 <p><strong>Default:</strong> <code class="docutils literal notranslate"><span class="pre">False</span></code></p>
-<p><strong>Note:</strong> Not all model variants support derivative predictions. When <code class="docutils literal notranslate"><span class="pre">return_deriv=True</span></code>, the
+<p><strong>Note:</strong> Every model can predict derivatives. When <code class="docutils literal notranslate"><span class="pre">return_deriv=True</span></code>, the
 output is a 2D array where each row corresponds to a different output type (function values,
 then derivatives in order). See model-specific sections below for details.</p>
 <p><strong>derivs_to_predict</strong>
 List specifying which derivatives to predict when <code class="docutils literal notranslate"><span class="pre">return_deriv=True</span></code>.
-Must be a subset of the derivatives used during training (as defined in <code class="docutils literal notranslate"><span class="pre">der_indices</span></code>).</p>
+They don’t have to be in the training data: any derivative along the model’s inputs (or, for DDEGP, its
+<code class="docutils literal notranslate"><span class="pre">rays</span></code>), up to its order <code class="docutils literal notranslate"><span class="pre">n_order</span></code>, can be predicted.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">None</span></code> → Predicts all derivatives from training (default behavior)</p></li>
 <li><p>List of derivative specifications → Predicts only the specified derivatives</p></li>
@@ -1417,22 +1421,21 @@ For GDDEGP submodels, WDEGP can only predict derivative <strong>orders</strong> 
 <span class="c1"># Works as long as the derivative ORDER was used in training</span>
 </pre></div>
 </div>
-<p><strong>Issue 9: derivs_to_predict contains derivatives not in training</strong></p>
-<p><code class="docutils literal notranslate"><span class="pre">derivs_to_predict</span></code> must be a subset of the derivatives used during training.</p>
+<p><strong>Issue 9: derivs_to_predict names an input the model doesn’t have</strong></p>
+<p>Derivatives that were not used during training are fine, up to the model’s order <code class="docutils literal notranslate"><span class="pre">n_order</span></code>. But every
+input they name must exist in the model (for DDEGP, every direction must be a column of <code class="docutils literal notranslate"><span class="pre">rays</span></code>).</p>
 <p><strong>Solution:</strong></p>
 <ul class="simple">
-<li><p>Verify each entry in <code class="docutils literal notranslate"><span class="pre">derivs_to_predict</span></code> exists in the flattened <code class="docutils literal notranslate"><span class="pre">der_indices</span></code></p></li>
-<li><p>Check that derivative specifications match exactly (including order of variable-order pairs)</p></li>
+<li><p>Check the first number of each pair in <code class="docutils literal notranslate"><span class="pre">derivs_to_predict</span></code>: inputs are counted from 1</p></li>
 </ul>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># Training derivatives</span>
-<span class="n">der_indices</span> <span class="o">=</span> <span class="p">[[[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]],</span> <span class="p">[[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">]]],</span> <span class="p">[[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">]]]]</span>
-<span class="c1"># Flattened: [[1,1]], [[2,1]], [[1,2]]</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># A model with two inputs and n_order=2, trained on these derivatives</span>
+<span class="n">der_indices</span> <span class="o">=</span> <span class="p">[[[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]]]]</span>
 
-<span class="c1"># Valid derivs_to_predict</span>
-<span class="n">derivs_to_predict</span> <span class="o">=</span> <span class="p">[[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]],</span> <span class="p">[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">]]]</span>  <span class="c1"># Both exist in training</span>
+<span class="c1"># Fine: neither derivative was in the training data</span>
+<span class="n">derivs_to_predict</span> <span class="o">=</span> <span class="p">[[[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">]],</span> <span class="p">[[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">]]]</span>
 
-<span class="c1"># Invalid: [[2,2]] was not in training</span>
-<span class="n">derivs_to_predict</span> <span class="o">=</span> <span class="p">[[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]],</span> <span class="p">[[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">]]]</span>  <span class="c1"># Error!</span>
+<span class="c1"># Error: there is no third input</span>
+<span class="n">derivs_to_predict</span> <span class="o">=</span> <span class="p">[[[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">]]]</span>
 </pre></div>
 </div>
 <p><strong>Issue 10: Output shape unexpected when using derivs_to_predict</strong></p>

@@ -67,13 +67,14 @@ Boolean flag controlling whether derivative predictions are returned alongside f
 
 **Default:** ``False``
 
-**Note:** Not all model variants support derivative predictions. When ``return_deriv=True``, the 
+**Note:** Every model can predict derivatives. When ``return_deriv=True``, the 
 output is a 2D array where each row corresponds to a different output type (function values, 
 then derivatives in order). See model-specific sections below for details.
 
 **derivs_to_predict**  
 List specifying which derivatives to predict when ``return_deriv=True``.  
-Must be a subset of the derivatives used during training (as defined in ``der_indices``).
+They don't have to be in the training data: any derivative along the model's inputs (or, for DDEGP, its
+``rays``), up to its order ``n_order``, can be predicted.
 
 - ``None`` → Predicts all derivatives from training (default behavior)
 - List of derivative specifications → Predicts only the specified derivatives
@@ -1066,26 +1067,25 @@ Yes! This is a key advantage of GDDEGP submodels.
     
     # Works as long as the derivative ORDER was used in training
 
-**Issue 9: derivs_to_predict contains derivatives not in training**
+**Issue 9: derivs_to_predict names an input the model doesn't have**
 
-``derivs_to_predict`` must be a subset of the derivatives used during training.
+Derivatives that were not used during training are fine, up to the model's order ``n_order``. But every
+input they name must exist in the model (for DDEGP, every direction must be a column of ``rays``).
 
 **Solution:**
 
-- Verify each entry in ``derivs_to_predict`` exists in the flattened ``der_indices``
-- Check that derivative specifications match exactly (including order of variable-order pairs)
+- Check the first number of each pair in ``derivs_to_predict``: inputs are counted from 1
 
 ::
 
-    # Training derivatives
-    der_indices = [[[[1, 1]], [[2, 1]]], [[[1, 2]]]]
-    # Flattened: [[1,1]], [[2,1]], [[1,2]]
-    
-    # Valid derivs_to_predict
-    derivs_to_predict = [[[1, 1]], [[1, 2]]]  # Both exist in training
-    
-    # Invalid: [[2,2]] was not in training
-    derivs_to_predict = [[[1, 1]], [[2, 2]]]  # Error!
+    # A model with two inputs and n_order=2, trained on these derivatives
+    der_indices = [[[[1, 1]]]]
+
+    # Fine: neither derivative was in the training data
+    derivs_to_predict = [[[2, 1]], [[2, 2]]]
+
+    # Error: there is no third input
+    derivs_to_predict = [[[3, 1]]]
 
 **Issue 10: Output shape unexpected when using derivs_to_predict**
 

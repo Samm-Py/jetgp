@@ -52,7 +52,7 @@
     <link rel="icon" href="../_static/JetGP_icon.png"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Active Learning Examples" href="active_learning/index.html" />
+    <link rel="next" title="Noisy Data" href="noisy_data.html" />
     <link rel="prev" title="Weighted Derivative-Enhanced Gaussian Process (WDEGP)" href="wdegp_getting_started.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
@@ -201,6 +201,7 @@
 </ul>
 <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../getting_started/index.html">Getting Started with JetGP</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../getting_started/installation.html">Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting_started/module_overview.html">JetGP Modules Overview</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting_started/derivative_worth.html">Is a Derivative Worth Its Cost?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting_started/otilib_setup.html">otilib Setup</a></li>
@@ -222,6 +223,7 @@
 
 <li class="toctree-l2"><a class="reference internal" href="wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2 current active"><a class="current reference internal" href="#">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="noisy_data.html">Noisy Data</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
 <li class="toctree-l3"><a class="reference internal" href="active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
@@ -229,6 +231,7 @@
 <li class="toctree-l3"><a class="reference internal" href="active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
+<li class="toctree-l2"><a class="reference internal" href="paper_examples.html">The Paper’s Examples, Up to Date</a></li>
 </ul>
 </details></li>
 </ul>
@@ -866,9 +869,9 @@ The full DEGP kernel matrix has size <span class="math notranslate nohighlight">
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>SDEGP optimized params: [-0.02091227 -0.71921814  0.99992295 -8.51397404]  (1.37s)
-DEGP  optimized params: [ -0.07605748  -1.07058116   1.5895452  -16.        ]   (0.38s)
-Speedup: 0.28x
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>SDEGP optimized params: [-0.02091227 -0.71921814  0.99992295 -8.51397404]  (1.34s)
+DEGP  optimized params: [ -0.07605748  -1.07058116   1.5895452  -16.        ]   (0.40s)
+Speedup: 0.30x
 </pre></div>
 </div>
 </div>
@@ -1216,9 +1219,9 @@ The SDEGP constructor accepts all derivative observations stacked column-wise: f
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>SDEGP optimized: [-0.06945855 -1.05888981  1.5635673  -7.2118141 ]  (1.42s)
+<div class="output stream highlight-none notranslate"><div class="highlight"><pre><span></span>SDEGP optimized: [-0.06945855 -1.05888981  1.5635673  -7.2118141 ]  (1.48s)
 DEGP  optimized: [-0.1021085  -1.28139047  1.90889676 -5.65312534]   (0.37s)
-Speedup: 0.26x
+Speedup: 0.25x
 </pre></div>
 </div>
 </div>
@@ -1531,11 +1534,11 @@ Filled markers have both derivatives; open markers have only <span class="math n
       </div>
     </a>
     <a class="right-next"
-       href="active_learning/index.html"
+       href="noisy_data.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Active Learning Examples</p>
+        <p class="prev-next-title">Noisy Data</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

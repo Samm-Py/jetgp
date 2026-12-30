@@ -201,6 +201,7 @@
 </ul>
 <ul class="nav bd-sidenav">
 <li class="toctree-l1 has-children"><a class="reference internal" href="../getting_started/index.html">Getting Started with JetGP</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../getting_started/installation.html">Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting_started/module_overview.html">JetGP Modules Overview</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting_started/derivative_worth.html">Is a Derivative Worth Its Cost?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../getting_started/otilib_setup.html">otilib Setup</a></li>
@@ -222,6 +223,7 @@
 
 <li class="toctree-l2"><a class="reference internal" href="wdegp_getting_started.html">Weighted Derivative-Enhanced Gaussian Process (WDEGP)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="sdegp_getting_started.html">Sliced Derivative-Enhanced Gaussian Process (SDEGP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="noisy_data.html">Noisy Data</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="active_learning/index.html">Active Learning Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="active_learning/scoring_mse_imse.html">Scoring Candidates with MSE and IMSE</a></li>
 <li class="toctree-l3"><a class="reference internal" href="active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
@@ -229,6 +231,7 @@
 <li class="toctree-l3"><a class="reference internal" href="active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
 </ul>
 </details></li>
+<li class="toctree-l2"><a class="reference internal" href="paper_examples.html">The Paper’s Examples, Up to Date</a></li>
 </ul>
 </details></li>
 </ul>
@@ -565,6 +568,14 @@ document.write(`
 <li class="toctree-l2"><a class="reference internal" href="sdegp_getting_started.html#example-3-incomplete-derivative-data">Example 3: Incomplete Derivative Data</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="noisy_data.html">Noisy Data</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="noisy_data.html#overview">Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="noisy_data.html#step-1-noisy-values-and-slopes">Step 1: Noisy values and slopes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="noisy_data.html#step-2-tell-the-model">Step 2: Tell the model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="noisy_data.html#the-other-models">The other models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="noisy_data.html#how-noisy-is-too-noisy">How noisy is too noisy?</a></li>
+</ul>
+</li>
 </ul>
 </div>
 <div class="toctree-wrapper compound">
@@ -575,6 +586,19 @@ document.write(`
 <li class="toctree-l2"><a class="reference internal" href="active_learning/choosing_directions.html">Choosing Directional Derivatives</a></li>
 <li class="toctree-l2"><a class="reference internal" href="active_learning/active_learning_loop.html">An Active-Learning Loop: Score, Act, Add</a></li>
 <li class="toctree-l2"><a class="reference internal" href="active_learning/cost_regimes.html">Do the Choices Follow the Costs?</a></li>
+</ul>
+</li>
+</ul>
+</div>
+<div class="toctree-wrapper compound">
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">From the Paper</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="paper_examples.html">The Paper’s Examples, Up to Date</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="paper_examples.html#overview">Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="paper_examples.html#listing-1-degp-with-second-order-derivatives">Listing 1: DEGP with second-order derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="paper_examples.html#listing-2-ddegp-with-global-directional-derivatives">Listing 2: DDEGP with global directional derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="paper_examples.html#listing-3-gddegp-with-directions-that-change-from-point-to-point">Listing 3: GDDEGP with directions that change from point to point</a></li>
+<li class="toctree-l2"><a class="reference internal" href="paper_examples.html#listing-4-wdegp-with-two-submodels">Listing 4: WDEGP with two submodels</a></li>
 </ul>
 </li>
 </ul>
