@@ -53,29 +53,34 @@ class Observations:
             raise ValueError(f"X needs shape (points, inputs), not {X.shape}")
         n, d = X.shape
         blocks = [(range(n), [])] if blocks is None else blocks
-        point, count, lists, scale = [], [], [], []
+        point, count, scale = [], [], []
+        table, place, size = [], [], 0                 # every direction given, one after the other; for each observation, where its own are
         for number, (points, directions) in enumerate(blocks):
             points = np.asarray(points, dtype=int).ravel()
             if points.size and (points.min() < 0 or points.max() >= n):
                 raise ValueError(f"block {number} names a point outside 0 to {n - 1}")
             if len(directions) > MAX_ORDER:
                 raise ValueError(f"block {number} has order {len(directions)}; the highest order is {MAX_ORDER}")
-            rows = []
-            for v in directions:
+            where, noise = np.empty((len(points), len(directions)), dtype=int), np.ones(len(points))
+            for k, v in enumerate(directions):
                 v = np.asarray(v, dtype=float)
                 if v.shape not in ((d,), (len(points), d)):
                     raise ValueError(f"block {number}: a direction needs shape ({d},) or ({len(points)}, {d}), not {v.shape}")
-                rows.append(np.broadcast_to(v, (len(points), d)))
+                rows = v.reshape(-1, d)
+                where[:, k] = size + (0 if v.ndim == 1 else np.arange(len(points)))
+                noise = noise * (rows ** 2).sum(axis=1)
+                table.append(rows)
+                size += len(rows)
             point.append(points)
             count.append(np.full(len(points), len(directions)))
-            scale.append(np.prod([(v ** 2).sum(axis=1) for v in rows], axis=0) if rows else np.ones(len(points)))
-            if rows:
-                lists.append(np.stack(rows, axis=1).reshape(-1, d))
-        used = np.concatenate(lists) if lists else np.zeros((0, d))
+            scale.append(noise)
+            place.append(where.ravel())
+        used = np.concatenate(table) if table else np.zeros((0, d))
         if not (np.isfinite(X).all() and np.isfinite(used).all()):
             raise ValueError("the points and the directions must be finite")
         if used.size:
             unique, which = np.unique(used + 0.0, axis=0, return_inverse=True)   # + 0.0: -0.0 and 0.0 are one direction
+            which = which.ravel()[np.concatenate(place)]
         else:
             unique, which = np.zeros((0, d)), np.zeros(0, dtype=int)
         self.X = X
