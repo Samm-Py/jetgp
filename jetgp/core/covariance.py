@@ -16,10 +16,15 @@ try:
 except ImportError as error:
     raise ImportError("The compiled part of jetgp.core is missing or does not load. Build it with: python -m jetgp.core.build") from error
 
-# One thread per physical core, unless the user chose a number (as jetgp.threads does for the linear algebra).
-_core.initialize(0 if os.environ.get("OMP_NUM_THREADS") else physical_cores() or 0)
-
 MAX_ORDER = _core.max_order
+
+
+def _start():
+    """
+    Start Kokkos at the first use, not at the import: a process forked in between can still use jetgp.core (one forked later cannot, and is told so).
+    One thread per physical core, unless the user chose a number (as jetgp.threads does for the linear algebra).
+    """
+    _core.initialize(0 if os.environ.get("OMP_NUM_THREADS") else physical_cores() or 0)
 
 
 class Observations:
@@ -96,8 +101,9 @@ def covariance(a, b=None, *, theta, signal_variance=1.0, kernel="SE", smoothness
         Matern's p, with nu = p + 1/2; at least the highest derivative order (default: that order, and at least 1).
     out : ndarray, optional
         A C-ordered array to fill and return, instead of a new one. Reuse one when calling repeatedly: from about 2,000 rows, getting fresh memory from
-        the system takes longer than computing the matrix.
+        the system takes longer than computing the matrix. Threads that call at the same time each need their own.
     """
     if smoothness is None:
         smoothness = max(1, a._core.order, b._core.order if b is not None else 0)
+    _start()
     return _core.covariance(a._core, None if b is None else b._core, kernel, int(smoothness), np.asarray(theta, dtype=float), float(signal_variance), out)
