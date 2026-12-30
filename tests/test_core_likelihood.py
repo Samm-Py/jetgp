@@ -177,7 +177,8 @@ if sys.platform == "linux": ctypes.CDLL(None).prctl(4, 0, 0, 0, 0)     # a crash
 signal.alarm(30)
 import numpy as np
 from jetgp.core.covariance import Observations
-from jetgp.core.likelihood import Likelihood
+from jetgp.core.likelihood import Likelihood, _core
+assert _core.backend() == BACKEND                                      # the build under test, not another one
 def make():
     X = np.random.default_rng(0).uniform(-1, 1, (40, 3))
     return Likelihood(Observations(X, [(range(40), [])] + [(range(40), [e]) for e in np.eye(3)]), np.ones(160))
@@ -231,4 +232,4 @@ def test_objects_and_the_end_of_a_process(case, tmp_path):
     from jetgp.kernel_funcs.kernel_funcs import _spawn       # subprocess fails once another test has loaded pyoti
     if case == "out-of-memory-at-the-first-gradient" and not ON_CPU:
         pytest.skip("it limits the computer's memory; on a GPU the tables are on the card")
-    _spawn([sys.executable, "-c", PROCESS + textwrap.dedent(CASES[case])], str(tmp_path / "output.txt"))      # raises if the process fails
+    _spawn([sys.executable, "-c", f"BACKEND = {_core.backend()!r}\n" + PROCESS + textwrap.dedent(CASES[case])], str(tmp_path / "output.txt"))      # raises if the process fails

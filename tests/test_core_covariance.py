@@ -260,6 +260,7 @@ PROCESS = """
     {first}
     import numpy as np
     import jetgp.core.covariance as C
+    assert C._core.backend() == "{backend}"          # the build under test, not another one
     a = C.Observations(np.random.default_rng(0).uniform(-1, 1, (60, 3)), [(range(60), [])] + [(range(60), [e]) for e in np.eye(3)])
     def use():
         try:
@@ -313,7 +314,7 @@ def test_the_end_of_a_process_and_forks(first, then, said, tmp_path):
     """Left alone, Kokkos aborts, crashes or hangs in most of these; here they end in a Python error or quietly. The last four are Safety_Wren's."""
     from jetgp.kernel_funcs.kernel_funcs import _spawn       # subprocess fails once another test has loaded pyoti
     log = tmp_path / "output.txt"
-    _spawn([sys.executable, "-c", textwrap.dedent(PROCESS).format(first=first, then=textwrap.dedent(then))], str(log))     # raises if the process fails
+    _spawn([sys.executable, "-c", textwrap.dedent(PROCESS).format(backend=_core.backend(), first=first, then=textwrap.dedent(then))], str(log))     # raises if the process fails
     assert log.read_text().startswith(said)
 
 
