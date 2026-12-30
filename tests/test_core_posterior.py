@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 pytest.importorskip("jetgp.core._core", reason="jetgp.core is not built: python -m jetgp.core.build", exc_type=ImportError)
-from jetgp.core import posterior  # noqa: E402
+from jetgp.core import _core, posterior  # noqa: E402
 from jetgp.core.covariance import Observations, covariance  # noqa: E402
 from jetgp.core.likelihood import Likelihood  # noqa: E402
 from jetgp.core.posterior import Posterior  # noqa: E402
@@ -164,7 +164,8 @@ def test_kept_until_the_end_of_a_process(tmp_path):
 import ctypes; ctypes.CDLL(None).prctl(4, 0, 0, 0, 0)       # a crash leaves no dump behind
 import numpy as np
 from jetgp.core.covariance import Observations
-from jetgp.core.posterior import Posterior
+from jetgp.core.posterior import Posterior, _core
+assert _core.backend() == BACKEND                           # the build under test, not another one
 o = Observations(np.linspace(-1, 1, 5)[:, None]); p = Posterior(o, np.ones(5), [0.0, 0.0, -1.0]); p.predict(o, covariance=True)
 """
-    _spawn([sys.executable, "-c", code], str(tmp_path / "output.txt"))
+    _spawn([sys.executable, "-c", f"BACKEND = {_core.backend()!r}\n" + code], str(tmp_path / "output.txt"))
