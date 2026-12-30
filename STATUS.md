@@ -1,6 +1,6 @@
 # JetGP status
 
-Rewritten 2026-12-28 (a bug pass, a new logo, the docs published; the two-stage search stays an option). Condensed on
+Rewritten 2026-12-29 (what a derivative is worth: the proofs and a docs page). Condensed on
 12-19 from 1184 lines (the long form is `git show 78596be:STATUS.md`); every session summary and decision is in the design records named
 below. Rewrite this file in place: session history goes to the design records, not here. The
 to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
@@ -84,10 +84,14 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
    periods estimated from the data, and a penalty in place of a box (Sammie liked it; it needs
    held-out test error, and near an optimum the test error moves by tens of percent both ways).
 
-## Active outside this repository
+## What is a derivative worth? (Sammie's question, 12-22; answered 12-29)
 
-- **What is a derivative worth?** (Sammie's question, 12-22; active since 12-28, in another session): `/root/Research/jetgp_derivative_worth/README.md`.
-  A docs page comes later, after tests with learned kernels.
+- **The rule** (tested on functions that played no part in choosing it): a slope is worth about 0.8 of a run, a gradient about 0.6 runs for each input that matters, on top of the value.
+- **The proofs**, in Lean: never more than one run each, counted together; almost one each for designs planned in advance; a loop that skips what it practically knows wastes nothing when a layer is complete (the last two in the limit of long length scales, squared-exponential kernel).
+  On main in `proofs/derivative_worth/`: a first version (#150), replaced on 12-29 by a shorter, more general one (#152). `Posterior.derivative_worth` was added and removed again (#149, #151).
+- **The docs page**, "Is a Derivative Worth Its Cost?" (#153). **Once it is merged, the site has to be republished** (last time 12-28; the full build is in the study folder, `docs_builds/full_2026-12-29`).
+- Record: `/root/Research/jetgp_derivative_worth/README.md`. Its open ideas: leave the slopes of inputs that do not matter out of the training (6 idle inputs cost a gradient about one run of its worth; Sammie: improve the learning there); a loop that climbs the orders as the residual method does
+  (`climbing_loop/NOTES.md`); does "function values are enough" (Krieg and Ullrich) still hold with gradients at random points; does the ceiling hold for any algorithm, MCMC for example.
 
 ## Waiting on someone
 
