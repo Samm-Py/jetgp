@@ -7,6 +7,7 @@ This section provides **tutorials** for using JetGP classes, including DEGP, WDE
    :maxdepth: 2
    :caption: Tutorials
 
+   installation
    module_overview
    derivative_worth
    otilib_setup
