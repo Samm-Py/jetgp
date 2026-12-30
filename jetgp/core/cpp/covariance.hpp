@@ -196,10 +196,11 @@ class Covariance {
   const bool symmetric;
   const long rows, columns;
 
-  Covariance(const Observations& a, const Observations* b, Kernel kernel_)
-      : symmetric(!b), rows(a.rows), columns(b ? b->rows : a.rows), d(a.inputs), A(a), B(b ? Side(*b) : A), kernel(kernel_), order(a.order + (b ? b->order : a.order)),
+  // extra: how many more derivatives of g than the entries need (the likelihood's gradient: 1)
+  Covariance(const Observations& a, const Observations* b, Kernel kernel_, int extra = 0)
+      : symmetric(!b), rows(a.rows), columns(b ? b->rows : a.rows), d(a.inputs), A(a), B(b ? Side(*b) : A), kernel(kernel_), order(a.order + (b ? b->order : a.order)), jets(order + extra),
         tabled(A.directions * B.directions <= 65536), theta2("theta^2", d), WA(fresh<double**>("WA", A.directions, d)), WB(symmetric ? WA : fresh<double**>("WB", B.directions, d)),
-        H(fresh<double**>("H", tabled ? A.directions : 0, tabled ? B.directions : 0)), G(Kokkos::view_alloc(Kokkos::WithoutInitializing, "G"), A.points, B.points, order + 1),
+        H(fresh<double**>("H", tabled ? A.directions : 0, tabled ? B.directions : 0)), G(Kokkos::view_alloc(Kokkos::WithoutInitializing, "G"), A.points, B.points, jets + 1),
         UA(fresh<double**>("UA", A.rays, B.points)), UB(symmetric ? UA : fresh<double**>("UB", B.rays, A.points)) {
     if (b && b->inputs != d) throw std::invalid_argument("the numbers of inputs differ");
     const Splits s(order);
@@ -217,7 +218,7 @@ class Covariance {
     sweep("jetgp::scale", A.directions, d, ScaleDirections{A.V, theta2, WA});
     if (!symmetric) sweep("jetgp::scale", B.directions, d, ScaleDirections{B.V, theta2, WB});
     if (tabled) sweep("jetgp::bilinear", A.directions, B.directions, Bilinear{A.V, WB, H});
-    sweep("jetgp::jets", A.points, B.points, Jets{A.X, B.X, theta2, kernel, order, signal, G});
+    sweep("jetgp::jets", A.points, B.points, Jets{A.X, B.X, theta2, kernel, jets, signal, G});
     sweep("jetgp::slopes", A.rays, B.points, Slopes{A.X, B.X, WA, A.ray, A.ray_point, UA});
     if (!symmetric) sweep("jetgp::slopes", B.rays, A.points, Slopes{B.X, A.X, WB, B.ray, B.ray_point, UB});
     sweep("jetgp::entries", rows, columns, Entries{A, B, tabled, d, G, UA, UB, H, WA, WB, split_start, split_blocks, split, K}, symmetric);
@@ -225,7 +226,8 @@ class Covariance {
   static void mirror(const Device<double**>& K) { const long blocks = (K.extent(0) + Mirror::tile - 1) / Mirror::tile; sweep("jetgp::mirror", blocks, blocks, Mirror{K}, true); }
 
  private:
-  long d; Side A, B; Kernel kernel; int order; bool tabled;    // tabled: few enough directions for a table of c' H c (DEGP and DDEGP share theirs); at most half a megabyte
+  friend class Likelihood;                             // goes backwards through the tables
+  long d; Side A, B; Kernel kernel; int order, jets; bool tabled;    // tabled: few enough directions for a table of c' H c (DEGP and DDEGP share theirs); at most half a megabyte
   Device<double*> theta2; Device<double**> WA, WB, H; Device<double***> G; Device<double**> UA, UB;
   Device<const int*> split_start, split_blocks; Device<const int***> split;
 };

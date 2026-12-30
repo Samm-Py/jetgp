@@ -53,7 +53,7 @@ class Observations:
             raise ValueError(f"X needs shape (points, inputs), not {X.shape}")
         n, d = X.shape
         blocks = [(range(n), [])] if blocks is None else blocks
-        point, count, lists = [], [], []
+        point, count, lists, scale = [], [], [], []
         for number, (points, directions) in enumerate(blocks):
             points = np.asarray(points, dtype=int).ravel()
             if points.size and (points.min() < 0 or points.max() >= n):
@@ -68,6 +68,7 @@ class Observations:
                 rows.append(np.broadcast_to(v, (len(points), d)))
             point.append(points)
             count.append(np.full(len(points), len(directions)))
+            scale.append(np.prod([(v ** 2).sum(axis=1) for v in rows], axis=0) if rows else np.ones(len(points)))
             if rows:
                 lists.append(np.stack(rows, axis=1).reshape(-1, d))
         used = np.concatenate(lists) if lists else np.zeros((0, d))
@@ -80,6 +81,8 @@ class Observations:
         self.X = X
         self.point = np.concatenate(point) if point else np.zeros(0, dtype=int)
         self.order = np.concatenate(count) if count else np.zeros(0, dtype=int)
+        # What the fitted noise variance is multiplied by: 1 for a value, the product of |direction|^2 for a derivative, so that it scales as the derivative does.
+        self.noise_scale = np.concatenate(scale) if scale else np.zeros(0)
         self._core = _core.Observations(X, unique, self.point, np.r_[0, np.cumsum(self.order)], which.ravel())
 
     def __len__(self):

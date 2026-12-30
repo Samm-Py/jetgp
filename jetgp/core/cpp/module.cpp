@@ -1,11 +1,14 @@
 // The door between Python and the C++: checks shapes, hands over plain memory. jetgp/core/covariance.py is the side to call.
-#include "covariance.hpp"
+#include "likelihood.hpp"
 #include <pybind11/numpy.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <memory>
+#include <mutex>
+#include <set>
 #include <thread>
 #ifdef KOKKOS_ENABLE_OPENMP
 #include <omp.h>
@@ -52,6 +55,59 @@ struct Call {
   Call(const Call&) = delete;
 };
 
+// A Likelihood as Python holds it. It owns Kokkos memory, which must be freed before Kokkos shuts down, while a Python object can live until the very end (a model in a global variable):
+// so all of them are listed, and shutting down empties those still alive. Nobody asks for Python's lock while holding one of these two locks.
+class HeldLikelihood {
+ public:
+  HeldLikelihood(const jetgp::Observations& o, const std::vector<double>& y, const std::vector<double>& scale, const std::vector<double>& known, jetgp::Kernel kernel) {
+    const Call call;
+    py::gil_scoped_release free;
+    auto made = std::make_unique<jetgp::Likelihood>(o, y, scale, known, kernel);
+    std::lock_guard<std::mutex> lock(listing);
+    inner = std::move(made);
+    alive.insert(this);
+  }
+  ~HeldLikelihood() {
+    if (forked()) { (void)inner.release(); return; }   // the parent's memory and threads: nothing to free here, and the list may be locked for ever
+    std::lock_guard<std::mutex> lock(listing);
+    alive.erase(this);
+    inner.reset();
+  }
+  HeldLikelihood(const HeldLikelihood&) = delete;
+  jetgp::Evaluation evaluate(const std::vector<double>& theta, double signal, double noise, double nugget, bool gradient) {
+    const Call call;
+    py::gil_scoped_release free;
+    std::lock_guard<std::mutex> lock(one_at_a_time);   // a second thread waits its turn: the evaluations share one memory
+    if (!inner) throw std::runtime_error("jetgp.core is not running: Python is shutting down");
+    return inner->evaluate(theta, signal, noise, nugget, gradient);
+  }
+  // Empties the ones still alive, then runs `last` with no other freeing its memory at the same time.
+  template <class F> static void empty_all(F last) {
+    std::lock_guard<std::mutex> lock(listing);
+    for (HeldLikelihood* one : alive) one->inner.reset();
+    alive.clear();
+    last();
+  }
+
+ private:
+  inline static std::mutex listing;
+  inline static std::set<HeldLikelihood*> alive;
+  std::mutex one_at_a_time;
+  std::unique_ptr<jetgp::Likelihood> inner;
+};
+
+// SciPy lends its LAPACK to compiled code as capsules around plain function pointers.
+void find_lapack() {
+  if (jetgp::lapack.potrf) return;
+  const py::dict offered = py::module_::import("scipy.linalg.cython_lapack").attr("__pyx_capi__");
+  const auto find = [&](const char* name, auto& function) {
+    const py::capsule c = offered[name];
+    if (std::string(c.name()).rfind("void (char *, int *", 0) != 0) throw std::runtime_error(std::string("SciPy's ") + name + " has an unexpected form: " + c.name());
+    function = reinterpret_cast<std::decay_t<decltype(function)>>(c.get_pointer());
+  };
+  find("dpotri", jetgp::lapack.potri); find("dpotrs", jetgp::lapack.potrs); find("dpotrf", jetgp::lapack.potrf);
+}
+
 jetgp::Kernel make_kernel(const std::string& name, int smoothness, int order) {
   if (name == "SE") return {jetgp::KernelName::SE, 0};
   if (name != "Matern") throw std::invalid_argument("unknown kernel " + name);
@@ -70,7 +126,7 @@ PYBIND11_MODULE(_core, m) {
     closing = true;                                  // from here on no call starts
     py::gil_scoped_release free;
     while (calls > 0) std::this_thread::sleep_for(std::chrono::microseconds(50));
-    if (Kokkos::is_initialized() && !Kokkos::is_finalized()) Kokkos::finalize();
+    HeldLikelihood::empty_all([] { if (Kokkos::is_initialized() && !Kokkos::is_finalized()) Kokkos::finalize(); });
   }));
 
   m.def("initialize", [](int threads) {
@@ -100,6 +156,18 @@ PYBIND11_MODULE(_core, m) {
       }))
       .def_readonly("rows", &jetgp::Observations::rows)
       .def_readonly("order", &jetgp::Observations::order);
+
+  py::class_<HeldLikelihood>(m, "Likelihood")
+      .def(py::init([](const jetgp::Observations& o, const Array<double>& y, const Array<double>& scale, const Array<double>& known, const std::string& kernel, int smoothness) {
+        if (o.rows == 0) throw std::invalid_argument("a likelihood needs at least one observation");
+        if (y.size() != o.rows || scale.size() != o.rows || known.size() != o.rows) throw std::invalid_argument("y and the noises need one number per observation");
+        find_lapack();
+        return std::make_unique<HeldLikelihood>(o, flat(y), flat(scale), flat(known), make_kernel(kernel, smoothness, o.order));
+      }))
+      .def("evaluate", [](HeldLikelihood& l, const Array<double>& theta, double signal, double noise, double nugget, bool gradient) {
+        const jetgp::Evaluation e = l.evaluate(flat(theta), signal, noise, nugget, gradient);
+        return py::make_tuple(e.ok, e.value, py::array_t<double>((py::ssize_t)e.theta.size(), e.theta.data()), e.signal, e.noise);
+      });
 
   m.def("covariance", [](const jetgp::Observations& a, const jetgp::Observations* b, const std::string& kernel, int smoothness, const Array<double>& theta, double signal, const py::object& into) {
     const jetgp::Kernel k = make_kernel(kernel, smoothness, std::max(a.order, b ? b->order : 0));
