@@ -5,7 +5,7 @@ import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.Topology.Algebra.MvPolynomial
 import Mathlib.Analysis.Calculus.Deriv.Mul
 
-/-! Taylor expansion of a feature map at `0`, written as polynomial shapes times derivatives, with remainders for values and slopes. -/
+/-! Taylor expansion of a feature map at `0`, written as polynomial shapes times derivatives. The remainders are in `LowerBound.lean`. -/
 
 open Metric Filter Topology Set Asymptotics
 

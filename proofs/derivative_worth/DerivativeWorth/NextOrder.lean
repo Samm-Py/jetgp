@@ -5,8 +5,8 @@ import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.Algebra.Order.Antidiag.Pi
 
-/-! The next order: with every derivative of order below `p` known, the new derivatives of order `p` are worth at most
-one plain point each. -/
+/-! The next order: with every derivative of order below `p` known, the new derivatives of order `p` are together worth at most
+as many plain points. -/
 
 open Metric Filter Topology Set
 
@@ -288,7 +288,7 @@ lemma exists_directions {m p : ℕ} (V : Fin m → E) {f : E → H} (hf : ContDi
       exact Submodule.subset_span ⟨i, rfl⟩
 
 /-- **The next-order rule.** Keep every derivative of order below `p` at `n` points. The new derivatives of order `p`, in the
-directions `V`, are worth at most one plain point each: some `n * numNew m p` plain points added to the lower derivatives do
+directions `V`, are together worth at most as many plain points: some `n * numNew m p` plain points added to the lower derivatives do
 as well as all the new derivatives, up to any `ε > 0`, for every target in a compact set at once. -/
 theorem next_order_aux {m n p : ℕ} {φ : E → H} (hφ : ContDiff ℝ p φ) (V : Fin m → E) (x : Fin n → E)
     {K : Set H} (hK : IsCompact K) {ε : ℝ} (hε : 0 < ε) :

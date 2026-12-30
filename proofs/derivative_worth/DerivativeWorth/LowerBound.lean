@@ -1,4 +1,5 @@
 import DerivativeWorth.Taylor
+import Mathlib.Combinatorics.Nullstellensatz
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.ContinuousMap.Compact
@@ -28,22 +29,6 @@ lemma eval_mono (t : ℝ) (α : Fin d →₀ ℕ) (y : Fin d → ℝ) :
   simp only [mono, MvPolynomial.eval_monomial, one_pow, mul_one, mul_assoc]
   rw [Finsupp.prod_fintype _ _ (by simp), Finsupp.prod_fintype _ _ (by simp)]
   simp only [Pi.smul_apply, smul_eq_mul, mul_pow, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
-
-lemma eval_pderiv_mono (t : ℝ) (α : Fin d →₀ ℕ) (y : Fin d → ℝ) (i : Fin d) :
-    MvPolynomial.eval y (MvPolynomial.pderiv i (mono t α)) =
-      t * MvPolynomial.eval (t • y) (MvPolynomial.pderiv i (mono 1 α)) := by
-  have h1 := hasLineDerivAt_eval (mono t α) y i
-  have h2 := hasLineDerivAt_eval (mono 1 α) (t • y) i
-  unfold HasLineDerivAt at h1 h2
-  have h3 : HasDerivAt (fun s : ℝ => MvPolynomial.eval (t • y + (t * s) • ax i) (mono 1 α))
-      (t * MvPolynomial.eval (t • y) (MvPolynomial.pderiv i (mono 1 α))) 0 := by
-    have hm : HasDerivAt (fun s : ℝ => t * s) t 0 := by simpa using (hasDerivAt_id (0:ℝ)).const_mul t
-    have h2' : HasDerivAt (fun s : ℝ => MvPolynomial.eval (t • y + s • ax i) (mono 1 α))
-      (MvPolynomial.eval (t • y) (MvPolynomial.pderiv i (mono 1 α))) (t * 0) := by simpa using h2
-    have := h2'.scomp (0:ℝ) hm
-    simpa [Function.comp_def] using this
-  refine h1.unique (h3.congr_of_eventuallyEq (Eventually.of_forall fun s => ?_))
-  simp only [eval_mono t, smul_add, smul_smul]
 
 lemma totalDegree_mono {m : ℕ} (t : ℝ) {α : Fin d →₀ ℕ} (hα : α ∈ shapes d m) : (mono t α).totalDegree ≤ m := by
   refine (MvPolynomial.totalDegree_monomial_le _ _).trans ?_
@@ -124,34 +109,47 @@ noncomputable def shapeMap (m : ℕ) (K : Set (Fin d → ℝ)) : (shapes d m →
   map_add' b c := by ext y; simp [add_mul, Finset.sum_add_distrib]
   map_smul' r b := by ext y; simp [mul_assoc, Finset.mul_sum]
 
-lemma shapeMap_ker (m : ℕ) {K : Set (Fin d → ℝ)} (hK : (interior K).Nonempty) : LinearMap.ker (shapeMap m K) = ⊥ := by
+lemma PinsDown.mono {m k : ℕ} {K : Set (Fin d → ℝ)} (h : PinsDown m K) (hk : k ≤ m) : PinsDown k K := fun P hP => h P (hP.trans hk)
+
+/-- Every set with an interior pins down the polynomials. -/
+lemma pinsDown_of_interior (m : ℕ) {K : Set (Fin d → ℝ)} (hK : (interior K).Nonempty) : PinsDown m K := fun P _ h => by
+  obtain ⟨c, hc⟩ := hK
+  obtain ⟨ρ, hρ, hball⟩ := Metric.isOpen_iff.1 isOpen_interior c hc
+  refine MvPolynomial.funext_set (fun i => ball (c i) ρ) (fun i => ?_) fun y hy => ?_
+  · rw [Real.ball_eq_Ioo]; exact Ioo_infinite (by linarith)
+  · rw [map_zero]
+    exact h y (interior_subset (hball (by rw [mem_ball, dist_pi_lt_iff hρ]; exact fun i => hy i (mem_univ i))))
+
+/-- So does a finite grid with more than `m` places per input, `G i` for input `i`. -/
+lemma pinsDown_grid (m : ℕ) (G : Fin d → Finset ℝ) (hG : ∀ i, m < (G i).card) : PinsDown m ((Fintype.piFinset G : Finset (Fin d → ℝ)) : Set (Fin d → ℝ)) := fun P hP h => by
+  classical
+  by_contra hne
+  refine hne (MvPolynomial.eq_zero_of_eval_zero_at_prod_finset P G (fun i => ?_) fun y hy => h y (Finset.mem_coe.2 (Fintype.mem_piFinset.2 hy)))
+  exact ((MvPolynomial.degreeOf_le_totalDegree P i).trans hP).trans_lt (hG i)
+
+lemma shapeMap_ker (m : ℕ) {K : Set (Fin d → ℝ)} (hK : PinsDown m K) : LinearMap.ker (shapeMap m K) = ⊥ := by
   classical
   rw [LinearMap.ker_eq_bot']
   intro b hb
-  obtain ⟨c, hc⟩ := hK
-  obtain ⟨ρ, hρ, hball⟩ := Metric.isOpen_iff.1 isOpen_interior c hc
   set P : MvPolynomial (Fin d) ℝ := ∑ α : shapes d m, b α • mono 1 α.1 with hP
   have hzero : P = 0 := by
-    refine MvPolynomial.funext_set (fun i => ball (c i) ρ) (fun i => ?_) fun y hy => ?_
-    · rw [Real.ball_eq_Ioo]; exact Ioo_infinite (by linarith)
-    · have hyK : y ∈ K := interior_subset (hball (by
-        rw [mem_ball, dist_pi_lt_iff hρ]; exact fun i => hy i (mem_univ i)))
-      have := congrArg (fun f : C(K, ℝ) => f ⟨y, hyK⟩) hb
-      simp only [hP, map_sum, MvPolynomial.smul_eval, map_zero]
-      simpa [shapeMap] using this
+    refine hK P (MvPolynomial.totalDegree_finsetSum_le fun α _ => (MvPolynomial.totalDegree_smul_le _ _).trans (totalDegree_mono 1 α.2)) fun y hyK => ?_
+    have := congrArg (fun f : C(K, ℝ) => f ⟨y, hyK⟩) hb
+    simp only [hP, map_sum, MvPolynomial.smul_eval]
+    simpa [shapeMap] using this
   funext α
   have h1 := congrArg (MvPolynomial.lcoeff (R := ℝ) α.1) hzero
   simp only [hP, map_sum, map_smul, map_zero, mono, MvPolynomial.lcoeff_apply, MvPolynomial.coeff_monomial, one_pow, mul_one,
     smul_eq_mul, mul_ite, mul_zero] at h1
   rw [Finset.sum_eq_single α (fun β _ hβ => if_neg fun h => hβ (Subtype.ext h)) (by simp)] at h1
-  simp only [if_true] at h1
+  simp only [ite_true] at h1
   exact (mul_eq_zero.1 h1).resolve_right (inv_ne_zero (mfac_ne _))
 
-/-- **Step 1.** Fewer numbers than shapes of degree at most `m`, of any kind and however chosen, leave an error of at least `c t ^ m`
+/-- **The lower bound.** Fewer numbers than shapes of degree at most `m`, of any kind and however chosen, leave an error of at least `c t ^ m`
 somewhere in `K`. -/
 theorem any_error_ge {m : ℕ} {φ : (Fin d → ℝ) → H} (hφ : ContDiff ℝ ((m + 1 : ℕ)) φ)
     (hind : LinearIndependent ℝ fun α : shapes d m => mixedDeriv ax (α.1 : Fin d → ℕ) φ 0)
-    {K : Set (Fin d → ℝ)} (hK : IsCompact K) (hKi : (interior K).Nonempty) : ∃ c t₀ : ℝ, 0 < c ∧ 0 < t₀ ∧
+    {K : Set (Fin d → ℝ)} (hK : IsCompact K) (hpin : PinsDown m K) : ∃ c t₀ : ℝ, 0 < c ∧ 0 < t₀ ∧
       ∀ t, 0 < t → t < t₀ → ∀ (V : Submodule ℝ H) [FiniteDimensional ℝ V], finrank ℝ V < (shapes d m).card →
         ∃ y ∈ K, c * t ^ m ≤ infDist (φ (t • y)) (V : Set H) := by
   classical
@@ -176,7 +174,7 @@ theorem any_error_ge {m : ℕ} {φ : (Fin d → ℝ) → H} (hφ : ContDiff ℝ 
       | smul r a _ ha => rw [real_inner_smul_left, ha, mul_zero]
     exact Subtype.ext (inner_self_eq_zero.1 (h0 h.1 h.2))
   obtain ⟨k1, hk1, hanti1⟩ := B.exists_antilipschitzWith hB
-  obtain ⟨k2, hk2, hanti2⟩ := (shapeMap m K).exists_antilipschitzWith (shapeMap_ker m hKi)
+  obtain ⟨k2, hk2, hanti2⟩ := (shapeMap m K).exists_antilipschitzWith (shapeMap_ker m hpin)
   have hk1' : (0:ℝ) < k1 := hk1
   have hk2' : (0:ℝ) < k2 := hk2
   obtain ⟨C, ρ, hC, hρ, hval, -⟩ := remainder hφ

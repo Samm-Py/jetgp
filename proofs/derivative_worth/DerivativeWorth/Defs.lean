@@ -1,3 +1,5 @@
+import Mathlib.Algebra.MvPolynomial.Degrees
+import Mathlib.Algebra.MvPolynomial.Eval
 import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.InnerProductSpace.Basic
@@ -63,31 +65,23 @@ structure IsGaussian (B : Matrix (Fin d) (Fin d) ℝ) (φ : (Fin d → ℝ) → 
   smooth : ∀ k : ℕ, ContDiff ℝ k φ
   kernel : ∀ x y, inner ℝ (φ x) (φ y) = Real.exp (-((B *ᵥ (x - y)) ⬝ᵥ (B *ᵥ (x - y))) / 2)
 
-/-- **A point is worth at least `r` plain runs, in the limit.** Each point observes the derivatives `L` along `V`. For every compact region `K` with an
-interior and every `δ > 0`: if `n` is large enough, some `n` points inside `K` beat EVERY design of at most `(1 - δ) n r` plain runs, once the length scales
-are long enough. (How large `n` must be depends on `K` and `δ`, and how long the length scales must be depends on the points.) -/
-def WorthAtLeast {κ : Type*} (V : Fin d → Fin d → ℝ) (L : κ → List (Fin d)) (r : ℕ) (φ : (Fin d → ℝ) → H) : Prop :=
-  ∀ K : Set (Fin d → ℝ), IsCompact K → (interior K).Nonempty → ∀ δ : ℝ, 0 < δ →
-    ∃ N : ℕ, ∀ n ≥ N, ∃ x : Fin n → Fin d → ℝ, (∀ j, x j ∈ interior K) ∧ ∃ ℓ₀ : ℝ, 0 < ℓ₀ ∧ ∀ ℓ > ℓ₀, ∀ P : Finset (Fin d → ℝ),
-      (P.card : ℝ) ≤ (1 - δ) * (n * r) →
-      Beats (stretch ℓ φ) K (derivs V L (stretch ℓ φ) x) (values (stretch ℓ φ) P)
+/-! ### A loop: one number after another -/
 
-/-- The value, and the slope along each direction in `J`. -/
-def slopes (J : Finset (Fin d)) : Option J → List (Fin d)
-  | none => []
-  | some i => [i.1]
+/-- What was observed before step `j`. -/
+def earlier {H : Type*} {n : ℕ} (v : Fin n → H) (j : Fin n) : Set H := v '' {i | i < j}
 
-/-- All derivatives of order `0, ..., p` along direction `i`. -/
-def alongOne (p : ℕ) (i : Fin d) : Fin (p + 1) → List (Fin d) := fun a => List.replicate a.1 i
+/-- The numbers on offer: at any place in `K`, any derivative of order at most `p` along directions whose entries are at most one in size (so all unit vectors).
+The empty list is the value. -/
+def Offer (ψ : (Fin d → ℝ) → H) (K : Set (Fin d → ℝ)) (p : ℕ) : Set H :=
+  {w | ∃ x ∈ K, ∃ l : List (Fin d → ℝ), l.length ≤ p ∧ (∀ v ∈ l, ‖v‖ ≤ 1) ∧ w = listDeriv l ψ x}
 
-/-- The pairs `(a, b)` with `a + b ≤ p`. -/
-abbrev Pairs (p : ℕ) := {a : ℕ × ℕ // a ∈ (Finset.range (p + 1) ×ˢ Finset.range (p + 1)).filter fun a => a.1 + a.2 ≤ p}
+/-- The places `G` pin down the polynomials of degree at most `m`: only the zero polynomial vanishes on all of `G`. A finite grid with more than `m` places per input
+does, and so does every set with an interior (`pinsDown_grid` and `pinsDown_of_interior` in `Challenge.lean`). -/
+def PinsDown (m : ℕ) (G : Set (Fin d → ℝ)) : Prop := ∀ P : MvPolynomial (Fin d) ℝ, P.totalDegree ≤ m → (∀ y ∈ G, MvPolynomial.eval y P = 0) → P = 0
 
-/-- All derivatives of total order at most `p` along directions `i₀` and `i₁`. -/
-def alongTwo (p : ℕ) (i₀ i₁ : Fin d) : Pairs p → List (Fin d) := fun a => List.replicate a.1.1 i₀ ++ List.replicate a.1.2 i₁
-
-/-- Points with their value and ONE slope, each along its own direction `v j`. -/
-def ownSlopes {n : ℕ} (ψ : (Fin d → ℝ) → H) (x v : Fin n → Fin d → ℝ) : Set H :=
-  {w | ∃ j, w = ψ (x j)} ∪ {w | ∃ j, w = lineDeriv ℝ ψ (x j) (v j)}
+/-- The rule, checked at the places `G`: at every step, the number bought has a posterior standard deviation of at least `γ` times that of the value at any place in `G`. (The
+distance from a number to the span of what is known is its posterior standard deviation, exactly as in `sd`.) Slopes and values are compared in the units of the inputs. -/
+def BuysUncertain (γ : ℝ) (ψ : (Fin d → ℝ) → H) (G : Set (Fin d → ℝ)) {n : ℕ} (v : Fin n → H) : Prop :=
+  ∀ j, ∀ y ∈ G, γ * sd ψ (earlier v j) y ≤ infDist (v j) (Submodule.span ℝ (earlier v j))
 
 end DerivativeWorth

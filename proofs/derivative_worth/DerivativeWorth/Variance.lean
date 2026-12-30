@@ -13,7 +13,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 local notation "⟪" x ", " y "⟫" => inner ℝ x y
 
-/-- **The distance is the GP's posterior variance.** With observations `v i`, covariance matrix `G i j = ⟪v i, v j⟫`
+/-- **The squared distance is the GP's posterior variance.** With observations `v i`, covariance matrix `G i j = ⟪v i, v j⟫`
 and covariances `b i = ⟪v i, u⟫` with the target: `dist² = k(u,u) - bᵀ G⁻¹ b`. -/
 theorem infDist_sq_eq {ι : Type*} [Fintype ι] [DecidableEq ι] (v : ι → H) (u : H)
     (hG : IsUnit (Matrix.of fun i j => ⟪v i, v j⟫).det) :

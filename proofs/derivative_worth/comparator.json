@@ -7,11 +7,17 @@
     "DerivativeWorth.ceiling",
     "DerivativeWorth.next_order",
     "DerivativeWorth.exists_isGaussian",
-    "DerivativeWorth.worth_at_most",
-    "DerivativeWorth.worth_first",
-    "DerivativeWorth.worth_one",
-    "DerivativeWorth.worth_two",
-    "DerivativeWorth.worth_own_slopes"
+    "DerivativeWorth.worth_any",
+    "DerivativeWorth.pinsDown_grid",
+    "DerivativeWorth.pinsDown_of_interior",
+    "DerivativeWorth.worth_uncertain",
+    "DerivativeWorth.rule_continues",
+    "DerivativeWorth.exists_loop",
+    "DerivativeWorth.loop_with_slope"
   ],
-  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
 }
