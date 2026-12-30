@@ -13,6 +13,7 @@
 #include <map>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 namespace jetgp {
@@ -34,12 +35,13 @@ struct Observations {
       : points(points_), inputs(inputs_), rows((long)point_of.size()), X(std::move(X_)), V(std::move(V_)), row_point(point_of), row_order(rows), row_rays(rows * max_order, 0) {
     const long directions = inputs ? (long)V.size() / inputs : 0;
     if ((long)start.size() != rows + 1 || start[0] != 0 || start[rows] != (int)list.size()) throw std::invalid_argument("the directions' offsets do not fit the observations");
+    for (long r = 0; r < rows; ++r) if (start[r + 1] < start[r]) throw std::invalid_argument("the directions' offsets must not decrease");    // so all of them lie inside the list
     for (int v : list) if (v < 0 || v >= directions) throw std::invalid_argument("an observation names a direction that does not exist");
     std::map<std::pair<int, int>, int> known;
     for (long r = 0; r < rows; ++r) {
       if (point_of[r] < 0 || point_of[r] >= points) throw std::invalid_argument("an observation names a point that does not exist");
       row_order[r] = start[r + 1] - start[r];
-      if (row_order[r] < 0 || row_order[r] > max_order) throw std::invalid_argument("a derivative's order is above the highest one compiled");
+      if (row_order[r] > max_order) throw std::invalid_argument("a derivative's order is above the highest one compiled");
       order = std::max(order, row_order[r]);
       for (int k = 0; k < row_order[r]; ++k) {
         const int v = list[start[r] + k];
@@ -89,7 +91,7 @@ template <class F> struct Sweep {
     Kokkos::parallel_for(Kokkos::TeamVectorRange(team, triangle ? i + 1 : columns), [&](const long j) { f(i, j); });
   }
 };
-inline constexpr bool on_host = Kokkos::SpaceAccessibility<Kokkos::HostSpace, Exec::memory_space>::accessible;
+inline constexpr bool on_host = std::is_same_v<Exec, Kokkos::DefaultHostExecutionSpace>;
 template <class F> void sweep(const char* name, long rows, long columns, const F& f, bool triangle = false) {
   using Policy = typename Sweep<F>::Policy;
   if (rows == 0 || columns == 0) return;
@@ -188,6 +190,7 @@ struct Mirror {
 };
 
 // The covariance between two sets of observations, or of one with itself: gets its memory once, then fills a matrix for any hyperparameters.
+// One thread at a time: two fills of the same object would mix their tables.
 class Covariance {
  public:
   const bool symmetric;

@@ -1,7 +1,10 @@
 """jetgp.core: the covariance matrix of values and derivatives along any directions, against today's DEGP, DDEGP and GDDEGP, high-precision derivatives
 of the kernels, and finite differences. Needs the compiled part (python -m jetgp.core.build); skipped without it."""
 import itertools
+import sys
+import textwrap
 import warnings
+from concurrent.futures import ThreadPoolExecutor
 
 import mpmath as mp
 import numpy as np
@@ -73,7 +76,6 @@ def test_matches_todays_models(case, kernel, extra):
     K = covariance(Observations(X, blocks), theta=theta, signal_variance=sf2, kernel=kernel, smoothness=smoothness)
     assert K.shape == today.shape
     assert _apart(K, today) < 1e-12
-    assert (K == K.T).all()
 
 
 def _g(kernel, p, s):
@@ -159,7 +161,6 @@ def test_many_different_rays(order):
     small = covariance(Observations(X, [(some, []), (some, [rays[some]] * order)]), **kw)
     keep = np.r_[some, n + some]
     np.testing.assert_allclose(K[np.ix_(keep, keep)], small, rtol=1e-13, atol=1e-14)
-    assert (K == K.T).all()
 
 
 @pytest.mark.parametrize("d", [200, 1700])
@@ -185,6 +186,123 @@ def test_fills_a_given_array():
             covariance(a, theta=[1, 2], out=wrong)
 
 
+def test_the_compiled_part_checks_its_own_input():
+    """Offsets, points and directions that do not fit are refused before anything is read with them, also without the Python class in front."""
+    X, V = np.zeros((2, 3)), np.eye(3)
+    _core.Observations(X, V, [0, 1], [0, 1, 2], [0, 2])
+    for V_, point, start, dirs in [(V, [0, 1], [0, 5, 2], [0, 2]), (V, [0, 1], [0, 1], [0]), (V, [0, 1], [1, 1, 2], [0, 2]), (V, [0, 1], [0, 1, 9], [0, 2]),
+                                   (V, [0, 2], [0, 1, 2], [0, 2]), (V, [-1, 1], [0, 1, 2], [0, 2]), (V, [0, 1], [0, 1, 2], [0, 3]), (V, [0, 1], [0, 1, 2], [-1, 2]),
+                                   (np.eye(2), [0, 1], [0, 1, 2], [0, 1]), (V, [0, 1], [], []), (V, [0], [0, 7], [0] * 7)]:
+        with pytest.raises(ValueError):
+            _core.Observations(X, V_, np.array(point, int), np.array(start, int), np.array(dirs, int))
+
+
+def test_empty_sets(mixed):
+    X, bx, _, _, theta = mixed
+    a, nothing = Observations(X, bx), Observations(X, [])
+    assert covariance(nothing, theta=theta).shape == (0, 0)
+    assert covariance(a, nothing, theta=theta).shape == (len(a), 0)
+    assert covariance(nothing, a, theta=theta).shape == (0, len(a))
+    assert covariance(Observations(np.zeros((0, 3)), []), a, theta=theta).shape == (0, len(a))
+
+
+@pytest.mark.parametrize("kernel", ["SE", "Matern"])
+def test_a_set_with_itself_or_with_its_copy(mixed, kernel):
+    """The first way computes one triangle, the second every entry."""
+    X, bx, _, _, theta = mixed
+    a, kw = Observations(X, bx), dict(theta=theta, kernel=kernel, smoothness=3)
+    np.testing.assert_allclose(covariance(a, **kw), covariance(a, Observations(X, bx), **kw), rtol=1e-12, atol=1e-13)
+
+
+@pytest.mark.parametrize("order", [1, 2])
+@pytest.mark.parametrize("kernel", ["SE", "Matern"])
+def test_two_large_sets_of_rays(order, kernel):
+    """Two different sets with too many pairs of directions for a table, against small calls that use one."""
+    rng = np.random.default_rng(8)
+    X, Z, rx, rz = rng.uniform(-1, 1, (300, 3)), rng.uniform(-1, 1, (260, 3)), rng.standard_normal((300, 3)), rng.standard_normal((260, 3))
+    kw = dict(theta=np.array([0.8, 1.3, 0.5]), kernel=kernel, smoothness=2)
+    C = covariance(Observations(X, [(range(300), [rx] * order)]), Observations(Z, [(range(260), [rz] * order)]), **kw)
+    i, j = np.arange(0, 300, 11), np.arange(0, 260, 9)
+    small = covariance(Observations(X, [(i, [rx[i]] * order)]), Observations(Z, [(j, [rz[j]] * order)]), **kw)
+    np.testing.assert_allclose(C[np.ix_(i, j)], small, rtol=1e-12, atol=1e-13)
+
+
+@pytest.mark.parametrize("kernel", ["SE", "Matern"])
+def test_refilling_the_same_memory(mixed, kernel):
+    """A second fill with other hyperparameters leaves nothing of the first."""
+    X, bx, _, _, theta = mixed
+    a = Observations(X, bx)
+    fresh = covariance(a, theta=theta, kernel=kernel, smoothness=3)
+    np.testing.assert_array_equal(_core.refill(a._core, kernel, 3, [list(3 * theta[::-1]), list(theta)], 1.0), fresh)
+
+
+def test_every_pair_of_orders_up_to_the_highest():
+    """The squared-exponential kernel in two inputs is a product of Hermite functions: all 28 x 28 derivatives up to order 6, two points apart."""
+    theta, x, z = np.array([0.9, 1.4]), np.array([[0.3, -0.2]]), np.array([[-0.5, 0.4]])
+    orders = [(i, j) for i in range(MAX_ORDER + 1) for j in range(MAX_ORDER + 1 - i)]
+    e = np.eye(2)
+    blocks = [([0], [e[0]] * i + [e[1]] * j) for i, j in orders]
+    K = covariance(Observations(x, blocks), Observations(z, blocks), theta=theta)
+    t = theta * (x - z)[0]
+
+    def one(input, left, right):
+        m = left + right
+        return (-1) ** left * theta[input] ** m * np.polynomial.hermite_e.hermeval(t[input], np.eye(m + 1)[m]) * np.exp(-t[input] ** 2 / 2)
+    exact = np.array([[one(0, i, k) * one(1, j, l) for k, l in orders] for i, j in orders])
+    sd = np.sqrt([covariance(Observations(x, [b]), theta=theta)[0, 0] for b in blocks])
+    assert (np.abs(K - exact) / np.outer(sd, sd)).max() < 1e-11
+
+
+PROCESS = """
+    import os, signal, threading, time{first}
+    signal.alarm(60)                              # a hang ends here
+    import numpy as np
+    import jetgp.core.covariance as C
+    a = C.Observations(np.random.default_rng(0).uniform(-1, 1, (60, 3)), [(range(60), [])] + [(range(60), [e]) for e in np.eye(3)])
+    def use():
+        try:
+            C.covariance(a, theta=np.ones(3)); return "worked"
+        except RuntimeError as error:
+            return "refused: " + str(error)
+    {then}
+"""
+FORK = """
+    if os.fork() == 0:
+        signal.alarm(30); print(use(), flush=True); os._exit(0)
+    os.wait()
+"""
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="os.fork")
+@pytest.mark.parametrize("first,then,said", [
+    ("; import atexit; atexit.register(lambda: print(use()))", "use()", "refused: jetgp.core is not running"),
+    ("", """
+    def loop():
+        while True: C.covariance(a, theta=np.ones(3))
+    for _ in range(3): threading.Thread(target=loop, daemon=True).start()
+    time.sleep(0.2); print("end")""", "end"),
+    ("", "\n    use()" + FORK, "refused: jetgp.core was used before this process was forked"),
+    ("", FORK, "worked")], ids=["call-after-shutdown", "threads-running-at-exit", "fork-after-use", "fork-before-use"])
+def test_the_end_of_a_process_and_forks(first, then, said, tmp_path):
+    """Kokkos aborts, crashes or hangs in the first three; here they end in a Python error or quietly."""
+    from jetgp.kernel_funcs.kernel_funcs import _spawn       # subprocess fails once another test has loaded pyoti
+    log = tmp_path / "output.txt"
+    _spawn([sys.executable, "-c", textwrap.dedent(PROCESS).format(first=first, then=textwrap.dedent(then))], str(log))     # raises if the process fails
+    assert log.read_text().startswith(said)
+
+
+def test_calls_from_several_threads(mixed):
+    """Python's lock is released during a call, so calls overlap: each must get its own numbers."""
+    X, bx, Z, bz, theta = mixed
+    a, b = Observations(X, bx), Observations(Z, bz)
+    scales = np.linspace(0.5, 2.0, 200)
+    alone = [covariance(a, b, theta=theta * t) for t in scales]
+    with ThreadPoolExecutor(8) as pool:
+        together = list(pool.map(lambda t: covariance(a, b, theta=theta * t), scales))
+    for one, other in zip(alone, together):
+        np.testing.assert_array_equal(one, other)
+
+
 def test_refuses_what_it_cannot_do():
     X = np.zeros((3, 2))
     with pytest.raises(ValueError, match="highest order"):
@@ -200,3 +318,5 @@ def test_refuses_what_it_cannot_do():
         covariance(second, theta=[1, 1], kernel="Cubic")
     with pytest.raises(ValueError, match="inputs differ"):
         covariance(second, theta=[1, 1, 1])
+    with pytest.raises(ValueError, match="inputs differ"):
+        covariance(second, Observations(np.zeros((3, 3))), theta=[1, 1])

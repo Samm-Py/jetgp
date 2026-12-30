@@ -34,6 +34,8 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
   after switching branches. The plan and the decisions: `/root/Research/jetgp_sparrow_backend/PLAN.md`.
 - One C++ source serves the CPU and the GPU. The GPU build is described in `jetgp/core/build.py`; on this laptop: g++-11, CUDA in `/usr/local/cuda-12.5`, `-DKokkos_ARCH_TURING75=ON`, and
   `LD_LIBRARY_PATH=/usr/lib/wsl/lib` to run. Run the core's tests on it before merging changes to the C++: it finds mistakes the CPU build accepts.
+- Memory checks, after changes to the C++: a build in a folder of its own with `-DKokkos_ENABLE_DEBUG_BOUNDS_CHECK=ON` (works on the GPU too) and, on the CPU, `-DCMAKE_CXX_FLAGS="-fsanitize=address,undefined"`;
+  run Python with g++'s `libasan.so` and `libstdc++.so` in `LD_PRELOAD` and without the tests against today's models (pyoti does not load under it).
 
 ## Checks
 
