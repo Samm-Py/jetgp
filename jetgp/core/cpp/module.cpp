@@ -33,9 +33,9 @@ void refuse_after_fork() {
 }
 void refuse_while_closing() {
   if (!closing) return;
-  if (std::this_thread::get_id() != closer) {          // a background thread that is still at work: it waits for the end of the process, as Python 3.14 has them do. An error
-    py::gil_scoped_release free;                       // here would be printed while Python closes its output, which can end the process with a crash.
-    for (;;) std::this_thread::sleep_for(std::chrono::hours(1));
+  if (std::this_thread::get_id() != closer) {          // A background thread still at work ends here, silently: Python's threads drop SystemExit. Another error would be printed
+    PyErr_SetNone(PyExc_SystemExit);                   // while Python closes its output, which can crash the process; waiting here would hang a program that waits for the
+    throw py::error_already_set();                     // thread to stop, or for a lock it holds.
   }
   throw std::runtime_error("jetgp.core is not running: Python is shutting down");
 }
@@ -63,6 +63,16 @@ PYBIND11_MODULE(_core, m) {
   m.attr("max_order") = jetgp::max_order;
   m.attr("max_smoothness") = jetgp::max_smoothness;
 
+  // Registered at the import: handlers that the program registers later then run first, while calls still work.
+  py::module_::import("atexit").attr("register")(py::cpp_function([] {
+    if (forked()) return;
+    closer = std::this_thread::get_id();
+    closing = true;                                  // from here on no call starts
+    py::gil_scoped_release free;
+    while (calls > 0) std::this_thread::sleep_for(std::chrono::microseconds(50));
+    if (Kokkos::is_initialized() && !Kokkos::is_finalized()) Kokkos::finalize();
+  }));
+
   m.def("initialize", [](int threads) {
     refuse_after_fork();
     refuse_while_closing();
@@ -79,14 +89,6 @@ PYBIND11_MODULE(_core, m) {
 #ifndef _WIN32
     home = getpid();
 #endif
-    py::module_::import("atexit").attr("register")(py::cpp_function([] {
-      if (forked()) return;
-      closer = std::this_thread::get_id();
-      closing = true;                                  // from here on no call starts
-      py::gil_scoped_release free;
-      while (calls > 0) std::this_thread::sleep_for(std::chrono::microseconds(50));
-      if (Kokkos::is_initialized() && !Kokkos::is_finalized()) Kokkos::finalize();
-    }));
   });
   m.def("backend", [] { return std::string(jetgp::Exec::name()); });
   m.def("threads", [] { const Call call; return Kokkos::DefaultHostExecutionSpace().concurrency(); });

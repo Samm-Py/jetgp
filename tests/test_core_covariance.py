@@ -254,8 +254,10 @@ def test_every_pair_of_orders_up_to_the_highest():
 
 
 PROCESS = """
-    import os, signal, threading, time{first}
-    signal.alarm(60)                              # a hang ends here
+    import atexit, ctypes, os, signal, sys, threading, time
+    if sys.platform == "linux": ctypes.CDLL(None).prctl(4, 0, 0, 0, 0)     # a crash leaves no dump behind
+    signal.alarm(30)                              # a hang ends here
+    {first}
     import numpy as np
     import jetgp.core.covariance as C
     a = C.Observations(np.random.default_rng(0).uniform(-1, 1, (60, 3)), [(range(60), [])] + [(range(60), [e]) for e in np.eye(3)])
@@ -266,25 +268,49 @@ PROCESS = """
             return "refused: " + str(error)
     {then}
 """
+WORKER = """
+    stop, lock = threading.Event(), threading.Lock()
+    def work():
+        while not stop.is_set():
+            with lock:
+                for _ in range(20): C.covariance(a, theta=np.ones(3))
+            time.sleep(0.0005)
+    worker = threading.Thread(target=work, daemon=True)
+    def end():
+        {end}
+        print("stopped")
+    {register}
+    worker.start(); time.sleep(0.2)
+"""
 FORK = """
     if os.fork() == 0:
-        signal.alarm(30); print(use(), flush=True); os._exit(0)
+        signal.alarm(20); print(use(), flush=True); os._exit(0)
     os.wait()
 """
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="os.fork")
 @pytest.mark.parametrize("first,then,said", [
-    ("; import atexit; atexit.register(lambda: print(use()))", "use()", "refused: jetgp.core is not running"),
+    ("atexit.register(lambda: print(use()))", "use()", "refused: jetgp.core is not running"),
     ("", """
     def loop():
         while True: C.covariance(a, theta=np.ones(3))
     for _ in range(3): threading.Thread(target=loop, daemon=True).start()
     time.sleep(0.2); print("end")""", "end"),
     ("", "\n    use()" + FORK, "refused: jetgp.core was used before this process was forked"),
-    ("", FORK, "worked")], ids=["call-after-shutdown", "threads-running-at-exit", "fork-after-use", "fork-before-use"])
+    ("", FORK, "worked"),
+    ("", WORKER.format(end="stop.set(); worker.join()", register="atexit.register(end)"), "stopped"),
+    ("atexit.register(lambda: end())", WORKER.format(end="stop.set(); worker.join()", register=""), "stopped"),
+    ("", WORKER.format(end="lock.acquire()", register="atexit.register(end)"), "stopped"),
+    ("", """
+    atexit.register(lambda: (time.sleep(0.2), print("end")))
+    def late():
+        time.sleep(0.1)
+        while True: C.covariance(a, theta=np.ones(3))
+    threading.Thread(target=late, daemon=True).start()""", "end")],
+    ids=["call-after-shutdown", "threads-running-at-exit", "fork-after-use", "fork-before-use", "worker-stopped-at-exit", "worker-stopped-by-an-earlier-handler", "worker-holding-a-lock", "first-use-while-closing"])
 def test_the_end_of_a_process_and_forks(first, then, said, tmp_path):
-    """Kokkos aborts, crashes or hangs in the first three; here they end in a Python error or quietly."""
+    """Left alone, Kokkos aborts, crashes or hangs in most of these; here they end in a Python error or quietly. The last four are Safety_Wren's."""
     from jetgp.kernel_funcs.kernel_funcs import _spawn       # subprocess fails once another test has loaded pyoti
     log = tmp_path / "output.txt"
     _spawn([sys.executable, "-c", textwrap.dedent(PROCESS).format(first=first, then=textwrap.dedent(then))], str(log))     # raises if the process fails
