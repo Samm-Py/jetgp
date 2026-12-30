@@ -16,6 +16,8 @@ from jetgp.core import _core  # noqa: E402
 from jetgp.core.covariance import Observations  # noqa: E402
 from jetgp.core.likelihood import PENALTY, Likelihood  # noqa: E402
 
+ON_CPU = _core.backend() in ("OpenMP", "Serial")
+
 # 15 cases with a condition number below 1e9, computed with hundreds of digits by code that shares nothing with the core
 REFERENCE = json.loads((Path(__file__).parent / "data" / "core_likelihood_reference.json").read_text())
 
@@ -70,7 +72,7 @@ def test_matches_todays_models(name, order, known, kernel):
 
 def _same(one, other):
     """To the last bit on the CPU. On a GPU the gradient's sums are added in whatever order the threads arrive."""
-    if _core.backend() in ("OpenMP", "Serial"):
+    if ON_CPU:
         return one.value == other.value and (one.gradient == other.gradient).all()
     return abs(one.value - other.value) < 1e-12 * abs(other.value) and np.abs(one.gradient - other.gradient).max() < 1e-12 * np.abs(other.gradient).max()
 
@@ -96,6 +98,23 @@ def test_gradient_is_the_slope_of_the_value(mixed, kernel, smoothness, isotropic
         slopes.append(sum(w * like.evaluate(x + k * step, gradient=False).value for k, w in [(-2, 1), (-1, -8), (1, 8), (2, -1)]) / (12 * h))
     g = like.evaluate(x).gradient
     np.testing.assert_allclose(g, slopes, atol=1e-7 * np.abs(g).max())
+
+
+@pytest.mark.parametrize("kernel,smoothness", [("SE", None), ("Matern", 2)])
+@pytest.mark.parametrize("orders", [(0, 1), (0, 2), (1, 2), (0, 1, 2), (0, 2, 3)])
+@pytest.mark.parametrize("points", [7, 25])                     # few directions, and more than get a table of their pairs
+def test_the_order_of_the_observations_does_not_matter(points, orders, kernel, smoothness):
+    """Reversed, every pair of orders meets the other way round in the triangle that is filled: values after slopes, slopes after second derivatives."""
+    if kernel == "Matern" and max(orders) > smoothness:
+        smoothness = max(orders)
+    rng = np.random.default_rng(6)
+    X = rng.uniform(-1, 1, (points, 2))
+    blocks = [(range(points), [rng.standard_normal((points, 2)) for _ in range(m)]) for m in orders]
+    y, x = rng.standard_normal((len(orders), points)), np.array([0.1, -0.2, 0.1, -1.0])
+    one = Likelihood(Observations(X, blocks), y.ravel(), kernel, smoothness).evaluate(x)
+    other = Likelihood(Observations(X, blocks[::-1]), y[::-1].ravel(), kernel, smoothness).evaluate(x)
+    assert abs(one.value - other.value) < 1e-10 * abs(one.value)
+    np.testing.assert_allclose(one.gradient, other.gradient, atol=1e-10 * np.abs(one.gradient).max())
 
 
 def test_many_different_rays():
@@ -199,9 +218,9 @@ CASES = {
         if os.fork() == 0:
             signal.alarm(20)
             try: model.evaluate(x)
-            except RuntimeError as error: assert "forked" in str(error); del model; gc.collect(); sys.exit(0)
+            except RuntimeError as error: assert "forked" in str(error); del model; gc.collect(); sys.exit(7)
             os._exit(1)
-        assert os.wait()[1] == 0""",
+        assert os.waitstatus_to_exitcode(os.wait()[1]) == 7""",
 }
 
 
@@ -210,4 +229,6 @@ CASES = {
 def test_objects_and_the_end_of_a_process(case, tmp_path):
     """An object holds memory that must be freed before Kokkos shuts down, whatever Python does with the object."""
     from jetgp.kernel_funcs.kernel_funcs import _spawn       # subprocess fails once another test has loaded pyoti
+    if case == "out-of-memory-at-the-first-gradient" and not ON_CPU:
+        pytest.skip("it limits the computer's memory; on a GPU the tables are on the card")
     _spawn([sys.executable, "-c", PROCESS + textwrap.dedent(CASES[case])], str(tmp_path / "output.txt"))      # raises if the process fails

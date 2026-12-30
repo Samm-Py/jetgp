@@ -6,6 +6,8 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <memory>
 #include <mutex>
 #include <set>
@@ -121,7 +123,13 @@ PYBIND11_MODULE(_core, m) {
 
   // Registered at the import: handlers that the program registers later then run first, while calls still work.
   py::module_::import("atexit").attr("register")(py::cpp_function([] {
-    if (forked()) return;
+    if (forked()) {
+#ifdef KOKKOS_ENABLE_CUDA
+      // Kokkos' global objects would call CUDA after it has shut down, and crash. So leave before they are destroyed, with the same exit status; Python has finished by then.
+      on_exit([](int status, void*) { std::fflush(nullptr); _exit(status); }, nullptr);
+#endif
+      return;
+    }
     closer = std::this_thread::get_id();
     closing = true;                                  // from here on no call starts
     py::gil_scoped_release free;
