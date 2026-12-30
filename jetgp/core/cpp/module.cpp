@@ -75,6 +75,7 @@ class Listed {
   inline static std::mutex listing;
   inline static std::set<Listed*> alive;
 };
+// final: its destructor takes it off the list, under the lock, before anything of it is gone, so shutting down never meets a half-destroyed object.
 template <class T> class Held final : public Listed {
  public:
   template <class Make> explicit Held(Make make) {
