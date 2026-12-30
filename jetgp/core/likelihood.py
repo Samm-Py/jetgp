@@ -18,6 +18,33 @@ class Evaluation(NamedTuple):
     failed: bool
 
 
+class _Data:
+    """What a likelihood and a posterior share: the checked data, and the meaning of the hyperparameters."""
+
+    def __init__(self, observations, y, kernel, smoothness, known_noise, isotropic):
+        n = len(observations)
+        y = np.asarray(y, dtype=float).ravel()
+        known = np.zeros(n) if known_noise is None else np.asarray(known_noise, dtype=float).ravel()
+        if y.shape != (n,) or known.shape != (n,):
+            raise ValueError(f"y and known_noise need one number for each of the {n} observations")
+        if not (np.isfinite(y).all() and np.isfinite(known).all()):
+            raise ValueError("y and known_noise must be finite")
+        if smoothness is None:
+            smoothness = max(1, observations._core.order)
+        self.inputs, self.isotropic = observations.X.shape[1], bool(isotropic)
+        self.hyperparameters = (1 if isotropic else self.inputs) + 2
+        self.arguments = (observations._core, y, observations.noise_scale, known ** 2, kernel, int(smoothness))
+
+    def natural(self, x):
+        """theta, the signal variance and the noise variance of the log10 hyperparameters ``x``."""
+        x = np.asarray(x, dtype=float).ravel()
+        if x.shape != (self.hyperparameters,):
+            raise ValueError(f"expected {self.hyperparameters} hyperparameters, not {x.size}")
+        with np.errstate(over="ignore"):               # what uses them fails cleanly then
+            theta = np.full(self.inputs, 10.0 ** x[0]) if self.isotropic else 10.0 ** x[:-2]
+            return theta, 10.0 ** (2 * x[-2]), 10.0 ** (2 * x[-1])
+
+
 class Likelihood:
     """
     The likelihood as a function of the hyperparameters. Its matrix is allocated once and refilled for every evaluation, on the GPU if the core is built for one.
@@ -45,30 +72,16 @@ class Likelihood:
     """
 
     def __init__(self, observations, y, kernel="SE", smoothness=None, known_noise=None, isotropic=False):
-        n = len(observations)
-        y = np.asarray(y, dtype=float).ravel()
-        known = np.zeros(n) if known_noise is None else np.asarray(known_noise, dtype=float).ravel()
-        if y.shape != (n,) or known.shape != (n,):
-            raise ValueError(f"y and known_noise need one number for each of the {n} observations")
-        if not (np.isfinite(y).all() and np.isfinite(known).all()):
-            raise ValueError("y and known_noise must be finite")
-        if smoothness is None:
-            smoothness = max(1, observations._core.order)
-        self.inputs, self.isotropic = observations.X.shape[1], bool(isotropic)
-        self.hyperparameters = (1 if isotropic else self.inputs) + 2
+        self._data = _Data(observations, y, kernel, smoothness, known_noise, isotropic)
         _start()
-        self._core = _core.Likelihood(observations._core, y, observations.noise_scale, known ** 2, kernel, int(smoothness))
+        self._core = _core.Likelihood(*self._data.arguments)
 
     def evaluate(self, x, gradient=True):
         """The likelihood at the hyperparameters ``x``, with its gradient in ``x``."""
-        x = np.asarray(x, dtype=float).ravel()
-        if x.shape != (self.hyperparameters,):
-            raise ValueError(f"expected {self.hyperparameters} hyperparameters, not {x.size}")
-        theta = np.full(self.inputs, 10.0 ** x[0]) if self.isotropic else 10.0 ** x[:-2]
-        ok, value, slopes, signal, noise = self._core.evaluate(theta, 10.0 ** (2 * x[-2]), 10.0 ** (2 * x[-1]), nugget.EPS, gradient)
+        ok, value, slopes, signal, noise = self._core.evaluate(*self._data.natural(x), nugget.EPS, gradient)
         if not ok:
-            return Evaluation(PENALTY, np.zeros(x.size) if gradient else None, True)
+            return Evaluation(PENALTY, np.zeros(self._data.hyperparameters) if gradient else None, True)
         if not gradient:
             return Evaluation(value, None, False)
-        slopes = [slopes.sum()] if self.isotropic else slopes
+        slopes = [slopes.sum()] if self._data.isotropic else slopes
         return Evaluation(value, np.log(10) * np.concatenate([slopes, [signal, noise]]), False)

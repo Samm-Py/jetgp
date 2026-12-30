@@ -155,6 +155,7 @@ class Likelihood {
   }
 
  private:
+  friend class Posterior;                              // predicts with the factor and alpha of the last evaluation
   void backward(double nugget) {
     const auto& c = covariance;
     const long rays = c.A.rays, points = c.A.points;
