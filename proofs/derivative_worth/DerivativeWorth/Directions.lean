@@ -1,8 +1,8 @@
-import DerivativeWorth.Limit
+import DerivativeWorth.Polynomials
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 
-/-! Any directions, and a length scale (or a full matrix of them) for the inputs, by a change of coordinates. -/
+/-! A length scale for each input (or a full invertible matrix `B`), by a change of coordinates. -/
 
 open Metric Filter Topology Set Module Matrix
 
@@ -155,112 +155,10 @@ theorem independent_of_matrix {φ : (Fin d → ℝ) → H} (hφ : ∀ k : ℕ, C
     have hzx : (B *ᵥ z) ⬝ᵥ (B *ᵥ x) = ∑ i, x i * y i := by rw [dotProduct_comm]; exact hxz
     rw [Matrix.mulVec_sub, sub_dotProduct, dotProduct_sub, dotProduct_sub, hxz, hzx]; ring
 
-/-- A change of coordinates keeps the kernel in the same family. -/
-lemma comp_kernel {φ : (Fin d → ℝ) → H} (hφ : ∀ k : ℕ, ContDiff ℝ k φ) {B : Matrix (Fin d) (Fin d) ℝ} (hB : IsUnit B.det)
-    (hker : ∀ x y, inner ℝ (φ x) (φ y) = Real.exp (-((B *ᵥ (x - y)) ⬝ᵥ (B *ᵥ (x - y))) / 2)) (A : (Fin d → ℝ) ≃ₗ[ℝ] (Fin d → ℝ)) :
-    (∀ k : ℕ, ContDiff ℝ k fun x => φ (A x)) ∧
-      ∀ m, LinearIndependent ℝ fun α : shapes d m => mixedDeriv ax (α.1 : Fin d → ℕ) (fun x => φ (A x)) 0 := by
-  have h1 : ∀ k : ℕ, ContDiff ℝ k fun x => φ (A x) := fun k => (hφ k).comp A.toContinuousLinearEquiv.contDiff
-  refine ⟨h1, independent_of_matrix h1 (B := B * LinearMap.toMatrix' A.toLinearMap) ?_ fun x y => ?_⟩
-  · rw [Matrix.det_mul]
-    refine hB.mul ?_
-    rw [LinearMap.det_toMatrix']; exact LinearEquiv.isUnit_det' A
-  · rw [hker, ← map_sub, ← Matrix.mulVec_mulVec]
-    have : LinearMap.toMatrix' A.toLinearMap *ᵥ (x - y) = A (x - y) := by
-      rw [← Matrix.toLin'_apply, Matrix.toLin'_toMatrix']; rfl
-    rw [this]
-
 lemma listDeriv_comp_linear (A : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ)) (φ : (Fin d → ℝ) → H) (l : List (Fin d → ℝ)) :
     listDeriv l (fun x => φ (A x)) = fun x => listDeriv (l.map A) φ (A x) := by
   induction l with
   | nil => rfl
   | cons v l ih => funext x; simp only [listDeriv, List.map_cons, ih, lineDeriv, map_add, map_smul]
-
-/-- What the design observes: derivatives along lists of the directions `V`. -/
-def dataV {κ : Type*} {n : ℕ} (V : Fin d → Fin d → ℝ) (L : κ → List (Fin d)) (φ : (Fin d → ℝ) → H) (y : Fin n → Fin d → ℝ) : Set H :=
-  {w | ∃ j a, w = listDeriv ((L a).map V) φ (y j)}
-
-/-- The worst error over `K` of `n` points with the derivatives `L` along `V` is below that of the plain design `P`. -/
-def BeatsV {κ : Type*} {n : ℕ} (V : Fin d → Fin d → ℝ) (L : κ → List (Fin d)) (φ : (Fin d → ℝ) → H) (K : Set (Fin d → ℝ)) (t : ℝ)
-    (x : Fin n → Fin d → ℝ) (P : Finset (Fin d → ℝ)) : Prop :=
-  ∃ y ∈ K, ∀ z ∈ K, infDist (φ (t • z)) (Submodule.span ℝ (dataV V L φ fun j => t • x j) : Set H) <
-    infDist (φ (t • y)) (Submodule.span ℝ (φ '' (P : Set (Fin d → ℝ))) : Set H)
-
-/-- `L` carries `r` numbers per point, and each is worth one plain point in the limit: for long length scales and `n` large, `n` well-placed points with
-the derivatives `L` along `V` beat every design of at most `(1 - δ) n r` plain points. -/
-def DeadEven {κ : Type*} (V : Fin d → Fin d → ℝ) (L : κ → List (Fin d)) (r : ℕ) (φ : (Fin d → ℝ) → H) : Prop :=
-  ∀ K : Set (Fin d → ℝ), IsCompact K → (interior K).Nonempty → ∀ δ : ℝ, 0 < δ →
-    ∃ N₀ : ℕ, ∀ n ≥ N₀, ∃ x : Fin n → Fin d → ℝ, (∀ j, x j ∈ interior K) ∧ ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t, 0 < t → t < t₀ → ∀ P : Finset (Fin d → ℝ),
-      (P.card : ℝ) ≤ (1 - δ) * (n * r) → BeatsV V L φ K t x P
-
-/-- Change of coordinates: from the inputs to any `d` independent directions. -/
-lemma deadEven_directions {κ : Type*} {V : Fin d → Fin d → ℝ} (hV : LinearIndependent ℝ V) {L : κ → List (Fin d)} {r : ℕ} {φ : (Fin d → ℝ) → H}
-    (h : ∀ A : (Fin d → ℝ) ≃ₗ[ℝ] (Fin d → ℝ), (∀ i, A (ax i) = V i) → DeadEven ax L r fun x => φ (A x)) : DeadEven V L r φ := by
-  classical
-  let b : Basis (Fin d) ℝ (Fin d → ℝ) := basisOfLinearIndependentOfCardEqFinrank' V hV (by simp)
-  have hb : ∀ i, b i = V i := fun i => by simp [b]
-  let A : (Fin d → ℝ) ≃ₗ[ℝ] (Fin d → ℝ) := b.equivFun.symm
-  have hA : ∀ i, A (ax i) = V i := fun i => by
-    rw [← hb]; simp [A, Basis.equivFun_symm_apply, ax, Pi.single_apply]
-  let Ac := A.toContinuousLinearEquiv
-  intro K hK hKi δ hδ
-  have hK' : IsCompact (Ac ⁻¹' K) := Ac.toHomeomorph.isCompact_preimage.2 hK
-  have hKi' : (interior (Ac ⁻¹' K)).Nonempty := by
-    obtain ⟨y, hy⟩ := hKi
-    exact ⟨Ac.symm y, by
-      have : Ac.toHomeomorph ⁻¹' interior K ⊆ interior (Ac ⁻¹' K) := preimage_interior_subset_interior_preimage Ac.continuous
-      exact this (by simpa using hy)⟩
-  obtain ⟨N₀, hN₀⟩ := h A hA _ hK' hKi' δ hδ
-  refine ⟨N₀, fun n hn => ?_⟩
-  obtain ⟨x, hxK, t₀, ht₀, hx⟩ := hN₀ n hn
-  have hin : ∀ j, A (x j) ∈ interior K := fun j => by
-    have h1 : x j ∈ interior (Ac.toHomeomorph ⁻¹' K) := hxK j
-    rw [← Ac.toHomeomorph.preimage_interior] at h1
-    exact h1
-  refine ⟨fun j => A (x j), hin, t₀, ht₀, fun t ht htt P hP => ?_⟩
-  obtain ⟨y, hy, hb'⟩ := hx t ht htt (P.image A.symm) (le_trans (by exact_mod_cast Finset.card_image_le) hP)
-  refine ⟨A y, hy, fun z hz => ?_⟩
-  have h1 := hb' (A.symm z) (by show A (A.symm z) ∈ K; simpa using hz)
-  have e1 : dataV ax L (fun x => φ (A x)) (fun j => t • x j) = dataV V L φ fun j => t • A (x j) := by
-    ext w; unfold dataV
-    simp only [mem_setOf_eq]
-    refine exists_congr fun j => exists_congr fun a => ?_
-    have h2 := congrFun (listDeriv_comp_linear A.toLinearMap φ ((L a).map ax)) (t • x j)
-    simp only [LinearEquiv.coe_coe, List.map_map, map_smul] at h2
-    rw [h2]
-    have h3 : (⇑A ∘ ax) = V := funext hA
-    rw [h3]
-  have e2 : (fun x => φ (A x)) '' ((P.image A.symm : Finset (Fin d → ℝ)) : Set (Fin d → ℝ)) = φ '' (P : Set (Fin d → ℝ)) := by
-    ext w; simp
-  rw [e1, e2] at h1
-  simpa only [map_smul, LinearEquiv.apply_symm_apply] using h1
-
-/-- **The general theorem, first order.** Kernel `exp (-|B (x - y)|² / 2)`, `B` invertible (any length scales). Each point observes the value and the slopes
-along `|J|` of the independent directions `V`: `|J| + 1` numbers. -/
-theorem worth_first_aux (hd : 0 < d) {φ : (Fin d → ℝ) → H} (hφ : ∀ k : ℕ, ContDiff ℝ k φ) {B : Matrix (Fin d) (Fin d) ℝ} (hB : IsUnit B.det)
-    (hker : ∀ x y, inner ℝ (φ x) (φ y) = Real.exp (-((B *ᵥ (x - y)) ⬝ᵥ (B *ᵥ (x - y))) / 2)) {V : Fin d → Fin d → ℝ} (hV : LinearIndependent ℝ V)
-    (J : Finset (Fin d)) : DeadEven V (slopes J) (J.card + 1) φ := by
-  refine deadEven_directions hV fun A _ K hK hKi δ hδ => ?_
-  obtain ⟨h1, h2⟩ := comp_kernel hφ hB hker A
-  have := dead_even_first hd J h1 h2 hK hKi hδ
-  simpa [BeatsV, BeatsL, dataV, dataL] using this
-
-/-- **One direction, any order:** the derivatives of order `0, ..., p` along `V i₀`: `p + 1` numbers. -/
-theorem worth_one_aux {φ : (Fin d → ℝ) → H} (hφ : ∀ k : ℕ, ContDiff ℝ k φ) {B : Matrix (Fin d) (Fin d) ℝ} (hB : IsUnit B.det)
-    (hker : ∀ x y, inner ℝ (φ x) (φ y) = Real.exp (-((B *ᵥ (x - y)) ⬝ᵥ (B *ᵥ (x - y))) / 2)) {V : Fin d → Fin d → ℝ} (hV : LinearIndependent ℝ V)
-    (p : ℕ) (i₀ : Fin d) : DeadEven V (fun a : Fin (p + 1) => List.replicate a.1 i₀) (p + 1) φ := by
-  refine deadEven_directions hV fun A _ K hK hKi δ hδ => ?_
-  obtain ⟨h1, h2⟩ := comp_kernel hφ hB hker A
-  have := dead_even_one p i₀ h1 h2 hK hKi hδ
-  simpa [BeatsV, BeatsL, dataV, dataL] using this
-
-/-- **Two directions, any order:** all derivatives of total order at most `p` along `V i₀` and `V i₁`: `C(p + 2, 2)` numbers. -/
-theorem worth_two_aux {φ : (Fin d → ℝ) → H} (hφ : ∀ k : ℕ, ContDiff ℝ k φ) {B : Matrix (Fin d) (Fin d) ℝ} (hB : IsUnit B.det)
-    (hker : ∀ x y, inner ℝ (φ x) (φ y) = Real.exp (-((B *ᵥ (x - y)) ⬝ᵥ (B *ᵥ (x - y))) / 2)) {V : Fin d → Fin d → ℝ} (hV : LinearIndependent ℝ V)
-    (p : ℕ) {i₀ i₁ : Fin d} (h01 : i₀ ≠ i₁) :
-    DeadEven V (fun a : Pairs p => List.replicate a.1.1 i₀ ++ List.replicate a.1.2 i₁) ((p + 2).choose 2) φ := by
-  refine deadEven_directions hV fun A _ K hK hKi δ hδ => ?_
-  obtain ⟨h1, h2⟩ := comp_kernel hφ hB hker A
-  exact dead_even_two p h01 h1 h2 hK hKi hδ
 
 end DerivativeWorth

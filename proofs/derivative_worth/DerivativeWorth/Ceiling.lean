@@ -102,7 +102,7 @@ lemma quot_close {G : E → H} (hG : Differentiable ℝ G) {h : ℝ} (hh : 0 < h
   calc h⁻¹ * _ ≤ h⁻¹ * (δ * (h - 0)) := mul_le_mul_of_nonneg_left key (inv_nonneg.2 hh.le)
     _ = δ := by field_simp; ring_nf
 
-/-- Step 2 of the proof: an iterated difference quotient is an average of the derivative nearby. -/
+/-- An iterated difference quotient is an average of the derivative nearby. -/
 lemma listQuot_close (l : List E) {h : ℝ} (hh : 0 < h) (c : H) (δ : ℝ) : ∀ {f : E → H} (y : E),
     ContDiff ℝ l.length f →
     (∀ z, ‖z - y‖ ≤ h * (l.map norm).sum → ‖listDeriv l f z - c‖ ≤ δ) → ‖listQuot h l f y - c‖ ≤ δ := by
@@ -141,7 +141,7 @@ lemma listQuot_tendsto (l : List E) {f : E → H} (hf : ContDiff ℝ l.length f)
   have : h * ((l.map norm).sum + 1) < r := (lt_div_iff₀ (by positivity)).1 hh.2
   nlinarith [hh.1]
 
-/-- Step 3 of the proof: the points an iterated difference quotient uses. -/
+/-- The points an iterated difference quotient uses. -/
 lemma listQuot_mem_span (h : ℝ) (l : List E) : ∀ (f : E → H) (y : E) (S : Set E),
     (∀ l' : List E, l'.Sublist l → y + h • l'.sum ∈ S) →
     listQuot h l f y ∈ Submodule.span ℝ (f '' S) := by
@@ -192,11 +192,11 @@ lemma card_clumps {m n : ℕ} (V : Fin n → Fin m → E) (A : Fin n → Finset 
   unfold clumps
   exact Finset.card_biUnion_le.trans (Finset.sum_le_sum fun j _ => Finset.card_image_le)
 
-/-- What a design observes: the derivatives `α ∈ A` at every point `x j`. -/
+/-- What a design observes: the derivatives `α ∈ A j` at every point `x j`. -/
 def jets {m n : ℕ} (φ : E → H) (V : Fin n → Fin m → E) (A : Fin n → Finset (Fin m → ℕ)) (x : Fin n → E) : Set H :=
   {w | ∃ j, ∃ α ∈ A j, w = mixedDeriv (V j) α φ (x j)}
 
-/-- Step 1 of the proof: every combination of derivatives is a limit of combinations of plain observations. -/
+/-- Every combination of derivatives is a limit of combinations of plain observations. -/
 lemma exists_tendsto {m n p : ℕ} {φ : E → H} (hφ : ContDiff ℝ p φ) (V : Fin n → Fin m → E) (A : Fin n → Finset (Fin m → ℕ))
     (hA : ∀ j, IsLowerSet (A j : Set (Fin m → ℕ))) (hp : ∀ j, ∀ α ∈ A j, ∑ i, α i ≤ p) (x : Fin n → E) {w : H}
     (hw : w ∈ Submodule.span ℝ (jets φ V A x)) :
@@ -223,8 +223,8 @@ lemma exists_tendsto {m n p : ℕ} {φ : E → H} (hφ : ContDiff ℝ p φ) (V :
     obtain ⟨Wa, ha, ta⟩ := iha
     exact ⟨fun h => c • Wa h, fun h => Submodule.smul_mem _ c (ha h), ta.const_smul c⟩
 
-/-- **The ceiling.** `n` points that each carry a set `A` of derivatives (with every derivative, all lower ones,
-hence the value) are worth at most `n * |A|` plain points: some design of that many plain points does as well, up to
+/-- **The ceiling.** `n` points, where `x j` carries the set `A j` of derivatives (with every derivative, all lower ones),
+are worth at most `∑ j, |A j|` plain points in all: some design of that many plain points does as well, up to
 any `ε > 0`, for every target in a compact set at once. -/
 theorem ceiling_aux {m n p : ℕ} {φ : E → H} (hφ : ContDiff ℝ p φ) (V : Fin n → Fin m → E) (A : Fin n → Finset (Fin m → ℕ))
     (hA : ∀ j, IsLowerSet (A j : Set (Fin m → ℕ))) (hp : ∀ j, ∀ α ∈ A j, ∑ i, α i ≤ p) (x : Fin n → E)

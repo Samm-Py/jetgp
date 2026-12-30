@@ -61,7 +61,8 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
 - `proofs/derivative_worth/`: Lean proofs of what a derivative can be worth (its README has the statements and the commands). Separate from the
   Python code and from its tests; nothing imports it.
 - Trusted files: `DerivativeWorth/Defs.lean` and `Challenge.lean`. After changing any Lean file, `lake build` and `lake comparator` must pass,
-  and `lake comparator --paranoid` before a merge (about 4 min). Say in the docs only what `Challenge.lean` states.
+  and `lake comparator --paranoid` before a merge (about 5 min). Say in the docs only what `Challenge.lean` states.
+  `lake comparator` needs bubblewrap 0.5.0 or later first on PATH; this laptop's is in `/root/anaconda3/envs/lean-tools/bin` (the system's 0.4.0 stops at once).
 
 ## Conventions
 
