@@ -1,6 +1,6 @@
 # JetGP status
 
-Rewritten 2026-12-29 (what a derivative is worth: the proofs and a docs page). Condensed on
+Rewritten 2026-12-30 (the front page is live; the plan for a fresh core on Sparrow). Condensed on
 12-19 from 1184 lines (the long form is `git show 78596be:STATUS.md`); every session summary and decision is in the design records named
 below. Rewrite this file in place: session history goes to the design records, not here. The
 to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
@@ -16,8 +16,8 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
   (`hyperparameter_optimizers.START_NOISE`), the ends compared by their own value (#132, #133, #135, 12-21). PSO, JADE,
   Adam, Rprop, Powell and COBYLA are gone (#137, tag `archive/optimizers`), and so are the sparse models (#136, tag
   `archive/sparse-models`); a callable is still accepted.
-- **Docs**: published 12-28 through the PR of this rewrite (gh-pages `5a574c2`). Every example trains with the default, and the optimizer
-  reference page is new (what the default does, how often it misses, noisy data, how to check a fit).
+- **Docs**: published 12-30 from `e37d7c2` (gh-pages `925dd9b`), with **the new front page**, a short README, and three new pages: Installation, Noisy Data, The Paper's
+  Examples (#156). Every example trains with the default. Record, with every agreed text: `/root/Research/jetgp_landing_page/README.md`.
 - **The optimizer study has reached its finish line** (record `/root/Research/jetgp_optimizer/README.md`). Held out (12-21),
   the default missed the best NLL (0.05) in 8 of 1,630 searches, 3 starts in 56, the old PSO default in 517 (SineExp and
   five unresolved designs apart). Where the likelihood is flat in the noise, the fitted noise stays near -3.5, harmless to
@@ -31,11 +31,17 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
   noises; every model checks derivative data against `derivative_locations`. Isotropic RQ's natural-log alpha stays: documented, and
   saved hyperparameters depend on it.
 - **The logo** (#145, #147) is a DEGP posterior mean through five points with slopes; `docs/draw_logo.py` draws every version.
-- GDDEGP takes `rays_list=None` as `[]` (#140, 12-21), which also repairs `Posterior.add` of values to a values-only GDDEGP.
+- GDDEGP predicts one derivative when several ray arrays are given (#155, 12-30), and takes `rays_list=None` as `[]` (#140, 12-21), which also repairs `Posterior.add` of values to a values-only GDDEGP.
 
 ## Next
 
-1. **The Benchmarks page redone with the final optimizer** (Sammie, 12-21; "can keep until we get everything sorted", 12-28). Its JetGP runs used JADE at 10 x 10.
+1. **A fresh JetGP core on Sparrow instead of otilib** (Sammie's idea, wanted for a while; planned together 12-30). **The plan, five agreed decisions and "Start here":
+   `/root/Research/jetgp_sparrow_backend/PLAN.md`**; the evidence: `README.md` there. In short: a new core beside the old code, Kokkos (CPU and GPU) from day one; first SE and Matern, any directions, any
+   order, training and prediction; 8 digits against today's JetGP; the old names keep working and switch one model at a time; no new features until it does what today's JetGP does.
+   The prototype (DEGP, SE, slopes, 20 inputs) agrees to 13 digits, is 1.3 to 1.5 times faster per training step, and needs about a tenth of the memory.
+   **Before working on an item below that concerns the old code (Open 1 and 4, most of Speed), ask whether the new core makes it moot.**
+2. **The Benchmarks page redone** with the final optimizer, once JetGP runs on Sparrow (Sammie, 12-30: one redo, not two). Its JetGP runs used JADE at 10 x 10. Recheck the front page's
+   "lowest error in all nine cases" then (closest: OTL, 30 points, 1.15 times).
    GPyTorch and GEKPLS ran on this laptop (12-06) and need no rerun if December's CPU timings still hold.
 
 ## Open (in this order)
@@ -66,7 +72,7 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
    values-only fits at small and trails on SineExp. Then, in Sammie's order after the "more juice" chat, the
    active-learning optimizers: the loop's hyperparameters. (The search for the next point is settled for 3 and 4 inputs, 12-22: at least 99% of the
    best score in 166 of 168 searches on saved loops, `/root/Research/jetgp_active_learning/point_search/`; more inputs untested.)
-6. **Front-facing docs**: SDEGP API page, README items (pinned).
+6. **Front-facing docs**: an API page for SDEGP; the Module Overview leaves SDEGP out and links to a page that does not exist (`initialization`).
 7. **Observation Noise page** (all models), `sigma_data` units-invariance test (#16); the
    conditioning section of PR 6 belongs with it. The page should say that training fits a noise of at most 1e-3 and what
    `sigma_data` does beyond it (12-21: at 1% noise a DEGP's error was 3 to 4% without it, 0.5% with it). **Should training
@@ -89,12 +95,14 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
 - **The rule** (tested on functions that played no part in choosing it): a slope is worth about 0.8 of a run, a gradient about 0.6 runs for each input that matters, on top of the value.
 - **The proofs**, in Lean: never more than one run each, counted together; almost one each for designs planned in advance; a loop that skips what it practically knows wastes nothing when a layer is complete (the last two in the limit of long length scales, squared-exponential kernel).
   On main in `proofs/derivative_worth/`: a first version (#150), replaced on 12-29 by a shorter, more general one (#152). `Posterior.derivative_worth` was added and removed again (#149, #151).
-- **The docs page**, "Is a Derivative Worth Its Cost?" (#153). **Once it is merged, the site has to be republished** (last time 12-28; the full build is in the study folder, `docs_builds/full_2026-12-29`).
+- **The docs page**, "Is a Derivative Worth Its Cost?" (#153), is online.
 - Record: `/root/Research/jetgp_derivative_worth/README.md`. Its open ideas: leave the slopes of inputs that do not matter out of the training (6 idle inputs cost a gradient about one run of its worth; Sammie: improve the learning there); a loop that climbs the orders as the residual method does
   (`climbing_loop/NOTES.md`); does "function values are enough" (Krieg and Ullrich) still hold with gradients at random points; does the ceiling hold for any algorithm, MCMC for example.
 
 ## Waiting on someone
 
+- **We owe Harry an answer** (his email of 12-30; Sammie wrote that he would think it through): how accurate are finite element sensitivities compared with the solution, and is the residual method
+  the same? First look and a toy test: `/root/Research/sensitivity_convergence/README.md`. Sammie wants to understand the question first: start from a picture.
 - **Kanran**: does she reuse or warm-start hyperparameters after rebuilding with
   `normalize=True`? If yes, that is the likely cause of her poor hyperparameter updates (`add` /
   `normalization=` fix it); if no, the other suspects remain (#49, #50, #52, #53). The note and
@@ -104,8 +112,7 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
 
 ## Pinned
 
-- README (`docs/readme-sdegp`, local): merging WDEGP and SDEGP under one "For Large Training Sets"
-  heading; the SDEGP page's Example 1 wording. Open until Sammie comes back to them.
+- The SDEGP page's Example 1 wording (`docs/readme-sdegp`, local). Open until Sammie comes back to it. (That branch's other item, one heading for WDEGP and SDEGP, is settled on the front page.)
 
 ## Smaller items
 
@@ -119,6 +126,8 @@ Noticed in passing; the numbers behind each are in `git show 78596be:STATUS.md`.
   its row). SDEGP's 1e8 threshold: Open item 1.
 - **Checks**: two WDEGP submodels that give one point different function *values* are refused only by `mode='full'`, not when the
   model is built (their noises are, since #144).
+- **WDEGP's role** (12-30; record: the landing page README): predicting with the full model beat its blended default in 35 of 38 designs, and SDEGP beat that in 29 of 38. Making full
+  the default, or finding WDEGP a job of its own (Sammie: use the best submodel at each point, smoothed), is for a rainy day. First look into the full prediction's error bars, too narrow on some functions.
 - **Speed**: WDEGP prediction slow; SDEGP prediction ~2x DEGP's; lower-order OTI modules for
   value-only predictions; SDEGP sizes its own OTI space by 2 x entries; scoring time grows as
   ray types accumulate in long GDDEGP loops (cause unverified); the gradient's numba loop
@@ -141,6 +150,8 @@ Noticed in passing; the numbers behind each are in `git show 78596be:STATUS.md`.
 
 ## Parked
 
+- **JetGP on pip** (Sammie wants it eventually): waits for otilib to go. A question to settle meanwhile: otilib is GPL 3, JetGP is MIT, and `otilib_mods/` holds patched otilib files. Mauricio
+  Aristizabal, a co-author of the paper, may be the person to ask.
 - **Universal kriging** (Sammie's long-standing wish, 12-11): a mean h(x)^T beta, whose rows
   are L_i h (OTI gives the derivative rows for free). Either GLS/REML (a new likelihood,
   gradient and predict per model) or a prior beta ~ N(0, B), a kernel term that reaches every
@@ -155,9 +166,8 @@ Noticed in passing; the numbers behind each are in `git show 78596be:STATUS.md`.
 - **Ray placement decoupled from derivative entries** (GDDEGP API; #55 refuses such input for now).
 - **Forsythe's conjecture resolved** (relevant if prediction moves to an iterative solver).
 - **Backward elimination** for `select_greedy`; **active subspace** (DDEGP + W-perp, input
-  rotation); **Faa di Bruno through singleton/pair partitions**; **accuracy follows the
-  observation count**; **higher-order structured gradients**; **pyoti's virtual-memory
-  reservation**; **streaming SDEGP**; **GPU support**; **DDEGP and WDEGP `Posterior`
+  rotation); **accuracy follows the
+  observation count**; **higher-order structured gradients**; **streaming SDEGP**; **DDEGP and WDEGP `Posterior`
   adapters**; **cost-ratio sweep** for the cost-regime page.
 - **Does WDEGP's noise make sense?** (Sammie, 12-15; not now.) Every submodel holds all n values
   with its own sigma_n^2, so the summed NLL counts each value once per submodel; the weights use
