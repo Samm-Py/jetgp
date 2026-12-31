@@ -1,6 +1,9 @@
 """jetgp.core's public class, GP: the same answers as today's models in the units of the data, training, and what it refuses. Needs the compiled part
 (python -m jetgp.core.build); skipped without it."""
+import gc
+import threading
 import warnings
+import weakref
 
 import numpy as np
 import pytest
@@ -205,6 +208,53 @@ def test_settings_changed_while_another_thread_predicts(model, monkeypatch):
     assert np.array_equal(model.predict(Z).mean, right[new[0]])
 
 
+def test_training_gives_its_memory_back(monkeypatch):
+    """At once, also after an error in the middle: SciPy keeps the functions it minimized, and the matrix with them, until the garbage collector runs (Safety_Wren)."""
+    X, seen, limit = points(12, 26), [], [None]
+    evaluate = module.Likelihood.evaluate
+
+    def watched(self, x, gradient=True):
+        if not seen or seen[-1]() is not self._core:
+            seen.append(weakref.ref(self._core))
+        if limit[0] is not None:
+            limit[0] -= 1
+            if limit[0] < 0:
+                raise KeyboardInterrupt
+        return evaluate(self, x, gradient)
+    monkeypatch.setattr(module.Likelihood, "evaluate", watched)
+    model = GP(X, [Data(f(X)), Data(f(X, E1), along=[E1])])
+    gc.collect()
+    gc.disable()
+    try:
+        model.fit(n_restart_optimizer=2)
+        x, limit[0] = model.hyperparameters, 5
+        with pytest.raises(KeyboardInterrupt) as error:
+            model.fit()
+        assert len(seen) == 2 and [core() for core in seen] == [None, None], error       # the traceback is still held here
+    finally:
+        gc.enable()
+    assert np.array_equal(model.hyperparameters, x) and np.isfinite(model.predict(X).mean).all()
+
+
+def test_threads_that_predict_first_share_one_factorization(model, monkeypatch):
+    model.hyperparameters = model.hyperparameters
+    build, built, Z = module.Posterior, [], points(5, 27)
+
+    def counted(*args, **kwargs):
+        built.append(1)
+        return build(*args, **kwargs)
+    monkeypatch.setattr(module, "Posterior", counted)
+    start, means = threading.Barrier(4), [None] * 4
+
+    def work(k):
+        start.wait()
+        means[k] = model.predict(Z).mean
+    threads = [threading.Thread(target=work, args=(k,)) for k in range(4)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert len(built) == 1 and all(np.array_equal(m, means[0]) for m in means)
+
+
 def test_the_data_are_copied():
     X = points(8, 18)
     y, rays = f(X), np.tile(E1, (8, 1))
@@ -262,22 +312,26 @@ def test_refuses_what_does_not_fit():
             GP(X_, [Data(y)])
     for lines, kind, error in (
             (Data(y), TypeError, "list of Data"), ([y], TypeError, "list of Data"), ([], ValueError, "needs values"), ([Data(g, along=[E1])], ValueError, "needs values"),
-            ([Data(np.ones(6))], ValueError, "not all the same"), ([Data(y[:5])], ValueError, "5 numbers for 6 points"), ([Data(y, at=[0, 1])], ValueError, "6 numbers for 2 points"),
+            ([Data(np.ones(6))], ValueError, "not all the same"), ([Data(y[:5])], ValueError, "5 numbers for 6 points"), ([Data(y), Data(g, along=[E1], at=[0, 1])], ValueError, "6 numbers for 2 points"),
             ([Data(np.r_[y[:5], np.nan])], ValueError, "Data 1: the numbers must be finite"), ([Data(y), Data(g, along=E1)], TypeError, "Data 2: along must be a list"),
             ([Data(y), Data(g, along=np.eye(2))], TypeError, "along must be a list"), ([Data(y), Data(g, along=[1.0, 0.0])], ValueError, "a direction needs shape"),
             ([Data(y), Data(g, along=[np.ones(3)])], ValueError, "a direction needs shape"), ([Data(y), Data(g, along=[np.zeros(2)])], ValueError, "not zero"),
-            ([Data(y), Data(g, along=[[np.inf, 1]])], ValueError, "finite"), ([Data(y, at=[0, 1, 2, 3, 4, 6])], ValueError, "outside"),
-            ([Data(y, at=[0, 1, 2, 3, 4, -1])], ValueError, "outside"), ([Data(y, at=np.arange(6) + 0.5)], TypeError, "row numbers"),
+            ([Data(y), Data(g, along=[[np.inf, 1]])], ValueError, "finite"), ([Data(y), Data(g, along=[E1], at=[0, 1, 2, 3, 4, 6])], ValueError, "Data 2: at names a point outside 0 to 5"),
+            ([Data(y, at=[0, 1, 2, 3, 4, -1])], ValueError, "Data 1: at names a point outside"), ([Data(y, at=np.arange(6) + 0.5)], TypeError, "row numbers"),
             ([Data(y, at=np.ones(6, dtype=bool))], TypeError, "row numbers"), ([Data(y, noise=-1.0)], ValueError, "standard deviation"),
-            ([Data(y, noise=np.ones(5))], ValueError, "standard deviation"), ([Data(y, noise=np.nan)], ValueError, "standard deviation"),
-            ([Data(y), Data(g, along=[E1] * 7)], ValueError, "highest order")):
+            ([Data(y, noise=np.ones(5))], ValueError, "standard deviation"), ([Data(y, noise=np.nan)], ValueError, "standard deviation"), ([Data(y, noise=np.inf)], ValueError, "Data 1: noise"),
+            ([Data(np.ma.masked_less(y, y.mean()))], TypeError, "Data 1: masked arrays"),
+            ([Data(y), Data(g, along=[E1] * 7)], ValueError, "Data 2: derivatives go up to order 6")):
         with pytest.raises(kind, match=error):
             GP(X, lines)
     with pytest.raises(ValueError, match="'SE' or 'Matern'"):
         GP(X, [Data(y)], kernel="RQ")
-    with pytest.raises(ValueError):
-        GP(X, [Data(y), Data(g, along=[E1, E1])], kernel="Matern", smoothness=1).fit()
-    model = GP(X, [Data(y)])
+    for smoothness in (0, 1.5, 2.5, 21, -1):                            # 2.5 looks like nu
+        with pytest.raises(ValueError, match="a whole number from 1"):
+            GP(X, [Data(y), Data(g, along=[E1])], kernel="Matern", smoothness=smoothness)
+    model = GP(X, [Data(y, noise=np.full((6, 1), 0.1))])               # columns are as good as rows
+    with pytest.raises(ValueError, match="at least one start"):
+        model.fit(n_restart_optimizer=0)
     for use in (lambda: model.predict(X), lambda: model.hyperparameters, lambda: model.length_scales, lambda: model.signal, lambda: model.noise):
         with pytest.raises(RuntimeError, match="call fit"):
             use()

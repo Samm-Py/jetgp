@@ -76,9 +76,16 @@ class Likelihood:
         _start()
         self._core = _core.Likelihood(*self._data.arguments)
 
+    def close(self):
+        """Give the memory back now; the likelihood cannot be used afterwards."""
+        self._core = None
+
     def evaluate(self, x, gradient=True):
         """The likelihood at the hyperparameters ``x``, with its gradient in ``x``."""
-        ok, value, slopes, signal, noise = self._core.evaluate(*self._data.natural(x), nugget.EPS, gradient)
+        core = self._core
+        if core is None:
+            raise RuntimeError("this likelihood is closed")
+        ok, value, slopes, signal, noise = core.evaluate(*self._data.natural(x), nugget.EPS, gradient)
         if not ok:
             return Evaluation(PENALTY, np.zeros(self._data.hyperparameters) if gradient else None, True)
         if not gradient:

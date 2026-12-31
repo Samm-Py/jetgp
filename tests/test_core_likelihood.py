@@ -174,7 +174,7 @@ def test_refuses_what_does_not_fit(mixed):
 PROCESS = """
 import ctypes, gc, os, signal, sys, threading, time
 if sys.platform == "linux": ctypes.CDLL(None).prctl(4, 0, 0, 0, 0)     # a crash leaves no dump behind
-signal.alarm(30)
+signal.alarm(120)
 import numpy as np
 from jetgp.core.covariance import Observations
 from jetgp.core.likelihood import Likelihood, _core

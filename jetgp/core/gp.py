@@ -1,11 +1,12 @@
 """
 The public class of the new core: one Gaussian process on values and derivatives along any directions, in the units of the data.
 """
+from threading import Lock
 from typing import NamedTuple
 
 import numpy as np
 
-from jetgp.core.covariance import Observations
+from jetgp.core.covariance import MAX_ORDER, Observations, _core
 from jetgp.core.likelihood import Likelihood
 from jetgp.core.posterior import Posterior
 from jetgp.hyperparameter_optimizers import START_NOISE, lbfgs
@@ -41,7 +42,7 @@ class _Settings:
     """Hyperparameters and, once something has been predicted with them, their factorized matrix: one object, replaced as a whole, so that threads never mix two."""
 
     def __init__(self, x):
-        self.x, self.posterior = x, None
+        self.x, self.posterior, self.lock = x, None, Lock()
 
 
 class Prediction(NamedTuple):
@@ -90,7 +91,7 @@ class GP:
     """
 
     def __init__(self, X, data, kernel="SE", smoothness=None, isotropic=False):
-        X = np.asarray(X, dtype=float)
+        X = _numbers(X, "X")
         if X.ndim != 2 or X.size == 0:
             raise ValueError(f"X needs shape (points, inputs), not {X.shape}")
         if not np.isfinite(X).all():
@@ -105,16 +106,19 @@ class GP:
 
         blocks, y, sizes, noise = [], [], [], []
         for number, (numbers, along, at, known) in enumerate(data, 1):
-            numbers = np.asarray(numbers, dtype=float).ravel()
+            numbers = _numbers(numbers, f"Data {number}").ravel()
             points = np.arange(len(X)) if at is None else np.asarray(at)
             if points.ndim != 1 or (points.size and points.dtype.kind not in "iu"):
                 raise TypeError(f"Data {number}: at must be a list of row numbers of X")
+            if points.size and (points.min() < 0 or points.max() >= len(X)):
+                raise ValueError(f"Data {number}: at names a point outside 0 to {len(X) - 1}")
             if len(numbers) != len(points):
                 raise ValueError(f"Data {number} has {len(numbers)} numbers for {len(points)} points")
             if not np.isfinite(numbers).all():
                 raise ValueError(f"Data {number}: the numbers must be finite")
-            known = np.asarray(0.0 if known is None else known, dtype=float)
-            if known.shape not in ((), numbers.shape) or not (known >= 0).all():
+            known = _numbers(0.0 if known is None else known, f"Data {number}: noise")
+            known = known.ravel() if known.ndim else known
+            if known.shape not in ((), numbers.shape) or not (np.isfinite(known) & (known >= 0)).all():
                 raise ValueError(f"Data {number}: noise must be a standard deviation, one for all or one for each of the {len(numbers)} numbers")
             directions, size = self._directions(along, len(points), f"Data {number}: ")
             blocks.append((points, directions)), y.append(numbers), sizes.append(size), noise.append(np.broadcast_to(known, numbers.shape))
@@ -126,9 +130,12 @@ class GP:
         shift = [0.0 if directions else self._y_mean for _, directions in blocks]
         self._data = (Observations((X - self._x_mean) / self._x_spread, blocks),
                       np.concatenate([(v - m) / (self._y_spread * size) for v, m, size in zip(y, shift, sizes)]))
+        order = max(len(directions) for _, directions in blocks)
         if smoothness is None:
-            smoothness = max([1] + [len(directions) for _, directions in blocks])
-        self._options = dict(kernel=kernel, smoothness=smoothness, known_noise=np.concatenate([v / (self._y_spread * size) for v, size in zip(noise, sizes)]),
+            smoothness = max(1, order)
+        elif smoothness != int(smoothness) or not order <= smoothness <= _core.max_smoothness:
+            raise ValueError(f"smoothness is Matern's p (nu = p + 1/2): a whole number from {order}, the highest order in the data, to {_core.max_smoothness}, not {smoothness}")
+        self._options = dict(kernel=kernel, smoothness=int(smoothness), known_noise=np.concatenate([v / (self._y_spread * size) for v, size in zip(noise, sizes)]),
                              isotropic=bool(isotropic))
         self._bounds = np.array(([THETA_ISOTROPIC] if isotropic else [THETA] * X.shape[1]) + [SIGNAL, NOISE], dtype=float)
         self._settings = None
@@ -138,6 +145,8 @@ class GP:
         d = len(self._x_spread)
         if not isinstance(along, (list, tuple)):
             raise TypeError(f"{where}along must be a list with one direction per order of the derivative, such as along=[v] for a slope")
+        if len(along) > MAX_ORDER:
+            raise ValueError(f"{where}derivatives go up to order {MAX_ORDER}, not {len(along)}")
         units, factor = [], np.ones(count)
         for v in along:
             v = np.asarray(v, dtype=float)
@@ -165,14 +174,20 @@ class GP:
         GP
             The model itself.
         """
+        if options.get("n_restart_optimizer", 1) < 1:
+            raise ValueError("training needs at least one start (n_restart_optimizer)")
         likelihood = Likelihood(*self._data, **self._options)
 
         def value_and_slope(x):
             e = likelihood.evaluate(x)
             return e.value, e.gradient
         options = {"func_and_grad": value_and_slope, "start_noise": START_NOISE, **options}
-        x, _ = lbfgs(lambda x: likelihood.evaluate(x, False).value, *self._bounds.T, **options)
-        if x is None or likelihood.evaluate(x, False).failed:
+        try:
+            x, _ = lbfgs(lambda x: likelihood.evaluate(x, False).value, *self._bounds.T, **options)
+            failed = x is None or likelihood.evaluate(x, False).failed
+        finally:
+            likelihood.close()                          # SciPy keeps our functions, and so the matrix, until Python's garbage collector happens to run
+        if failed:
             raise np.linalg.LinAlgError("training failed: the covariance matrix could not be factorized where it ended")
         self.hyperparameters = x
         return self
@@ -199,8 +214,9 @@ class GP:
         if Z.ndim != 2 or Z.shape[1] != len(self._x_spread):
             raise ValueError(f"Z needs shape (points, {len(self._x_spread)}), not {Z.shape}")
         directions, factor = self._directions(along, len(Z))
-        if settings.posterior is None:
-            settings.posterior = Posterior(*self._data, settings.x, **self._options)
+        with settings.lock:                             # threads that predict first at the same time: one builds, the others wait for it
+            if settings.posterior is None:
+                settings.posterior = Posterior(*self._data, settings.x, **self._options)
         mean, var, _ = settings.posterior.predict(Observations((Z - self._x_mean) / self._x_spread, [(np.arange(len(Z)), directions)]), variance=variance)
         factor = factor * self._y_spread
         return Prediction(mean * factor + (0.0 if directions else self._y_mean), np.maximum(var, 0) * factor ** 2 if variance else None)
@@ -246,6 +262,12 @@ class GP:
         for i, (scale, width) in enumerate(zip(self.length_scales, self._x_range)):
             text += f"  {i + 1:4d}   {_short(scale):>11s}   {_short(width):>14s}{limit[min(i, len(limit) - 3)]}\n"
         return text + f"\n  signal   {_short(self.signal)}{limit[-2]}\n  noise    {_short(self.noise)}{limit[-1]}"
+
+
+def _numbers(values, what):
+    if np.ma.isMaskedArray(values):
+        raise TypeError(f"{what}: masked arrays are not supported, their mask would be ignored; name the points that have numbers with at=")
+    return np.asarray(values, dtype=float)
 
 
 def _short(number):
