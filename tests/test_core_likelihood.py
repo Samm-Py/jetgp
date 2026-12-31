@@ -1,6 +1,7 @@
 """jetgp.core: the likelihood and its gradient, against a high-precision reference, today's models and differences; and one object used again and again,
 from several threads, and at the end of a process. Needs the compiled part (python -m jetgp.core.build); skipped without it."""
 import json
+import shutil
 import sys
 import textwrap
 import warnings
@@ -233,3 +234,21 @@ def test_objects_and_the_end_of_a_process(case, tmp_path):
     if case == "out-of-memory-at-the-first-gradient" and not ON_CPU:
         pytest.skip("it limits the computer's memory; on a GPU the tables are on the card")
     _spawn([sys.executable, "-c", f"BACKEND = {_core.backend()!r}\n" + PROCESS + textwrap.dedent(CASES[case])], str(tmp_path / "output.txt"))      # raises if the process fails
+
+
+@pytest.mark.skipif(_core.backend() != "Cuda" or shutil.which("nvidia-smi") is None, reason="needs the GPU build and nvidia-smi")
+def test_many_small_likelihoods_fit_on_the_card(tmp_path):
+    """Training in groups keeps hundreds of them. Each once had solver handles of its own, 46 MB on the card."""
+    from jetgp.kernel_funcs.kernel_funcs import _spawn       # not subprocess: another test may have loaded pyoti
+
+    def used():
+        _spawn(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"], str(tmp_path / "MB.txt"))
+        return int((tmp_path / "MB.txt").read_text().split()[-1])
+    X = np.random.default_rng(0).uniform(size=(5, 2))
+    make = lambda: Likelihood(Observations(X, [(np.arange(5), [])]), np.sin(X[:, 0]))
+    held = [make()]
+    held[0].evaluate(np.array([0.0, 0.0, 0.0, -3.0]))
+    before = used()
+    held += [make() for _ in range(20)]
+    values = {held[k].evaluate(np.array([0.0, 0.0, 0.0, -3.0])).value for k in range(21)}
+    assert used() - before < 300 and max(values) - min(values) < 1e-9

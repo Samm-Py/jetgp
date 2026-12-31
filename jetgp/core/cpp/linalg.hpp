@@ -5,6 +5,7 @@
 #ifdef KOKKOS_ENABLE_CUDA
 #include <cublas_v2.h>
 #include <cusolverDn.h>
+#include <mutex>
 #endif
 
 namespace jetgp {
@@ -42,38 +43,63 @@ class Cholesky {
   double* a; int n;
 };
 #else
+inline void check(cublasStatus_t s) { if (s != CUBLAS_STATUS_SUCCESS) throw std::runtime_error("cuBLAS failed with status " + std::to_string((int)s)); }
+inline void check(cusolverStatus_t s) { if (s != CUSOLVER_STATUS_SUCCESS) throw std::runtime_error("cuSOLVER failed with status " + std::to_string((int)s)); }
+
+// The two libraries' handles, one pair for the whole process: a pair takes 46 MB on the card, whatever the size of the matrix, and training in groups keeps hundreds of
+// small ones. A handle serves one thread at a time, so keep the Solvers only for the duration of a call; the work itself waits its turn on Kokkos's stream in any case.
+class Solvers {
+ public:
+  Solvers() : turn(shared().mutex), lapack(shared().lapack), blas(shared().blas) {}
+
+ private:
+  struct Shared {
+    std::mutex mutex; cusolverDnHandle_t lapack = nullptr; cublasHandle_t blas = nullptr;
+    Shared() {
+      try {
+        check(cusolverDnCreate(&lapack)); check(cusolverDnSetStream(lapack, Exec().cuda_stream()));
+        check(cublasCreate(&blas)); check(cublasSetStream(blas, Exec().cuda_stream()));
+      } catch (...) {                                  // the card is full: give back what was made; the next call tries again
+        if (blas) cublasDestroy(blas);
+        if (lapack) cusolverDnDestroy(lapack);
+        throw;
+      }
+    }
+  };
+  static Shared& shared() { static Shared* one = new Shared; return *one; }      // never destroyed: the process gives it back when it ends, and CUDA may be gone before
+  std::lock_guard<std::mutex> turn;
+
+ public:
+  const cusolverDnHandle_t lapack; const cublasHandle_t blas;
+};
+
 class Cholesky {
  public:
   explicit Cholesky(const Device<double**>& A) : a(A), n((int)A.extent(0)), info("info") {
-    check(cusolverDnCreate(&handle));
-    check(cublasCreate(&blas));
-    check(cublasSetStream(blas, Exec().cuda_stream()));
     int factoring = 0, inverting = 0;
-    check(cusolverDnSetStream(handle, Exec().cuda_stream()));
-    check(cusolverDnDpotrf_bufferSize(handle, CUBLAS_FILL_MODE_UPPER, n, a.data(), n, &factoring));
-    check(cusolverDnDpotri_bufferSize(handle, CUBLAS_FILL_MODE_UPPER, n, a.data(), n, &inverting));
+    {
+      const Solvers use;
+      check(cusolverDnDpotrf_bufferSize(use.lapack, CUBLAS_FILL_MODE_UPPER, n, a.data(), n, &factoring));
+      check(cusolverDnDpotri_bufferSize(use.lapack, CUBLAS_FILL_MODE_UPPER, n, a.data(), n, &inverting));
+    }
     size = std::max(factoring, inverting);
     work = Device<double*>(Kokkos::view_alloc(Kokkos::WithoutInitializing, "work"), size);
   }
-  ~Cholesky() { cusolverDnDestroy(handle); cublasDestroy(blas); }
-  Cholesky(const Cholesky&) = delete;
-  bool factor() { check(cusolverDnDpotrf(handle, CUBLAS_FILL_MODE_UPPER, n, a.data(), n, work.data(), size, info.data())); return good(); }
-  bool solve(const Device<double*>& b) { check(cusolverDnDpotrs(handle, CUBLAS_FILL_MODE_UPPER, n, 1, a.data(), n, b.data(), n, info.data())); return good(); }
-  bool invert() { check(cusolverDnDpotri(handle, CUBLAS_FILL_MODE_UPPER, n, a.data(), n, work.data(), size, info.data())); return good(); }
+  bool factor() { check(cusolverDnDpotrf(Solvers().lapack, CUBLAS_FILL_MODE_UPPER, n, a.data(), n, work.data(), size, info.data())); return good(); }
+  bool solve(const Device<double*>& b) { check(cusolverDnDpotrs(Solvers().lapack, CUBLAS_FILL_MODE_UPPER, n, 1, a.data(), n, b.data(), n, info.data())); return good(); }
+  bool invert() { check(cusolverDnDpotri(Solvers().lapack, CUBLAS_FILL_MODE_UPPER, n, a.data(), n, work.data(), size, info.data())); return good(); }
   void half_solve(const Device<double**>& C) {
     const double one = 1;
-    check(cublasDtrsm(blas, CUBLAS_SIDE_LEFT, CUBLAS_FILL_MODE_UPPER, CUBLAS_OP_T, CUBLAS_DIAG_NON_UNIT, n, (int)C.extent(0), &one, a.data(), n, C.data(), n));
+    check(cublasDtrsm(Solvers().blas, CUBLAS_SIDE_LEFT, CUBLAS_FILL_MODE_UPPER, CUBLAS_OP_T, CUBLAS_DIAG_NON_UNIT, n, (int)C.extent(0), &one, a.data(), n, C.data(), n));
   }
   void subtract_products(const Device<double**>& C, const Device<double**>& S) {
     const double minus = -1, one = 1; const int m = (int)C.extent(0);
-    check(cublasDsyrk(blas, CUBLAS_FILL_MODE_UPPER, CUBLAS_OP_T, m, n, &minus, C.data(), n, &one, S.data(), m));
+    check(cublasDsyrk(Solvers().blas, CUBLAS_FILL_MODE_UPPER, CUBLAS_OP_T, m, n, &minus, C.data(), n, &one, S.data(), m));
   }
 
  private:
-  static void check(cublasStatus_t s) { if (s != CUBLAS_STATUS_SUCCESS) throw std::runtime_error("cuBLAS failed with status " + std::to_string((int)s)); }
-  static void check(cusolverStatus_t s) { if (s != CUSOLVER_STATUS_SUCCESS) throw std::runtime_error("cuSOLVER failed with status " + std::to_string((int)s)); }
   bool good() { int i = 0; Kokkos::deep_copy(i, info); return i == 0; }
-  Device<double**> a; int n, size = 0; cusolverDnHandle_t handle = nullptr; cublasHandle_t blas = nullptr; Kokkos::View<int, Exec> info; Device<double*> work;
+  Device<double**> a; int n, size = 0; Kokkos::View<int, Exec> info; Device<double*> work;
 };
 #endif
 
