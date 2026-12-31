@@ -202,8 +202,9 @@ class degp:
             Specific derivatives to predict. Can include derivatives not present in the
             training set — the cross-covariance K_* is constructed from kernel derivatives
             and does not require the requested derivative to have been observed during
-            training. Each entry must be a valid derivative spec within n_bases and n_order
-            (e.g. ``[[3, 1]]`` for df/dx3 in a first-order model).
+            training. Each entry must be a valid derivative spec within n_bases
+            (e.g. ``[[3, 1]]`` for df/dx3). Its order may be higher than n_order if the kernel has
+            derivatives of that order.
             If None, defaults to all derivatives used in training.
 
         Returns

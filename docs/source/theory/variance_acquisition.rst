@@ -8,8 +8,6 @@ mean squared error (MSE) at a candidate and the reduction of the integrated mean
 consider, their costs, when to retrain) is left to the user. An example is in
 :doc:`/JetGP_module_examples/active_learning/scoring_mse_imse`.
 
----
-
 Observations as linear functionals
 ----------------------------------
 Every observation is a linear functional of :math:`f` at one point :math:`\mathbf{x}`: a

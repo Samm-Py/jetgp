@@ -15,7 +15,7 @@ The core model families include:
 All these models share a common structure and initialization interface.  
 This page provides an overview of their usage and explains the shared arguments that appear in all implementations.
 
-For detailed initialization instructions, see :doc:`initialization`.
+For detailed initialization instructions, see :doc:`Initializing_JetGP_Modules`.
 
 ------------------------------------------------------------
 
@@ -58,7 +58,7 @@ Available Modules
   spatially varying directional sensitivities.  
   
   A key advantage of GDDEGP is that predictions can be made along **any direction**—not just those used  
-  during training—as long as the derivative order was included in training.
+  during training.
 
   **Additional initialization parameter:**
   
@@ -561,7 +561,7 @@ All JetGP models share a common prediction interface via the ``predict()`` metho
 ``params``
   Optimized hyperparameters returned by ``optimize_hyperparameters()``.
 
-``calc_cov`` *(bool, default: True)*
+``calc_cov`` *(bool, default: False)*
   If ``True``, return the predictive variance/covariance.  
   If ``False``, only return the mean prediction (faster).
 
@@ -578,7 +578,7 @@ All JetGP models share a common prediction interface via the ``predict()`` metho
   Structure: ``rays_predict[i]`` has shape ``(d, n_test)`` for direction ``i``.
   
   **Note:** For GDDEGP, you can specify **any directions** in ``rays_predict``—not limited  
-  to the directions used during training. The only restriction is derivative **order**.
+  to the directions used during training.
 
 **Return Values**
 
@@ -623,7 +623,7 @@ Prediction with derivatives (GDDEGP)::
   )
 
 For detailed information on model-specific prediction behavior, derivative restrictions,  
-and troubleshooting, see :doc:`predictions`.
+and troubleshooting, see :doc:`making_predictions`.
 
 ------------------------------------------------------------
 
@@ -742,8 +742,7 @@ WDEGP prediction supports an additional parameter to return submodel predictions
 
 When using ``submodel_type='gddegp'``, WDEGP inherits GDDEGP's prediction flexibility:  
 you can predict directional derivatives along **any direction** via ``rays_predict``.  
-The restriction is on derivative **order**, not direction—only orders present in **all**  
-submodels can be predicted.
+``derivs_to_predict`` is required here, too, and ``rays_predict`` needs as many directions as in training.
 
 ::
 
@@ -751,12 +750,13 @@ submodels can be predicted.
   y_pred, y_cov = model.predict(
       X_test, params,
       rays_predict=rays_predict,  # Any directions
+      derivs_to_predict=[[[1, 1]], [[2, 1]]],  # Slopes along the first and the second of them
       calc_cov=True,
       return_deriv=True
   )
 
 For detailed information on WDEGP prediction behavior and derivative restrictions  
-by submodel type, see :doc:`predictions`.
+by submodel type, see :doc:`making_predictions`.
 
 **Complete WDEGP Example (DEGP Submodels)**
 ::
@@ -841,8 +841,8 @@ with common kernel interfaces and optimization routines.
 This unified structure simplifies the exploration of increasingly rich GP formulations for  
 sensitivity analysis, model calibration, and uncertainty quantification.
 
-For detailed initialization instructions, see :doc:`initialization`.  
-For prediction behavior and derivative restrictions, see :doc:`predictions`.
+For detailed initialization instructions, see :doc:`Initializing_JetGP_Modules`.  
+For prediction behavior and derivative restrictions, see :doc:`making_predictions`.
 
 References
 ----------

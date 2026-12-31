@@ -13,16 +13,12 @@ This tutorial demonstrates DEGP on 1D and 2D functions, first using **first-orde
 
 The examples also illustrate how DEGP predictions can be validated at training points and visualized over a range of inputs.
 
----
-
 Example 1: 1D First-Order Derivatives Only
 -------------------------------------------
 
 Overview
 ~~~~~~~~
 Learn a 1D function :math:`f(x) = \sin(x)` using both the function values and its first derivative :math:`f'(x) = \cos(x)`. Incorporating derivatives allows the GP to respect the slope of the function, leading to more accurate interpolation.
-
----
 
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -37,8 +33,6 @@ Step 1: Import required packages
 
 **Explanation:**  
 We import ``numpy`` for numerical operations, ``matplotlib.pyplot`` for visualization, and the DEGP class from the ``full_degp`` package.
-
----
 
 Step 2: Define training data
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -55,8 +49,6 @@ Step 2: Define training data
 
 **Explanation:**  
 Here, we define three training points and compute their function values and first derivatives. ``y_train`` is a list containing both values and derivatives, which the DEGP model will use for training.
-
----
 
 Step 3: Define derivative indices and locations
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -77,8 +69,6 @@ Step 3: Define derivative indices and locations
 **Explanation:**  
 ``der_indices`` tells the DEGP model which derivatives to include. In 1D, the first order derivative is labeled as ``[[1,1]]``. ``derivative_locations`` specifies which training points have each derivative—here, all points have the first derivative.
 
----
-
 Step 4: Initialize DEGP model
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -98,8 +88,6 @@ Step 4: Initialize DEGP model
 - ``kernel_type="anisotropic"`` allows the model to learn separate length scales for each dimension
 - ``normalize=True`` ensures that both function values and derivatives are scaled for numerical stability
 
----
-
 Step 5: Optimize hyperparameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -110,8 +98,6 @@ Step 5: Optimize hyperparameters
 
 **Explanation:**  
 Hyperparameters of the kernel (length scale, variance, noise, etc.) are optimized by maximizing the marginal log likelihood. The default optimizer is L-BFGS from 10 starting points, keeping the best fit (see :doc:`/getting_started/hyperparameter_optimization`).
-
----
 
 Step 6: Validate predictions at training points
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -133,8 +119,6 @@ Step 6: Validate predictions at training points
 
 **Explanation:**  
 We first check predictions at training points to ensure that the DEGP model interpolates function values and derivatives to within the relative nugget, as expected for noiseless training data. JetGP adds a small relative nugget to the kernel matrix to keep it well conditioned, so a model reproduces each training value and derivative to about a millionth of its prior standard deviation, not exactly (see :ref:`the relative nugget <relative_nugget>`). The output has shape ``[n_derivatives + 1, n_points]`` where row 0 contains function predictions and subsequent rows contain derivative predictions.
-
----
 
 Step 7: Visualize predictions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -174,8 +158,6 @@ Step 7: Visualize predictions
 **Explanation:**  
 The plots compare DEGP predictions with the true function and derivatives.
 
----
-
 Summary
 ~~~~~~~
 This example demonstrates **first-order DEGP** on a 1D function. By incorporating derivative information at training points, the GP achieves:
@@ -184,16 +166,12 @@ This example demonstrates **first-order DEGP** on a 1D function. By incorporatin
 - Improved accuracy between training points
 - Better extrapolation behavior near boundaries
 
----
-
 Example 2: 1D First- and Second-Order Derivatives
 --------------------------------------------------
 
 Overview
 ~~~~~~~~
 Improve the GP model by incorporating second-order derivatives. This gives the GP information about curvature, enhancing interpolation and derivative predictions.
-
----
 
 
 Step 1: Define training data
@@ -213,8 +191,6 @@ Step 1: Define training data
 **Explanation:**  
 The second derivative is included in the training data. DEGP can now enforce both slope and curvature.
 
----
-
 Step 2: Define derivative indices and locations
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -233,7 +209,6 @@ Step 2: Define derivative indices and locations
 
 **Explanation:**  
 The first order derivative is labeled ``[[1,1]]`` and the second order derivative ``[[1,2]]``. ``derivative_locations`` specifies that both derivatives are available at all training points.
----
 
 Step 3: Initialize DEGP model for second-order derivatives
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -251,8 +226,6 @@ Step 3: Initialize DEGP model for second-order derivatives
 **Explanation:**  
 Setting ``n_order=2`` instructs the model to incorporate both first- and second-order derivatives.
 
----
-
 Step 4: Optimize hyperparameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -264,8 +237,6 @@ Step 4: Optimize hyperparameters
 **Explanation:**  
 Hyperparameters of the kernel are optimized by maximizing the marginal log likelihood. The default optimizer is L-BFGS from 10 starting points, keeping the best fit (see :doc:`/getting_started/hyperparameter_optimization`).
 
-
----
 
 Step 5: Validate predictions at training points
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -290,8 +261,6 @@ Step 5: Validate predictions at training points
 
 **Explanation:**  
 With second derivatives included, DEGP predictions should match both slopes and curvature at training points.
-
----
 
 Step 6: Visualize predictions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -341,8 +310,6 @@ Step 6: Visualize predictions
 **Explanation:**  
 The three-panel plot shows function, first derivative, and second derivative predictions. Including higher-order derivatives improves the model's ability to interpolate curvature between points.
 
----
-
 Summary
 ~~~~~~~
 This example demonstrates **second-order DEGP** on a 1D function. By incorporating both first and second derivatives:
@@ -351,16 +318,12 @@ This example demonstrates **second-order DEGP** on a 1D function. By incorporati
 - Predictions are more accurate in regions with high curvature
 - Derivative predictions are smoother and more reliable
 
----
-
 Example 3: 2D First-Order Derivatives
 --------------------------------------
 
 Overview
 ~~~~~~~~
 Learn a 2D function :math:`f(x,y) = \sin(x)\cos(y)` using function values and first derivatives with respect to :math:`x` and :math:`y`.
-
----
 
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -376,8 +339,6 @@ Step 1: Import required packages
 
 **Explanation:**  
 Additional imports for 3D visualization are included.
-
----
 
 Step 2: Define training data
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -400,8 +361,6 @@ Step 2: Define training data
 **Explanation:**  
 We define a 3×3 2D grid. Function values and first derivatives in both dimensions are included, allowing DEGP to learn the local slopes along each axis.
 
----
-
 Step 3: Define derivative indices and locations
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -421,8 +380,6 @@ Step 3: Define derivative indices and locations
 **Explanation:**  
 The derivative indices specify first derivatives with respect to :math:`x` (``[[1,1]]``) and :math:`y` (``[[2,1]]``). ``derivative_locations`` indicates both partial derivatives are available at all 9 training points.
 
----
-
 Step 4: Initialize DEGP model
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -439,8 +396,6 @@ Step 4: Initialize DEGP model
 **Explanation:**  
 Here, (``n_bases=2``) which specifices the dimensionality of the problem.
 
----
-
 Step 5: Optimize hyperparameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -451,8 +406,6 @@ Step 5: Optimize hyperparameters
 
 **Explanation:**  
 Hyperparameter optimization for 2D problems may take longer due to increased dimensionality.
-
----
 
 Step 6: Validate predictions at training points
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -474,8 +427,6 @@ Step 6: Validate predictions at training points
 **Explanation:**  
 Predictions are split into function values and derivatives for each dimension.
 
----
-
 Step 7: Compute absolute errors
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -491,8 +442,6 @@ Step 7: Compute absolute errors
 
 **Explanation:**  
 Verification that the model interpolates training data to within the relative nugget.
-
----
 
 Step 8: Generate test predictions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -513,8 +462,6 @@ Step 8: Generate test predictions
 
 **Explanation:**  
 A dense 50×50 test grid is created for visualization purposes.
-
----
 
 Step 9: Visualize 2D predictions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -555,8 +502,6 @@ Step 9: Visualize 2D predictions
 **Explanation:**  
 The contour plots show absolute errors for the function and its first derivatives. Including derivatives along each dimension allows the GP to capture local slopes, resulting in smoother and more accurate surfaces.
 
----
-
 Summary
 ~~~~~~~
 This example demonstrates **2D first-order DEGP**. By incorporating partial derivatives:
@@ -565,16 +510,12 @@ This example demonstrates **2D first-order DEGP**. By incorporating partial deri
 - Predictions are accurate across the entire domain
 - The model captures local gradient information effectively
 
----
-
 Example 4: 2D Second-Order (Main) Derivatives
 ----------------------------------------------
 
 Overview
 ~~~~~~~~
 Learn a 2D function :math:`f(x,y) = \sin(x)\cos(y)` using function values, first derivatives, and **second-order derivatives** :math:`\frac{\partial^2 f}{\partial x^2}` and :math:`\frac{\partial^2 f}{\partial y^2}` (excluding mixed partials).
-
----
 
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -590,8 +531,6 @@ Step 1: Import required packages
 
 **Explanation:**  
 Same imports as the previous 2D example.
-
----
 
 Step 2: Define training data
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -624,8 +563,6 @@ Step 2: Define training data
 **Explanation:**  
 This dataset includes function values, first derivatives, and second-order main derivatives, allowing DEGP to leverage curvature information for improved learning accuracy.
 
----
-
 Step 3: Define derivative indices and locations
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -648,8 +585,6 @@ Step 3: Define derivative indices and locations
 **Explanation:**  
 The derivative indices specify both first-order and second-order partial derivatives with respect to :math:`x` and :math:`y`. ``derivative_locations`` indicates all 4 derivative types are available at all 9 training points.
 
----
-
 Step 4: Initialize DEGP model
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -666,8 +601,6 @@ Step 4: Initialize DEGP model
 **Explanation:**  
 Setting ``n_order=2`` enables the model to use both first and second-order derivative information.
 
----
-
 Step 5: Optimize hyperparameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -679,8 +612,6 @@ Step 5: Optimize hyperparameters
 **Explanation:**  
 Hyperparameters of the kernel are optimized by maximizing the marginal log likelihood.
 
-
----
 
 Step 6: Validate predictions at training points
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -699,8 +630,6 @@ Step 6: Validate predictions at training points
 
 **Explanation:**  
 Predictions are organized by derivative order and type.
-
----
 
 Step 7: Compute absolute errors
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -726,8 +655,6 @@ Step 7: Compute absolute errors
 **Explanation:**  
 Verification that all derivatives are correctly interpolated at training points.
 
----
-
 Step 8: Generate test predictions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -749,8 +676,6 @@ Step 8: Generate test predictions
 
 **Explanation:**  
 All predictions (function and derivatives) are computed and reshaped for visualization.
-
----
 
 Step 9: Visualize absolute errors
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -796,8 +721,6 @@ Step 9: Visualize absolute errors
 **Explanation:**  
 Including second-order derivatives helps DEGP capture curvature and local convexity/concavity information, enhancing interpolation and extrapolation accuracy near sparse training regions.
 
----
-
 Summary
 ~~~~~~~
 This example demonstrates **2D second-order DEGP**. By incorporating both first and second-order partial derivatives:
@@ -813,8 +736,6 @@ This example demonstrates **2D second-order DEGP**. By incorporating both first 
 - Better extrapolation behavior
 - Improved gradient predictions for optimization applications
 - Reduced uncertainty in high-curvature regions
-
----
 
 Example 5: 1D Heterogeneous Derivative Coverage
 ------------------------------------------------
@@ -833,8 +754,6 @@ We learn :math:`f(x) = \sin(2x) + 0.5\cos(5x)` with:
 - **All points**: First-order derivatives
 - **Interior points only**: Second-order derivatives (curvature information where it matters most)
 
----
-
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -845,8 +764,6 @@ Step 1: Import required packages
    import matplotlib.pyplot as plt
 
    print("Modules imported successfully.")
-
----
 
 Step 2: Define training data with heterogeneous derivative coverage
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -894,8 +811,6 @@ Step 2: Define training data with heterogeneous derivative coverage
 The key insight here is that ``y_deriv2_interior`` has fewer entries than ``y_func`` and ``y_deriv1``. 
 The second derivative is only computed at interior points where curvature information is most valuable.
 
----
-
 Step 3: Define derivative indices and locations
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -921,8 +836,6 @@ The ``derivative_locations`` list has one entry per derivative in ``der_indices`
 
 This structure must match the ``y_train`` list exactly.
 
----
-
 Step 4: Initialize DEGP model with derivative_locations
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -945,8 +858,6 @@ Step 4: Initialize DEGP model with derivative_locations
 **Explanation:**  
 The ``derivative_locations`` parameter tells DEGP exactly which training points have each type of derivative information.
 
----
-
 Step 5: Optimize hyperparameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -954,8 +865,6 @@ Step 5: Optimize hyperparameters
 
    params = model.optimize_hyperparameters()
    print("Optimized hyperparameters:", params)
-
----
 
 Step 6: Validate predictions at training points
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -991,8 +900,6 @@ The prediction output structure matches the training data structure:
 - Row 0: Function values at all points
 - Row 1: 1st derivatives at all points  
 - Row 2: 2nd derivatives only at interior points (matching ``derivative_locations``)
-
----
 
 Step 7: Visualize predictions and derivative coverage
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1110,8 +1017,6 @@ The visualization shows:
 - **Green circles**: Interior points with full derivative coverage (1st and 2nd order)
 - The GP successfully interpolates all training data and provides smooth predictions
 
----
-
 Step 8: Compare errors at boundary vs interior
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1144,8 +1049,6 @@ This comparison shows that even without second-order derivative information at t
 the GP can still make reasonable predictions by leveraging the curvature information from 
 nearby interior points.
 
----
-
 Summary
 ~~~~~~~
 This example demonstrates **heterogeneous derivative coverage** in DEGP using ``derivative_locations``. Key takeaways:
@@ -1165,8 +1068,6 @@ This example demonstrates **heterogeneous derivative coverage** in DEGP using ``
 - You want to focus derivative information in high-curvature or high-importance regions
 - Boundary conditions provide limited derivative information
 
----
-
 Example 6: Predicting Untrained Partial Derivatives
 -----------------------------------------------------
 
@@ -1175,8 +1076,6 @@ Overview
 This example demonstrates that DEGP can **predict partial derivatives that were not observed during training**. The cross-covariance :math:`K_*` is constructed directly from kernel derivatives, so any partial derivative within the ``n_bases``-dimensional OTI space can be predicted regardless of whether training data was provided for it.
 
 We learn :math:`f(x_1, x_2) = \sin(x_1) + x_2^2` using function values and the first partial derivative with respect to :math:`x_1` only. At prediction time we also request :math:`\partial f / \partial x_2`, which was never observed.
-
----
 
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1188,8 +1087,6 @@ Step 1: Import required packages
    import matplotlib.pyplot as plt
 
    print("Modules imported successfully.")
-
----
 
 Step 2: Define the function and training data
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1216,8 +1113,6 @@ Step 2: Define the function and training data
 **Explanation:**
 A 6×6 grid of 2D points is used. The training list contains function values and only the first partial derivative; :math:`\partial f / \partial x_2` is intentionally left out.
 
----
-
 Step 3: Define derivative indices and locations
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1236,8 +1131,6 @@ Step 3: Define derivative indices and locations
 
 **Explanation:**
 ``der_indices`` lists only :math:`\partial f/\partial x_1`. The second coordinate axis is absent from training — but it *exists* in the OTI space because ``n_bases=2`` spans both coordinate axes.
-
----
 
 Step 4: Initialize the DEGP model
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1258,8 +1151,6 @@ Step 4: Initialize the DEGP model
 
    print("DEGP model (2D, training f+dx1 only) initialized.")
 
----
-
 Step 5: Optimize hyperparameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1267,8 +1158,6 @@ Step 5: Optimize hyperparameters
 
    params = model.optimize_hyperparameters()
    print("Optimized hyperparameters:", params)
-
----
 
 Step 6: Predict the untrained derivative
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1303,8 +1192,6 @@ Step 6: Predict the untrained derivative
 
 **Explanation:**
 ``derivs_to_predict=[[[2, 1]]]`` requests the first partial derivative along the second coordinate axis. Because ``n_bases=2``, basis element ``e2`` already exists in the OTI space — the model simply reads the corresponding Taylor coefficient from :math:`\phi_\text{exp}` without needing any observed training data for that direction.
-
----
 
 Step 7: Visualise the untrained derivative prediction
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1342,8 +1229,6 @@ Step 7: Visualise the untrained derivative prediction
 **Explanation:**
 The scatter plot (left) and line plot (right) both show that the GP successfully recovers :math:`\partial f/\partial x_2 = 2x_2` even though no training data for this derivative was provided. The information propagates through the kernel structure: the GP has learned the length scale along :math:`x_2` from the function values, and the kernel's analytic derivative with respect to :math:`e_2` supplies the required cross-covariance.
 
----
-
 Summary
 ~~~~~~~
 This example demonstrates **predicting untrained partial derivatives** in DEGP.
@@ -1361,8 +1246,6 @@ Key takeaways:
 - Post-hoc sensitivity analysis in directions not originally anticipated
 - Exploring gradient information along new axes without retraining
 
----
-
 Example 7: 2D Function-Only Training with Derivative Predictions
 -----------------------------------------------------------------
 
@@ -1377,8 +1260,6 @@ True function: :math:`f(x_1,x_2) = \sin(x_1)\cos(x_2)`
 
 True partials: :math:`\partial f/\partial x_1 = \cos(x_1)\cos(x_2)`, :math:`\quad\partial f/\partial x_2 = -\sin(x_1)\sin(x_2)`
 
----
-
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1390,8 +1271,6 @@ Step 1: Import required packages
    from jetgp.full_degp.degp import degp
 
    print("Modules imported successfully.")
-
----
 
 Step 2: Define the true function and build training data
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1423,8 +1302,6 @@ A sparse 5×5 grid provides 25 training locations. ``y_train`` contains only fun
 no derivative arrays are included. Setting ``der_indices=[]`` at construction tells DEGP that
 the training covariance is built from function values alone.
 
----
-
 Step 3: Initialise DEGP model for function-only training
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1448,8 +1325,6 @@ Step 3: Initialise DEGP model for function-only training
 - ``n_bases=2``: one OTI pair per input dimension (x1, x2)
 - ``der_indices=[]``: no derivative observations — training kernel is built from function values only
 
----
-
 Step 4: Optimise hyperparameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1457,8 +1332,6 @@ Step 4: Optimise hyperparameters
 
    params = model.optimize_hyperparameters()
    print("Optimised hyperparameters:", params)
-
----
 
 Step 5: Predict f, df/dx1, and df/dx2 with uncertainty
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1497,8 +1370,6 @@ Step 5: Predict f, df/dx1, and df/dx2 with uncertainty
 respect to each input dimension. Both derivatives were **never observed during training**; they
 are recovered through the kernel's analytic cross-covariance.
 
----
-
 Step 6: Accuracy metrics
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1513,8 +1384,6 @@ Step 6: Accuracy metrics
    print(f"f        RMSE : {f_rmse:.4e}")
    print(f"df/dx1   RMSE : {dx1_rmse:.4e}   Pearson r: {dx1_corr:.3f}")
    print(f"df/dx2   RMSE : {dx2_rmse:.4e}   Pearson r: {dx2_corr:.3f}")
-
----
 
 Step 7: Visualise predictions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1570,8 +1439,6 @@ The 3×3 grid shows true values, GP posterior means, and posterior standard devi
 :math:`f`, :math:`\partial f/\partial x_1`, and :math:`\partial f/\partial x_2`. Despite
 training exclusively on function values, DEGP recovers the gradient structure through the
 kernel's analytic cross-covariance.
-
----
 
 Summary
 ~~~~~~~

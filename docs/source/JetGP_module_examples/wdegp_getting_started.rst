@@ -50,8 +50,6 @@ This formulation enables:
 - Smooth global approximations that respect local dynamics  
 - Parallelizable submodel evaluations
 
----
-
 Key Data Structures: ``submodel_indices`` and ``derivative_specs``
 ------------------------------------------------------------------
 
@@ -141,8 +139,6 @@ Or for a single submodel using all points:
    
    derivative_specs = [[[[[1, 1]]], [[[1, 2]]]]]  # 1st and 2nd order derivatives
 
----
-
 Derivative Predictions
 ----------------------
 
@@ -166,7 +162,7 @@ For a single submodel, ``return_deriv=True`` works straightforwardly - you can p
 
 **Multi-submodel case:**
 
-When multiple submodels are used, derivative predictions are available if all submodels share the **same derivative specifications** (same derivative types). The indices can be completely different across submodels.
+Derivative predictions work the same way with several submodels. The indices can be completely different across submodels.
 
 .. code-block:: python
 
@@ -197,7 +193,7 @@ Even when submodels have **different derivative specifications**, derivatives ca
 
 **Verification approaches:**
 
-1. **Direct prediction** (preferred): Use ``return_deriv=True`` when all submodels share the same derivative types
+1. **Direct prediction** (preferred): Use ``return_deriv=True``
 2. **Individual submodels**: Use ``return_submodels=True`` to access each submodel's predictions separately
 3. **Finite differences**: Apply finite differences to the weighted function predictions (fallback)
 
@@ -222,8 +218,6 @@ Even when submodels have **different derivative specifications**, derivatives ca
        X_test, params, calc_cov=True, return_submodels=True
    )
 
----
-
 Example 1: 1D Weighted DEGP with Individual Submodels
 ------------------------------------------------------
 
@@ -243,8 +237,6 @@ Step 1: Import required packages
 
 **Explanation:**  
 We import the required modules for numerical operations, visualization, and the WDEGP framework.
-
----
 
 Step 2: Define the example function
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -269,8 +261,6 @@ Step 2: Define the example function
 **Explanation:**  
 This benchmark function combines an oscillatory component with a smooth polynomial trend. We use SymPy for exact symbolic differentiation.
 
----
-
 Step 3: Set experiment parameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -285,8 +275,6 @@ Step 3: Set experiment parameters
 **Explanation:**  
 Since this is a one-dimensional problem, we set `n_bases = 1`. We use second-order derivatives, thus `n_order = 2`. The 10 training points will be uniformly distributed between 0.5 and 2.5.
 
----
-
 Step 4: Generate training points
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -297,8 +285,6 @@ Step 4: Generate training points
 
 **Explanation:**  
 Each training point will form the center of a local submodel that contributes to the overall WDEGP prediction.
-
----
 
 Step 5: Create individual submodel structure
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -326,8 +312,6 @@ Step 5: Create individual submodel structure
 In this example, each submodel corresponds to a single training point. The ``submodel_indices`` structure shows that for each submodel, both derivative types (1st and 2nd order) are applied at the same single point.
 
 **Key insight**: Since all submodels use the same ``derivative_specs`` (both have ``[[1,1]]`` and ``[[1,2]]``), we can use ``return_deriv=True`` to get derivative predictions directly from the weighted model.
-
----
 
 Step 6: Compute function values and derivatives
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -360,8 +344,6 @@ Step 6: Compute function values and derivatives
 **Explanation:**  
 This step computes the analytic first and second derivatives using SymPy. The full set of function values is shared across all submodels, while each submodel includes only the derivatives evaluated at its corresponding training point.
 
----
-
 Step 7: Build weighted derivative-enhanced GP
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -392,8 +374,6 @@ The **WDEGP model** is constructed with:
 - **Derivative specifications** (`derivative_specs`): Defines which derivative types are included in each submodel
 - **Kernel configuration**: Squared exponential (SE) kernel with anisotropic length scales
 
----
-
 Step 8: Optimize hyperparameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -404,8 +384,6 @@ Step 8: Optimize hyperparameters
 
 **Explanation:**  
 The kernel hyperparameters are tuned by maximizing the **log marginal likelihood**.
-
----
 
 Step 9: Evaluate model performance
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -419,8 +397,6 @@ Step 9: Evaluate model performance
    y_true = f_fun(X_test.flatten())
    nrmse = utils.nrmse(y_true, y_pred)
    print(f"NRMSE: {nrmse:.6f}")
-
----
 
 Step 10: Verify interpolation using direct derivative predictions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -477,8 +453,6 @@ Step 10: Verify interpolation using direct derivative predictions
 **Explanation:**  
 Since all submodels share the same derivative **types** (``[[1,1]]`` and ``[[1,2]]``), we can use ``return_deriv=True`` to directly verify derivative interpolation without finite differences. The output shape is ``(num_deriv_types + 1, num_points)`` where each row contains a different output type.
 
----
-
 Step 11: Visualize combined prediction
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -499,8 +473,6 @@ Step 11: Visualize combined prediction
    plt.grid(alpha=0.3)
    plt.show()
 
----
-
 Step 12: Analyze individual submodel contributions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -519,8 +491,6 @@ Step 12: Analyze individual submodel contributions
 
 **Explanation:**  
 Each submodel focuses on the local region surrounding its training point. The weighted combination yields a globally smooth and accurate approximation.
-
----
 
 Summary
 ~~~~~~~
@@ -547,8 +517,6 @@ The sparse formulation constructs a **single submodel** that incorporates:
 
 Since this is a single submodel, ``return_deriv=True`` is available for direct derivative predictions at the training locations where derivatives were provided.
 
----
-
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -560,8 +528,6 @@ Step 1: Import required packages
     from jetgp.wdegp.wdegp import wdegp
     import jetgp.utils as utils
 
----
-
 Step 2: Set experiment parameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -572,8 +538,6 @@ Step 2: Set experiment parameters
     lb_x = 0.5
     ub_x = 2.5
     num_points = 10
-
----
 
 Step 3: Define the symbolic function
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -590,8 +554,6 @@ Step 3: Define the symbolic function
     f1_fun = sp.lambdify(x, f1_sym, "numpy")
     f2_fun = sp.lambdify(x, f2_sym, "numpy")
 
----
-
 Step 4: Generate training points
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -599,8 +561,6 @@ Step 4: Generate training points
 
     X_train = np.linspace(lb_x, ub_x, num_points).reshape(-1, 1)
     print("Training points:", X_train.ravel())
-
----
 
 Step 5: Define sparse derivative structure with non-contiguous indices
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -628,8 +588,6 @@ WDEGP allows **any valid training point indices** without requiring them to be c
 
 The ``submodel_indices`` structure ``[[derivative_indices, derivative_indices]]`` indicates that this single submodel uses both 1st-order and 2nd-order derivatives at the same set of points.
 
----
-
 Step 6: Compute function values and sparse analytic derivatives
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -652,8 +610,6 @@ Step 6: Compute function values and sparse analytic derivatives
 **Explanation:**  
 Function values are computed at all training points, while derivatives are only computed at the selected indices. The derivative arrays have length equal to the number of selected points.
 
----
-
 Step 7: Build weighted derivative-enhanced GP
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -675,8 +631,6 @@ Step 7: Build weighted derivative-enhanced GP
         kernel_type=kernel_type
     )
 
----
-
 Step 8: Optimize hyperparameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -684,8 +638,6 @@ Step 8: Optimize hyperparameters
 
     params = gp_model.optimize_hyperparameters()
     print("\nOptimized hyperparameters:", params)
-
----
 
 Step 9: Evaluate model performance
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -697,8 +649,6 @@ Step 9: Evaluate model performance
     y_true = f_fun(X_test.flatten())
     nrmse = np.sqrt(np.mean((y_true - y_pred.flatten())**2)) / (y_true.max() - y_true.min())
     print(f"\nNRMSE: {nrmse:.6f}")
-
----
 
 Step 10: Verify interpolation using direct derivative predictions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -760,8 +710,6 @@ Step 10: Verify interpolation using direct derivative predictions
 **Explanation:**
 Since this is a single submodel, we can use ``return_deriv=True`` to directly obtain derivative predictions. Derivatives can be predicted at **any** test point—not just those where derivative training data was provided—using the analytic kernel cross-covariance.
 
----
-
 Step 11: Visualize combined prediction
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -786,8 +734,6 @@ Step 11: Visualize combined prediction
 
 **Explanation:**  
 Orange squares highlight the training points where derivative information was included. The model effectively interpolates despite using derivatives at only a subset of points.
-
----
 
 Summary
 ~~~~~~~
@@ -814,8 +760,6 @@ Both submodels have access to function values at **ALL** training points, but ea
 
 Since both submodels use the **same derivative types** (1st and 2nd order), ``return_deriv=True`` is available for the weighted model.
 
----
-
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -826,8 +770,6 @@ Step 1: Import required packages
     import matplotlib.pyplot as plt
     from jetgp.wdegp.wdegp import wdegp
     import jetgp.utils as utils
-
----
 
 Step 2: Set experiment parameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -841,8 +783,6 @@ Step 2: Set experiment parameters
     num_points = 10
     
     np.random.seed(42)
-
----
 
 Step 3: Define the symbolic function
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -859,8 +799,6 @@ Step 3: Define the symbolic function
     f1_fun = sp.lambdify(x, f1_sym, "numpy")
     f2_fun = sp.lambdify(x, f2_sym, "numpy")
 
----
-
 Step 4: Generate training points
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -868,8 +806,6 @@ Step 4: Generate training points
 
     X_train = np.linspace(lb_x, ub_x, num_points).reshape(-1, 1)
     print("Training points:", X_train.ravel())
-
----
 
 Step 5: Define multi-submodel structure
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -905,8 +841,6 @@ Step 5: Define multi-submodel structure
 **Explanation:**  
 We partition the training points into two groups: even indices for Submodel 0, odd indices for Submodel 1. Both submodels use the same derivative types (1st and 2nd order), which enables direct derivative predictions from the weighted model.
 
----
-
 Step 6: Compute function values and derivatives
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -934,8 +868,6 @@ Step 6: Compute function values and derivatives
     print(f"  Submodel 0: func vals ({y_function_values.shape}), d1 ({d1_submodel0.shape}), d2 ({d2_submodel0.shape})")
     print(f"  Submodel 1: func vals ({y_function_values.shape}), d1 ({d1_submodel1.shape}), d2 ({d2_submodel1.shape})")
 
----
-
 Step 7: Build weighted derivative-enhanced GP
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -957,8 +889,6 @@ Step 7: Build weighted derivative-enhanced GP
         kernel_type=kernel_type
     )
 
----
-
 Step 8: Optimize hyperparameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -966,8 +896,6 @@ Step 8: Optimize hyperparameters
 
     params = gp_model.optimize_hyperparameters()
     print("Optimized hyperparameters:", params)
-
----
 
 Step 9: Evaluate model performance
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -981,8 +909,6 @@ Step 9: Evaluate model performance
     y_true = f_fun(X_test.flatten())
     nrmse = np.sqrt(np.mean((y_true - y_pred.flatten())**2)) / (y_true.max() - y_true.min())
     print(f"NRMSE: {nrmse:.6f}")
-
----
 
 Step 10: Verify interpolation using direct derivative predictions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1042,8 +968,6 @@ Step 10: Verify interpolation using direct derivative predictions
 **Explanation:**  
 Since both submodels share the same derivative types (``[[1,1]]`` and ``[[1,2]]``), we can use ``return_deriv=True`` to directly verify derivative interpolation. The weighted model correctly interpolates derivatives at all training points, even though each submodel only has derivative information at half the points.
 
----
-
 Step 11: Visualize combined prediction
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1070,8 +994,6 @@ Step 11: Visualize combined prediction
     plt.grid(alpha=0.3)
     plt.show()
 
----
-
 Step 12: Visualize individual submodel contributions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1096,8 +1018,6 @@ Step 12: Visualize individual submodel contributions
 
 **Explanation:**  
 Each submodel makes predictions across the entire domain. The weighted combination emphasizes each submodel's contribution near its training locations, producing a smooth global prediction.
-
----
 
 Summary
 ~~~~~~~
@@ -1124,8 +1044,6 @@ This example demonstrates that within a single submodel, **different derivative 
 
 Since both submodels still use the **same derivative types** (1st and 2nd order), ``return_deriv=True`` remains available.
 
----
-
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1136,8 +1054,6 @@ Step 1: Import required packages
     import matplotlib.pyplot as plt
     from jetgp.wdegp.wdegp import wdegp
     import jetgp.utils as utils
-
----
 
 Step 2: Set experiment parameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1151,8 +1067,6 @@ Step 2: Set experiment parameters
     num_points = 10
     
     np.random.seed(42)
-
----
 
 Step 3: Define the symbolic function
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1169,8 +1083,6 @@ Step 3: Define the symbolic function
     f1_fun = sp.lambdify(x, f1_sym, "numpy")
     f2_fun = sp.lambdify(x, f2_sym, "numpy")
 
----
-
 Step 4: Generate training points
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1178,8 +1090,6 @@ Step 4: Generate training points
 
     X_train = np.linspace(lb_x, ub_x, num_points).reshape(-1, 1)
     print("Training points:", X_train.ravel())
-
----
 
 Step 5: Define heterogeneous submodel structure
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1219,8 +1129,6 @@ This example shows that within a single submodel, **different derivative types c
 
 Since both submodels use the same derivative **types** (even though at different indices), ``return_deriv=True`` is still available.
 
----
-
 Step 6: Compute function values and derivatives
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1251,8 +1159,6 @@ Step 6: Compute function values and derivatives
     print(f"  Submodel 0: func ({y_function_values.shape}), d1 ({d1_submodel0.shape}), d2 ({d2_submodel0.shape})")
     print(f"  Submodel 1: func ({y_function_values.shape}), d1 ({d1_submodel1.shape}), d2 ({d2_submodel1.shape})")
 
----
-
 Step 7: Build and optimize GP
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1272,8 +1178,6 @@ Step 7: Build and optimize GP
     
     params = gp_model.optimize_hyperparameters()
     print("Optimized hyperparameters:", params)
-
----
 
 Step 8: Evaluate and verify
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1332,8 +1236,6 @@ Step 8: Evaluate and verify
 **Explanation:**
 Since both submodels share the same derivative types (``[[1,1]]`` and ``[[1,2]]``), we can use ``return_deriv=True`` for direct verification. The weighted model reproduces every derivative it was trained on: first derivatives at all ten points, and second derivatives at the six points that carry one. At the other four points the second derivative is a prediction, and a poor one here (off by about its own size), so the comparison leaves those points out.
 
----
-
 Step 9: Visualize
 ~~~~~~~~~~~~~~~~~
 
@@ -1354,8 +1256,6 @@ Step 9: Visualize
     plt.grid(alpha=0.3)
     plt.show()
 
----
-
 Summary
 ~~~~~~~
 This tutorial demonstrates **heterogeneous derivative indices** within submodels:
@@ -1364,7 +1264,7 @@ This tutorial demonstrates **heterogeneous derivative indices** within submodels
 
 1. **Different indices per derivative type**: Within a submodel, 1st-order and 2nd-order derivatives can be at different points
 2. **Strategic allocation**: Concentrate expensive higher-order derivatives where most needed
-3. **return_deriv availability**: Depends on whether derivative **types** (not indices) are shared across submodels
+3. **Derivative predictions**: ``return_deriv=True`` works whatever derivatives each submodel has
 4. **Flexible design**: Mix and match derivative orders and locations as needed
 
 
@@ -1374,8 +1274,6 @@ Example 5: WDEGP with Different Derivative Specifications per Submodel
 Overview
 ~~~~~~~~
 This example demonstrates **WDEGP with submodels that have different derivative specifications**. Even though the submodels carry different derivative types, derivatives can still be predicted at any test point by passing ``derivs_to_predict`` explicitly — each submodel responds independently using the analytic kernel cross-covariance.
-
----
 
 Step 1-4: Setup (same as previous examples)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1403,8 +1301,6 @@ Step 1-4: Setup (same as previous examples)
     X_train = np.linspace(0.5, 2.5, num_points).reshape(-1, 1)
     y_function_values = f_fun(X_train.flatten()).reshape(-1, 1)
 
----
-
 Step 5: Define submodels with DIFFERENT derivative specs
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1428,8 +1324,6 @@ Step 5: Define submodels with DIFFERENT derivative specs
     print(f"  Submodel 0: {derivative_specs[0]} at {submodel_indices[0][0]}")
     print(f"  Submodel 1: {derivative_specs[1]} at {submodel_indices[1][0]}")
     print("\nNote: Even with different specs, derivatives can be predicted using derivs_to_predict.")
-
----
 
 Step 6: Build model and prepare data
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1458,8 +1352,6 @@ Step 6: Build model and prepare data
     )
     
     params = gp_model.optimize_hyperparameters()
-
----
 
 Step 7: Verify derivatives using ``derivs_to_predict``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1499,8 +1391,6 @@ Step 7: Verify derivatives using ``derivs_to_predict``
 **Explanation:**
 Even though Submodel 0 only carries 1st-order derivatives and Submodel 1 only carries 2nd-order derivatives, both can be predicted directly from the weighted ensemble by passing ``derivs_to_predict``. Each submodel responds independently using the analytic kernel cross-covariance — no finite differences required.
 
----
-
 Step 8: Visualize
 ~~~~~~~~~~~~~~~~~
 
@@ -1527,8 +1417,6 @@ Step 8: Visualize
     plt.legend()
     plt.grid(alpha=0.3)
     plt.show()
-
----
 
 Summary
 ~~~~~~~
@@ -1558,8 +1446,6 @@ global directional derivative directions. This is useful when:
 The ``submodel_type='ddegp'`` setting uses **global rays** shared across all submodels.
 Derivative predictions are restricted to the global ray directions.
 
----
-
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1569,8 +1455,6 @@ Step 1: Import required packages
    import matplotlib.pyplot as plt
    from jetgp.wdegp.wdegp import wdegp
    import jetgp.utils as utils
-
----
 
 Step 2: Define the 2D test function
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1596,8 +1480,6 @@ Step 2: Define the 2D test function
 This function combines an oscillatory component (sin·cos) with a bilinear term (x·y), 
 creating interesting directional sensitivities that vary across the domain.
 
----
-
 Step 3: Set experiment parameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1617,8 +1499,6 @@ Step 3: Set experiment parameters
    
    print(f"Training points shape: {X_train.shape}")
    print(f"Number of training points: {num_points}")
-
----
 
 Step 4: Define global directional rays at ±45°
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1646,8 +1526,6 @@ In DDEGP, all training points share the same directional vectors. Here we use di
 directions at ±45°, which capture sensitivity along the domain's diagonals rather than 
 the coordinate axes. This is useful when the function has significant variation along 
 diagonal directions.
-
----
 
 Step 5: Define submodel structure with disjoint indices
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1692,8 +1570,6 @@ We partition training points by distance from the origin: inner points go to Sub
 outer points go to Submodel 2. This creates a radial partitioning that's natural for 
 many physical problems. The derivative locations must be **disjoint** across submodels.
 
----
-
 Step 6: Compute function values and directional derivatives
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1728,8 +1604,6 @@ Step 6: Compute function values and directional derivatives
    print(f"  Submodel 1 derivs: ray0 {dd_ray0_sm1.shape}, ray1 {dd_ray1_sm1.shape}")
    print(f"  Submodel 2 derivs: ray0 {dd_ray0_sm2.shape}, ray1 {dd_ray1_sm2.shape}")
 
----
-
 Step 7: Build WDEGP with DDEGP submodels
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1753,8 +1627,6 @@ Step 7: Build WDEGP with DDEGP submodels
    print(f"  submodel_type: 'ddegp'")
    print(f"  rays shape: {rays.shape}")
 
----
-
 Step 8: Optimize hyperparameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1762,8 +1634,6 @@ Step 8: Optimize hyperparameters
 
    params = gp_model.optimize_hyperparameters()
    print("Optimized hyperparameters:", params)
-
----
 
 Step 9: Evaluate model performance
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1786,8 +1656,6 @@ Step 9: Evaluate model performance
 
    print(f"NRMSE: {nrmse:.6f}")
    print(f"Max absolute error: {max_error:.6e}")
-
----
 
 Step 10: Verify interpolation at training points
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1837,8 +1705,6 @@ Step 10: Verify interpolation at training points
        print(f"  Point {i} ({submodel}):")
        print(f"    Ray 0: Pred={pred_dd0[i]:.6f}, Analytic={dd_ray0_all[i]:.6f}, Error={abs(pred_dd0[i] - dd_ray0_all[i]):.2e}")
        print(f"    Ray 1: Pred={pred_dd1[i]:.6f}, Analytic={dd_ray1_all[i]:.6f}, Error={abs(pred_dd1[i] - dd_ray1_all[i]):.2e}")
-
----
 
 Step 11: Visualize results
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1899,8 +1765,6 @@ Step 11: Visualize results
    plt.tight_layout()
    plt.show()
 
----
-
 Summary
 ~~~~~~~
 This example demonstrates **WDEGP with DDEGP submodels** using global directional derivatives:
@@ -1930,8 +1794,6 @@ The ``submodel_type='gddegp'`` setting uses **point-wise rays** that can differ 
 A key advantage is **prediction flexibility**: you can predict directional derivatives along **any direction** 
 at test points—the restriction is on derivative **order**, not direction.
 
----
-
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1941,8 +1803,6 @@ Step 1: Import required packages
    import matplotlib.pyplot as plt
    from jetgp.wdegp.wdegp import wdegp
    import jetgp.utils as utils
-
----
 
 Step 2: Define the 2D test function
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1975,8 +1835,6 @@ The Rosenbrock function has a curved valley with spatially-varying gradients, ma
 ideal for demonstrating point-wise directional derivatives. The gradient direction changes 
 significantly across the domain.
 
----
-
 Step 3: Set experiment parameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1996,8 +1854,6 @@ Step 3: Set experiment parameters
    
    print(f"Training points shape: {X_train.shape}")
    print(f"Number of training points: {num_points}")
-
----
 
 Step 4: Build point-wise rays (gradient-aligned + perpendicular)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2054,8 +1910,6 @@ For GDDEGP, each training point has its own directional vectors. Here we use:
 
 This gradient-aligned approach is common in physics-informed surrogate modeling.
 
----
-
 Step 5: Define submodel structure with disjoint indices
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2090,8 +1944,6 @@ Step 5: Define submodel structure with disjoint indices
        [[[[1, 1]]], [[[2, 1]]]]    # Submodel 2: 1st order along each ray
    ]
 
----
-
 Step 6: Build rays_list for WDEGP-GDDEGP
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2119,8 +1971,6 @@ Step 6: Build rays_list for WDEGP-GDDEGP
    print(f"  Submodel 2:")
    print(f"    Ray dir 1: {rays_list[1][0].shape}")
    print(f"    Ray dir 2: {rays_list[1][1].shape}")
-
----
 
 Step 7: Compute function values and directional derivatives
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2151,8 +2001,6 @@ Step 7: Compute function values and directional derivatives
    print(f"  Submodel 1 derivs: dir1 {dd_dir1_sm1.shape}, dir2 {dd_dir2_sm1.shape}")
    print(f"  Submodel 2 derivs: dir1 {dd_dir1_sm2.shape}, dir2 {dd_dir2_sm2.shape}")
 
----
-
 Step 8: Build WDEGP with GDDEGP submodels
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2176,8 +2024,6 @@ Step 8: Build WDEGP with GDDEGP submodels
    print(f"  submodel_type: 'gddegp'")
    print(f"  Number of submodels: 2")
 
----
-
 Step 9: Optimize hyperparameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2185,8 +2031,6 @@ Step 9: Optimize hyperparameters
 
    params = gp_model.optimize_hyperparameters()
    print("Optimized hyperparameters:", params)
-
----
 
 Step 10: Evaluate model performance
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2209,8 +2053,6 @@ Step 10: Evaluate model performance
 
    print(f"NRMSE: {nrmse:.6f}")
    print(f"Max absolute error: {max_error:.6e}")
-
----
 
 Step 11: Demonstrate GDDEGP prediction flexibility
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2275,10 +2117,7 @@ Step 11: Demonstrate GDDEGP prediction flexibility
 **Explanation:**  
 This demonstrates the key advantage of GDDEGP submodels: you can predict directional derivatives 
 along **any direction** at test points, even though training used different directions 
-(gradient-aligned in this case). The restriction is only on derivative **order**—you can only 
-predict orders that were included in training.
-
----
+(gradient-aligned in this case).
 
 Step 12: Visualize results with point-wise rays
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2349,8 +2188,6 @@ Step 12: Visualize results with point-wise rays
    plt.tight_layout()
    plt.show()
 
----
-
 Summary
 ~~~~~~~
 This example demonstrates **WDEGP with GDDEGP submodels** using point-wise directional derivatives:
@@ -2361,8 +2198,7 @@ This example demonstrates **WDEGP with GDDEGP submodels** using point-wise direc
 2. **submodel_type='gddegp'**: Enables point-wise directional derivative framework
 3. **rays_list structure**: ``rays_list[submodel_idx][direction_idx]`` with shape ``(d, n_points_in_submodel)``
 4. **Prediction flexibility**: Can predict directional derivatives along **ANY direction** at test points
-5. **Order restriction**: Only derivative orders present in training can be predicted
-6. **Physics-informed**: Gradient-aligned directions naturally capture maximum local sensitivity
+5. **Physics-informed**: Gradient-aligned directions naturally capture maximum local sensitivity
 
 **When to use WDEGP-GDDEGP:**
 
@@ -2370,8 +2206,6 @@ This example demonstrates **WDEGP with GDDEGP submodels** using point-wise direc
 - You need maximum flexibility in derivative predictions
 - Physics-informed direction selection is beneficial
 - Adaptive sampling strategies determine local directions
-
----
 
 Example: Predicting Derivatives Not Common to All Submodels
 ------------------------------------------------------------
@@ -2387,8 +2221,6 @@ We model :math:`f(x_1, x_2) = \sin(x_1) + x_2^2` with two submodels:
 
 :math:`\partial f/\partial x_2` is not common to all submodels — but we can still predict it.
 
----
-
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2400,8 +2232,6 @@ Step 1: Import required packages
     import matplotlib.pyplot as plt
 
     print("Modules imported successfully.")
-
----
 
 Step 2: Define training data with heterogeneous derivative coverage
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2440,8 +2270,6 @@ Step 2: Define training data with heterogeneous derivative coverage
 **Explanation:**
 The two submodels have different derivative coverage. ``df/dx2`` is present only in submodel 1 (edge points). Previously this asymmetry would block derivative predictions — now each submodel contributes whatever it can to the ensemble.
 
----
-
 Step 3: Define derivative indices and locations
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2459,8 +2287,6 @@ Step 3: Define derivative indices and locations
     print("der_indices          :", der_indices)
     print("derivative_locations : submodel 0 →", derivative_locations[0])
     print("                       submodel 1 →", derivative_locations[1])
-
----
 
 Step 4: Initialize and train the WDEGP model
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2483,8 +2309,6 @@ Step 4: Initialize and train the WDEGP model
         params = model.optimize_hyperparameters()
 
     print("Optimized hyperparameters:", params)
-
----
 
 Step 5: Predict the non-common derivative
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2520,8 +2344,6 @@ Step 5: Predict the non-common derivative
 
 **Explanation:**
 ``derivs_to_predict=[[[2, 1]]]`` requests :math:`\partial f/\partial x_2`. Submodel 0 does not have training data for this derivative, but it can still form its cross-covariance :math:`K_*` analytically from the kernel. Submodel 1 has direct training data and contributes a stronger signal. The weighted ensemble combines both, yielding a useful prediction.
-
----
 
 Step 6: Visualise predictions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2559,8 +2381,6 @@ Step 6: Visualise predictions
     plt.tight_layout()
     plt.show()
 
----
-
 Summary
 ~~~~~~~
 This example demonstrates **predicting non-common derivatives** in WDEGP.
@@ -2578,8 +2398,6 @@ Key takeaways:
 - Submodels are specialised for different regions with different available information
 - Post-hoc exploration of gradient directions not uniformly covered in training
 
----
-
 Example 8: 2D Function-Only WDEGP with Derivative Predictions
 --------------------------------------------------------------
 
@@ -2595,8 +2413,6 @@ True function: :math:`f(x_1,x_2) = \sin(x_1)\cos(x_2)`
 
 True partials: :math:`\partial f/\partial x_1 = \cos(x_1)\cos(x_2)`, :math:`\quad\partial f/\partial x_2 = -\sin(x_1)\sin(x_2)`
 
----
-
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2608,8 +2424,6 @@ Step 1: Import required packages
     from jetgp.wdegp.wdegp import wdegp
 
     print("Modules imported successfully.")
-
----
 
 Step 2: Define the true function and build training data
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2645,8 +2459,6 @@ Step 2: Define the true function and build training data
 (function values). No derivative arrays are included, so no derivative constraints enter the
 training covariance for this submodel.
 
----
-
 Step 3: Define submodel structure and initialise WDEGP
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2678,8 +2490,6 @@ Step 3: Define submodel structure and initialise WDEGP
 - ``n_order=1``: enables first-order OTI arithmetic for cross-covariance derivative prediction
 - ``n_bases=2``: one OTI pair per input dimension
 
----
-
 Step 4: Optimise hyperparameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2687,8 +2497,6 @@ Step 4: Optimise hyperparameters
 
     params = model.optimize_hyperparameters()
     print("Optimised hyperparameters:", params)
-
----
 
 Step 5: Predict f, df/dx1, and df/dx2 with uncertainty
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2728,8 +2536,6 @@ derivatives, even when the submodel has no training data for those derivatives. 
 submodel recovers both :math:`\partial f/\partial x_1` and :math:`\partial f/\partial x_2`
 purely through the kernel structure.
 
----
-
 Step 6: Accuracy metrics
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2744,8 +2550,6 @@ Step 6: Accuracy metrics
     print(f"f        RMSE : {f_rmse:.4e}")
     print(f"df/dx1   RMSE : {dx1_rmse:.4e}   Pearson r: {dx1_corr:.3f}")
     print(f"df/dx2   RMSE : {dx2_rmse:.4e}   Pearson r: {dx2_corr:.3f}")
-
----
 
 Step 7: Visualise predictions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2795,8 +2599,6 @@ Step 7: Visualise predictions
     )
     plt.tight_layout()
     plt.show()
-
----
 
 Summary
 ~~~~~~~
@@ -2858,8 +2660,6 @@ Step 1: Imports and problem setup
     X_train = np.linspace(lb_x, ub_x, num_points).reshape(-1, 1)
     y_function_values = f_fun(X_train.flatten()).reshape(-1, 1)
 
----
-
 Step 2: Build the WDEGP model
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2893,8 +2693,6 @@ Each submodel carries **all** function values plus its own 1st and 2nd derivativ
     params = gp_model.optimize_hyperparameters()
     print("Optimized hyperparameters:", params)
 
----
-
 Step 3: Predict with both modes
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2921,8 +2719,6 @@ Once the hyperparameters are fixed, both ``mode='weighted'`` (default) and ``mod
     print(f"NRMSE, mode='weighted': {nrmse_w:.6e}")
     print(f"NRMSE, mode='full'    : {nrmse_f:.6e}")
     print(f"Ratio (full / weighted): {nrmse_f / nrmse_w:.4f}")
-
----
 
 Step 4: Visual comparison
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2954,8 +2750,6 @@ Step 4: Visual comparison
     axes[0].legend(loc="best", fontsize=9)
     plt.tight_layout()
     plt.show()
-
----
 
 Summary
 ~~~~~~~
@@ -3043,8 +2837,6 @@ Step 1: Setup
         [[[[1, 1]]], [[[2, 1]]]],
     ]
 
----
-
 Step 2: Train WDEGP and predict with both modes
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -3079,8 +2871,6 @@ Step 2: Train WDEGP and predict with both modes
     print(f"NRMSE, mode='weighted': {nrmse_w:.6e}")
     print(f"NRMSE, mode='full'    : {nrmse_f:.6e}")
     print(f"Ratio (full / weighted): {nrmse_f / nrmse_w:.4f}")
-
----
 
 Step 3: Visualize
 ~~~~~~~~~~~~~~~~~
@@ -3188,8 +2978,6 @@ Step 1: Setup
         [[[[1, 1]]], [[[2, 1]]]],
     ]
 
----
-
 Step 2: Train WDEGP and predict with both modes
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -3225,8 +3013,6 @@ Step 2: Train WDEGP and predict with both modes
     print(f"NRMSE, mode='full'    : {nrmse_f:.6e}")
     print(f"Ratio (full / weighted): {nrmse_f / nrmse_w:.4f}")
 
----
-
 Step 3: Visualize
 ~~~~~~~~~~~~~~~~~
 
@@ -3254,8 +3040,6 @@ Step 3: Visualize
     axes[0].legend(fontsize=8, loc='upper left')
     plt.tight_layout()
     plt.show()
-
----
 
 Summary
 ~~~~~~~

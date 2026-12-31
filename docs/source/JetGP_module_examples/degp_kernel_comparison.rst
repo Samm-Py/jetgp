@@ -15,8 +15,6 @@ used for every kernel so that differences come **only** from the kernel choice:
 We train on :math:`f(x) = \sin(2\pi x)` with first-order derivatives at five
 points and compare the resulting function and derivative predictions.
 
----
-
 Step 1: Import packages and define training data
 -------------------------------------------------
 
@@ -47,8 +45,6 @@ Step 1: Import packages and define training data
 Five equally spaced training points with function values and first derivatives of
 :math:`\sin(2\pi x)`. We will fit every kernel to this same dataset.
 
----
-
 Step 2: Squared Exponential (SE) kernel
 ----------------------------------------
 
@@ -68,8 +64,6 @@ It is the most common GP kernel and produces very smooth predictions.
    pred_se = model_se.predict(X_test, params_se, calc_cov=False, return_deriv=True)
    print(f"SE -- Function RMSE: {np.sqrt(np.mean((pred_se[0,:] - f_true.flatten())**2)):.4e}")
    print(f"SE -- Derivative RMSE: {np.sqrt(np.mean((pred_se[1,:] - df_true.flatten())**2)):.4e}")
-
----
 
 Step 3: Matern kernel
 ----------------------
@@ -98,8 +92,6 @@ We use ``smoothness_parameter=2`` here; the first derivatives in the training da
    print(f"Matern -- Function RMSE: {np.sqrt(np.mean((pred_matern[0,:] - f_true.flatten())**2)):.4e}")
    print(f"Matern -- Derivative RMSE: {np.sqrt(np.mean((pred_matern[1,:] - df_true.flatten())**2)):.4e}")
 
----
-
 Step 4: Rational Quadratic (RQ) kernel
 ---------------------------------------
 
@@ -122,8 +114,6 @@ the RQ kernel converges to the SE kernel.
    print(f"RQ -- Function RMSE: {np.sqrt(np.mean((pred_rq[0,:] - f_true.flatten())**2)):.4e}")
    print(f"RQ -- Derivative RMSE: {np.sqrt(np.mean((pred_rq[1,:] - df_true.flatten())**2)):.4e}")
 
----
-
 Step 5: Sine-Exponential (SineExp) kernel
 ------------------------------------------
 
@@ -145,8 +135,6 @@ natural fit.
    pred_sine = model_sine.predict(X_test, params_sine, calc_cov=False, return_deriv=True)
    print(f"SineExp -- Function RMSE: {np.sqrt(np.mean((pred_sine[0,:] - f_true.flatten())**2)):.4e}")
    print(f"SineExp -- Derivative RMSE: {np.sqrt(np.mean((pred_sine[1,:] - df_true.flatten())**2)):.4e}")
-
----
 
 Step 6: Visual comparison -- function predictions
 --------------------------------------------------
@@ -176,8 +164,6 @@ Step 6: Visual comparison -- function predictions
    plt.tight_layout()
    plt.show()
 
----
-
 Step 7: Visual comparison -- derivative predictions
 ----------------------------------------------------
 
@@ -199,8 +185,6 @@ Step 7: Visual comparison -- derivative predictions
    plt.tight_layout()
    plt.show()
 
----
-
 Step 8: RMSE summary
 ---------------------
 
@@ -215,8 +199,6 @@ Step 8: RMSE summary
        rmse_d = np.sqrt(np.mean((pred[1, :] - df_true.flatten()) ** 2))
        print("{:<20} {:>15.4e} {:>15.4e}".format(name, rmse_f, rmse_d))
    print("=" * 55)
-
----
 
 Summary
 -------
@@ -235,8 +217,6 @@ When in doubt, start with **SE** and explore alternatives if the data suggests
 periodicity (SineExp), finite smoothness (Matern), or multi-scale structure (RQ).
 
 
----
-
 2D DEGP Kernel Comparison: Isotropic vs Anisotropic
 =====================================================
 
@@ -252,8 +232,6 @@ This example trains DEGP on a 2D function using all four kernels in both
 
 We use the **Franke function**, a standard 2D test function with multiple Gaussian
 bumps at different scales -- a good challenge for comparing kernel flexibility.
-
----
 
 Step 1: Define the Franke function and its derivatives
 ------------------------------------------------------
@@ -290,8 +268,6 @@ Step 1: Define the Franke function and its derivatives
 
    print("Franke function and gradients defined.")
 
----
-
 Step 2: Generate training and test data
 ----------------------------------------
 
@@ -320,8 +296,6 @@ Step 2: Generate training and test data
    f_true = franke(X_test)
 
    print(f"Training: {len(X_train)} points, Test: {len(X_test)} points")
-
----
 
 Step 3: Train all 8 kernel variants
 -------------------------------------
@@ -361,8 +335,6 @@ configuration. This keeps the example concise while covering all 8 variants.
        results[label] = {"pred": pred, "rmse": rmse, "params": p}
        print(f"RMSE = {rmse:.4e}")
 
----
-
 Step 4: RMSE summary table
 ----------------------------
 
@@ -378,8 +350,6 @@ Step 4: RMSE summary table
 **Explanation:**
 Anisotropic kernels typically outperform their isotropic counterparts on the
 Franke function because it has bumps at different scales along each axis.
-
----
 
 Step 5: Visual comparison -- surface predictions
 --------------------------------------------------
@@ -411,8 +381,6 @@ Step 5: Visual comparison -- surface predictions
    plt.tight_layout()
    plt.show()
 
----
-
 Step 6: Error heatmaps
 ------------------------
 
@@ -443,8 +411,6 @@ Step 6: Error heatmaps
    plt.suptitle('Absolute prediction error by kernel', fontsize=15, y=1.02)
    plt.tight_layout()
    plt.show()
-
----
 
 Summary
 -------

@@ -794,8 +794,8 @@ class wdegp:
         derivs_to_predict : list, optional
             Specific derivatives to predict. Can include derivatives not present in the
             training set of any submodel — each submodel constructs K_* from kernel
-            derivatives directly. If None, defaults to all derivatives common to all
-            submodels.
+            derivatives directly. If None, defaults to all derivatives up to
+            n_order; required for 'gddegp' submodels.
         mode : str, default='weighted'
             - 'weighted': standard WDEGP inference via weighted sum of submodels.
             - 'full': build a dense full model on the union of all submodel

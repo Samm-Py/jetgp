@@ -24,8 +24,6 @@ GDDEGP is particularly powerful for:
 - **DDEGP**: Uses the same set of directional rays at **all** training points (global directions)
 - **GDDEGP**: Allows **different** directional rays at **each** training point (generalized/pointwise directions)
 
----
-
 Example 1: Generalized Directional GP with Gradient-Aligned Rays on the Branin Function
 ----------------------------------------------------------------------------------------
 
@@ -40,8 +38,6 @@ Key concepts covered:
 - Computing analytical gradients using SymPy as one strategy for choosing optimal ray directions
 - **Pointwise directional derivatives** with location-specific directions
 - Training and visualizing the GDDEGP model with gradient-aligned rays
-
----
 
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -62,8 +58,6 @@ Step 1: Import required packages
 
 **Explanation:**  
 We import necessary modules including symbolic differentiation (``sympy``), the GDDEGP model, Latin Hypercube Sampling, and visualization tools.
-
----
 
 Step 2: Set configuration parameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -92,8 +86,6 @@ Configuration parameters for the GDDEGP model:
 - ``num_training_pts=20``: Twenty training locations
 - ``kernel="SE"``: Squared Exponential kernel
 - **Important**: In this example, each training point will have **one single directional derivative** aligned with its local gradient. However, GDDEGP can accommodate multiple derivatives per point with different directions if needed.
-
----
 
 Step 3: Define the Branin function and its gradient
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -129,8 +121,6 @@ Step 3: Define the Branin function and its gradient
 **Explanation:**  
 We define the Branin function symbolically using SymPy and compute its analytical gradient. The symbolic gradients are converted to fast NumPy-compatible functions. The gradient function returns the partial derivatives :math:`\frac{\partial f}{\partial x}` and :math:`\frac{\partial f}{\partial y}` at any point. In this example, we use these gradients to determine the direction for derivative observations at each training location. However, the GDDEGP framework is **generalized** and can work with any choice of pointwise directions—gradient alignment is just one effective strategy.
 
----
-
 Step 4: Define arrow clipping utility
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -153,8 +143,6 @@ Step 4: Define arrow clipping utility
 
 **Explanation:**  
 This utility function draws arrows representing gradient directions while ensuring they don't extend beyond plot boundaries. This will be used for visualization to show the gradient-aligned directions at each training point.
-
----
 
 Step 5: Generate training data with gradient-aligned derivatives
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -229,8 +217,6 @@ This step performs several critical operations:
 
 **Key distinction**: Each training point has its **own unique** ray direction aligned with the local gradient. This is the essence of the "generalized" aspect—directions vary across the training set.
 
----
-
 Step 6: Initialize and train the GDDEGP model
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -278,8 +264,6 @@ The GDDEGP model is initialized with:
 
 Note that unlike DDEGP (which passes a single global ray matrix used at all points), GDDEGP receives an array where each column can correspond to a different direction. This **generalized** structure allows complete flexibility in specifying derivative directions across the training set.
 
----
-
 Step 7: Evaluate model on a test grid
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -312,8 +296,6 @@ Step 7: Evaluate model on a test grid
 
 **Explanation:**  
 The model is evaluated on a 100×100 grid. For function value predictions (without derivatives), dummy rays are provided since the ray directions don't affect function value predictions. The NRMSE quantifies prediction accuracy across the test domain.
-
----
 
 Step 8: Verify interpolation of training data
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -465,8 +447,6 @@ The three-panel visualization shows:
 
 The black arrows at each training point show the direction where derivative information was incorporated. In this example, these arrows represent gradient directions, but notice how they point in **different directions** at each location. This is the key distinguishing feature of **generalized** GDDEGP compared to DDEGP—each training point can have its own unique derivative direction.
 
----
-
 Summary
 ~~~~~~~
 This tutorial demonstrates the **Generalized Directional Derivative-Enhanced Gaussian Process (GDDEGP)** framework with the following key features:
@@ -533,8 +513,6 @@ Using multiple directions at each training point provides:
 - Improved accuracy with the same number of training locations
 - Natural orthogonal basis for local Taylor expansions
 
----
-
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -560,8 +538,6 @@ In addition to standard packages, we import:
 - ``itertools``: For handling combinations of derivative indices
 
 The ``pyoti`` library enables efficient computation of multiple directional derivatives through hypercomplex number perturbations.
-
----
 
 Step 2: Set configuration parameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -594,8 +570,6 @@ Key configuration differences from Example 1:
 
 **Total derivative observations**: 10 points × 2 directions = 20 directional derivatives (same as Example 1), but distributed differently across space.
 
----
-
 Step 3: Define the Branin function and its gradient
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -621,8 +595,6 @@ The function definition now includes an ``alg`` parameter that defaults to ``np`
 
 The ``alg.cos`` call will use either ``np.cos`` or ``oti.cos`` depending on the array type, enabling automatic differentiation through trigonometric operations.
 
----
-
 Step 4: Define arrow clipping utility
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -642,8 +614,6 @@ Step 4: Define arrow clipping utility
 
 **Explanation:**  
 This utility function draws arrows representing ray directions while ensuring they don't extend beyond plot boundaries. We'll use it to draw **two arrows per training point** (gradient and perpendicular directions).
-
----
 
 Step 5: Generate training data with multiple rays per point
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -756,8 +726,6 @@ This step performs several critical operations:
 
 The result is training data with 10 function values and 20 directional derivatives (2 per point).
 
----
-
 Step 6: Initialize and train the GDDEGP model
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -810,8 +778,6 @@ The rays are structured as a concatenated array where columns correspond to:
 
 Hyperparameters are optimized by maximizing the marginal log likelihood. The default optimizer is L-BFGS from 10 starting points, keeping the best fit (see :doc:`/getting_started/hyperparameter_optimization`).
 
----
-
 Step 7: Evaluate model on a test grid
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -846,8 +812,6 @@ Step 7: Evaluate model on a test grid
 
 **Explanation:**  
 Evaluation is performed on a 50×50 grid. The NRMSE quantifies prediction accuracy across the test domain.
-
----
 
 Step 8: Verify interpolation of training data
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -973,8 +937,6 @@ This verification confirms that the GDDEGP model correctly interpolates:
 
 The verification shows that the errors are small next to the data: at most 0.4% of any function value and 0.1% of any gradient derivative. They are larger than the relative nugget alone would allow, because the fitted noise is at its upper limit here (the last hyperparameter is :math:`-3`), so the model follows the data closely without passing exactly through it.
 
----
-
 Step 9: Visualize results with multiple ray directions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1042,8 +1004,6 @@ The visualization shows **two perpendicular arrows at each training point**:
 
 This creates a cross-like pattern at each training location, illustrating how GDDEGP captures information in multiple directions simultaneously.
 
----
-
 Summary of Example 2
 ~~~~~~~~~~~~~~~~~~~~~
 
@@ -1091,8 +1051,6 @@ This tutorial demonstrates advanced GDDEGP capabilities with multiple directiona
 - **Automatic differentiation available**: When you have AD tools like pyoti
 - **Active learning**: When strategically placing intensive observations at key locations
 
----
-
 GDDEGP Tutorial: Mixed Derivative Coverage
 ==========================================
 
@@ -1127,8 +1085,6 @@ This models scenarios where:
 - Measurement capabilities vary spatially
 - Some regions have richer derivative information than others
 
----
-
 Data Structure Correspondence
 -----------------------------
 
@@ -1160,8 +1116,6 @@ The key to understanding mixed coverage is the correspondence between indices:
 - ``rays_array[i][:, j]`` is the ray direction for training point ``derivative_locations[i][j]``
 - ``y_train_list[i+1][j]`` is the derivative value at training point ``derivative_locations[i][j]``
 
----
-
 Step 1: Import required packages
 --------------------------------
 
@@ -1174,8 +1128,6 @@ Step 1: Import required packages
    from scipy.stats import qmc
    from matplotlib import pyplot as plt
    from matplotlib.colors import LogNorm
-
----
 
 Step 2: Set configuration parameters
 ------------------------------------
@@ -1200,8 +1152,6 @@ Step 2: Set configuration parameters
    print("=" * 70)
    print(f"Number of training points: {num_training_pts}")
    print(f"Kernel: {kernel} ({kernel_type}), smoothness={smoothness_parameter}")
-
----
 
 Step 3: Define the Branin function
 ----------------------------------
@@ -1229,8 +1179,6 @@ Step 3: Define the Branin function
    grad_x2_func = sp.lambdify([x1_sym, x2_sym], grad_x2, 'numpy')
 
    print("Branin function and symbolic derivatives defined!")
-
----
 
 Step 4: Generate training data with MIXED derivative coverage
 -------------------------------------------------------------
@@ -1397,8 +1345,6 @@ Package training data:
    total_constraints = y_func.shape[0] + y_dir1.shape[0] + y_dir2.shape[0]
    print(f"  Total constraints: {num_training_pts} func + {len(indices_with_dir1)} dir1 + {len(indices_with_dir2)} dir2 = {total_constraints}")
 
----
-
 Step 5: Initialize and train the GDDEGP model
 ---------------------------------------------
 
@@ -1430,8 +1376,6 @@ Step 5: Initialize and train the GDDEGP model
 
    print("Optimization complete!")
    print(f"Optimized parameters: {params}")
-
----
 
 Step 6: Evaluate model on a test grid
 -------------------------------------
@@ -1473,8 +1417,6 @@ Step 6: Evaluate model on a test grid
    print(f"  Left region (Dir 1 only):   {utils.nrmse(y_true[left_mask], y_pred[left_mask]):.6f}")
    print(f"  Center region (Both dirs):  {utils.nrmse(y_true[center_mask], y_pred[center_mask]):.6f}")
    print(f"  Right region (Dir 2 only):  {utils.nrmse(y_true[right_mask], y_pred[right_mask]):.6f}")
-
----
 
 Step 7: Verify interpolation at training points
 -----------------------------------------------
@@ -1607,8 +1549,6 @@ This is where mixed coverage requires careful handling. We verify each direction
        print(f"\nCenter region - Direction 2:")
        print(f"  Max error: {center_dir2_errors.max():.2e}")
        print(f"  Mean error: {center_dir2_errors.mean():.2e}")
-
----
 
 Step 8: Visualize results with mixed coverage
 ---------------------------------------------
@@ -1771,8 +1711,6 @@ Step 8: Visualize results with mixed coverage
    plt.savefig("gddegp_mixed_coverage.png", dpi=150, bbox_inches='tight')
    plt.show()
 
----
-
 Summary
 -------
 
@@ -1811,8 +1749,6 @@ Summary
    print(f"  - Dir 2 max interpolation error: {dir2_errors.max():.2e}")
    print("=" * 70)
    print("Figure saved to gddegp_mixed_coverage.png")
-
----
 
 Key Takeaways
 -------------
@@ -1875,8 +1811,6 @@ Where ``|l1| = len(derivative_locations[0])`` and ``|l2| = len(derivative_locati
      - ``[center, center]``
      - All points have both dirs
 
----
-
 Example 3: More Direction Types Than Spatial Dimensions
 --------------------------------------------------------
 
@@ -1894,8 +1828,6 @@ Previously the code set ``n_bases = 2 × spatial_dim``, which gave the wrong OTI
 
 Here we use a **2D function with 3 direction types per training point** (``n_direction_types = 3 > spatial_dim = 2``). With the old code, only four OTI bases would have been allocated — too few for the third direction's ``e5, e6`` pair — causing incorrect kernel evaluations. With the fix, six bases are correctly allocated.
 
----
-
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1906,8 +1838,6 @@ Step 1: Import required packages
     import matplotlib.pyplot as plt
 
     print("Modules imported successfully.")
-
----
 
 Step 2: Define the function and training grid
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1942,8 +1872,6 @@ Step 2: Define the function and training grid
 **Explanation:**
 We have a 2D input space but three derivative directions, so the OTI module must allocate **six** bases. The old formula ``2 × spatial_dim = 4`` was too small for the third direction's OTI pair ``(e5, e6)``, silently corrupting kernel evaluations. The fix computes the size from ``len(flattened_der_indices)``.
 
----
-
 Step 3: Build training data and rays_list
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1977,8 +1905,6 @@ Step 3: Build training data and rays_list
 **Explanation:**
 ``rays_list[k]`` stores the physical direction vectors for direction type ``k``. Because we use the same direction at every point, each array is simply the direction vector tiled ``n_train`` times. The ``der_indices`` entry ``[[k, 1]]`` maps to the ``k``-th OTI pair ``(e_{2k-1}, e_{2k})``.
 
----
-
 Step 4: Initialize the GDDEGP model
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1999,8 +1925,6 @@ Step 4: Initialize the GDDEGP model
     print(f"  = 2 × n_direction_types = 2 × 3 = 6  ✓")
     print(f"  (old formula would have given 2 × spatial_dim = 2 × 2 = 4  ✗)")
 
----
-
 Step 5: Optimize hyperparameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2008,8 +1932,6 @@ Step 5: Optimize hyperparameters
 
     params = model.optimize_hyperparameters()
     print("Optimized hyperparameters:", params)
-
----
 
 Step 6: Predict at test points
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2056,8 +1978,6 @@ Step 6: Predict at test points
     print(f"{'df/dr2 (x2-axis)':<25} {rmse(dir2_pred, dir2_true):>10.4e}  {corr(dir2_pred, dir2_true):>12.4f}")
     print(f"{'df/dr3 (45° diag)':<25} {rmse(dir3_pred, dir3_true):>10.4e}  {corr(dir3_pred, dir3_true):>12.4f}")
 
----
-
 Step 7: Visualise predictions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2088,8 +2008,6 @@ Step 7: Visualise predictions
     plt.tight_layout()
     plt.show()
 
----
-
 Summary
 ~~~~~~~
 This example demonstrates **GDDEGP with more direction types than spatial dimensions** and highlights the ``n_bases`` fix.
@@ -2106,8 +2024,6 @@ Key takeaways:
 - Observing first-order directional derivatives in more directions than the problem dimensionality (over-determined gradient information)
 - Combining first- and second-order derivatives in different directions at the same training points
 - Sensor layouts where derivative readings exceed the number of spatial axes
-
----
 
 Example 4: 2D Function-Only Training with Derivative Predictions
 -----------------------------------------------------------------
@@ -2127,8 +2043,6 @@ True function: :math:`f(x_1,x_2) = \sin(x_1)\cos(x_2)`
 
 True partials: :math:`\partial f/\partial x_1 = \cos(x_1)\cos(x_2)`, :math:`\quad\partial f/\partial x_2 = -\sin(x_1)\sin(x_2)`
 
----
-
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2140,8 +2054,6 @@ Step 1: Import required packages
     from jetgp.full_gddegp.gddegp import gddegp
 
     print("Modules imported successfully.")
-
----
 
 Step 2: Define the true function and build training data
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2166,8 +2078,6 @@ Step 2: Define the true function and build training data
     y_train = [y_func]  # no derivative arrays
 
     print(f"X_train shape : {X_train.shape}")
-
----
 
 Step 3: Initialise GDDEGP model for function-only training
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2198,8 +2108,6 @@ Step 3: Initialise GDDEGP model for function-only training
 - ``der_indices=[]``: no derivative data in training
 - ``n_bases=4``: explicitly allocates the OTI space needed for two directional derivatives; the formula is ``2 * n_prediction_direction_types = 2 * 2 = 4``; **must be set manually** when ``der_indices`` is empty
 
----
-
 Step 4: Optimise hyperparameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2207,8 +2115,6 @@ Step 4: Optimise hyperparameters
 
     params = model.optimize_hyperparameters()
     print("Optimised hyperparameters:", params)
-
----
 
 Step 5: Build prediction rays and predict with uncertainty
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2258,8 +2164,6 @@ selects which OTI-basis derivatives to evaluate. Using coordinate-aligned direct
 standard partial derivatives. Replacing the direction arrays with arbitrary unit vectors would
 predict directional derivatives along those custom directions instead — without retraining.
 
----
-
 Step 6: Accuracy metrics
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -2274,8 +2178,6 @@ Step 6: Accuracy metrics
     print(f"f        RMSE : {f_rmse:.4e}")
     print(f"df/dx1   RMSE : {dx1_rmse:.4e}   Pearson r: {dx1_corr:.3f}")
     print(f"df/dx2   RMSE : {dx2_rmse:.4e}   Pearson r: {dx2_corr:.3f}")
-
----
 
 Step 7: Visualise predictions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2325,8 +2227,6 @@ Step 7: Visualise predictions
     )
     plt.tight_layout()
     plt.show()
-
----
 
 Summary
 ~~~~~~~

@@ -17,8 +17,6 @@ Key features
 .. note::
    This example uses the Six-Hump Camelback function as a test case.
 
----
-
 Import required packages
 ------------------------
 
@@ -30,8 +28,6 @@ Import required packages
    import pyoti.sparse as oti
    from jetgp.wdegp.wdegp import wdegp
    import jetgp.utils as utils
-
----
 
 Configuration
 -------------
@@ -65,8 +61,6 @@ Define the Six-Hump Camelback function
            + x1 * x2
            + (-4 + 4 * x2**2) * x2**2
        )
-
----
 
 Generate 2D training grid and derivative point assignment
 ---------------------------------------------------------
@@ -136,8 +130,6 @@ interior point indices directly.
 - ``derivative_specs[0][0] = [[[1,1]], [[2,1]]]``: 1st order specs (df/dx1, df/dx2)
 - ``derivative_specs[0][1] = [[[1,2]], [[2,2]]]``: 2nd order specs (d²f/dx1², d²f/dx2²)
 
----
-
 Visualize grid and derivative points
 ------------------------------------
 
@@ -171,8 +163,6 @@ Visualize grid and derivative points
        plt.show()
 
    visualize_grid(X_train, derivative_indices)
-
----
 
 Prepare training data with derivatives
 --------------------------------------
@@ -235,8 +225,6 @@ Prepare training data with derivatives
    print(f"\nTotal submodels: {len(submodel_data)}")
    print(f"Arrays per submodel: {len(submodel_data[0])}")
 
----
-
 Build and optimize the GP model
 -------------------------------
 
@@ -266,8 +254,6 @@ Build and optimize the GP model
    print("\nOptimized parameters:")
    print(params)
 
----
-
 Evaluate model performance on test grid
 ---------------------------------------
 
@@ -296,8 +282,6 @@ Evaluate model performance on test grid
    print(f"NRMSE: {nrmse:.6f}")
    print(f"RMSE:  {rmse:.6f}")
    print(f"MAE:   {mae:.6f}")
-
----
 
 Visualize results
 -----------------
@@ -337,8 +321,6 @@ Visualize results
 
    visualize_results(X1, X2, y_true_grid, y_pred_grid, X_train, derivative_indices, nrmse)
 
----
-
 Verify derivative interpolation
 -------------------------------
 
@@ -375,8 +357,6 @@ Since this is a single submodel, ``return_deriv=True`` is available for direct d
    for i, idx in enumerate(derivative_indices):
        rel_err = abs(pred_d1_x2[i] - true_d1_x2[i]) / abs(true_d1_x2[i]) if true_d1_x2[i] != 0 else 0
        print(f"  Point {idx}: Pred={pred_d1_x2[i]:.6f}, True={true_d1_x2[i]:.6f}, RelErr={rel_err:.2e}")
-
----
 
 Summary
 -------

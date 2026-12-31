@@ -73,10 +73,11 @@ then derivatives in order). See model-specific sections below for details.
 
 **derivs_to_predict**  
 List specifying which derivatives to predict when ``return_deriv=True``.  
-They don't have to be in the training data: any derivative along the model's inputs (or, for DDEGP, its
-``rays``), up to its order ``n_order``, can be predicted.
+They don't have to be in the training data: any derivative along the model's inputs can be predicted (for DDEGP,
+along its ``rays``; for GDDEGP, along the directions in ``rays_predict``). Its order may even be higher than ``n_order``,
+if the kernel has derivatives of that order: a Matern kernel needs a ``smoothness_parameter`` at least as high.
 
-- ``None`` → Predicts all derivatives from training (default behavior)
+- ``None`` → Predicts all derivatives from training (default behavior); WDEGP predicts every derivative up to ``n_order``
 - List of derivative specifications → Predicts only the specified derivatives
 
 **Default:** ``None``
@@ -262,7 +263,7 @@ The output order matches ``derivs_to_predict``, not the original ``der_indices``
     # Request in different order
     derivs_to_predict = [[[2, 1]], [[1, 1]]]  # ∂f/∂x₂ first, then ∂f/∂x₁
     
-    y_pred, _ = gp.predict(X_test, params, return_deriv=True, derivs_to_predict=derivs_to_predict)
+    y_pred = gp.predict(X_test, params, return_deriv=True, derivs_to_predict=derivs_to_predict)
     
     # y_pred[1, :] is now ∂f/∂x₂ (not ∂f/∂x₁)
     # y_pred[2, :] is now ∂f/∂x₁ (not ∂f/∂x₂)
@@ -455,7 +456,7 @@ in ``derivs_to_predict``:
     
     rays_predict = [rays_dir1, rays_dir2]  # Both directions needed
     
-    y_pred, _ = gp.predict(
+    y_pred = gp.predict(
         X_test, params,
         rays_predict=rays_predict,
         return_deriv=True,
@@ -465,8 +466,8 @@ in ``derivs_to_predict``:
 **Flexibility of GDDEGP Predictions:**
 
 A key advantage of GDDEGP is that you can predict directional derivatives in **any direction** 
-at test points, not just the directions used during training. The only restriction is that the 
-**derivative order** must have been included in training.
+at test points, not just the directions used during training. The derivative's order doesn't have to be in the
+training data either.
 
 ::
 
@@ -475,15 +476,15 @@ at test points, not just the directions used during training. The only restricti
     
     # Predict along x-axis
     rays_x = np.array([[1.0] * n_test, [0.0] * n_test])
-    y_pred_x, _ = gp.predict(X_test, params, rays_predict=[rays_x], return_deriv=True)
+    y_pred_x = gp.predict(X_test, params, rays_predict=[rays_x], return_deriv=True)
     
     # Predict along y-axis  
     rays_y = np.array([[0.0] * n_test, [1.0] * n_test])
-    y_pred_y, _ = gp.predict(X_test, params, rays_predict=[rays_y], return_deriv=True)
+    y_pred_y = gp.predict(X_test, params, rays_predict=[rays_y], return_deriv=True)
     
     # Predict along 45° diagonal
     rays_diag = np.array([[0.707] * n_test, [0.707] * n_test])
-    y_pred_diag, _ = gp.predict(X_test, params, rays_predict=[rays_diag], return_deriv=True)
+    y_pred_diag = gp.predict(X_test, params, rays_predict=[rays_diag], return_deriv=True)
 
 **Example:**
 
@@ -582,11 +583,11 @@ diagnostics for each submodel. WDEGP supports three submodel types via the
 
 **Returns when return_deriv=True:**
 
-- ``y_pred`` : array, shape ``(n_shared_derivs + 1, n_test)``  
+- ``y_pred`` : array, shape ``(n_derivs + 1, n_test)``  
   Row-wise predictions: row 0 is function values, subsequent rows are derivatives.
-  Only includes derivatives that are shared across all submodels (see restrictions below).
+  By default these are all derivatives up to ``n_order``, whether or not every submodel was trained on them.
   
-- ``y_cov`` : array, shape ``(n_shared_derivs + 1, n_test)`` (if ``calc_cov=True``)  
+- ``y_cov`` : array, shape ``(n_derivs + 1, n_test)`` (if ``calc_cov=True``)  
   Row-wise predictive variances corresponding to ``y_pred``
 
 **With derivs_to_predict:**
@@ -640,17 +641,18 @@ prediction for it (informed by its function values and any trained derivatives):
 - ``submodel_cov`` : list of arrays (if ``calc_cov=True``)  
   Predictive variances from each individual submodel
 
-**WDEGP with GDDEGP Submodels (rays_predict required for derivatives):**
+**WDEGP with GDDEGP Submodels (rays_predict and derivs_to_predict required for derivatives):**
 
 When using ``submodel_type='gddegp'`` and ``return_deriv=True``, you must provide
-``rays_predict`` specifying directional vectors at each test point:
+``rays_predict``, the directional vectors at each test point (as many directions as in training), and ``derivs_to_predict``:
 
 ::
 
-    # WDEGP with GDDEGP submodels - derivative predictions
+    # WDEGP with GDDEGP submodels - derivative predictions along two directions
     y_pred, y_cov = gp.predict(
         X_test, params,
         rays_predict=rays_predict,
+        derivs_to_predict=[[[1, 1]], [[2, 1]]],
         calc_cov=True,
         return_deriv=True
     )
@@ -682,122 +684,51 @@ The ``rays_predict`` structure is the same as for standalone GDDEGP:
     y_pred, y_cov = gp.predict(
         X_test, params,
         rays_predict=rays_predict,
+        derivs_to_predict=[[[1, 1]], [[2, 1]]],
         calc_cov=True,
         return_deriv=True
     )
 
-**Derivative Prediction Restrictions:**
+**Which derivatives can WDEGP predict?**
 
-Derivative predictions in WDEGP have different restrictions depending on the submodel type.
+The same ones as the model its submodels are made of. A derivative doesn't have to be in the training data of every
+submodel, or of any:
 
-**For DEGP and DDEGP submodels (direction-specific):**
-
-Derivatives can only be predicted if they appear in **all** submodels, because predictions 
-are tied to specific coordinate directions (DEGP) or global ray directions (DDEGP).
-
-::
-
-    # Example: Two DEGP submodels
-    # Submodel 1 has derivatives: [[[1,1]]]              (∂f/∂x only)
-    # Submodel 2 has derivatives: [[[1,1]], [[2,1]]]    (∂f/∂x and ∂f/∂y)
-    
-    # Global predictions can ONLY be made for [[1,1]] (∂f/∂x)
-    # [[2,1]] (∂f/∂y) is not shared, so it's excluded from weighted predictions
-
-**For GDDEGP submodels (order-specific):**
-
-WDEGP with GDDEGP submodels is a special case. Since you can specify **any direction** 
-via ``rays_predict``, the restriction is on **derivative order**, not direction.
-
-::
-
-    # Example: Two GDDEGP submodels
-    # Submodel 1 trains on: 1st-order directional derivatives only
-    # Submodel 2 trains on: 1st-order AND 2nd-order directional derivatives
-    
-    # Shared order: 1st-order only
-    # You can predict 1st-order directional derivatives in ANY direction
-    # You CANNOT predict 2nd-order derivatives (not shared across all submodels)
-
-This means WDEGP with GDDEGP submodels offers maximum flexibility for derivative predictions:
-
-- **Direction flexibility:** Predict directional derivatives along any direction you choose
-- **Order restriction:** Only derivative orders present in ALL submodels can be predicted
-
-::
-
-    # Training used different gradient-aligned directions in each submodel
-    # But at prediction time, you can use completely different directions:
-    
-    # Predict 1st-order derivatives along coordinate axes
-    rays_x = np.array([[1.0] * n_test, [0.0] * n_test])
-    rays_y = np.array([[0.0] * n_test, [1.0] * n_test])
-    
-    y_pred, _ = gp.predict(
-        X_test, params,
-        rays_predict=[rays_x, rays_y],  # Any directions work!
-        return_deriv=True
-    )
-    
-    # This works because 1st-order is shared across submodels
-    # The specific directions don't need to match training
-
-**Additional restrictions (all submodel types):**
-
-1. **Training derivatives only:**  
-   Predictions can only be made for derivative orders that were explicitly included in training.
-   
-   ::
-   
-       # Example: Single submodel with 1st-order derivatives
-       # Can predict: f(x) and 1st-order derivatives
-       # Cannot predict: 2nd-order derivatives (not used in training)
-
-2. **Point-level availability:**  
-   As long as **at least one training point** includes a specific derivative order, that order
-   can be predicted anywhere in the input space via the GP.
-   
-   ::
-   
-       # Example: 10 training points
-       # Only points [0, 2, 5] have 1st-order derivative information
-       # GP can still predict 1st-order derivatives at any test point
-
-3. **Alternative for unavailable derivatives:**  
-   If a desired derivative order was not used in training, you can approximate it using finite 
-   differences on the GP function predictions:
-   
-   ::
-   
-       # Approximate 2nd-order derivative using finite differences
-       h = 1e-5
-       X_test_plus = X_test + h
-       X_test_minus = X_test - h
-       
-       f_plus = gp.predict(X_test_plus, params, calc_cov=False)
-       f_center = gp.predict(X_test, params, calc_cov=False)
-       f_minus = gp.predict(X_test_minus, params, calc_cov=False)
-       
-       d2f_approx = (f_plus - 2*f_center + f_minus) / (h**2)
-
-**Summary of WDEGP Derivative Restrictions:**
-
-.. list-table:: WDEGP derivative prediction restrictions by submodel type
+.. list-table:: Derivatives WDEGP can predict, by submodel type
    :header-rows: 1
-   :widths: 20 40 40
+   :widths: 20 45 35
 
    * - Submodel Type
-     - Restriction Type
      - What Can Be Predicted
+     - ``derivs_to_predict``
    * - ``'degp'``
-     - Direction-specific
-     - Only coordinate derivatives (∂f/∂xᵢ) shared by all submodels
+     - Any derivative along the inputs
+     - Optional
    * - ``'ddegp'``
-     - Direction-specific
-     - Only global ray directions shared by all submodels
+     - Any derivative along the ``rays`` given when the model was built
+     - Optional
    * - ``'gddegp'``
-     - Order-specific
-     - Any direction, but only orders shared by all submodels
+     - Derivatives along any direction, given in ``rays_predict``: as many directions as in training
+     - Required
+
+As for every model, the order is limited only by the kernel. A derivative that isn't in the training data is worked out
+from the values and the derivatives that are, so look at its variance too.
+
+::
+
+    # Training used gradient-aligned directions in each submodel (GDDEGP submodels),
+    # but at prediction time you can use completely different ones:
+
+    # Predict slopes along the coordinate axes
+    rays_x = np.array([[1.0] * n_test, [0.0] * n_test])
+    rays_y = np.array([[0.0] * n_test, [1.0] * n_test])
+
+    y_pred = gp.predict(
+        X_test, params,
+        rays_predict=[rays_x, rays_y],
+        derivs_to_predict=[[[1, 1]], [[2, 1]]],
+        return_deriv=True
+    )
 
 **Use case for return_submodels:**
 
@@ -825,14 +756,14 @@ Examining individual submodel predictions is useful for:
     plt.legend()
     plt.show()
     
-    # Get derivative predictions (shared derivatives/orders only)
+    # Get derivative predictions (every derivative up to n_order)
     y_with_derivs, cov_with_derivs = gp.predict(
         X_test, params, calc_cov=True, return_deriv=True
     )
     
     # Extract function and derivative values by row
     func_pred = y_with_derivs[0, :]      # f(x)
-    deriv1_pred = y_with_derivs[1, :]    # First derivative (if shared)
+    deriv1_pred = y_with_derivs[1, :]    # First derivative
 
 ------------------------------------------------------------
 
@@ -910,11 +841,11 @@ Prediction cost depends on:
    ::
    
        # Instead of computing all derivatives
-       y_pred, _ = gp.predict(X_test, params, return_deriv=True)
+       y_pred = gp.predict(X_test, params, return_deriv=True)
        
        # Compute only what you need
        derivs_to_predict = [[[1, 1]]]  # Just one derivative
-       y_pred, _ = gp.predict(X_test, params, return_deriv=True, derivs_to_predict=derivs_to_predict)
+       y_pred = gp.predict(X_test, params, return_deriv=True, derivs_to_predict=derivs_to_predict)
 
 3. **Batch predictions** instead of sequential calls:
    
@@ -1034,17 +965,15 @@ When ``return_deriv=True``, predictions are returned with shape ``(num_derivs + 
       deriv2_pred = y_pred[2, :]   # Second derivative component
       # And so on for each derivative component
 
-**Issue 7: WDEGP derivative predictions missing some derivatives**
+**Issue 7: A derivative is missing from WDEGP's predictions**
 
-For DEGP/DDEGP submodels, WDEGP can only predict derivatives that are **shared across all submodels**.
-For GDDEGP submodels, WDEGP can only predict derivative **orders** shared across all submodels.
+Without ``derivs_to_predict``, WDEGP returns the derivatives up to ``n_order``.
 
 **Solution:**
 
-- For DEGP/DDEGP: Check that all submodels include the desired derivative in their ``der_indices``
-- For GDDEGP: Check that all submodels include the desired derivative order
-- If a derivative/order is only in some submodels, it cannot be predicted globally
-- Consider restructuring submodels to share common derivatives or orders
+- Name the derivatives you want in ``derivs_to_predict``, higher orders included. The submodels don't need to have been
+  trained on them
+- With GDDEGP submodels, always give both ``derivs_to_predict`` and ``rays_predict``, with as many directions as in training
 
 **Issue 8: WDEGP with GDDEGP - can I predict in different directions than training?**
 
@@ -1059,17 +988,16 @@ Yes! This is a key advantage of GDDEGP submodels.
     # Predict along x-axis (even if training never used this direction)
     rays_x = np.array([[1.0] * n_test, [0.0] * n_test])
     
-    y_pred, _ = gp.predict(
+    y_pred = gp.predict(
         X_test, params,
         rays_predict=[rays_x],
+        derivs_to_predict=[[[1, 1]]],
         return_deriv=True
     )
-    
-    # Works as long as the derivative ORDER was used in training
 
 **Issue 9: derivs_to_predict names an input the model doesn't have**
 
-Derivatives that were not used during training are fine, up to the model's order ``n_order``. But every
+Derivatives that were not used during training are fine, and so are orders above ``n_order`` if the kernel has them. But every
 input they name must exist in the model (for DDEGP, every direction must be a column of ``rays``).
 
 **Solution:**
@@ -1108,7 +1036,7 @@ not ``(num_all_derivs + 1, n_test)``.
     # Request only 2 derivatives in specific order
     derivs_to_predict = [[[2, 1]], [[1, 2]]]  # ∂f/∂x₂, then ∂²f/∂x₁²
     
-    y_pred, _ = gp.predict(X_test, params, return_deriv=True, derivs_to_predict=derivs_to_predict)
+    y_pred = gp.predict(X_test, params, return_deriv=True, derivs_to_predict=derivs_to_predict)
     
     # y_pred.shape = (3, n_test), NOT (6, n_test)
     # y_pred[0, :] = function values
@@ -1202,12 +1130,12 @@ Best Practices
     ::
     
         # Instead of computing all 10 derivatives and discarding 8:
-        y_pred, _ = gp.predict(X_test, params, return_deriv=True)
+        y_pred = gp.predict(X_test, params, return_deriv=True)
         needed = y_pred[[0, 3, 7], :]  # Extract rows manually
         
         # Compute only what you need:
         derivs_to_predict = [[[1, 2]], [[2, 2]]]  # Just these two
-        y_pred, _ = gp.predict(
+        y_pred = gp.predict(
             X_test, params, 
             return_deriv=True, 
             derivs_to_predict=derivs_to_predict
@@ -1261,19 +1189,19 @@ JetGP provides a flexible and powerful prediction interface across all model var
 **Model-Specific Notes:**
 
 +----------------+-------------------------------------------+------------------------------+
-| Model          | ``rays_predict`` Required                 | Derivative Restriction       |
+| Model          | ``rays_predict`` Required                 | Derivatives It Can Predict   |
 +================+===========================================+==============================+
-| DEGP           | N/A                                       | Specific coordinates         |
+| DEGP           | N/A                                       | Along the inputs             |
 +----------------+-------------------------------------------+------------------------------+
-| DDEGP          | N/A (uses global ``rays`` from training)  | Specific global directions   |
+| DDEGP          | N/A (uses global ``rays`` from training)  | Along the model's ``rays``   |
 +----------------+-------------------------------------------+------------------------------+
-| GDDEGP         | Only when ``return_deriv=True``           | Any direction, trained order |
+| GDDEGP         | Only when ``return_deriv=True``           | Any direction                |
 +----------------+-------------------------------------------+------------------------------+
-| WDEGP (DEGP)   | N/A                                       | Shared coordinates only      |
+| WDEGP (DEGP)   | N/A                                       | Along the inputs             |
 +----------------+-------------------------------------------+------------------------------+
-| WDEGP (DDEGP)  | N/A                                       | Shared directions only       |
+| WDEGP (DDEGP)  | N/A                                       | Along the model's ``rays``   |
 +----------------+-------------------------------------------+------------------------------+
-| WDEGP (GDDEGP) | Only when ``return_deriv=True``           | Any direction, shared order  |
+| WDEGP (GDDEGP) | Only when ``return_deriv=True``           | Any direction                |
 +----------------+-------------------------------------------+------------------------------+
 
 **Best Practices:**

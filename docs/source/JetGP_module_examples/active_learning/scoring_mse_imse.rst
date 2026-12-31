@@ -22,8 +22,6 @@ The model scores derivatives beyond its training order: a first-order DEGP score
 Hessian entries. The theory is in :doc:`/theory/variance_acquisition`; the API in
 :doc:`/api/active_learning`.
 
----
-
 Step 1: Train a DEGP
 --------------------
 
@@ -51,8 +49,6 @@ Step 1: Train a DEGP
    params = model.optimize_hyperparameters()
    print("Optimized hyperparameters:", params)
 
----
-
 Step 2: Observations and bundles
 --------------------------------
 Each observation is a linear functional of :math:`f` at one point. Points are arrays of shape
@@ -78,8 +74,6 @@ terms. Neither includes the value: add ``Observations.value`` at a new point.
    print(Observations.jet(x, V, 2))
    print(Observations.main_terms(x, 2))
 
----
-
 Step 3: Posterior covariances
 -----------------------------
 ``Posterior`` wraps the trained model and its hyperparameters. Covariances are in original
@@ -94,8 +88,6 @@ units. A directional derivative is a combination of partial derivatives, so its 
    v = np.array([[0.6, 0.8]])
    print("Var(D_v f):          ", post.var(Observations.directional(x, v))[0])
    print("v^T Cov(grad f) v:   ", (v @ post.cov(Observations.gradient(x)) @ v.T)[0, 0])
-
----
 
 Step 4: MSE and IMSE maps
 -------------------------
@@ -148,8 +140,6 @@ sampling tends to pick boundary points. IMSE rewards a candidate for what it tel
 whole domain, so its best points are interior. Gradients and Hessian entries at a point add to
 its reduction, by different amounts in different places, which moves the best candidate.
 
----
-
 Step 5: Costs stay in your code
 -------------------------------
 The package does not know what a bundle costs. With your own costs (here, illustrative ones),
@@ -200,8 +190,6 @@ points of the map:
    print("picked:", [sel.observations.labels[i] for i in range(len(sel.indices))])
    print("with 90%:", len(ref.select_greedy(bundle5, fraction=0.9).indices), "of", len(bundle5))
 
----
-
 Step 6: A weighted IMSE
 -----------------------
 Weights on the reference points give a weighted integral, for example by an input density.
@@ -226,8 +214,6 @@ lower right (unweighted, Step 4) to the upper left, where the density is:
    ax.legend(loc="lower right", fontsize=8, framealpha=0.9)
    fig.colorbar(cs, ax=ax, shrink=0.9)
    plt.show()
-
----
 
 Summary
 -------

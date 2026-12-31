@@ -10,8 +10,6 @@ own. This page shows three cases with DEGP, then what changes for the other mode
 JetGP allows for a little noise on its own, up to about 0.1% of the spread of your values. Beyond that, a model that isn't
 told about the noise treats it as part of the function, and is far too sure of its predictions.
 
----
-
 Step 1: Noisy values and slopes
 -------------------------------
 Twelve runs of a model that returns a value and a slope. ``observe`` adds the noise.
@@ -44,8 +42,6 @@ Twelve runs of a model that returns a value and a slope. ``observe`` adds the no
        params = model.optimize_hyperparameters()
        mean, var = model.predict(X_new, params, calc_cov=True)
        return mean.flatten(), np.sqrt(var.flatten())
-
----
 
 Step 2: Tell the model
 ----------------------
@@ -116,8 +112,6 @@ does.
 The blue band is the uncertainty of the function itself. To see where a new noisy measurement might land, add its noise
 variance to the predicted variance.
 
----
-
 The other models
 ----------------
 **DDEGP, GDDEGP and SDEGP** take ``sigma_data`` exactly as DEGP does: the function values, then each derivative at its own
@@ -142,8 +136,6 @@ repeat their noise for each one, unchanged. Here two submodels split the slopes 
    params = model.optimize_hyperparameters()
    mean, var = model.predict(X_new, params, calc_cov=True, mode="full")
    print(f"error (RMSE) {np.sqrt(np.mean((mean.flatten() - f(X_new).flatten())**2)):.3f}")
-
----
 
 How noisy is too noisy?
 -----------------------
