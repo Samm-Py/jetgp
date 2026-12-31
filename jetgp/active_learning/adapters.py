@@ -33,6 +33,9 @@ _PRIOR_LOG10_NOISE = 8.0
 
 def adapter_for(model, params):
     """The adapter for ``model``; raises NotImplementedError for models not supported yet."""
+    if type(model).__module__ == "jetgp.core.gp":       # by name: the core may not be built
+        from jetgp.active_learning.gp_adapter import GPAdapter
+        return GPAdapter(model)
     from jetgp.full_degp.degp import degp
     from jetgp.full_gddegp.gddegp import gddegp
     from jetgp.sdegp.sdegp import sdegp
@@ -47,7 +50,7 @@ def adapter_for(model, params):
         return adapter_for(model._full_predict_model, params)
     raise NotImplementedError(
         f"jetgp.active_learning does not support {type(model).__module__}."
-        f"{type(model).__name__} yet (supported: DEGP, GDDEGP, and SDEGP with "
+        f"{type(model).__name__} yet (supported: jetgp.core's GP, DEGP, GDDEGP, and SDEGP with "
         "submodel_type='degp' or 'gddegp'). DDEGP and WDEGP adapters are planned.")
 
 
@@ -263,8 +266,6 @@ class PredictAdapter:
         (DEGP's own for partials, GDDEGP's own for directional derivatives). Without, each
         partial's noise combined like the observation.
         """
-        nugget = (10.0 ** self.params[-1]) ** 2
-        normalize = getattr(self.model, 'normalize', False)
         c, S = self.noise_rule()
         known = np.array(a.noise, dtype=float)
         out = np.where(np.isnan(known), 0.0, known)
@@ -280,16 +281,7 @@ class PredictAdapter:
             if factors is not None:
                 out[r] += c * math.prod(float(v ** 2 @ S) ** p for v, p in factors)
                 continue
-            total = 0.0
-            for alpha, coef in functional.items():
-                scale = 1.0
-                if normalize:
-                    scale = float(np.ravel(self.model.sigma_y)[0])
-                    sigmas_x = np.ravel(self.model.sigmas_x)
-                    for j, p in enumerate(alpha):
-                        scale /= float(sigmas_x[j]) ** p
-                total += coef ** 2 * scale ** 2
-            out[r] += nugget * total
+            out[r] += c * sum(coef ** 2 * float(np.prod(S ** np.asarray(alpha))) for alpha, coef in functional.items())
         return out
 
 

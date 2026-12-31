@@ -37,11 +37,14 @@ class Posterior:
     Parameters
     ----------
     model : JetGP model
-        Supported: DEGP and GDDEGP, and SDEGP with ``submodel_type='degp'`` or ``'gddegp'``
-        (through its full prediction model). Other models raise NotImplementedError.
+        Supported: :class:`jetgp.core.GP`, DEGP, GDDEGP, and SDEGP with ``submodel_type='degp'``
+        or ``'gddegp'`` (through its full prediction model). Other models raise
+        NotImplementedError.
     params : ndarray
         The model's log10 hyperparameters, as passed to ``predict`` (for example
-        ``model.optimize_hyperparameters(...)``'s result).
+        ``model.optimize_hyperparameters(...)``'s result). Leave it out for a ``jetgp.core.GP``,
+        which remembers its own: ``Posterior(model.fit())``. Training that GP again later does not
+        change this posterior.
 
     Notes
     -----
@@ -57,9 +60,13 @@ class Posterior:
     >>> ref.imse_reduction(z)        # integrated variance it would remove  # doctest: +SKIP
     """
 
-    def __init__(self, model, params):
+    def __init__(self, model, params=None):
         self.model = model
-        self.params = np.asarray(params, dtype=float)
+        gp = type(model).__module__ == "jetgp.core.gp"
+        if gp != (params is None):
+            raise TypeError("a jetgp.core.GP remembers its hyperparameters: Posterior(model)" if gp else
+                            "this model needs its hyperparameters: Posterior(model, params)")
+        self.params = model.hyperparameters if gp else np.asarray(params, dtype=float)
         self._adapter = adapter_for(model, self.params)
         self._mse_scale = {}
         self._prior_partials = {}
@@ -130,9 +137,9 @@ class Posterior:
         ``Posterior(post2.model, ...)``); they stay in the same units across an
         active-learning loop.
 
-        Supported: DEGP, GDDEGP, and SDEGP with ``submodel_type='degp'`` or ``'gddegp'``
-        (rebuilt with the same settings and partitioned again; prediction, and so the
-        posterior, is its full model's).
+        Supported: ``jetgp.core.GP`` (its ``add``), DEGP, GDDEGP, and SDEGP with
+        ``submodel_type='degp'`` or ``'gddegp'`` (rebuilt with the same settings and partitioned
+        again; prediction, and so the posterior, is its full model's).
 
         Parameters
         ----------
@@ -140,6 +147,9 @@ class Posterior:
             Function values at new points, and derivatives at training points or at new points
             whose value is in ``obs`` too (``n_order`` and ``der_indices`` grow as needed).
 
+            - **jetgp.core.GP**: values and derivatives up to order 6 along any directions, at any
+              points, with or without the value there; the same observation may be added again.
+              Its next ``fit()`` normalizes all the data anew.
             - **DEGP**: single partial derivatives of any order, mixed included. A directional
               derivative along a coordinate axis, ``v = c e_j``, is the partial along x_j
               (value / c^k, noise / c^(2k)); other directions need a GDDEGP.
@@ -203,6 +213,9 @@ class Posterior:
         if len(obs) == 0:
             return self
         adapter = self._adapter
+        if type(self.model).__module__ == "jetgp.core.gp":
+            from jetgp.active_learning.gp_adapter import add_to_gp
+            return Posterior(add_to_gp(adapter.model, obs, values))
         if isinstance(adapter, GDDEGPAdapter):
             model, params = add_to_gddegp(self.model, self.params, adapter.model, obs, values)
         elif isinstance(adapter, PredictAdapter):
