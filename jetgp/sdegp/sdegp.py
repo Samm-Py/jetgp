@@ -2,7 +2,7 @@
 Sliced Derivative-Enhanced Gaussian Process (SDEGP)
 ====================================================
 
-Generalizes Sliced GE-Kriging (SGE-Kriging) from Cheng & Zimmermann (2024).
+Generalizes Sliced GE-Kriging (SGE-Kriging) from Cheng & Zimmermann (2023).
 Training points are partitioned into m groups joined by a tree, and the
 likelihood used for training is approximated as a signed sum of block
 log-likelihoods: +1 for each pair of joined groups, -(deg - 1) for each group
@@ -203,7 +203,7 @@ class sdegp:
     Sliced Derivative-Enhanced Gaussian Process (SDEGP) regression model.
 
     Generalizes the sliced GE-Kriging (SGE-Kriging) method of
-    Cheng & Zimmermann (2024). Training points are partitioned into *m*
+    Cheng & Zimmermann (2023). Training points are partitioned into *m*
     groups joined by a tree; hyperparameters are trained on a signed sum of
     block log-likelihoods (+1 for each pair of joined groups, -(deg - 1) for
     each group). Prediction always uses the full model (DEGP, DDEGP for

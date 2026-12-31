@@ -3,7 +3,7 @@ Sliced Derivative-Enhanced Gaussian Process (SDEGP)
 
 Overview
 --------
-The **Sliced Derivative-Enhanced Gaussian Process (SDEGP)** speeds up hyperparameter optimization for derivative-enhanced GPs by replacing the full joint log-likelihood with a signed sum of smaller block log-likelihoods. It builds on the Sliced GE-Kriging (SGE-Kriging) method of `Cheng & Zimmermann (2024) <https://doi.org/10.1007/s00158-024-03804-9>`_, generalizing their chain of slices to any tree of point groups.
+The **Sliced Derivative-Enhanced Gaussian Process (SDEGP)** speeds up hyperparameter optimization for derivative-enhanced GPs by replacing the full joint log-likelihood with a signed sum of smaller block log-likelihoods. It builds on the Sliced GE-Kriging (SGE-Kriging) method of `Cheng & Zimmermann (2023) <https://doi.org/10.1137/22M154315X>`_, generalizing their chain of slices to any tree of point groups.
 
 **Key idea:** Training points are split into :math:`m` groups of nearly equal size, and nearby groups are linked by a tree: :math:`m - 1` links that connect every group without forming a loop. The log-likelihood is then approximated as a signed sum of smaller submodel log-likelihoods, one for each linked pair of groups, minus a correction for each group shared by several pairs:
 

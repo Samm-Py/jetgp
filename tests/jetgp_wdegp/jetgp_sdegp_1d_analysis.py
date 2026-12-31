@@ -1,5 +1,5 @@
 """
-Reproduces the 1D analysis from Cheng & Zimmermann (2024), Section 4.1.
+Reproduces the 1D analysis from Cheng & Zimmermann (2023), Section 4.1.
 
 Test function (eq. 26):
     g(x) = e^{-x} + sin(5x) + cos(5x) + 0.2x + 4,   x in [0, 6]

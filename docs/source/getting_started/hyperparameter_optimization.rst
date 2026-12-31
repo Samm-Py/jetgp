@@ -72,7 +72,8 @@ The vector starts with the length scales, then RQ's :math:`\alpha` or SineExp's 
 them, then :math:`\sigma_f`, and :math:`\sigma_n` last. Each value is a :math:`\log_{10}`, except
 :math:`\alpha` of the isotropic RQ kernel, which is a natural logarithm. With ``normalize=True`` they refer
 to the normalized data. For example, a length scale of :math:`-2`, the lower limit of the anisotropic
-kernels, means that the function hardly changes along that input.
+kernels, means that the model sees no bend along that input: the function is constant there, or a straight
+line, however steep.
 
 **Number of hyperparameters:**
 
@@ -217,6 +218,7 @@ gives some signs:
   3 inputs, and the predictions were no better than a constant.
 
 A length scale at its *lower* limit is normal: it happened in 41% of our trainings, and means that the
-model sees hardly any change along that input.
+model sees no bend along that input. It does not mean that the input is unimportant, because the function
+may follow a steep straight line there.
 
 If the predictions are poor, try more data, another kernel, or ``sigma_data`` if the data are noisy.
