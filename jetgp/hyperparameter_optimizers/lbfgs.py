@@ -142,9 +142,10 @@ def lbfgs_smart(func, lb, ub, **kwargs):
         for i, (_, x) in enumerate(found):
             x = x.copy()
             if noise_last and callable(rough_func_and_grad):
-                # The noise fitted to the cheaper function is not this one's, and where it is so small that this
-                # one is flat in it, the descent stalls. After rough descents of the function itself it is kept.
-                x[-1] = np.clip(start_noise, lb[-1], ub[-1])
+                # The noise fitted to the cheaper function is not this one's. Where it is so small that this one is
+                # flat in it, the descent stalls: it is raised. A larger one is kept: it belongs to the valley, and
+                # from a small one the descent can end in another, where the noise counts as part of the function.
+                x[-1] = np.clip(max(start_noise, x[-1]), lb[-1], ub[-1])
             ends.append(descend(x, maxiter))
             if debug:
                 print(f"[L-BFGS-B {strategy}] Valley {i+1}/{len(found)} | f={ends[-1][0]:.6e} | "

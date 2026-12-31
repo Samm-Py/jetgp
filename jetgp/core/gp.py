@@ -14,8 +14,10 @@ from jetgp.core.posterior import Posterior
 from jetgp.hyperparameter_optimizers import START_NOISE, lbfgs
 from jetgp.threads import blas_limited
 
-# Where training searches, as JetGP's models do: log10 of theta = 1 / length scale (one per input, or one for all), of the signal and of the noise, on normalized data
-THETA, THETA_ISOTROPIC, SIGNAL, NOISE = (-2, 1), (-3, 3), (-1, 5), (-16, -3)
+# Where training searches: log10 of theta = 1 / length scale (one per input, or one for all), of the signal and of the noise, on normalized data. As JetGP's older
+# models do, except for the noise, which they keep below 10^-3: here it may explain everything, so that a GP nobody told about its noise can find it
+THETA, THETA_ISOTROPIC, SIGNAL, NOISE = (-2, 1), (-3, 3), (-1, 5), (-16, 0)
+NOISE_IF_EXACT = (-16, -3)                              # and theirs, if the user says that all the data are exact
 ROUGH_GROUPS = 3                                        # points per group for the short first descents of rough_iterations, as in today's models
 KINDS = ["values", "slopes", "second derivatives", "third derivatives", "fourth derivatives", "fifth derivatives", "sixth derivatives"]
 
@@ -34,7 +36,9 @@ class Data(NamedTuple):
     at : sequence of int, optional
         The rows of the GP's ``X`` that the numbers belong to (default: all of them, in order).
     noise : float or array_like, optional
-        The known standard deviation of the numbers' noise, in their units: one for all, or one each. It comes on top of the noise that training fits.
+        The known standard deviation of the numbers' noise, in their units: one for all, or one each. Training still looks for more, which comes on top.
+        ``noise=0`` on all the data says that they are exact, as those of most simulations: then training looks for next to none (0.1% of the values' spread).
+        Say so if it is true: from very few points, training can take the function itself for noise.
     """
     y: np.ndarray
     along: list = ()
@@ -55,13 +59,13 @@ def _table(table, along, at, noise, what):
         raise ValueError(f"{what}: the table has {len(table)} rows for {len(at)} points in at; give only the rows of these points")
     if np.isinf(table).any():
         raise ValueError(f"{what}: the table has infinite entries; nan means not measured")
-    noise = _numbers(0.0 if noise is None else noise, f"{what}: noise")
+    told, noise = noise is not None, _numbers(0.0 if noise is None else noise, f"{what}: noise")
     if noise.shape not in ((), table.shape[1:], table.shape):
         raise ValueError(f"{what}: noise must be one number, {table.shape[1]} numbers, one per input, or a table of shape {table.shape}, not {noise.shape}")
     noise, rows, lines = np.broadcast_to(noise, table.shape), np.arange(len(table)) if at is None else np.asarray(at), []
     for y, directions, s in zip(table.T, along(table.shape[1]), noise.T):
         there = ~np.isnan(y)
-        lines.append(Data(y, along=directions, at=at, noise=s) if there.all() else Data(y[there], along=directions, at=rows[there], noise=s[there]))
+        lines.append(Data(y, directions, at, s if told else None) if there.all() else Data(y[there], directions, rows[there], s[there] if told else None))
     return lines
 
 
@@ -256,7 +260,7 @@ class GP:
         constant = np.flatnonzero(np.ptp(X, axis=0) == 0)
         if constant.size:
             raise ValueError(f"input {constant[0] + 1} has the same value at every point, so nothing can be learned about it: leave it out")
-        lines = _checked(X, data)                       # before the kernel: GP(X, Data(f), *gradient(G)) lacks the brackets
+        lines, exact = _checked(X, data)                       # before the kernel: GP(X, Data(f), *gradient(G)) lacks the brackets
         if kernel not in ("SE", "Matern"):
             raise ValueError(f"the kernel must be 'SE' or 'Matern', not {kernel!r}")
         order = max((len(line.along) for line in lines), default=0)
@@ -265,7 +269,7 @@ class GP:
         elif smoothness != int(smoothness) or not order <= smoothness <= _core.max_smoothness:
             raise ValueError(f"smoothness is Matern's p (nu = p + 1/2): a whole number, at least the highest derivative order in the data ({order}) and at most {_core.max_smoothness}, not {smoothness}")
         self._options = dict(kernel=kernel, smoothness=int(smoothness), isotropic=bool(isotropic))
-        self._bounds = np.array(([THETA_ISOTROPIC] if isotropic else [THETA] * X.shape[1]) + [SIGNAL, NOISE], dtype=float)
+        self._exact = exact
         self._X, self._lines, self._data, self._settings = X, lines, _Normalized(X, lines), None
 
     def add(self, X_new, data):
@@ -280,24 +284,31 @@ class GP:
         X_new : array_like, shape (m, d)
             The new points. To add something at a point the GP has already, give the point again.
         data : list of Data
-            What was measured there, of any kinds; ``at`` counts the rows of ``X_new``.
+            What was measured there, of any kinds; ``at`` counts the rows of ``X_new``. If the data so far are exact (``noise=0``), say it of these too.
 
         Returns
         -------
         GP
         """
         X_new = _points(X_new, "X_new", self._X.shape[1])
-        lines = _checked(X_new, data)
+        lines, exact = _checked(X_new, data)
         order = max((len(line.along) for line in lines), default=0)
         if self._options["kernel"] == "Matern" and order > self._options["smoothness"]:
             raise ValueError(f"a Matern kernel with smoothness {self._options['smoothness']} has no derivatives of order {order}: build the GP with smoothness={order} or more")
         new = copy(self)
+        new._exact = self._exact and exact
         new._X = np.concatenate([self._X, X_new])
         new._lines = self._lines + [line._replace(at=line.at + len(self._X)) for line in lines]
         new._data, settings = _Normalized(new._X, new._lines), self._settings
         if settings is not None:
             new._settings = _Settings(settings.x, _Normalized(new._X, new._lines, like=settings.data), settings.trained_on)
         return new
+
+    @property
+    def _bounds(self):
+        """Where training searches, one row per hyperparameter."""
+        theta = [THETA_ISOTROPIC] if self._options["isotropic"] else [THETA] * self._X.shape[1]
+        return np.array(theta + [SIGNAL, NOISE_IF_EXACT if self._exact else NOISE], dtype=float)
 
     def _likelihood(self, points_per_group=None):
         """Of all the data, or the sum of small ones that stands for it, if there are at least three groups."""
@@ -322,16 +333,16 @@ class GP:
 
         Several descents (L-BFGS-B) from different starting points; the best end is kept.
 
-        The noise it fits is for tiny errors only, at most 0.1% of the spread of the values. Give larger ones with ``Data(..., noise=)``: noisy numbers that
-        the GP takes for exact can spoil its predictions.
+        It also finds one noise for all numbers, in the values' units and as large as it takes. If you know the noise, give it with ``Data(..., noise=)``:
+        that is usually better, above all with few points and where some numbers are much noisier than others. If there is none, say ``noise=0``.
 
         Parameters
         ----------
         points_per_group : int, optional
             For problems too big to train on all the data: train on groups of about so many different neighbouring points and pairs of such groups, for example
             10. Predictions use all the data all the same. Try ``rough_iterations=20`` first: it saves as much time on problems of up to about 2,000 numbers
-            and ends where a full training ends. Groups can cost accuracy (in tests up to 5 times the error) and make the standard deviations too small.
-            (With fewer than three groups it makes no difference.)
+            and almost always ends where a full training ends (not always, if the data hold much noise it was not told about). Groups can cost accuracy
+            (in tests up to 5 times the error) and make the standard deviations too small. (With fewer than three groups it makes no difference.)
         options
             Those of :func:`jetgp.hyperparameter_optimizers.lbfgs`, for example ``n_restart_optimizer=10`` (the starts) or ``seed=42``. With
             ``rough_iterations=20``, every start first gets a short descent on groups of 3 points, and only the best end of each valley a full one.
@@ -453,7 +464,7 @@ class GP:
             lines = [line for line in self._lines if len(line.along) == order]
             at, known = np.concatenate([line.at for line in lines]), np.concatenate([line.noise for line in lines])
             low, high = (_short(v) for v in (known.min(), known.max())) if known.size else ("0", "0")
-            kinds.append((KINDS[order], str(len(at)), count(len(np.unique(at)), "point"), "" if high == "0" else f"known noise {low if low == high else f'{low} to {high}'}"))
+            kinds.append((KINDS[order], str(len(at)), count(len(np.unique(at)), "point"), ("exact" if self._exact else "") if high == "0" else f"known noise {low if low == high else f'{low} to {high}'}"))
         width = [max(len(kind[k]) for kind in kinds) for k in range(3)]
         listed = "".join(f"  {a:{width[0]}s}   {b:>{width[1]}s} at {c:{width[2]}s}   {d}".rstrip() + "\n" for a, b, c, d in kinds)
         text = (f"GP, {kernel if kernel == 'SE' else f'Matern {2 * p + 1}/2'} kernel: {count(d, 'input')}, "
@@ -500,12 +511,13 @@ def _directions(along, count, d, where=""):
 
 
 def _checked(X, data):
-    """The user's Data as copies in one form: points named, one noise per number."""
+    """The user's Data as copies in one form: points named, one noise per number. And whether all of them are said to have no noise; saying nothing is not the same."""
+    data = data if isinstance(data, Data) else list(data)
     if not isinstance(data, Data) and any(isinstance(line, list) and line and isinstance(line[0], Data) for line in data):
         raise TypeError("gradient, hessian and main_terms make a list of Data: put a star before them, as in [Data(f), *gradient(G)]")
     if isinstance(data, Data) or not all(isinstance(line, Data) for line in data):
         raise TypeError("the data must be a list of Data, in square brackets: GP(X, [Data(f), Data(g, along=[v])])")
-    lines = []
+    lines, exact = [], True
     for number, (y, along, at, noise) in enumerate(data, 1):
         where = f"Data {number}"
         y = _numbers(y, where)
@@ -520,7 +532,8 @@ def _checked(X, data):
                              "; a table needs one row per point and one column per input" if len(y) == X.shape[1] and along else ""))
         if not np.isfinite(y).all():
             raise ValueError(f"{where}: the numbers must be finite; leave missing ones out and name the points of the others with at=")
-        noise = _numbers(0.0 if noise is None else noise, f"{where}: noise")
+        told, noise = noise is not None, _numbers(0.0 if noise is None else noise, f"{where}: noise")
+        exact = exact and told and not noise.any()
         noise = noise.ravel() if noise.ndim else noise
         if noise.shape not in ((), y.shape) or not (np.isfinite(noise) & (noise >= 0)).all():
             raise ValueError(f"{where}: noise must be a standard deviation, one for all or one for each of the {len(y)} numbers")
@@ -528,7 +541,7 @@ def _checked(X, data):
     unnamed = np.setdiff1d(np.arange(len(X)), np.concatenate([line.at for line in lines] or [np.zeros(0, dtype=int)]))
     if unnamed.size:
         raise ValueError(f"no Data has anything at point {unnamed[0]}" + (f" and {unnamed.size - 1} more" if unnamed.size > 1 else "") + ": leave out points without data")
-    return lines
+    return lines, exact
 
 
 def _numbers(values, what):

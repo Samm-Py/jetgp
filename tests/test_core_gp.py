@@ -91,7 +91,7 @@ def test_trains_as_todays_models(name, kernel):
 @pytest.mark.parametrize("kernel", ["SE", "Matern"])
 @pytest.mark.parametrize("isotropic", [False, True])
 def test_searches_where_todays_models_do(isotropic, kernel, monkeypatch):
-    """The bounds, and the noise that every descent starts from."""
+    """The bounds, except for the noise, which may be larger here, and the noise that every descent starts from."""
     X = points(12, 24)
     model, lines = todays("degp", X, [E1, E2], FIRST, kernel=kernel, kernel_type="isotropic" if isotropic else "anisotropic")
     seen, search = {}, module.lbfgs
@@ -101,7 +101,7 @@ def test_searches_where_todays_models_do(isotropic, kernel, monkeypatch):
         return search(function, lower, upper, **options)
     monkeypatch.setattr(module, "lbfgs", spy)
     GP(X, lines, kernel=kernel, isotropic=isotropic).fit(n_restart_optimizer=1)
-    assert np.array_equal(seen["bounds"], np.array(model.bounds)) and seen["start_noise"] == module.START_NOISE == -3.5
+    assert np.array_equal(seen["bounds"][:-1], np.array(model.bounds)[:-1]) and list(seen["bounds"][-1]) == [-16, 0] and list(model.bounds[-1]) == [-16, -3] and seen["start_noise"] == module.START_NOISE == -3.5
 
 
 @pytest.mark.parametrize("name", ["degp", "gddegp"])
@@ -136,6 +136,42 @@ def test_learns_the_function(model):
     assert model.predict(Z).variance is None
     for along in ([E1], [E2], [E1, E2]):
         assert np.abs(model.predict(Z, along=along).mean - f(Z, *along)).max() < 0.05 * np.abs(f(Z, *along)).max()
+
+
+def test_finds_the_noise_nobody_told_it_about():
+    """2% noise on values and slopes: nearly as good as a GP that was told (the older models' limit of 0.1% made it several times worse)."""
+    X, Z, rng = points(40, 60), points(300, 61), np.random.default_rng(62)
+    clean = [f(X), f(X, E1), f(X, E2)]
+    size = [0.02 * y.std() for y in clean]
+    y = [v + s * rng.standard_normal(40) for v, s in zip(clean, size)]
+    error = lambda m: np.sqrt(np.mean((m.fit().predict(Z).mean - f(Z)) ** 2))
+    model = GP(X, [Data(y[0]), Data(y[1], along=[E1]), Data(y[2], along=[E2])])
+    told = GP(X, [Data(y[0], noise=size[0]), Data(y[1], along=[E1], noise=size[1]), Data(y[2], along=[E2], noise=size[2])])
+    assert error(model) < 2 * error(told) and 0.3 < model.fitted_noise / size[0] < 3
+    assert GP(X, [Data(clean[0]), Data(clean[1], along=[E1])]).fit().fitted_noise < 1e-3 * clean[0].std()
+
+
+def test_data_said_to_be_exact(monkeypatch):
+    """noise=0 on all the data keeps the older models' limit for the noise; saying nothing is not the same, nor is saying it of some only."""
+    X = np.linspace(0, 4, 4)[:, None]                       # so few that training takes the function for noise
+    y, g = np.sin(3 * X[:, 0]) + X[:, 0] / 2, 3 * np.cos(3 * X) + 0.5
+    most = lambda *data: GP(X, list(data))._bounds[-1, 1]
+    assert most(Data(y, noise=0), *gradient(g, noise=0)) == most(Data(y, noise=[0, 0, 0, 0]), *gradient(g, noise=np.zeros((4, 1)))) == -3
+    assert most(Data(y), *gradient(g)) == most(Data(y, noise=0), *gradient(g)) == most(Data(y), *gradient(g, noise=0)) == most(Data(y, noise=0), *gradient(g, noise=0.1)) == 0
+    assert most(Data(y, noise="0")) == most(Data(y, noise=["0"] * 4)) == -3 and most(Data(y, noise="0.1")) == 0      # as read from a file
+    assert GP(X, (Data(v, noise=0) for v in (y, y)))._bounds[-1, 1] == -3                                           # a generator can be read only once
+    gap = np.where(np.arange(4)[:, None] == 1, np.nan, g)
+    assert most(Data(y, noise=0), *gradient(gap, noise=0)) == -3 and most(Data(y, noise=0), *gradient(gap)) == 0
+    assert most(Data(y, noise=0), *hessian(g[:, :, None], noise=0)) == -3 and most(Data(y, noise=0), *hessian(g[:, :, None])) == 0
+
+    said, unsaid = GP(X, [Data(y, noise=0), *gradient(g, noise=0)]).fit(), GP(X, [Data(y), *gradient(g)]).fit()
+    assert said.fitted_noise < 2e-3 * y.std() < 0.1 * y.std() < unsaid.fitted_noise
+    assert "exact" in str(said) and "exact" not in str(unsaid)
+    more = np.array([[5.0]]), np.sin([15.0]) + 2.5
+    assert said.add(more[0], [Data(more[1], noise=0)])._bounds[-1, 1] == -3 and said._bounds[-1, 1] == -3
+    assert said.add(more[0], [Data(more[1])])._bounds[-1, 1] == 0 and unsaid.add(more[0], [Data(more[1], noise=0)])._bounds[-1, 1] == 0
+    monkeypatch.setattr(module, "NOISE", (-16, -3))         # the older models' limit for everybody
+    assert np.array_equal(GP(X, [Data(y), *gradient(g)]).fit().hyperparameters, said.hyperparameters)
 
 
 def test_slopes_belong_to_the_direction_as_given(model):
@@ -298,7 +334,7 @@ def test_printed(model):
                kernel="Matern", smoothness=2)
     head = "GP, Matern 5/2 kernel: 3 inputs, 15 points, 49 observations\n\n  values   15 at 15 points   known noise 0.2\n  slopes   34 at 15 points   known noise 0 to 0.4\n"
     assert repr(plain) == head + "\n  not trained yet: call fit()"
-    plain.hyperparameters = [0.0, 0.3, -2.0, 0.5, -3.0]
+    plain.hyperparameters = [0.0, 0.3, -2.0, 0.5, 0.0]
     assert repr(plain).startswith(head)
     lines = repr(plain)[len(head):].splitlines()
     assert lines[1].split() == ["input", "length", "scale", "range", "of", "the", "data"]
