@@ -218,6 +218,7 @@ def _limited(n, exact):
                 _saved = [(library, library.num_threads, n if exact else min(n, library.num_threads)) for library in _libraries()]
                 for library, _, ours in _saved:
                     library.set_num_threads(ours)
+                _saved = [(library, users, library.num_threads) for library, users, _ in _saved]    # a library can take fewer than it is asked for
         finally:
             lock.release()
         yield

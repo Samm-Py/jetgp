@@ -309,12 +309,21 @@ def test_after_a_ctrl_c_at_any_step_the_next_call_restores(clean_env, exact):
     assert step > 100
 
 
+def test_more_threads_than_the_library_takes(clean_env):
+    """OpenBLAS stops at a number of its own: that is still ours, not the user's choice (Performance_wren)."""
+    clean_env.setenv("JETGP_BLAS_THREADS", "100000")
+    with threadpool_limits(limits=2, user_api="blas"):
+        with threads.limit_blas_threads():
+            assert all(2 < n < 100000 for n in blas_threads())
+        assert all(n == 2 for n in blas_threads())
+
+
 def test_what_an_interrupted_call_left_is_told_from_the_users_choice(clean_env):
     """A Ctrl-C while leaving, under the user's own limit, which ends just after: the next call must not bring that limit back (Safety_Wren)."""
     clean_env.setattr(threads, "team_threads", lambda: 2)
     before = blas_threads()
-    if min(before) < 2:
-        pytest.skip("BLAS has only one thread")
+    if min(before) < 3:
+        pytest.skip("our limit would be the number that BLAS has anyway: then nothing tells them apart")
     try:
         for users in (1, 4):
             with threadpool_limits(limits=users, user_api="blas"):
