@@ -7,6 +7,7 @@ from typing import NamedTuple
 
 import numpy as np
 
+from jetgp.core import groups
 from jetgp.core.covariance import MAX_ORDER, Observations, _core
 from jetgp.core.likelihood import Likelihood
 from jetgp.core.posterior import Posterior
@@ -15,6 +16,7 @@ from jetgp.threads import blas_limited
 
 # Where training searches, as JetGP's models do: log10 of theta = 1 / length scale (one per input, or one for all), of the signal and of the noise, on normalized data
 THETA, THETA_ISOTROPIC, SIGNAL, NOISE = (-2, 1), (-3, 3), (-1, 5), (-16, -3)
+ROUGH_GROUPS = 3                                        # points per group for the short first descents of rough_iterations, as in today's models
 KINDS = ["values", "slopes", "second derivatives", "third derivatives", "fourth derivatives", "fifth derivatives", "sixth derivatives"]
 
 
@@ -297,16 +299,44 @@ class GP:
             new._settings = _Settings(settings.x, _Normalized(new._X, new._lines, like=settings.data), settings.trained_on)
         return new
 
+    def _likelihood(self, points_per_group=None):
+        """Of all the data, or the sum of small ones that stands for it, if there are at least three groups."""
+        data, count = self._data, 1 if points_per_group is None else round(len(groups.places(self._X)[0]) / points_per_group)
+        make = lambda d: Likelihood(d.observations, d.y, known_noise=d.known_noise, **self._options)
+        if count < 3:
+            return make(data)
+        parts = groups.blocks(*groups.split(self._X, self._lines, count))
+        made = groups.GroupedLikelihood([])
+        try:
+            for weight, points in parts:
+                made.add(weight, make(_Normalized(self._X[points], groups.lines_at(self._lines, points, len(self._X)), like=data)))
+        except BaseException:                           # out of memory or Ctrl-C halfway: give back what was made
+            made.close()
+            raise
+        return made
+
     @blas_limited
-    def fit(self, **options):
+    def fit(self, points_per_group=None, **options):
         """
         Find the hyperparameters that make the data most likely, and keep them for :meth:`predict`.
 
-        Several descents (L-BFGS-B) from different starting points; the best end is kept. ``options`` are those of
-        :func:`jetgp.hyperparameter_optimizers.lbfgs`, for example ``n_restart_optimizer=10`` (the starts) or ``seed=42``. With ``rough_iterations``, the short
-        first descents run on this model itself, not on a sparse version of it as in DEGP: that misses the best end more often.
-        ``x0=model.hyperparameters`` starts the first descent from the present settings, with their noise raised to where the other starts have it, if it is
-        smaller: the likelihood is flat in a very small noise, and a descent can get stuck there. ``start_noise=None`` turns that off.
+        Several descents (L-BFGS-B) from different starting points; the best end is kept.
+
+        The noise it fits is for tiny errors only, at most 0.1% of the spread of the values. Give larger ones with ``Data(..., noise=)``: noisy numbers that
+        the GP takes for exact can spoil its predictions.
+
+        Parameters
+        ----------
+        points_per_group : int, optional
+            For problems too big to train on all the data: train on groups of about so many different neighbouring points and pairs of such groups, for example
+            10. Predictions use all the data all the same. Try ``rough_iterations=20`` first: it saves as much time on problems of up to about 2,000 numbers
+            and ends where a full training ends. Groups can cost accuracy (in tests up to 5 times the error) and make the standard deviations too small.
+            (With fewer than three groups it makes no difference.)
+        options
+            Those of :func:`jetgp.hyperparameter_optimizers.lbfgs`, for example ``n_restart_optimizer=10`` (the starts) or ``seed=42``. With
+            ``rough_iterations=20``, every start first gets a short descent on groups of 3 points, and only the best end of each valley a full one.
+            ``x0=model.hyperparameters`` starts the first descent from the present settings, with their noise raised to where the other starts have it,
+            if it is smaller: the likelihood is flat in a very small noise, and a descent can get stuck there. ``start_noise=None`` turns that off.
 
         Returns
         -------
@@ -321,17 +351,24 @@ class GP:
             x0 = options["x0"] = self._converted(options["x0"], data)
             if options["start_noise"] is not None:
                 x0[-1] = max(x0[-1], options["start_noise"])
-        likelihood = Likelihood(data.observations, data.y, known_noise=data.known_noise, **self._options)
+        if points_per_group is not None and not points_per_group >= 1:
+            raise ValueError("points_per_group must be at least 1")
+        likelihood = rough = self._likelihood(points_per_group)
 
-        def value_and_slope(x):
-            e = likelihood.evaluate(x)
-            return e.value, e.gradient
-        options = {"func_and_grad": value_and_slope, **options}
+        def with_slope(of):
+            def value_and_slope(x):
+                e = of.evaluate(x)
+                return e.value, e.gradient
+            return value_and_slope
+        options = {"func_and_grad": with_slope(likelihood), **options}
         try:
+            if options.get("rough_iterations"):
+                rough = self._likelihood(ROUGH_GROUPS)
+                options.setdefault("rough_func_and_grad", with_slope(rough))
             x, _ = lbfgs(lambda x: likelihood.evaluate(x, False).value, *self._bounds.T, **options)
             failed = x is None or likelihood.evaluate(x, False).failed
         finally:
-            likelihood.close()                          # SciPy keeps our functions, and so the matrix, until Python's garbage collector happens to run
+            rough.close(), likelihood.close()           # SciPy keeps our functions, and so the matrix, until Python's garbage collector happens to run
         if failed:
             raise np.linalg.LinAlgError("training failed: the covariance matrix could not be factorized where it ended")
         self._settings = _Settings(np.array(x), data, len(self._X))
