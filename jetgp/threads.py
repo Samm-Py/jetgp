@@ -47,9 +47,10 @@ class _Call:
 
 
 def _after_fork():
-    """In a forked child: another thread of the parent may have held the lock or been inside, and is gone."""
+    """In a forked child: another thread of the parent may have held the lock or been inside, and is gone; and the cores are counted anew."""
     global _changing, _inside
     _changing, _inside = threading.Lock(), weakref.WeakSet()
+    physical_cores.cache_clear()  # a child can be given fewer cores than its parent
 
 
 if hasattr(os, "register_at_fork"):
@@ -62,10 +63,16 @@ def _allowed_cpus():
 
     All threads are asked: OpenMP can tie each of its threads, the main one included, to one core (``OMP_PROC_BIND``).
     """
+    cpus = set()
     try:
-        return set().union(*(os.sched_getaffinity(int(thread)) for thread in os.listdir("/proc/self/task")))
+        for thread in os.listdir("/proc/self/task"):
+            try:
+                cpus |= os.sched_getaffinity(int(thread))
+            except ProcessLookupError:  # it has ended since
+                pass
     except (AttributeError, OSError):
         return None
+    return cpus or None
 
 
 @functools.lru_cache(maxsize=1)
