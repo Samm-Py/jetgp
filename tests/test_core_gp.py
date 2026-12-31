@@ -514,8 +514,9 @@ def tables(X):
 
 
 def same_lines(one, other):
+    noise = lambda line: np.broadcast_to(0.0 if line.noise is None else line.noise, np.shape(line.y))
     return len(one) == len(other) and all(np.allclose(a.y, b.y, rtol=1e-14) and np.array_equal(np.array(a.along), np.array(b.along)) and np.array_equal(a.at, b.at)
-                                          and np.array_equal(a.noise, b.noise) for a, b in zip(one, other))
+                                          and np.array_equal(noise(a), noise(b)) for a, b in zip(one, other))
 
 
 def test_whole_tables():
@@ -533,6 +534,28 @@ def test_whole_tables():
     rough = H.copy()
     rough[:, 0, 1] *= 1.005                                             # as finite differences make them
     assert np.allclose(hessian(rough)[1].y, (rough[:, 0, 1] + rough[:, 1, 0]) / 2)
+
+
+def test_tables_with_gaps():
+    """nan means not measured: such an entry is left out, with its noise (Sammie, docs_wren)."""
+    X = points(5, 57)
+    G, H, _ = tables(X)
+    noise = np.arange(1.0, 11).reshape(5, 2)
+    G[1, 0] = G[3, 0] = G[4, 1] = np.nan
+    left, right = gradient(G, noise=noise)
+    assert np.array_equal(left.y, G[[0, 2, 4], 0]) and list(left.at) == [0, 2, 4] and list(left.noise) == [1, 5, 9]
+    assert np.array_equal(right.y, G[:4, 1]) and list(right.at) == [0, 1, 2, 3] and list(right.noise) == [2, 4, 6, 8]
+    assert list(gradient(G[1:], at=[7, 5, 3, 9])[0].at) == [5, 9]
+    half = H.copy()
+    half[2, 0, 1] = half[3, 1, 0] = np.nan                                 # the mirrored entry is there
+    assert same_lines(hessian(half), hessian(H))
+    half[2] = np.nan
+    lines = hessian(half)
+    assert [list(line.at) for line in lines] == [[0, 1, 3, 4]] * 3 and np.array_equal(lines[0].y, H[[0, 1, 3, 4], 0, 0])
+    G[:, 0] = np.nan                                                       # nothing at all along the first input
+    assert "slopes   4 at 4 points" in repr(GP(X, [Data(f(X)), *gradient(G)]))
+    with pytest.raises(ValueError, match="no Data has anything at point 4"):
+        GP(X, [Data(f(X)[:4], at=range(4)), *gradient(G)])
 
 
 def test_symmetric_whatever_the_units():
@@ -570,7 +593,8 @@ def test_tables_of_the_wrong_kind():
                                (lambda: gradient(G, noise=np.ones(5)), ValueError, r"one number, 2 numbers, one per input, or a table of shape \(5, 2\)"), (lambda: hessian(H, noise=np.ones((5, 2))), ValueError, "one number or a table"),
                                (lambda: GP(X, [Data(f(X)), gradient(G)]), TypeError, "put a star before them"), (lambda: GP(X, [Data(f(X)), *gradient(G.T)]), ValueError, "Data 2 has 2 numbers for 5 points; a table needs one row per point"),
                                (lambda: gradient(G, at=[0, 1, 2]), ValueError, "gradient: the table has 5 rows for 3 points in at"), (lambda: hessian(H, at=[0, 1]), ValueError, "hessian: the table has 5 rows"),
-                               (lambda: GP(X, Data(f(X)), *gradient(G)), TypeError, "in square brackets"), (lambda: GP(X, [Data(f(X)), *gradient(np.where(G > 0, G, np.nan))]), ValueError, "leave missing ones out"),
+                               (lambda: GP(X, Data(f(X)), *gradient(G)), TypeError, "in square brackets"), (lambda: GP(X, [Data(np.r_[f(X)[:4], np.nan])]), ValueError, "leave missing ones out"),
+                               (lambda: gradient(np.where(G > 0, G, np.inf)), ValueError, "gradient: the table has infinite entries"), (lambda: hessian(np.full((5, 2, 2), np.inf)), ValueError, "hessian: the table has infinite"),
                                (lambda: gradient(np.ma.masked_less(G, 0)), TypeError, "masked arrays")):
         with pytest.raises(kind, match=error):
             wrong()

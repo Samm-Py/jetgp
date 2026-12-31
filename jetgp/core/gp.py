@@ -40,20 +40,23 @@ class Data(NamedTuple):
     noise: np.ndarray = None
 
 
-def _columns(table, at, noise, what):
-    """A table with one row per point and one column per input, and the noise of each column."""
+def _table(table, along, at, noise, what):
+    """One Data for each column of a table with one row per point, along the directions ``along(columns)[column]``. An entry that is nan was not measured."""
     table = _numbers(table, what)
     if table.ndim != 2:
         raise ValueError(f"{what} needs a table with one row per point and one column per input, not shape {table.shape}")
     if at is not None and np.ndim(at) == 1 and len(at) != len(table):
         raise ValueError(f"{what}: the table has {len(table)} rows for {len(at)} points in at; give only the rows of these points")
-    if noise is None:
-        return table, lambda i: None
-    noise = _numbers(noise, f"{what}: noise")
+    if np.isinf(table).any():
+        raise ValueError(f"{what}: the table has infinite entries; nan means not measured")
+    noise = _numbers(0.0 if noise is None else noise, f"{what}: noise")
     if noise.shape not in ((), table.shape[1:], table.shape):
         raise ValueError(f"{what}: noise must be one number, {table.shape[1]} numbers, one per input, or a table of shape {table.shape}, not {noise.shape}")
-    each = np.broadcast_to(noise, table.shape)
-    return table, lambda i: each[:, i] if noise.ndim else noise
+    noise, rows, lines = np.broadcast_to(noise, table.shape), np.arange(len(table)) if at is None else np.asarray(at), []
+    for y, directions, s in zip(table.T, along(table.shape[1]), noise.T):
+        there = ~np.isnan(y)
+        lines.append(Data(y, along=directions, at=at, noise=s) if there.all() else Data(y[there], along=directions, at=rows[there], noise=s[there]))
+    return lines
 
 
 def main_terms(table, order, at=None, noise=None):
@@ -63,7 +66,7 @@ def main_terms(table, order, at=None, noise=None):
     Parameters
     ----------
     table : array_like, shape (points, inputs)
-        ``table[i, j]`` is the derivative of that order along input j at point i.
+        ``table[i, j]`` is the derivative of that order along input j at point i, or nan if it was not measured.
     order : int
         1 for slopes (as :func:`gradient`), 2 for second derivatives, up to 6.
     at, noise
@@ -71,15 +74,14 @@ def main_terms(table, order, at=None, noise=None):
     """
     if order != int(order) or not 1 <= order <= MAX_ORDER:
         raise ValueError(f"main_terms: the order must be a whole number from 1 to {MAX_ORDER}, not {order}")
-    table, of = _columns(table, at, noise, "gradient" if order == 1 else "main_terms")
-    return [Data(table[:, i], along=[e] * int(order), at=at, noise=of(i)) for i, e in enumerate(np.eye(table.shape[1]))]
+    return _table(table, lambda d: [[e] * int(order) for e in np.eye(d)], at, noise, "gradient" if order == 1 else "main_terms")
 
 
 def gradient(table, at=None, noise=None):
     """
     Whole gradients as a list of :class:`Data`, one for each input: ``GP(X, [Data(f), *gradient(G)])``.
 
-    ``table[i, j]`` is the slope along input j at point i; ``at`` and ``noise`` as in :func:`main_terms`.
+    ``table[i, j]`` is the slope along input j at point i, or nan if it was not measured; ``at`` and ``noise`` as in :func:`main_terms`.
     """
     return main_terms(table, 1, at, noise)
 
@@ -91,7 +93,7 @@ def hessian(table, at=None, noise=None):
     Parameters
     ----------
     table : array_like, shape (points, inputs, inputs)
-        ``table[i, j, k]`` is d2f / dxj dxk at point i. It must be symmetric in j and k; differences of up to 1%, as finite differences make them,
+        ``table[i, j, k]`` is d2f / dxj dxk at point i, or nan if it was not measured (one of two mirrored entries is enough). It must be symmetric in j and k; differences of up to 1%, as finite differences make them,
         are averaged.
     at, noise
         As in :class:`Data`; the noise is one number, or a table like ``table``.
@@ -100,10 +102,14 @@ def hessian(table, at=None, noise=None):
     if table.ndim != 3 or table.shape[1] != table.shape[2]:
         raise ValueError(f"hessian needs shape (points, inputs, inputs), not {table.shape}")
     turned, d = table.transpose(0, 2, 1), table.shape[1]
+    if np.isinf(table).any():
+        raise ValueError("hessian: the table has infinite entries; nan means not measured")
+    table = np.where(np.isnan(table), turned, table)
+    turned, measured = table.transpose(0, 2, 1), np.nan_to_num(table)
     if table.size:
-        size = np.abs(table).max(axis=0)                # of every pair of inputs, whatever their units
+        size = np.abs(measured).max(axis=0)             # of every pair of inputs, whatever their units
         size = np.maximum(np.maximum(size, size.T), np.sqrt(np.outer(np.diag(size), np.diag(size))))
-        wrong = np.argwhere(np.abs(table - turned).max(axis=0) > 0.01 * size)
+        wrong = np.argwhere(np.abs(measured - measured.transpose(0, 2, 1)).max(axis=0) > 0.01 * size)
         if len(wrong):
             raise ValueError(f"hessian: the table is not symmetric in inputs {wrong[0][0] + 1} and {wrong[0][1] + 1}; table[i, j, k] must be the derivative along inputs j and k at point i")
     j, k = np.triu_indices(d)
@@ -112,9 +118,8 @@ def hessian(table, at=None, noise=None):
         if noise.shape != table.shape:
             raise ValueError(f"hessian: noise must be one number or a table of shape {table.shape}, not {noise.shape}")
         noise = noise[:, j, k]
-    values, of = _columns((table / 2 + turned / 2)[:, j, k], at, noise, "hessian")
     axes = np.eye(d)
-    return [Data(values[:, i], along=[axes[a], axes[b]], at=at, noise=of(i)) for i, (a, b) in enumerate(zip(j, k))]
+    return _table((table / 2 + turned / 2)[:, j, k], lambda _: [[axes[a], axes[b]] for a, b in zip(j, k)], at, noise, "hessian")
 
 
 class _Normalized:
