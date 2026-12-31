@@ -11,7 +11,9 @@ defaults to the physical core count.
 
 The limit applies only inside the decorated JetGP methods (``optimize_hyperparameters``
 and ``predict`` of each model) and the previous setting is restored afterwards,
-so code outside JetGP is unaffected.
+so code outside JetGP is unaffected. The setting belongs to the whole process: when
+several threads are inside such methods at the same time, the first one in applies the
+limit and the last one out restores the setting.
 
 Control it with the ``JETGP_BLAS_THREADS`` environment variable:
 
@@ -27,10 +29,24 @@ determined, JetGP leaves BLAS threads alone.
 import contextlib
 import functools
 import os
+import threading
 import warnings
 
 _USER_THREAD_VARS = ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")
 _controller = None  # cached threadpoolctl.ThreadpoolController (creating one costs ~0.6 ms)
+_changing = threading.Lock()  # guards the three names around it
+_inside = 0  # how many calls are inside limit_blas_threads() now, over all threads
+_applied = None  # the limit they share; leaving it restores the user's setting
+
+
+def _after_fork():
+    """In a forked child: another thread of the parent may have held the lock or been inside, and is gone."""
+    global _changing, _inside
+    _changing, _inside = threading.Lock(), 0
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_after_fork)
 
 
 @functools.lru_cache(maxsize=1)
@@ -81,12 +97,9 @@ def blas_thread_limit():
     return physical_cores()
 
 
-def limit_blas_threads():
-    """Context manager applying blas_thread_limit() to BLAS libraries; a no-op if it is None."""
+def _apply(n):
+    """Limit BLAS to n threads now; leaving the returned context manager restores the setting."""
     global _controller
-    n = blas_thread_limit()
-    if n is None:
-        return contextlib.nullcontext()
     try:
         if _controller is None:
             from threadpoolctl import ThreadpoolController
@@ -94,6 +107,30 @@ def limit_blas_threads():
         return _controller.limit(limits=n, user_api="blas")
     except Exception:  # threadpoolctl missing or unable to inspect the BLAS library
         return contextlib.nullcontext()
+
+
+@contextlib.contextmanager
+def _limited(n):
+    """The first call in applies the limit, the last one out restores the user's setting (if each did both, one that
+    came in during another would take the limit for the user's setting, and leave it behind)."""
+    global _inside, _applied
+    with _changing:
+        if _inside == 0:
+            _applied = _apply(n)
+        _inside += 1
+    try:
+        yield
+    finally:
+        with _changing:
+            _inside = max(_inside - 1, 0)  # 0 already in a child forked in here
+            if _inside == 0:
+                _applied.__exit__(None, None, None)
+
+
+def limit_blas_threads():
+    """Context manager applying blas_thread_limit() to BLAS libraries; a no-op if it is None."""
+    n = blas_thread_limit()
+    return contextlib.nullcontext() if n is None else _limited(n)
 
 
 def blas_limited(method):

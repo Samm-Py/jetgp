@@ -4,11 +4,14 @@ JetGP limits BLAS to the physical core count inside each model's optimize_hyperp
 predict, unless the user has set a thread variable or JETGP_BLAS_THREADS says otherwise, and restores
 the previous setting afterwards. Run with: python -m pytest tests/test_threads.py
 """
+import os
+import sys
+import threading
 import warnings
 
 import numpy as np
 import pytest
-from threadpoolctl import threadpool_info
+from threadpoolctl import threadpool_info, threadpool_limits
 
 warnings.filterwarnings("ignore")
 from jetgp import threads  # noqa: E402
@@ -60,6 +63,97 @@ def test_limit_applies_inside_and_restores_after(clean_env):
     with threads.limit_blas_threads():
         assert all(n == 2 for n in blas_threads())
     assert blas_threads() == before
+
+
+def test_threads_that_overlap_restore_the_users_setting(clean_env):
+    """The setting belongs to the whole process: the first thread in applies the limit, the last one out restores."""
+    clean_env.setenv("JETGP_BLAS_THREADS", "2")
+    before = blas_threads()
+    if all(n == 2 for n in before):
+        pytest.skip("BLAS already has 2 threads: the limit would change nothing")
+    first_is_in, second_is_in, first_is_out = (threading.Event() for _ in range(3))
+    seen = {}
+
+    def first():
+        with threads.limit_blas_threads():
+            first_is_in.set()
+            second_is_in.wait(10)
+        first_is_out.set()
+
+    def second():
+        first_is_in.wait(10)
+        with threads.limit_blas_threads():
+            second_is_in.set()
+            first_is_out.wait(10)
+            seen["second, alone inside"] = blas_threads()
+
+    both = [threading.Thread(target=first), threading.Thread(target=second)]
+    for t in both:
+        t.start()
+    for t in both:
+        t.join()
+    after = blas_threads()
+    for info, n in zip([i for i in threadpool_info() if i["user_api"] == "blas"], before):
+        if info["num_threads"] != n:        # leave the other tests as they were
+            threadpool_limits(limits=n, user_api="blas")
+    assert all(n == 2 for n in seen["second, alone inside"])
+    assert after == before
+
+
+def test_an_error_inside_restores_and_calls_can_be_nested(clean_env):
+    clean_env.setenv("JETGP_BLAS_THREADS", "2")
+    before = blas_threads()
+    with pytest.raises(RuntimeError, match="inside"):
+        with threads.limit_blas_threads():
+            with threads.limit_blas_threads():
+                pass
+            assert all(n == 2 for n in blas_threads())
+            raise RuntimeError("inside")
+    assert blas_threads() == before
+
+
+FORK = """
+import os
+import scipy.linalg
+from threadpoolctl import threadpool_info
+from jetgp import threads
+
+def blas_threads():
+    return [i["num_threads"] for i in threadpool_info() if i["user_api"] == "blas"]
+
+def while_a_thread_is_changing_the_limit():
+    with threads._changing:             # the thread that holds it does not exist in the child
+        return in_a_child(lambda: threads._changing.acquire(timeout=5))
+
+def inside_the_limit():
+    limit = threads.limit_blas_threads()
+    def leaves_and_comes_back():
+        limit.__exit__(None, None, None)
+        restored = blas_threads() == before
+        with threads.limit_blas_threads():
+            limited = blas_threads() == [2] * len(before)
+        return restored and limited and blas_threads() == before
+    with limit:
+        return in_a_child(leaves_and_comes_back)
+
+def in_a_child(check):
+    pid = os.fork()
+    if pid == 0:
+        os._exit(0 if check() else 1)
+    return os.waitpid(pid, 0)[1] == 0
+
+before = blas_threads()
+assert {case}()
+assert blas_threads() == before
+"""
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="needs fork")
+@pytest.mark.parametrize("case", ["while_a_thread_is_changing_the_limit", "inside_the_limit"])
+def test_a_forked_child(clean_env, case, tmp_path):
+    from jetgp.kernel_funcs.kernel_funcs import _spawn       # a fresh process: fork fails once another test has loaded pyoti
+    clean_env.setenv("JETGP_BLAS_THREADS", "2")
+    _spawn([sys.executable, "-c", FORK.format(case=case)], str(tmp_path / "output.txt"))     # raises if the process fails
 
 
 def test_model_methods_run_under_the_limit(clean_env):
