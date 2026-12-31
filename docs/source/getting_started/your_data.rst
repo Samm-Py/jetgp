@@ -149,8 +149,11 @@ any order up to 6.
 
 Step 4: Only some points
 ------------------------
-``at`` says which runs the numbers of a line belong to, as row numbers of ``X``. Say the gradient is expensive, and you have it
-for only five of the ten runs:
+Say the gradient is expensive, and you have it for only five of the ten runs. There are two ways to say so, and they mean the
+same thing.
+
+**Name the runs you have.** Give only the numbers you measured, and use ``at`` to say which runs they belong to, as row numbers
+of ``X``:
 
 .. jupyter-execute::
 
@@ -158,9 +161,22 @@ for only five of the ten runs:
 
    print(f"error (RMSE) {error([Data(g(X)), *gradient(G[some], at=some)]):.3f}")
 
-That is between the errors of step 3, 0.627 with values alone and 0.068 with every gradient. Each line can name its own points,
-so the two slopes don't have to belong to the same runs, and a run can even have a derivative but no value. Only the values
-can't be left out altogether.
+**Or mark the ones you don't have.** Give the whole table, one row per run, with ``nan`` wherever nothing was measured:
+
+.. jupyter-execute::
+
+   G_gaps = np.full((10, 2), np.nan)
+   G_gaps[some] = G[some]
+   print(G_gaps[:4].round(2))
+
+   print(f"error (RMSE) {error([Data(g(X)), *gradient(G_gaps)]):.3f}")
+
+The error is the same both ways. It lies between the errors of step 3, 0.627 with values alone and 0.068 with every gradient.
+
+``at`` works on every line. ``nan`` works in the tables you give to ``gradient``, ``hessian`` and ``main_terms``, but not in
+``Data`` itself. It is handy when the gaps are scattered, for example when a run has one slope but not the other.
+
+A run can even have a derivative but no value. Only the values can't be left out altogether.
 
 Leaving out what you don't need also keeps large problems manageable. The GP works with a matrix that has one row and one column
 for every number you give it, so twice the numbers take four times the memory.
