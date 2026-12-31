@@ -17,7 +17,8 @@ limit and the last one out restores the setting.
 
 Control it with the ``JETGP_BLAS_THREADS`` environment variable:
 
-- unset (default): limit to the number of physical cores, unless the user has set
+- unset (default): limit to the number of physical cores this process may use (on a cluster,
+  those the job was given), unless the user has set
   ``OPENBLAS_NUM_THREADS``, ``OMP_NUM_THREADS`` or ``MKL_NUM_THREADS``, in which
   case JetGP leaves BLAS threads alone;
 - a positive integer: use exactly that many BLAS threads;
@@ -46,42 +47,72 @@ class _Call:
 
 
 def _after_fork():
-    """In a forked child: another thread of the parent may have held the lock or been inside, and is gone."""
+    """In a forked child: another thread of the parent may have held the lock or been inside, and is gone; and the cores are counted anew."""
     global _changing, _inside
     _changing, _inside = threading.Lock(), weakref.WeakSet()
+    physical_cores.cache_clear()  # a child can be given fewer cores than its parent
 
 
 if hasattr(os, "register_at_fork"):
     os.register_at_fork(after_in_child=_after_fork)
 
 
+def _allowed_cpus():
+    """
+    The logical CPUs this process may use, or None where the system does not say (macOS, Windows).
+
+    All threads are asked: OpenMP can tie each of its threads, the main one included, to one core (``OMP_PROC_BIND``).
+    """
+    cpus = set()
+    try:
+        for thread in os.listdir("/proc/self/task"):
+            try:
+                cpus |= os.sched_getaffinity(int(thread))
+            except ProcessLookupError:  # it has ended since
+                pass
+    except (AttributeError, OSError):
+        return None
+    return cpus or None
+
+
+def _cores_from_sys(cpus):
+    """The cores of these logical CPUs: those of one core all name the same siblings."""
+    cores = set()
+    for cpu in cpus:
+        with open(f"/sys/devices/system/cpu/cpu{cpu}/topology/thread_siblings_list") as f:
+            cores.add(f.read().strip())
+    if "" in cores:
+        raise LookupError("a CPU without siblings, not even itself")
+    return cores
+
+
+def _cores_from_cpuinfo(cpus):
+    """The same from /proc/cpuinfo, which has a block for every logical CPU: the numbers of its processor and of its core."""
+    with open("/proc/cpuinfo") as f:
+        blocks = [dict(map(str.strip, line.split(":", 1)) for line in block.splitlines() if ":" in line) for block in f.read().split("\n\n")]
+    cores = {int(b["processor"]): (b["physical id"], b["core id"]) for b in blocks if "processor" in b}
+    return {cores[cpu] for cpu in cpus}
+
+
 @functools.lru_cache(maxsize=1)
 def physical_cores():
-    """Number of physical CPU cores, or None if it cannot be determined."""
+    """
+    Number of physical CPU cores this process may use, or None if it cannot be determined.
+
+    That can be fewer than the machine has: a job on a cluster often gets some of them only.
+    """
+    allowed = _allowed_cpus()
+    for cores_of in (_cores_from_sys, _cores_from_cpuinfo) if allowed else ():
+        try:
+            return len(cores_of(allowed))
+        except (OSError, LookupError, ValueError):  # not there, for example in a sandbox, or without the cores
+            pass
     try:
         import psutil
         n = psutil.cpu_count(logical=False)
-        if n:
-            return int(n)
     except Exception:
-        pass
-    try:  # Linux / WSL: count distinct (physical id, core id) pairs
-        cores, phys, core = set(), None, None
-        with open("/proc/cpuinfo") as f:
-            for line in f:
-                if line.startswith("physical id"):
-                    phys = line.split(":", 1)[1].strip()
-                elif line.startswith("core id"):
-                    core = line.split(":", 1)[1].strip()
-                elif not line.strip():
-                    if core is not None:
-                        cores.add((phys, core))
-                    phys = core = None
-        if core is not None:
-            cores.add((phys, core))
-        return len(cores) or None
-    except OSError:
         return None
+    return min(n, len(allowed)) if n and allowed else n or None
 
 
 def blas_thread_limit():

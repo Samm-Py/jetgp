@@ -39,6 +39,93 @@ def test_default_is_physical_cores(clean_env):
     assert threads.blas_thread_limit() == threads.physical_cores()
 
 
+SOME_CORES = """
+import os
+os.sched_setaffinity(0, {cpus})         # before any library starts its threads, as in a job on a cluster
+import numpy as np
+from threadpoolctl import threadpool_info
+from jetgp import threads
+
+{first}
+assert threads.physical_cores() == {cores}, threads.physical_cores()
+with threads.limit_blas_threads():
+    inside = [i["num_threads"] for i in threadpool_info() if i["user_api"] == "blas"]
+assert inside and all(n <= {cores} for n in inside), inside
+"""
+
+
+def _siblings():
+    """The logical CPUs of each core this process may use."""
+    if not hasattr(os, "sched_getaffinity"):
+        pytest.skip("this system does not say which CPUs a process may use")
+    cores = {}
+    try:
+        for cpu in sorted(os.sched_getaffinity(0)):
+            with open(f"/sys/devices/system/cpu/cpu{cpu}/topology/thread_siblings_list") as f:
+                cores.setdefault(f.read().strip(), []).append(cpu)
+    except OSError:
+        pytest.skip("this system does not say which CPUs share a core")
+    return list(cores.values())
+
+
+@pytest.mark.parametrize("bind", ["false", "spread"])
+@pytest.mark.parametrize("n, both", [(1, True), (2, False), (2, True)])
+def test_a_job_with_some_of_the_cores_gets_no_more_threads(clean_env, tmp_path, n, both, bind):
+    """``bind``: OpenMP ties the main thread to one core at its first use, which must not count as a job with one core."""
+    from jetgp.kernel_funcs.kernel_funcs import _spawn       # a fresh process: the libraries start their threads once
+    cores = _siblings()
+    if len(cores) <= n:
+        pytest.skip("needs a machine with more cores")
+    cpus = {cpu for core in cores[:n] for cpu in (core if both else core[:1])}
+    first = "try:\n    from jetgp.core import _core; _core.initialize(0)\nexcept ImportError:\n    pass"
+    clean_env.setenv("OMP_PROC_BIND", bind)
+    _spawn([sys.executable, "-c", SOME_CORES.format(cpus=cpus, cores=n, first=first)], str(tmp_path / "output.txt"))     # raises if the process fails
+
+
+@pytest.mark.parametrize("hidden, psutils, expected", [((), None, 1), (("/sys/",), None, 1), (("/sys/", "/proc/cpuinfo"), 8, 2), (("/sys/", "/proc/cpuinfo"), None, None)])
+def test_the_cores_are_counted_without_sys_or_psutil(monkeypatch, hidden, psutils, expected):
+    """Both hardware threads of one core allowed. In a sandbox /sys can be missing, and psutil need not be installed; psutil knows the machine only."""
+    core = next((c for c in _siblings() if len(c) == 2), None)
+    if core is None:
+        pytest.skip("needs two hardware threads per core")
+    real = open
+
+    def some_hidden(path, *args, **kwargs):
+        if str(path).startswith(hidden):
+            raise PermissionError(path)
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr("builtins.open", some_hidden)
+    monkeypatch.setitem(sys.modules, "psutil", psutils and type("psutil", (), {"cpu_count": staticmethod(lambda logical: psutils)}))
+    monkeypatch.setattr(threads, "_allowed_cpus", lambda: set(core))
+    assert threads.physical_cores.__wrapped__() == expected
+
+
+FEWER_CORES = """
+import os
+from jetgp import threads
+
+os.sched_setaffinity(0, {two})
+listdir = os.listdir
+os.listdir = lambda path: listdir(path) + ["4194304"]       # a thread that has ended since: no process has this number
+assert threads.physical_cores() == 2
+os.listdir = listdir
+pid = os.fork()
+if pid == 0:                            # the child is given one core, and must not use its parent's count
+    os.sched_setaffinity(0, {one})
+    os._exit(threads.physical_cores())
+assert os.waitpid(pid, 0)[1] == 1 << 8
+"""
+
+
+def test_the_count_survives_a_thread_that_ends_and_a_forked_child_counts_anew(clean_env, tmp_path):
+    from jetgp.kernel_funcs.kernel_funcs import _spawn       # a fresh process: fork fails once another test has loaded pyoti
+    cores = _siblings()
+    if len(cores) <= 2:
+        pytest.skip("needs a machine with more cores")
+    _spawn([sys.executable, "-c", FEWER_CORES.format(two=set(cores[0] + cores[1]), one=set(cores[0]))], str(tmp_path / "output.txt"))
+
+
 @pytest.mark.parametrize("value, expected", [("3", 3), ("off", None), ("0", None)])
 def test_jetgp_variable(clean_env, value, expected):
     clean_env.setenv("JETGP_BLAS_THREADS", value)
