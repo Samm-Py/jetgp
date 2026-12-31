@@ -5,8 +5,6 @@ An observation is a point and a list of directions: no direction for a value, on
 pure one), and so on. DEGP's directions are the coordinate axes, DDEGP's are shared by all points, GDDEGP's differ from point to point; here they are the
 same thing.
 """
-import os
-
 import numpy as np
 
 from jetgp.threads import share_with_blas, team_threads
@@ -23,9 +21,9 @@ share_with_blas()
 def _start():
     """
     Start Kokkos at the first use, not at the import: a process forked in between can still use jetgp.core (one forked later cannot, and is told so).
-    With as many threads as the linear algebra gets (jetgp.threads.team_threads), unless the user chose a number.
+    With as many threads as the linear algebra gets (jetgp.threads.team_threads).
     """
-    _core.initialize(0 if os.environ.get("OMP_NUM_THREADS") else team_threads() or 0)
+    _core.initialize(team_threads() or 0)
 
 
 class Observations:

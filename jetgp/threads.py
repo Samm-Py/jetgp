@@ -18,10 +18,10 @@ limit and the last one out restores the setting.
 Control it with the ``JETGP_BLAS_THREADS`` environment variable:
 
 - unset (default): limit to the number of physical cores this process may use (on a cluster,
-  those the job was given; fewer if ``jetgp.core`` needs some of them, see :func:`team_threads`),
-  unless the user has set
-  ``OPENBLAS_NUM_THREADS``, ``OMP_NUM_THREADS`` or ``MKL_NUM_THREADS``, in which
-  case JetGP leaves BLAS threads alone;
+  those the job was given; fewer if ``jetgp.core`` needs some of them, see :func:`team_threads`).
+  If the user has set ``OPENBLAS_NUM_THREADS`` or ``MKL_NUM_THREADS``, JetGP leaves BLAS threads
+  alone. With ``OMP_NUM_THREADS`` it does so too, unless ``jetgp.core`` is in use: then the number
+  is the most that each of the two gets;
 - a positive integer: use exactly that many BLAS threads;
 - ``off`` (or ``0``): never change BLAS threads.
 
@@ -35,7 +35,7 @@ import threading
 import warnings
 import weakref
 
-_USER_THREAD_VARS = ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")
+_BLAS_THREAD_VARS = ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
 _controller = None  # cached threadpoolctl.ThreadpoolController (creating one costs ~0.6 ms)
 _changing = threading.Lock()  # guards the two names below; take it with _lock()
 _PATIENCE = 1.0  # seconds to wait for it: it is needed for microseconds
@@ -130,14 +130,22 @@ def _threads_each(teams):
     return min(cores, (len(cpus) + teams - 1) // teams) if cores and cpus else cores
 
 
+def _users_threads():
+    """The number in ``OMP_NUM_THREADS`` (the first one of a list, which is the one for us), or None."""
+    first = os.environ.get("OMP_NUM_THREADS", "").split(",")[0].strip()
+    return int(first) if first.isdecimal() and int(first) > 0 else None
+
+
 def team_threads():
     """
     One thread per physical core or, if there is no room for two such teams, half of the CPUs for each. None if the cores cannot be determined.
 
     ``jetgp.core`` has threads of its own beside BLAS's. They take turns, but a team keeps spinning for a while after its work. With two hardware threads per core
     both fit. With one, as on many clusters, they block each other: a training step on 40 points took 190 ms on 8 cores, and 0.9 ms with 4 threads each.
+
+    ``OMP_NUM_THREADS`` is the most a team gets: on a cluster it is often the number of cores of the job, which has to do for both.
     """
-    return _threads_each(_teams)
+    return min((n for n in (_users_threads(), _threads_each(_teams)) if n), default=None)
 
 
 def blas_thread_limit():
@@ -154,7 +162,7 @@ def blas_thread_limit():
             pass
         warnings.warn(f"Ignoring JETGP_BLAS_THREADS={setting!r}: expected a positive integer or 'off'.")
         return None
-    if any(os.environ.get(v) for v in _USER_THREAD_VARS):
+    if any(os.environ.get(v) for v in _BLAS_THREAD_VARS) or (os.environ.get("OMP_NUM_THREADS") and _teams == 1):
         return None
     return team_threads()
 
