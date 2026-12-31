@@ -149,7 +149,8 @@ class Posterior:
 
             - **jetgp.core.GP**: values and derivatives up to order 6 along any directions, at any
               points, with or without the value there; the same observation may be added again.
-              Its next ``fit()`` normalizes all the data anew.
+              Its next ``fit()`` normalizes all the data anew. A GP of exact data
+              (``noise=0``) stays one, unless ``obs`` has a noise.
             - **DEGP**: single partial derivatives of any order, mixed included. A directional
               derivative along a coordinate axis, ``v = c e_j``, is the partial along x_j
               (value / c^k, noise / c^(2k)); other directions need a GDDEGP.

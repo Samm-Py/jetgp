@@ -284,7 +284,7 @@ class GP:
         X_new : array_like, shape (m, d)
             The new points. To add something at a point the GP has already, give the point again.
         data : list of Data
-            What was measured there, of any kinds; ``at`` counts the rows of ``X_new``.
+            What was measured there, of any kinds; ``at`` counts the rows of ``X_new``. If the data so far are exact (``noise=0``), say it of these too.
 
         Returns
         -------

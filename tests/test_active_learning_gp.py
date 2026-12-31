@@ -122,6 +122,16 @@ def test_add_as_todays_models(pair):
         assert close(np.ravel(a.model.predict(Z, a.params)), b.model.predict(Z).mean)
 
 
+def test_a_gp_of_exact_data_stays_one():
+    """An observation without a noise has the model's, which is next to none here. GP.add wants to be told."""
+    X, x = points(8, 30), points(1, 31)
+    model = GP(X, [Data(f(X), noise=0)])
+    model.hyperparameters = SETTINGS
+    exact = lambda posterior: "exact" in str(posterior.model)
+    assert exact(Posterior(model).add(Observations.value(x), f(x))) and not exact(Posterior(model).add(Observations.value(x, noise=0.1), f(x)))
+    assert "exact" not in str(model.add(x, [Data(f(x))]))
+
+
 def test_training_the_gp_later_leaves_the_posterior_alone(pair):
     new, z = pair[1], everything()
     before = new.cov(z), new.reference(X_REF).imse()
