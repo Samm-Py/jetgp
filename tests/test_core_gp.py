@@ -437,9 +437,19 @@ def test_starting_from_the_present_settings(isotropic, monkeypatch):
         return search(function, lower, upper, **options)
     monkeypatch.setattr(module, "lbfgs", spy)
     scales, signal, noise = model.length_scales, model.signal, model.noise
-    model.fit(x0=model.hyperparameters, n_restart_optimizer=1)
-    now = model._settings.data
+    given = model.hyperparameters
+    model.fit(x0=given, n_restart_optimizer=1)
+    now, raised = model._settings.data, seen["x0"]
+    assert raised[-1] >= module.START_NOISE                            # a smaller noise is raised: descents get stuck there (Performance_wren)
+    model.hyperparameters = given                                       # in the new units now: x0 is taken as it is
+    model.fit(x0=given, n_restart_optimizer=1, start_noise=None)
+    assert np.array_equal(seen["x0"], given)
+    model = GP(X, [Data(f(X)), Data(f(X, E1), along=[E1])], isotropic=isotropic)
+    model.hyperparameters = given
+    model = model.add(N, [Data(f(N))])
+    model.fit(x0=given, n_restart_optimizer=1, start_noise=None)
     start = seen["x0"]
+    assert np.array_equal(start[:-1], raised[:-1]) and start[-1] <= raised[-1]
     if not isotropic:                                                  # one length scale for inputs whose spreads changed differently can only be close
         assert np.allclose(now.x_spread / 10 ** start[:-2], scales, rtol=1e-12)
     assert np.isclose(now.y_spread * 10 ** start[-2], signal, rtol=1e-12) and np.isclose(now.y_spread * 10 ** start[-1], noise, rtol=1e-12)

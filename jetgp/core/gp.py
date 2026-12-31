@@ -194,7 +194,8 @@ class GP:
         Several descents (L-BFGS-B) from different starting points; the best end is kept. ``options`` are those of
         :func:`jetgp.hyperparameter_optimizers.lbfgs`, for example ``n_restart_optimizer=10`` (the starts) or ``seed=42``. With ``rough_iterations``, the short
         first descents run on this model itself, not on a sparse version of it as in DEGP: that misses the best end more often.
-        ``x0=model.hyperparameters`` starts the first descent from the present settings.
+        ``x0=model.hyperparameters`` starts the first descent from the present settings, with their noise raised to where the other starts have it, if it is
+        smaller: the likelihood is flat in a very small noise, and a descent can get stuck there. ``start_noise=None`` turns that off.
 
         Returns
         -------
@@ -204,14 +205,17 @@ class GP:
         if options.get("n_restart_optimizer", 1) < 1:
             raise ValueError("training needs at least one start (n_restart_optimizer)")
         data = self._data
+        options.setdefault("start_noise", START_NOISE)
         if options.get("x0") is not None:
-            options["x0"] = self._converted(options["x0"], data)
+            x0 = options["x0"] = self._converted(options["x0"], data)
+            if options["start_noise"] is not None:
+                x0[-1] = max(x0[-1], options["start_noise"])
         likelihood = Likelihood(data.observations, data.y, known_noise=data.known_noise, **self._options)
 
         def value_and_slope(x):
             e = likelihood.evaluate(x)
             return e.value, e.gradient
-        options = {"func_and_grad": value_and_slope, "start_noise": START_NOISE, **options}
+        options = {"func_and_grad": value_and_slope, **options}
         try:
             x, _ = lbfgs(lambda x: likelihood.evaluate(x, False).value, *self._bounds.T, **options)
             failed = x is None or likelihood.evaluate(x, False).failed
