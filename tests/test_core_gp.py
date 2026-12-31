@@ -307,7 +307,7 @@ def test_printed(model):
 def test_refuses_what_does_not_fit():
     X = points(6, 23)
     y, g = f(X), f(X, E1)
-    for X_, error in ((X[:, 0], "X needs shape"), (np.where(X == X[0, 0], np.nan, X), "finite"), (np.c_[X, np.ones(6)], "input 3 has the same value"), (X[:0], "X needs shape")):
+    for X_, error in ((X[:, 0], "X needs shape"), (np.where(X == X[0, 0], np.nan, X), "finite"), (np.c_[X, np.ones(6)], "input 3 has the same value"), (X[:0], "a GP needs points")):
         with pytest.raises(ValueError, match=error):
             GP(X_, [Data(y)])
     for lines, kind, error in (
@@ -363,3 +363,86 @@ assert not any(name.split('.')[0] == 'pyoti' for name in sys.modules), 'pyoti wa
 print('fine')
 """], str(log))
     assert log.read_text().strip().endswith("fine")
+
+
+def test_added_points_as_todays_models():
+    """DEGP's Posterior.add: values and slopes at new points, the old settings in the old normalization."""
+    from jetgp.active_learning import Observations, Posterior
+    X, N, Z, x = points(12, 30), points(3, 31) + WIDTH, points(6, 32), np.array([-0.2, 0.1, 0.3, -3.5])       # new points outside the old range
+    model, lines = todays("degp", X, [E1, E2], FIRST)
+    z = Observations.value(N) + Observations.partial(N, ((1, 1),)) + Observations.partial(N, ((2, 1),))
+    old = Posterior(model, x).add(z, np.concatenate([f(N), f(N, E1), f(N, E2)]))
+    new = GP(X, lines)
+    new.hyperparameters = x
+    new = new.add(N, [Data(f(N)), Data(f(N, E1), along=[E1]), Data(f(N, E2), along=[E2])])
+    mean, variance = old.model.predict(Z, old.params, calc_cov=True)
+    got = new.predict(Z, variance=True)
+    assert np.allclose(got.mean, np.ravel(mean), rtol=0, atol=1e-8 * np.abs(mean).max())
+    assert (np.abs(got.variance - np.ravel(variance)) < 1e-8 * new.signal ** 2).all()
+
+
+def test_adding_keeps_the_settings_and_the_old_model(model):
+    Z, N, v = points(9, 33), points(3, 34) + WIDTH, np.random.default_rng(35).standard_normal((3, 2)) * WIDTH
+    before, shown = model.predict(Z, variance=True), repr(model)
+    better = model.add(N, [Data(f(N)), Data(f(N, v), along=[v], noise=0.5), Data(f(N[1:], E2, E2), along=[E2, E2], at=[1, 2])])
+    assert np.array_equal(better.hyperparameters, model.hyperparameters) and np.array_equal(better.length_scales, model.length_scales)
+    assert (better.signal, better.noise) == (model.signal, model.noise)
+    after = model.predict(Z, variance=True)
+    assert np.array_equal(after.mean, before.mean) and np.array_equal(after.variance, before.variance) and repr(model) == shown
+    assert "23 points, 35 observations" in repr(better) and repr(better).endswith("3 points added since these settings were chosen")
+    assert np.abs(better.predict(N).mean - f(N)).max() < 1e-3 * np.abs(f(N)).max()
+    assert (better.predict(Z, variance=True).variance <= before.variance + 1e-9 * model.signal ** 2).all()
+    assert "added since" not in repr(better.fit())
+
+
+def test_adding_and_training_is_building_from_all_the_data():
+    """To the last bit, whatever was trained in between."""
+    X, N, M, v = points(9, 36), points(3, 37) + WIDTH, points(2, 38), np.array([3.0, 100.0])
+    one = GP(X, [Data(f(X)), Data(f(X[:4], E1), along=[E1], at=range(4))], kernel="Matern", smoothness=2).fit(n_restart_optimizer=2)
+    one = one.add(N, [Data(f(N))]).fit(n_restart_optimizer=1).add(M, [Data(f(M, v), along=[v], noise=0.1)]).fit(n_restart_optimizer=2)
+    whole = GP(np.concatenate([X, N, M]), [Data(f(X), at=range(9)), Data(f(X[:4], E1), along=[E1], at=range(4)), Data(f(N), at=[9, 10, 11]), Data(f(M, v), along=[v], at=[12, 13], noise=0.1)],
+               kernel="Matern", smoothness=2).fit(n_restart_optimizer=2)
+    Z = points(5, 39)
+    assert repr(one) == repr(whole)
+    if _core.backend() != "Cuda":                                      # the last digits of the gradient differ from run to run there
+        assert np.array_equal(one.hyperparameters, whole.hyperparameters) and np.array_equal(one.predict(Z).mean, whole.predict(Z).mean)
+
+
+@pytest.mark.parametrize("isotropic", [False, True])
+def test_starting_from_the_present_settings(isotropic, monkeypatch):
+    """x0 = hyperparameters means the same Gaussian process, although fit normalizes anew."""
+    X, N = points(10, 40), points(4, 41) + 3 * WIDTH * (1 if isotropic else np.array([1, 0]))
+    model = GP(X, [Data(f(X)), Data(f(X, E1), along=[E1])], isotropic=isotropic).fit().add(N, [Data(f(N))])
+    seen, search = {}, module.lbfgs
+
+    def spy(function, lower, upper, **options):
+        seen.update(options)
+        return search(function, lower, upper, **options)
+    monkeypatch.setattr(module, "lbfgs", spy)
+    scales, signal, noise = model.length_scales, model.signal, model.noise
+    model.fit(x0=model.hyperparameters, n_restart_optimizer=1)
+    now = model._settings.data
+    start = seen["x0"]
+    if not isotropic:                                                  # one length scale for inputs whose spreads changed differently can only be close
+        assert np.allclose(now.x_spread / 10 ** start[:-2], scales, rtol=1e-12)
+    assert np.isclose(now.y_spread * 10 ** start[-2], signal, rtol=1e-12) and np.isclose(now.y_spread * 10 ** start[-1], noise, rtol=1e-12)
+    for wrong in ([0.0], np.full(len(start), np.nan)):
+        with pytest.raises(ValueError, match="x0 needs"):
+            model.fit(x0=wrong)
+
+
+def test_adding_before_training_and_refusals(model):
+    X, N = points(6, 42), points(2, 43)
+    new = GP(X, [Data(f(X))]).add(N, [Data(f(N))])
+    with pytest.raises(RuntimeError, match="call fit"):
+        new.predict(X)
+    again = new.add(X[:1], [Data(f(X[:1], E1), along=[E1])])             # a slope at a point it has already
+    assert "9 points, 9 observations" in repr(again.fit()) and np.isclose(again.predict(X[:1], along=[E1]).mean[0], f(X[:1], E1)[0], rtol=1e-3)
+    for wrong, lines, kind, error in ((N[:, :1], [Data(f(N))], ValueError, "X_new needs shape"), (N * np.nan, [Data(f(N))], ValueError, "X_new: the points must be finite"),
+                                      (N, [Data(f(X))], ValueError, "Data 1 has 6 numbers for 2 points"), (N, [Data(f(N), at=[0, 2])], ValueError, "Data 1: at names a point outside 0 to 1"),
+                                      (N, Data(f(N)), TypeError, "list of Data")):
+        with pytest.raises(kind, match=error):
+            model.add(wrong, lines)
+    rough = GP(X, [Data(f(X))], kernel="Matern")
+    with pytest.raises(ValueError, match="build the GP with smoothness=2 or more"):
+        rough.add(N, [Data(f(N, E1, E1), along=[E1, E1])])
