@@ -238,8 +238,10 @@ class GP:
         Parameters
         ----------
         points_per_group : int, optional
-            For big problems: train on groups of about so many different neighbouring points and pairs of such groups, instead of all the data at once. Much faster and
-            slightly less exact; 10 is a good first choice. Predictions use all the data all the same. (With fewer than three groups it makes no difference.)
+            For problems too big to train on all the data: train on groups of about so many different neighbouring points and pairs of such groups, for example
+            10. Predictions use all the data all the same. Try ``rough_iterations=20`` first: it saves as much time on problems of up to about 2,000 numbers
+            and ends where a full training ends. Groups can cost accuracy (in tests up to 5 times the error) and make the standard deviations too small.
+            (With fewer than three groups it makes no difference.)
         options
             Those of :func:`jetgp.hyperparameter_optimizers.lbfgs`, for example ``n_restart_optimizer=10`` (the starts) or ``seed=42``. With
             ``rough_iterations=20``, every start first gets a short descent on groups of 3 points, and only the best end of each valley a full one.
