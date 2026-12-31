@@ -181,12 +181,12 @@ class _Settings:
 
 class Prediction:
     """
-    What :meth:`GP.predict` returns: one number per point in ``mean`` and, if asked for, in ``variance`` and ``sd``, the standard deviation; without
-    noise. ``mean, variance = model.predict(Z, variance=True)`` works too.
+    What :meth:`GP.predict` returns: one number per point in ``mean`` and, if asked for, in ``variance`` and ``sd``, the standard deviation, and one per pair of
+    points in ``covariance``; without noise. ``mean, variance = model.predict(Z, variance=True)`` works too.
     """
 
-    def __init__(self, mean, variance=None):
-        self.mean, self.variance = mean, variance
+    def __init__(self, mean, variance=None, covariance=None):
+        self.mean, self.variance, self.covariance = mean, variance, covariance
 
     @property
     def sd(self):
@@ -201,7 +201,7 @@ class Prediction:
         raise TypeError("this is a prediction, not an array: use .mean, .variance or .sd")
 
     def __repr__(self):
-        return f"Prediction(mean={self.mean!r}, variance={self.variance!r})"
+        return f"Prediction(mean={self.mean!r}, variance={self.variance!r}" + (")" if self.covariance is None else f", covariance={self.covariance!r})")
 
 
 class GP:
@@ -386,7 +386,7 @@ class GP:
         return self
 
     @blas_limited
-    def predict(self, Z, along=(), variance=False):
+    def predict(self, Z, along=(), variance=False, covariance=False):
         """
         The function, or one of its derivatives, at the points ``Z``.
 
@@ -397,11 +397,23 @@ class GP:
             As in :class:`Data`: none for values, one direction for a slope, two for a second derivative. The data need not hold such derivatives.
         variance : bool
             Whether to compute the variances too.
+        covariance : bool
+            Whether to compute the covariance between every two points of ``Z`` too, and the variances with it: for functions drawn from the GP, or for the
+            variance of a mean or a difference. It takes the memory of m x m numbers (and m x the number of observations), so ask at a few thousand points at most.
 
         Returns
         -------
         Prediction
-            ``mean``, ``variance`` and ``sd``, one number per point. Rounding can push a variance of almost 0 below it; it is returned as 0.
+            ``mean``, ``variance`` and ``sd``, one number per point, and ``covariance``, shape (m, m). Rounding can push a variance of almost 0 below it; it is
+            returned as 0.
+
+        Examples
+        --------
+        Five functions drawn from the GP, and the standard deviation of the mean over ``Z``::
+
+            p = model.predict(Z, covariance=True)
+            draws = np.random.default_rng(0).multivariate_normal(p.mean, p.covariance, size=5)
+            sd_of_mean = np.sqrt(p.covariance.mean())
         """
         settings, Z = self._trained(), _points(Z, "Z", self._X.shape[1])
         data = settings.data
@@ -409,9 +421,12 @@ class GP:
         with settings.lock:                             # threads that predict first at the same time: one builds, the others wait for it
             if settings.posterior is None:
                 settings.posterior = Posterior(data.observations, data.y, settings.x, known_noise=data.known_noise, **self._options)
-        mean, var, _ = settings.posterior.predict(Observations(data.points(Z), [(np.arange(len(Z)), directions)]), variance=variance)
+        mean, var, cov = settings.posterior.predict(Observations(data.points(Z), [(np.arange(len(Z)), directions)]), variance=variance, covariance=covariance)
         factor = factor * data.y_spread
-        return Prediction(mean * factor + (0.0 if directions else data.y_mean), np.maximum(var, 0) * factor ** 2 if variance else None)
+        if covariance:
+            np.fill_diagonal(cov, np.maximum(var, 0))
+            cov *= factor[:, None] * factor
+        return Prediction(mean * factor + (0.0 if directions else data.y_mean), None if var is None else np.maximum(var, 0) * factor ** 2, cov)
 
     def _trained(self):
         if self._settings is None:
