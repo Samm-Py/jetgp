@@ -112,6 +112,56 @@ def test_an_error_inside_restores_and_calls_can_be_nested(clean_env):
     assert blas_threads() == before
 
 
+def test_after_a_ctrl_c_at_any_step_the_next_call_restores(clean_env):
+    """Entering and leaving, interrupted before every bytecode in turn; a lock left taken must not hang the next call either."""
+    clean_env.setenv("JETGP_BLAS_THREADS", "2")
+    clean_env.setattr(threads, "_PATIENCE", 0.01, raising=False)
+
+    def enter_and_leave():
+        with threads.limit_blas_threads():
+            pass
+
+    def interrupted_at(step):
+        """Where the call was interrupted, or None if it has fewer steps."""
+        left, where, tracing = step, None, sys.gettrace()
+
+        def trace(frame, event, arg):
+            nonlocal left, where
+            frame.f_trace_opcodes = True
+            if event == "opcode":
+                if left == 0:
+                    where = f"step {step}, {frame.f_code.co_name}, line {frame.f_lineno}"
+                    sys.settrace(None)
+                    left = -1
+                    raise KeyboardInterrupt
+                left -= 1
+            return trace
+        try:
+            sys.settrace(trace)
+            enter_and_leave()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            sys.settrace(tracing)
+        return where
+
+    enter_and_leave()                       # the first call also looks for the BLAS libraries
+    before, step = blas_threads(), 0
+    if all(n == 2 for n in before):
+        pytest.skip("BLAS already has 2 threads: the limit would change nothing")
+    try:
+        while True:
+            where = interrupted_at(step)
+            if where is None:
+                break
+            enter_and_leave()
+            assert blas_threads() == before, where
+            step += 1
+    finally:
+        threadpool_limits(limits=max(before), user_api="blas")
+    assert step > 100
+
+
 FORK = """
 import os
 import scipy.linalg

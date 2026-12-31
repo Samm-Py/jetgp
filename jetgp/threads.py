@@ -31,18 +31,24 @@ import functools
 import os
 import threading
 import warnings
+import weakref
 
 _USER_THREAD_VARS = ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")
 _controller = None  # cached threadpoolctl.ThreadpoolController (creating one costs ~0.6 ms)
-_changing = threading.Lock()  # guards the three names around it
-_inside = 0  # how many calls are inside limit_blas_threads() now, over all threads
-_applied = None  # the limit they share; leaving it restores the user's setting
+_changing = threading.Lock()  # guards the two names below; take it with _lock()
+_PATIENCE = 1.0  # seconds to wait for it: it is needed for microseconds
+_inside = weakref.WeakSet()  # the calls inside limit_blas_threads() now, over all threads
+_saved = None  # the user's setting, from before the first of them came in until it is restored
+
+
+class _Call:
+    """One call inside limit_blas_threads(). One that a Ctrl-C kept from leaving goes with its last reference, and does not count for ever."""
 
 
 def _after_fork():
     """In a forked child: another thread of the parent may have held the lock or been inside, and is gone."""
     global _changing, _inside
-    _changing, _inside = threading.Lock(), 0
+    _changing, _inside = threading.Lock(), weakref.WeakSet()
 
 
 if hasattr(os, "register_at_fork"):
@@ -97,8 +103,8 @@ def blas_thread_limit():
     return physical_cores()
 
 
-def _apply(n):
-    """Limit BLAS to n threads now; leaving the returned context manager restores the setting."""
+def _limiter(n):
+    """threadpoolctl's object that remembers the present setting and, if n is not None, limits BLAS to n threads; None if that is not possible."""
     global _controller
     try:
         if _controller is None:
@@ -106,25 +112,51 @@ def _apply(n):
             _controller = ThreadpoolController()
         return _controller.limit(limits=n, user_api="blas")
     except Exception:  # threadpoolctl missing or unable to inspect the BLAS library
-        return contextlib.nullcontext()
+        return None
+
+
+def _lock():
+    """Take the lock and return it. A Ctrl-C that comes just as it is given back leaves it taken: then a new one replaces it."""
+    global _changing
+    while True:
+        lock = _changing
+        if lock.acquire(timeout=_PATIENCE):
+            return lock
+        if _changing is lock:
+            _changing = threading.Lock()
 
 
 @contextlib.contextmanager
 def _limited(n):
-    """The first call in applies the limit, the last one out restores the user's setting (if each did both, one that
-    came in during another would take the limit for the user's setting, and leave it behind)."""
-    global _inside, _applied
-    with _changing:
-        if _inside == 0:
-            _applied = _apply(n)
-        _inside += 1
+    """
+    The first call in applies the limit, the last one out restores the user's setting (if each did both, one that
+    came in during another would take the limit for the user's setting, and leave it behind).
+
+    A Ctrl-C can come between any two steps. So the setting is saved before it is changed and forgotten after it is
+    restored: what an interrupted call left undone, the next one does.
+    """
+    global _saved
+    call = _Call()
     try:
+        lock = _lock()
+        try:
+            _inside.add(call)
+            if len(_inside) == 1:
+                if _saved is None:
+                    _saved = _limiter(None)
+                _limiter(n)
+        finally:
+            lock.release()
         yield
     finally:
-        with _changing:
-            _inside = max(_inside - 1, 0)  # 0 already in a child forked in here
-            if _inside == 0:
-                _applied.__exit__(None, None, None)
+        lock = _lock()
+        try:
+            _inside.discard(call)
+            if not _inside and _saved is not None:
+                _saved.restore_original_limits()
+                _saved = None
+        finally:
+            lock.release()
 
 
 def limit_blas_threads():
