@@ -18,7 +18,8 @@ limit and the last one out restores the setting.
 Control it with the ``JETGP_BLAS_THREADS`` environment variable:
 
 - unset (default): limit to the number of physical cores this process may use (on a cluster,
-  those the job was given), unless the user has set
+  those the job was given; fewer if ``jetgp.core`` needs some of them, see :func:`team_threads`),
+  unless the user has set
   ``OPENBLAS_NUM_THREADS``, ``OMP_NUM_THREADS`` or ``MKL_NUM_THREADS``, in which
   case JetGP leaves BLAS threads alone;
 - a positive integer: use exactly that many BLAS threads;
@@ -39,6 +40,7 @@ _controller = None  # cached threadpoolctl.ThreadpoolController (creating one co
 _changing = threading.Lock()  # guards the two names below; take it with _lock()
 _PATIENCE = 1.0  # seconds to wait for it: it is needed for microseconds
 _inside = weakref.WeakSet()  # the calls inside limit_blas_threads() now, over all threads
+_teams = 1  # of threads: BLAS's, and those of jetgp.core once it is imported
 _saved = None  # the user's setting, from before the first of them came in until it is restored
 
 
@@ -51,6 +53,7 @@ def _after_fork():
     global _changing, _inside
     _changing, _inside = threading.Lock(), weakref.WeakSet()
     physical_cores.cache_clear()  # a child can be given fewer cores than its parent
+    _threads_each.cache_clear()
 
 
 if hasattr(os, "register_at_fork"):
@@ -115,6 +118,28 @@ def physical_cores():
     return min(n, len(allowed)) if n and allowed else n or None
 
 
+def share_with_blas():
+    """``jetgp.core`` calls this when it is imported: from then on there are two teams of threads (:func:`team_threads`)."""
+    global _teams
+    _teams = 2
+
+
+@functools.lru_cache(maxsize=2)
+def _threads_each(teams):
+    cores, cpus = physical_cores(), _allowed_cpus()
+    return min(cores, (len(cpus) + teams - 1) // teams) if cores and cpus else cores
+
+
+def team_threads():
+    """
+    One thread per physical core or, if there is no room for two such teams, half of the CPUs for each. None if the cores cannot be determined.
+
+    ``jetgp.core`` has threads of its own beside BLAS's. They take turns, but a team keeps spinning for a while after its work. With two hardware threads per core
+    both fit. With one, as on many clusters, they block each other: a training step on 40 points took 190 ms on 8 cores, and 0.9 ms with 4 threads each.
+    """
+    return _threads_each(_teams)
+
+
 def blas_thread_limit():
     """The BLAS thread count JetGP will apply, or None if it leaves BLAS threads alone."""
     setting = os.environ.get("JETGP_BLAS_THREADS", "").strip().lower()
@@ -131,7 +156,7 @@ def blas_thread_limit():
         return None
     if any(os.environ.get(v) for v in _USER_THREAD_VARS):
         return None
-    return physical_cores()
+    return team_threads()
 
 
 def _limiter(n):

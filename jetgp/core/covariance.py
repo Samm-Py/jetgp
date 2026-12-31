@@ -9,7 +9,7 @@ import os
 
 import numpy as np
 
-from jetgp.threads import physical_cores
+from jetgp.threads import share_with_blas, team_threads
 
 try:
     from jetgp.core import _core
@@ -17,14 +17,15 @@ except ImportError as error:
     raise ImportError("The compiled part of jetgp.core is missing or does not load. Build it with: python -m jetgp.core.build") from error
 
 MAX_ORDER = _core.max_order
+share_with_blas()
 
 
 def _start():
     """
     Start Kokkos at the first use, not at the import: a process forked in between can still use jetgp.core (one forked later cannot, and is told so).
-    One thread per physical core, unless the user chose a number (as jetgp.threads does for the linear algebra).
+    With as many threads as the linear algebra gets (jetgp.threads.team_threads), unless the user chose a number.
     """
-    _core.initialize(0 if os.environ.get("OMP_NUM_THREADS") else physical_cores() or 0)
+    _core.initialize(0 if os.environ.get("OMP_NUM_THREADS") else team_threads() or 0)
 
 
 class Observations:

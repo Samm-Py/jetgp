@@ -36,6 +36,7 @@ def test_physical_cores_is_positive_or_unknown():
 
 
 def test_default_is_physical_cores(clean_env):
+    clean_env.setattr(threads, "_teams", 1)
     assert threads.blas_thread_limit() == threads.physical_cores()
 
 
@@ -99,6 +100,30 @@ def test_the_cores_are_counted_without_sys_or_psutil(monkeypatch, hidden, psutil
     monkeypatch.setitem(sys.modules, "psutil", psutils and type("psutil", (), {"cpu_count": staticmethod(lambda logical: psutils)}))
     monkeypatch.setattr(threads, "_allowed_cpus", lambda: set(core))
     assert threads.physical_cores.__wrapped__() == expected
+
+
+TWO_TEAMS = """
+import os
+os.sched_setaffinity(0, {cpus})
+from jetgp import threads
+
+assert threads.blas_thread_limit() == 4                     # BLAS alone, as with the older models
+from jetgp.core.covariance import _core, _start
+_start()
+assert (_core.threads(), threads.blas_thread_limit()) == ({each}, {each}), (_core.threads(), threads.blas_thread_limit())
+"""
+
+
+@pytest.mark.parametrize("both, each", [(False, 2), (True, 4)])
+def test_the_new_core_and_blas_share_the_cpus(clean_env, tmp_path, both, each):
+    """Four cores: with one hardware thread each there is no room for two teams of four."""
+    pytest.importorskip("jetgp.core._core")
+    from jetgp.kernel_funcs.kernel_funcs import _spawn
+    cores = _siblings()
+    if len(cores) < 4 or both and len(cores[0]) < 2:
+        pytest.skip("needs a machine with more cores, or with two hardware threads per core")
+    cpus = {cpu for core in cores[:4] for cpu in (core[:2] if both else core[:1])}
+    _spawn([sys.executable, "-c", TWO_TEAMS.format(cpus=cpus, each=each)], str(tmp_path / "output.txt"))
 
 
 FEWER_CORES = """
