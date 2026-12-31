@@ -399,7 +399,7 @@ class GP:
             Whether to compute the variances too.
         covariance : bool
             Whether to compute the covariance between every two points of ``Z`` too, and the variances with it: for functions drawn from the GP, or for the
-            variance of a mean or a difference. It takes the memory of m x m numbers (and m x the number of observations), so ask at a few thousand points at most.
+            variance of a mean or a difference. It takes the memory of 2 m x m numbers (and m x the number of observations), so ask at a few thousand points at most.
 
         Returns
         -------
@@ -412,8 +412,10 @@ class GP:
         Five functions drawn from the GP, and the standard deviation of the mean over ``Z``::
 
             p = model.predict(Z, covariance=True)
-            draws = np.random.default_rng(0).multivariate_normal(p.mean, p.covariance, size=5)
+            draws = np.random.default_rng(0).multivariate_normal(p.mean, p.covariance, size=5, method="eigh", check_valid="ignore")
             sd_of_mean = np.sqrt(p.covariance.mean())
+
+        (Without ``check_valid="ignore"``, NumPy can warn about data in large units: its check does not know their size.)
         """
         settings, Z = self._trained(), _points(Z, "Z", self._X.shape[1])
         data = settings.data
