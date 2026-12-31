@@ -232,6 +232,9 @@ class GP:
 
         Several descents (L-BFGS-B) from different starting points; the best end is kept.
 
+        The noise it fits is for tiny errors only, at most 0.1% of the spread of the values. Give larger ones with ``Data(..., noise=)``: noisy numbers that
+        the GP takes for exact can spoil its predictions.
+
         Parameters
         ----------
         points_per_group : int, optional
