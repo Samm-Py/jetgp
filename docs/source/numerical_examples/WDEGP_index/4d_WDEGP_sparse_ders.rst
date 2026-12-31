@@ -370,8 +370,6 @@ Visualize how KMeans partitioned the training points:
     plt.tight_layout()
     plt.show()
 
----
-
 Summary
 -------
 

@@ -23,8 +23,6 @@ initial data: scoring or adding an observation of higher order raises a ``ValueE
 :doc:`/theory/variance_acquisition`; the earlier examples, :doc:`scoring_mse_imse` and
 :doc:`choosing_directions`, introduce observations, IMSE and actions.
 
----
-
 Step 1: A model and a simulation
 --------------------------------
 A DEGP on six points, with gradients at three of them. ``simulate`` stands in for the expensive
@@ -70,8 +68,6 @@ code: it returns each observation of a bundle (here from the exact function and 
 
    print(f"integrated variance {post.reference(X_ref).imse():.3e}, test RMSE {rmse(post):.3e}")
 
----
-
 Step 2: One round by hand
 -------------------------
 Three actions, with costs in units of one simulation run: a new value anywhere in the box (1),
@@ -114,8 +110,6 @@ normalization are unchanged, and the integrated variance after adding equals the
    print(f"integrated variance: predicted {post.condition(z).reference(X_ref).imse():.6e}, "
          f"after add {post2.reference(X_ref).imse():.6e}")
 
----
-
 Step 3: The loop
 ----------------
 Repeat until the budget is spent, retraining the hyperparameters every third round. The loop,
@@ -155,8 +149,6 @@ never as "value + gradient": with these costs, a value and then its gradient cos
 both at once, and buying them apart lets the next round reconsider. "Value + gradient" wins only
 when the gradient adds more than half the value's gain (gain / 1.5 above the value's gain / 1).
 The last action may overshoot the budget (6.5 of 6).
-
----
 
 Step 4: Where the budget went
 -----------------------------
@@ -199,8 +191,6 @@ guess is.
    ax2.grid(alpha=0.3, which="both")
    plt.tight_layout()
    plt.show()
-
----
 
 Notes
 -----

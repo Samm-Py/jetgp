@@ -324,9 +324,9 @@ Module-Specific Initialization
         X_train,
         y_train,
         n_order,
-        der_indices,
-        derivative_locations,
-        rays,
+        der_indices=der_indices,
+        derivative_locations=derivative_locations,
+        rays=rays,
         normalize=True,
         kernel="SE",
         kernel_type="anisotropic"
@@ -422,9 +422,9 @@ Module-Specific Initialization
         X_train,
         y_train,
         n_order,
-        rays_list,
-        derivative_locations,
-        der_indices,
+        rays_list=rays_list,
+        derivative_locations=derivative_locations,
+        der_indices=der_indices,
         normalize=True,
         kernel="SE",
         kernel_type="anisotropic"
@@ -537,8 +537,7 @@ Module-Specific Initialization
   the same rays. In GDDEGP, ``rays_list[i].shape = (d, len(derivative_locations[i]))`` with unique 
   rays per point.
 - **Prediction flexibility:** A key advantage of GDDEGP is that predictions can be made along 
-  **any direction** via ``rays_predict``—not just the directions used during training. The only 
-  restriction is that the derivative **order** must have been included in training.
+  **any direction** via ``rays_predict``—not just the directions used during training.
 - This formulation is useful when local sensitivity varies across the input space, such as 
   gradient-aligned directions or adaptive directional sampling.
 
@@ -566,8 +565,8 @@ WDEGP is a **unified framework** that supports three submodel types via the ``su
         y_train,
         n_order,
         n_bases,
-        derivative_locations,
-        der_indices,
+        derivative_locations=derivative_locations,
+        der_indices=der_indices,
         submodel_type='degp',  # 'degp', 'ddegp', or 'gddegp'
         rays=None,             # Required if submodel_type='ddegp'
         rays_list=None,        # Required if submodel_type='gddegp'
@@ -817,8 +816,7 @@ WDEGP is a **unified framework** that supports three submodel types via the ``su
   - ``'gddegp'`` for point-wise directional derivatives (unique directions per point)
 
 - **Prediction flexibility with GDDEGP submodels:** When ``submodel_type='gddegp'``, you can predict 
-  directional derivatives along **any direction** via ``rays_predict``—the restriction is on derivative 
-  **order**, not direction. Only orders present in all submodels can be predicted.
+  directional derivatives along **any direction** via ``rays_predict`` and ``derivs_to_predict``.
 
 ------------------------------------------------------------
 
@@ -868,4 +866,4 @@ Each module follows a consistent initialization pattern while accommodating diff
 use cases for derivative-enhanced modeling. Choose the module based on your data
 availability, computational constraints, and the spatial characteristics of your problem.
 
-For detailed information on making predictions with these models, see :doc:`predictions`.
+For detailed information on making predictions with these models, see :doc:`making_predictions`.

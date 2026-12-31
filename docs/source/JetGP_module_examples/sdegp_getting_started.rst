@@ -19,8 +19,6 @@ By default (``partition="balanced_kmeans"``), the groups come from k-means clust
 
 This tutorial demonstrates SDEGP on the 2D **Branin-Hoo** function, comparing it against standard DEGP for first-order and second-order derivative models (Examples 1 and 2) and for derivatives observed at only some of the training points (Example 3).
 
----
-
 Example 1: First-Order SDEGP on 2D Branin-Hoo
 ----------------------------------------------
 
@@ -44,8 +42,6 @@ Step 1: Import required packages
 
 **Explanation:**
 We import the ``degp`` module for the baseline, ``sdegp`` for the sliced model, and two partition helpers, ``balanced_kmeans_indices`` (the default) and ``partition_indices`` (the slicing option), to compare the two partitions in Step 4.
-
----
 
 Step 2: Define the Branin-Hoo function and its derivatives
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -82,8 +78,6 @@ Step 2: Define the Branin-Hoo function and its derivatives
 **Explanation:**
 The Branin-Hoo function is a standard 2D benchmark with three global minima. We use SymPy to compute exact symbolic derivatives, then convert to NumPy functions for fast evaluation.
 
----
-
 Step 3: Generate training data with Latin Hypercube Sampling
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -108,8 +102,6 @@ Step 3: Generate training data with Latin Hypercube Sampling
 
 **Explanation:**
 We generate 15 training points via Latin Hypercube Sampling over the Branin domain :math:`x_1 \in [-5, 10]`, :math:`x_2 \in [0, 15]`. Function values and both partial derivatives are computed at every training point.
-
----
 
 Step 4: Visualize the partitioning strategy
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -180,8 +172,6 @@ Step 4: Visualize the partitioning strategy
 **Explanation:**
 The left panel shows the sensitivity indices :math:`S_k = \mathrm{mean}((\partial f / \partial x_k)^2)` for each input; here :math:`x_1` is about three times as sensitive as :math:`x_2`. The middle panel shows the paper's slicing: five slabs along :math:`x_1`, linked as a chain, so points in one slab can be far apart in :math:`x_2` (slab 3 spans most of its range). The right panel shows the default balanced k-means: the same group sizes, but each group is compact once each input is scaled by :math:`\sqrt{S_k}`, which stretches :math:`x_1` by about 1.7 relative to :math:`x_2`. The groups are linked by a minimum spanning tree between their centres, and each link is one pair block. Here the tree happens to be a path; in general it can branch. Both partitions give 4 pair blocks and 3 correction blocks, 7 submodels in all.
 
----
-
 Step 5: Build SDEGP and DEGP models
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -216,8 +206,6 @@ Step 5: Build SDEGP and DEGP models
 
 **Explanation:**
 The SDEGP constructor takes the training points and DEGP's list of observations, ``[y, df/dx1, df/dx2]`` here, partitions the points (balanced k-means unless you pass ``partition="slice"`` or your own function), and builds the submodels internally. By default it assumes every derivative up to ``n_order`` at every training point, so unlike DEGP it needs no ``der_indices`` or ``derivative_locations`` here. When only some derivatives are observed, SDEGP takes the same ``der_indices`` and ``derivative_locations`` as DEGP (Example 3).
-
----
 
 Step 6: Visualize covariance matrices
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -300,8 +288,6 @@ Step 6: Visualize covariance matrices
 **Explanation:**
 The full DEGP kernel matrix has size :math:`N(1+d) \times N(1+d)` — for 15 points and 2 derivatives that is :math:`45 \times 45`. Each SDEGP submodel operates on a subset of these constraints: a pair block covers two linked groups (6 points, :math:`18 \times 18` here) and a correction block a single group (3 points, :math:`9 \times 9`), so their kernel matrices are much smaller. This is the source of the computational speedup.
 
----
-
 Step 7: Optimize hyperparameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -325,8 +311,6 @@ Step 7: Optimize hyperparameters
 
 **Explanation:**
 Both models use the default optimizer, with the same starting points. On a problem this small, SDEGP is slower (the printed speedup is below 1): with only 45 constraints, the savings from smaller matrices are outweighed by the extra work of handling seven submodels. The advantage appears as the number of training points and dimensions grows, because the cost of factorizing the full kernel matrix grows with the cube of its size while each submodel stays small. On the 20-dimensional Morris function with 100 training points, for example, SDEGP trained about four times faster than DEGP with :math:`m = 9` (49 s against 194 s on a laptop) and about eight times faster with :math:`m = 20` (medians over three designs). Its prediction error was larger, by 6–30% with :math:`m = 9` and by 9–38% with :math:`m = 20`.
-
----
 
 Step 8: Compare predictions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -411,8 +395,6 @@ Step 8: Compare predictions
 **Explanation:**
 Both models reproduce the function closely: the predictions are visually indistinguishable from the true surface, and both NRMSE values are well under 1% of the function's standard deviation. The errors follow the same pattern, concentrated in the top-left corner far from the training points, where SDEGP's error is somewhat larger. With only 15 points, the full likelihood usually gives slightly better hyperparameters: in our tests on Branin, SDEGP was more accurate than DEGP in 1 of 10 designs with 15 points and in 5 of 10 with 30.
 
----
-
 Step 9: Likelihood surface comparison
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -489,8 +471,6 @@ Step 9: Likelihood surface comparison
 **Explanation:**
 Each panel sweeps the two length-scale parameters with :math:`\sigma_f` fixed at the DEGP optimum and the noise set to :math:`\sigma_n = 10^{-4}\sigma_f`. The fitted noise (:math:`10^{-16}`, its lower limit) would make the surfaces too steep to compare: the negative log likelihood passes :math:`10^6` inside this window. Each surface is drawn relative to its own minimum, with contours 1, 3 and 10 above it, so the panels compare shapes. The two valleys overlap, but not exactly: SDEGP's minimum has an 11% smaller :math:`\theta_1` and a 13% larger :math:`\theta_2`, and because DEGP's valley is narrow in :math:`\theta_1`, that point lies 11 above DEGP's minimum on the full likelihood. With only 15 points the sliced likelihood is a coarse approximation; in the second-order example below, the two minima coincide. The shift costs some accuracy but not much, as Step 8 showed.
 
----
-
 Summary
 ~~~~~~~
 This example demonstrates first-order SDEGP on the 2D Branin-Hoo function:
@@ -501,16 +481,12 @@ This example demonstrates first-order SDEGP on the 2D Branin-Hoo function:
 - Predictions are nearly as accurate as DEGP's
 - With only 15 points SDEGP trains more slowly than DEGP; its advantage appears on larger problems (four to eight times faster on a 20-dimensional problem with 100 points, see Step 7)
 
----
-
 Example 2: Second-Order SDEGP on 2D Branin-Hoo
 ------------------------------------------------
 
 Overview
 ~~~~~~~~
 Extend the comparison to **second-order derivatives**. With second-order information, the kernel matrix grows to :math:`N(1 + d + d_2) \times N(1 + d + d_2)` where :math:`d_2` is the number of second-order derivative components. The computational savings from slicing become more pronounced.
-
----
 
 Step 1: Compute second-order derivatives
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -541,8 +517,6 @@ Step 1: Compute second-order derivatives
 
 **Explanation:**
 For the second-order model we compute the three independent second derivatives: :math:`\partial^2 f/\partial x_1^2`, :math:`\partial^2 f/\partial x_2^2`, and the mixed partial :math:`\partial^2 f/\partial x_1 \partial x_2`.
-
----
 
 Step 2: Build second-order DEGP model
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -583,8 +557,6 @@ Step 2: Build second-order DEGP model
 **Explanation:**
 With second-order derivatives in 2D, each training point contributes 6 constraints (1 function value + 2 first derivatives + 3 second derivatives), making the full kernel matrix :math:`90 \times 90` for 15 training points, while SDEGP's largest block covers 6 points, :math:`36 \times 36`.
 
----
-
 Step 3: Build second-order SDEGP model
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -604,8 +576,6 @@ Step 3: Build second-order SDEGP model
 **Explanation:**
 The SDEGP constructor accepts all derivative observations stacked column-wise: first the :math:`d` first-order gradients, then the second-order derivatives in the same order as ``gen_OTI_indices(DIM, 2)``. The constructor handles the partition and submodel construction automatically. The partition uses only the first-order gradients, so the groups and links are the same as in Example 1.
 
----
-
 Step 4: Optimize and compare
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -624,8 +594,6 @@ Step 4: Optimize and compare
    print(f"SDEGP optimized: {params_sdegp_2}  ({t_sdegp_2:.2f}s)")
    print(f"DEGP  optimized: {params_degp_2}   ({t_degp_2:.2f}s)")
    print(f"Speedup: {t_degp_2 / t_sdegp_2:.2f}x")
-
----
 
 Step 5: Compare second-order predictions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -703,8 +671,6 @@ Step 5: Compare second-order predictions
 **Explanation:**
 Second-order derivatives add curvature information, and both models become much more accurate: NRMSE drops by more than an order of magnitude from Example 1. As in Example 1, SDEGP's error is somewhat larger than DEGP's at this sample size.
 
----
-
 Step 6: Second-order likelihood surface
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -723,8 +689,6 @@ Step 6: Second-order likelihood surface
 **Explanation:**
 With second-order data the two likelihoods agree much more closely than in Example 1: the minima coincide to within one grid step (3–4% in each length scale), and near the minimum the valleys have nearly the same shape; the differences grow away from it (right panel). The window is narrower than in Example 1 because the curvature data pin the length scales down more tightly.
 
----
-
 Summary
 ~~~~~~~
 This tutorial demonstrated the SDEGP module on the 2D Branin-Hoo function:
@@ -734,8 +698,6 @@ This tutorial demonstrated the SDEGP module on the 2D Branin-Hoo function:
 - **Likelihood approximation:** The sliced and full likelihoods have overlapping valleys; with 15 points the first-order minimum is slightly shifted, and with second-order data the minima coincide
 - **Prediction quality:** SDEGP's predictions are nearly as accurate as full DEGP's, for both first- and second-order models
 - **Computational savings:** SDEGP pays off as problems grow: in this tutorial, with 15 points, it trains about 3 to 4 times more slowly than DEGP, with first- and with second-order data, while on a 20-dimensional problem with 100 points it trains four to eight times faster, depending on :math:`m`
-
----
 
 Example 3: Incomplete Derivative Data
 -------------------------------------
@@ -761,8 +723,6 @@ Step 1: Mark which derivatives are observed
 
 **Explanation:**
 ``der_indices`` uses DEGP's format: each derivative is a list of ``[input, order]`` pairs, so ``[[1, 1]]`` is :math:`\partial f/\partial x_1`. As in DEGP, ``y_train`` holds one array per derivative, with values only at the points in its ``derivative_locations`` list.
-
----
 
 Step 2: Build SDEGP and DEGP with the same derivative specification
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -803,8 +763,6 @@ Both models receive the same ``y_train``, ``der_indices`` and ``derivative_locat
 We use :math:`m = 3` here rather than 5: with 15 points, :math:`m = 5` leaves only 3 points per group, which makes the sliced likelihood a noisy guide to the hyperparameters. Across 10 other Branin designs with 15 points, with every derivative observed or with :math:`\partial f/\partial x_2` on the left half only, SDEGP's median error was under twice DEGP's with :math:`m = 3`, but two to five times DEGP's with :math:`m = 5`.
 
 The partition still ranks the inputs by their sensitivity :math:`S_k`, now averaging each first derivative over the points where it was observed (here :math:`S_2` comes from 7 points). An input with no first derivative at all counts as average importance (the mean of the known :math:`S_k`), and ``partition="slice"`` cuts along the most sensitive input that has first-order data. In tests on three benchmark functions with 100 points, with half of the first-derivative data removed in several patterns, these choices trained about as well as the true sensitivities: prediction errors within a few percent on average.
-
----
 
 Step 3: Optimize and compare predictions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

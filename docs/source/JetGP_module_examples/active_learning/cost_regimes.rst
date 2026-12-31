@@ -18,8 +18,6 @@ retrains the hyperparameters every third round, and is repeated over five starti
 checks that the costs steer the choices; it does not show that the choices are optimal. The loop
 itself (score, act, add) is introduced in :doc:`active_learning_loop`.
 
----
-
 Step 1: The function and a simulation
 -------------------------------------
 Branin on :math:`x_1 \in [-5, 10]`, :math:`x_2 \in [0, 15]`, with its gradient. ``simulate``
@@ -49,8 +47,6 @@ returns each observation of a bundle from the exact partial derivatives.
        """The value of each observation in a bundle: sum of coefficient x partial derivative."""
        return np.array([sum(c * PARTIALS[a](x[None])[0] for a, c in fn.items() if c != 0)
                         for x, fn in zip(obs.points, obs.functionals)])
-
----
 
 Step 2: One loop, any policy
 ----------------------------
@@ -101,8 +97,6 @@ left can pay for it.
        return dict(choices=choices, spent=spent,
                    rmse=float(np.sqrt(np.mean((pred - branin(X_test)) ** 2))))
 
----
-
 Step 3: Two regimes, five starting designs
 ------------------------------------------
 Twenty loops (two regimes, two policies, five seeds; under a minute in all):
@@ -151,8 +145,6 @@ Twenty loops (two regimes, two policies, five seeds; under a minute in all):
    fig.suptitle("Each line is one starting design", fontsize=10)
    plt.tight_layout()
    plt.show()
-
----
 
 Step 4: Reading the results
 ---------------------------

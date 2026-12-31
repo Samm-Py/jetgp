@@ -25,8 +25,6 @@ derivative, and ``allowed=np.eye(d)`` gives the choices it can train on. Step 7 
 with a GDDEGP, which trains on a directional derivative along any ray, and trains on the chosen
 direction.
 
----
-
 Step 1: A model with gradients at half the points
 -------------------------------------------------
 
@@ -58,8 +56,6 @@ Step 1: A model with gradients at half the points
    post = Posterior(model, params)
    ref = post.reference(qmc.Sobol(d=2, scramble=True, seed=1).random(256))
 
----
-
 Step 2: The best direction at one point
 ---------------------------------------
 At a point that has only a value, ``best_direction`` returns the unit direction and its IMSE
@@ -84,8 +80,6 @@ derivative. The MSE direction, and the best coordinate axis, give less:
    U = np.c_[np.cos(theta), np.sin(theta)]
    scan = ref.imse_reductions([Observations.directional(x, u[None]) for u in U])
    print("over 181 directions: best", f"{scan.max():.4e}", " worst", f"{scan.min():.4e}")
-
----
 
 Step 3: Directions at every value-only point, and a new value with its best direction
 --------------------------------------------------------------------------------------
@@ -154,8 +148,6 @@ uncertain; the IMSE direction is where knowing it tells most about :math:`f` ove
 **Right:** the IMSE reduction of a new value together with its best directional derivative,
 with that direction drawn at every other grid point.
 
----
-
 Step 4: Higher order
 --------------------
 A second-order directional derivative :math:`D_{\mathbf{v}}^2 f` is a quadratic form in
@@ -167,8 +159,6 @@ on the unit sphere, from the coordinate axes and random starts.
    v2, gain2 = ref.best_direction(x, order=2)
    print("best second-order direction:", np.round(v2, 3), " gain:", f"{gain2:.4e}")
    print("check:", f"{ref.imse_reduction(Observations.directional(x, v2[None], order=2)):.4e}")
-
----
 
 Step 5: Actions and costs
 -------------------------
@@ -222,8 +212,6 @@ near-equal peaks, and kinks where the best direction switches, so a refined opti
 local peak found rather than a guaranteed global one (which of the near-equal peaks it reaches can
 even depend on round-off): ``n_screen`` and ``n_refine`` trade time for coverage.
 
----
-
 Step 6: Batches, and several directions at one point
 ----------------------------------------------------
 ``post.condition(obs)`` is the posterior as if ``obs`` were observed too: a rank-k update of every
@@ -247,8 +235,6 @@ directions at a point nothing is left to gain.
    v2, g2 = after.best_direction(x)
    print("at x: first", np.round(v1, 3), f"gain {g1:.3e};  then", np.round(v2, 3),
          f"gain {g2:.3e};  |cos| {abs(v1 @ v2):.3f}")
-
----
 
 Step 7: Training on the chosen direction (GDDEGP)
 -------------------------------------------------
@@ -286,8 +272,6 @@ hyperparameters, its integrated variance drops by exactly that gain.
    trained = Posterior(gddegp_model((3, v_g)), params).reference(ref.X_ref)
    print("trained on D_v f(x): integrated variance", f"{ref_g.imse():.4e}", "->",
          f"{trained.imse():.4e}", " drop", f"{ref_g.imse() - trained.imse():.4e}")
-
----
 
 Summary
 -------

@@ -292,7 +292,9 @@ class gddegp:
             Specific derivatives to predict. Can include derivatives not present in the
             training set — the cross-covariance K_* is constructed from kernel derivatives
             and does not require the requested derivative to have been observed during
-            training. Each entry must be a valid derivative spec within n_bases and n_order.
+            training. Each entry must be a valid derivative spec for the directions in
+            rays_predict. Its order may be higher than n_order if the kernel has derivatives
+            of that order.
             If None, defaults to all derivatives used in training.
         return_full_cov : bool, default=False
             If True, return the full posterior covariance matrix in addition to the

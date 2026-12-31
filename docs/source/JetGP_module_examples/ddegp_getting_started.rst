@@ -17,8 +17,6 @@ This tutorial demonstrates DDEGP on the 2D Branin function using a **global basi
 - Reducing the total number of derivative evaluations is critical
 - Working with high-dimensional spaces where full derivative information is impractical
 
----
-
 Example 1: Global Directional GP on the Branin Function
 --------------------------------------------------------
 
@@ -33,8 +31,6 @@ Key concepts covered:
 - **Latin Hypercube Sampling (LHS)** for efficient training data generation
 - Training and evaluating the ``ddegp`` model
 - Visualizing predictions with directional rays overlaid on the results
-
----
 
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -51,8 +47,6 @@ Step 1: Import required packages
 
 **Explanation:**  
 We import necessary modules for numerical operations, symbolic differentiation (``sympy``), the DDEGP model, Latin Hypercube Sampling (``qmc``), and visualization tools.
-
----
 
 Step 2: Set configuration parameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -94,8 +88,6 @@ We configure the experiment parameters:
 - ``kernel="SE"``: Squared Exponential kernel for smooth interpolation
 - The directional rays define the directions along which derivatives will be computed at each training point
 
----
-
 Step 3: Define the Branin function
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -125,8 +117,6 @@ Step 3: Define the Branin function
 
 **Explanation:**  
 The Branin function is a standard 2D test function with three global minima. We define both a numerical version and a symbolic version using SymPy. The symbolic version allows us to compute exact partial derivatives :math:`\frac{\partial f}{\partial x_1}` and :math:`\frac{\partial f}{\partial x_2}`, which are then converted to fast NumPy-compatible functions using ``lambdify``.
-
----
 
 Step 4: Generate training data with directional derivatives
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -187,8 +177,6 @@ This step performs several key operations:
 
 The result is training data with function values and three directional derivatives at each of the 16 training points, computed analytically using SymPy's symbolic differentiation.
 
----
-
 Step 5: Initialize and train the DDEGP model
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -225,8 +213,6 @@ The DDEGP model is initialized with:
 - Squared Exponential kernel for smooth modeling
 
 Hyperparameters are optimized by maximizing the marginal log likelihood. The default optimizer is L-BFGS from 10 starting points, keeping the best fit (see :doc:`/getting_started/hyperparameter_optimization`).
-
----
 
 Step 6: Evaluate model on a test grid
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -268,8 +254,6 @@ The model is evaluated on a 50×50 grid covering the entire domain.
 When ``return_deriv=False``, only function values are computed, but we still extract using ``y_pred_full[0, :]`` for consistency with the output format.
 
 The Normalized Root Mean Square Error (NRMSE) quantifies prediction accuracy across the test set.
-
----
 
 Step 7: Verify interpolation of training data
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -410,8 +394,6 @@ The verification confirms that:
 
 JetGP adds a small relative nugget to the kernel matrix to keep it well conditioned, so a model reproduces each training value and derivative to about a millionth of its prior standard deviation, not exactly (see :ref:`the relative nugget <relative_nugget>`).
 
----
-
 Step 8: Visualize results with directional rays
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -472,8 +454,6 @@ The three-panel visualization shows:
 3. **Right panel**: Absolute error on a logarithmic scale
 
 The directional rays (white/black arrows) at each training point illustrate the directions along which derivative information was incorporated. This visualization helps understand how the directional derivative information influences the model's predictions.
-
----
 
 Summary
 ~~~~~~~
@@ -536,8 +516,6 @@ This selective coverage approach is useful when:
 - Physical constraints limit which directions can be measured at each location
 - Sensors have limited angular range depending on their position
 
----
-
 Example 2: Selective Derivative Coverage with Global Ray Basis
 --------------------------------------------------------------
 
@@ -564,8 +542,6 @@ Key concepts covered:
 - Regional error analysis
 - Visualizing selective derivative coverage
 
----
-
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -581,8 +557,6 @@ Step 1: Import required packages
 
 **Explanation:**  
 We import necessary modules for numerical operations, symbolic differentiation (``sympy``), the DDEGP model, Latin Hypercube Sampling (``qmc``), and visualization tools.
-
----
 
 Step 2: Set configuration parameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -620,8 +594,6 @@ Step 2: Set configuration parameters
 **Explanation:**  
 We configure the experiment with 20 training points and three directional rays. The key difference from Example 1 is that we will selectively apply these rays to different regions of the domain.
 
----
-
 Step 3: Define the Branin function
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -651,8 +623,6 @@ Step 3: Define the Branin function
 
 **Explanation:**  
 The Branin function setup is identical to Example 1. We use SymPy for exact symbolic derivatives.
-
----
 
 Step 4: Generate training data with SELECTIVE directional derivatives
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -743,8 +713,6 @@ This is the key step that differs from Example 1. We define **selective derivati
 
 This models a realistic scenario where different sensors or measurement equipment cover different regions of the domain, each with different directional capabilities.
 
----
-
 Step 5: Initialize and train the DDEGP model
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -778,8 +746,6 @@ Step 5: Initialize and train the DDEGP model
 
 **Explanation:**  
 The DDEGP model is initialized with the **critical** ``derivative_locations`` parameter, which tells the model exactly which training points have which directional derivatives. This allows the kernel matrix to be constructed correctly with the non-uniform derivative coverage.
-
----
 
 Step 6: Evaluate model on a test grid
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -832,8 +798,6 @@ We evaluate the model on a dense test grid and compute both **overall** and **re
 - **Right region**: Has Ray 2 (90°) and Ray 3 (135°) derivatives
 
 Both regions have the vertical (90°) derivative, but differ in their diagonal derivative directions.
-
----
 
 Step 7: Verify interpolation at training points
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -904,8 +868,6 @@ Verification with selective coverage requires **extracting derivatives only at t
    pred_ray3 = y_pred_with_derivs[3, derivative_locations[2]]  # Only right region points
 
 The prediction array has shape ``[num_derivs + 1, num_points]``, but each derivative row contains predictions at **all** test points. We use ``derivative_locations`` to extract only the values at points where training derivatives were provided for verification.
-
----
 
 Step 8: Visualize results with selective ray coverage
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1014,8 +976,6 @@ The four-panel visualization provides comprehensive insight into the selective c
    - Blue arrows (Ray 1, 45°) appear only in the left region
    - Orange arrows (Ray 3, 135°) appear only in the right region
 
----
-
 Summary
 ~~~~~~~
 
@@ -1094,8 +1054,6 @@ Summary
      - Full derivative access
      - Limited/regional sensors
 
----
-
 Example 3: Predicting Along an Untrained Ray Direction
 ------------------------------------------------------
 
@@ -1110,8 +1068,6 @@ We define **four** directional rays (45°, 90°, 135°, 180°) but provide train
    **DDEGP OTI space constraint.**
    The ``rays`` array passed to the constructor defines the OTI basis. A direction absent from ``rays`` at construction time cannot be predicted later. Always include every direction you may ever want to query — including directions for which no training data will be provided — in the ``rays`` array upfront.
 
----
-
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1122,8 +1078,6 @@ Step 1: Import required packages
     import matplotlib.pyplot as plt
 
     print("Modules imported successfully.")
-
----
 
 Step 2: Define the function and directional rays
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1153,8 +1107,6 @@ Step 2: Define the function and directional rays
 **Explanation:**
 All four rays are collected into a single ``(2, 4)`` array. Even though only rays 1–3 will appear in training, ray 4 (180°) must already be registered here so that its OTI basis element ``e4`` is created when the model is instantiated.
 
----
-
 Step 3: Generate training data (rays 1–3 only)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1179,8 +1131,6 @@ Step 3: Generate training data (rays 1–3 only)
     print(f"Trained rays    : 1 (45°), 2 (90°), 3 (135°)")
     print(f"Untrained ray   : 4 (180°)  — in RAYS array, not in der_indices")
 
----
-
 Step 4: Initialize the DDEGP model with all four rays
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1200,8 +1150,6 @@ Step 4: Initialize the DDEGP model with all four rays
 
     print("DDEGP model initialized with n_rays =", model.n_rays)
 
----
-
 Step 5: Optimize hyperparameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1209,8 +1157,6 @@ Step 5: Optimize hyperparameters
 
     params = model.optimize_hyperparameters()
     print("Optimized hyperparameters:", params)
-
----
 
 Step 6: Predict the untrained ray direction
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1245,8 +1191,6 @@ Step 6: Predict the untrained ray direction
 
 **Explanation:**
 ``derivs_to_predict=[[[4, 1]]]`` requests the first-order derivative along the fourth OTI basis element. Because the model was initialised with all four rays, ``e4`` exists in the OTI space and the kernel's analytic derivative with respect to ``e4`` provides the required cross-covariance — no training data for this direction was needed.
-
----
 
 Step 7: Visualise the untrained ray prediction
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1284,8 +1228,6 @@ Step 7: Visualise the untrained ray prediction
     plt.tight_layout()
     plt.show()
 
----
-
 Summary
 ~~~~~~~
 This example demonstrates **predicting along an untrained ray direction** in DDEGP.
@@ -1296,8 +1238,6 @@ Key takeaways:
 - **Training with a subset is fine**: ``der_indices`` and ``derivative_locations`` control which rays have observed data. Omitting a ray from ``der_indices`` means no training constraint — the ray remains predictable through the kernel alone.
 - **Cross-covariance is analytic**: :math:`K_*` for the untrained ray is derived from the kernel's partial derivative with respect to ``e4``, not from observations.
 - **DDEGP vs DEGP**: In DEGP the OTI space always spans the fixed coordinate axes. In DDEGP the OTI space is spanned by the columns of ``rays``, so the rays array is the sole determinant of what can be predicted.
-
----
 
 Example 4: 2D Function-Only Training with Derivative Predictions
 -----------------------------------------------------------------
@@ -1321,8 +1261,6 @@ True function: :math:`f(x_1,x_2) = \sin(x_1)\cos(x_2)`
 
 True partials: :math:`\partial f/\partial x_1 = \cos(x_1)\cos(x_2)`, :math:`\quad\partial f/\partial x_2 = -\sin(x_1)\sin(x_2)`
 
----
-
 Step 1: Import required packages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1334,8 +1272,6 @@ Step 1: Import required packages
     from jetgp.full_ddegp.ddegp import ddegp
 
     print("Modules imported successfully.")
-
----
 
 Step 2: Define the true function and build training data
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1361,8 +1297,6 @@ Step 2: Define the true function and build training data
 
     print(f"X_train shape : {X_train.shape}")
     print(f"y_train[0] shape : {y_train[0].shape}")
-
----
 
 Step 3: Define coordinate-aligned rays and initialise the DDEGP model
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1395,8 +1329,6 @@ Step 3: Define coordinate-aligned rays and initialise the DDEGP model
 - ``der_indices=[]``: no derivative observations — training kernel is built from function values only
 - ``derivative_locations=[]``: empty because there are no training derivatives
 
----
-
 Step 4: Optimise hyperparameters
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1404,8 +1336,6 @@ Step 4: Optimise hyperparameters
 
     params = model.optimize_hyperparameters()
     print("Optimised hyperparameters:", params)
-
----
 
 Step 5: Predict f, df/dx1, and df/dx2 with uncertainty
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1444,8 +1374,6 @@ Step 5: Predict f, df/dx1, and df/dx2 with uncertainty
 registered ray. Because the rays are coordinate-aligned, these correspond exactly to the
 standard partial derivatives :math:`\partial f/\partial x_1` and :math:`\partial f/\partial x_2`.
 
----
-
 Step 6: Accuracy metrics
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -1460,8 +1388,6 @@ Step 6: Accuracy metrics
     print(f"f        RMSE : {f_rmse:.4e}")
     print(f"df/dx1   RMSE : {dx1_rmse:.4e}   Pearson r: {dx1_corr:.3f}")
     print(f"df/dx2   RMSE : {dx2_rmse:.4e}   Pearson r: {dx2_corr:.3f}")
-
----
 
 Step 7: Visualise predictions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1517,8 +1443,6 @@ The 3×3 grid of contour maps shows true values, GP posterior means, and posteri
 deviations for :math:`f`, :math:`\partial f/\partial x_1`, and :math:`\partial f/\partial x_2`.
 Despite training exclusively on function values, DDEGP recovers the gradient structure through
 the kernel's analytic cross-covariance along the registered rays.
-
----
 
 Summary
 ~~~~~~~

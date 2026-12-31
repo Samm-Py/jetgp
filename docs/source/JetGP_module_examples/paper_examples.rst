@@ -13,8 +13,6 @@ trains with the default optimizer. **To run code from the paper, call** ``optimi
 
 The errors printed here can differ from the paper's figures, which came from the earlier version.
 
----
-
 Listing 1: DEGP with second-order derivatives
 ---------------------------------------------
 Function values, both first derivatives and both pure second derivatives of
@@ -103,8 +101,6 @@ Function values, both first derivatives and both pure second derivatives of
 
 More on this model: :doc:`degp_getting_started`.
 
----
-
 Listing 2: DDEGP with global directional derivatives
 ----------------------------------------------------
 :math:`f(x_1, x_2) = x_1^2 + x_2^2` at ten random points, with derivatives along the same two directions
@@ -183,8 +179,6 @@ at every point.
                        (np.outer(rays[:, 1], one), "blue", "Direction 2")])
 
 More on this model: :doc:`ddegp_getting_started`.
-
----
 
 Listing 3: GDDEGP with directions that change from point to point
 -----------------------------------------------------------------
@@ -282,8 +276,6 @@ to it.
                arrows=[(rays_list[0], "red", "Gradient"), (rays_list[1], "blue", "Perpendicular")])
 
 More on this model: :doc:`gddegp_getting_started`.
-
----
 
 Listing 4: WDEGP with two submodels
 -----------------------------------
