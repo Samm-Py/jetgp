@@ -392,6 +392,9 @@ def test_adding_keeps_the_settings_and_the_old_model(model):
     assert "23 points, 35 observations" in repr(better) and repr(better).endswith("3 points added since these settings were chosen")
     assert np.abs(better.predict(N).mean - f(N)).max() < 1e-3 * np.abs(f(N)).max()
     assert (better.predict(Z, variance=True).variance <= before.variance + 1e-9 * model.signal ** 2).all()
+    same = better.predict(Z).mean
+    better.hyperparameters = better.hyperparameters                     # by hand: they still mean the same
+    assert np.array_equal(better.predict(Z).mean, same) and np.array_equal(better.length_scales, model.length_scales)
     assert "added since" not in repr(better.fit())
 
 
