@@ -14,8 +14,9 @@ from jetgp.core.posterior import Posterior
 from jetgp.hyperparameter_optimizers import START_NOISE, lbfgs
 from jetgp.threads import blas_limited
 
-# Where training searches, as JetGP's models do: log10 of theta = 1 / length scale (one per input, or one for all), of the signal and of the noise, on normalized data
-THETA, THETA_ISOTROPIC, SIGNAL, NOISE = (-2, 1), (-3, 3), (-1, 5), (-16, -3)
+# Where training searches: log10 of theta = 1 / length scale (one per input, or one for all), of the signal and of the noise, on normalized data. As JetGP's older
+# models do, except for the noise, which they keep below 10^-3: here it may explain everything, so that a GP nobody told about its noise can find it
+THETA, THETA_ISOTROPIC, SIGNAL, NOISE = (-2, 1), (-3, 3), (-1, 5), (-16, 0)
 ROUGH_GROUPS = 3                                        # points per group for the short first descents of rough_iterations, as in today's models
 KINDS = ["values", "slopes", "second derivatives", "third derivatives", "fourth derivatives", "fifth derivatives", "sixth derivatives"]
 
@@ -322,8 +323,8 @@ class GP:
 
         Several descents (L-BFGS-B) from different starting points; the best end is kept.
 
-        The noise it fits is for tiny errors only, at most 0.1% of the spread of the values. Give larger ones with ``Data(..., noise=)``: noisy numbers that
-        the GP takes for exact can spoil its predictions.
+        It also finds one noise for all numbers, in the values' units and as large as it takes. If you know the noise, give it with ``Data(..., noise=)``:
+        that is always better with few points, and where some numbers are noisier than others.
 
         Parameters
         ----------
