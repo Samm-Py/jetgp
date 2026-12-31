@@ -17,11 +17,12 @@ limit and the last one out restores the setting.
 
 Control it with the ``JETGP_BLAS_THREADS`` environment variable:
 
-- unset (default): limit to the number of physical cores this process may use (on a cluster,
+- unset (default): limit to at most the number of physical cores this process may use (on a cluster,
   those the job was given; fewer if ``jetgp.core`` needs some of them, see :func:`team_threads`).
   If the user has set ``OPENBLAS_NUM_THREADS`` or ``MKL_NUM_THREADS``, JetGP leaves BLAS threads
   alone. With ``OMP_NUM_THREADS`` it does so too, unless ``jetgp.core`` is in use: then the number
   is the most that each of the two gets;
+  A smaller number set in the program, with threadpoolctl for example, is kept;
 - a positive integer: use exactly that many BLAS threads;
 - ``off`` (or ``0``): never change BLAS threads.
 
@@ -179,6 +180,13 @@ def _limiter(n):
         return None
 
 
+def _at_most(n):
+    """Limit each BLAS library to n threads. One that has fewer keeps them: the user, or a program that runs several jobs side by side, wanted that."""
+    for library in _controller.lib_controllers if _controller is not None else ():
+        if library.user_api == "blas" and library.num_threads > n:
+            library.set_num_threads(n)
+
+
 def _lock():
     """Take the lock and return it. A Ctrl-C that comes just as it is given back leaves it taken: then a new one replaces it."""
     global _changing
@@ -191,7 +199,7 @@ def _lock():
 
 
 @contextlib.contextmanager
-def _limited(n):
+def _limited(n, exact):
     """
     The first call in applies the limit, the last one out restores the user's setting (if each did both, one that
     came in during another would take the limit for the user's setting, and leave it behind).
@@ -208,7 +216,9 @@ def _limited(n):
             if len(_inside) == 1:
                 if _saved is None:
                     _saved = _limiter(None)
-                _limiter(n)
+                else:                           # an interrupted call left its limit behind
+                    _saved.restore_original_limits()
+                _limiter(n) if exact else _at_most(n)
         finally:
             lock.release()
         yield
@@ -226,7 +236,7 @@ def _limited(n):
 def limit_blas_threads():
     """Context manager applying blas_thread_limit() to BLAS libraries; a no-op if it is None."""
     n = blas_thread_limit()
-    return contextlib.nullcontext() if n is None else _limited(n)
+    return contextlib.nullcontext() if n is None else _limited(n, exact=bool(os.environ.get("JETGP_BLAS_THREADS", "").strip()))
 
 
 def blas_limited(method):

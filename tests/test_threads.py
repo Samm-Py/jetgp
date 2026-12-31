@@ -191,6 +191,23 @@ def test_limit_applies_inside_and_restores_after(clean_env):
     assert blas_threads() == before
 
 
+def test_a_smaller_number_of_the_users_is_kept(clean_env):
+    """Our limit is the most, not a number to reach: joblib and others give each of their jobs few threads. JETGP_BLAS_THREADS is exact (Performance_wren, Safety_Wren)."""
+    clean_env.setattr(threads, "physical_cores", lambda: 3)
+    clean_env.setattr(threads, "team_threads", lambda: 3)
+    for users, ours in ((2, 2), (1, 1), (4, 3)):
+        with threadpool_limits(limits=users, user_api="blas"):
+            before = blas_threads()
+            with threads.limit_blas_threads():
+                assert blas_threads() == [min(ours, n) for n in before]
+            assert blas_threads() == before
+    clean_env.setenv("JETGP_BLAS_THREADS", "3")
+    with threadpool_limits(limits=2, user_api="blas"):
+        with threads.limit_blas_threads():
+            assert all(n == 3 for n in blas_threads())
+        assert all(n == 2 for n in blas_threads())
+
+
 def test_threads_that_overlap_restore_the_users_setting(clean_env):
     """The setting belongs to the whole process: the first thread in applies the limit, the last one out restores."""
     clean_env.setenv("JETGP_BLAS_THREADS", "2")
@@ -238,9 +255,13 @@ def test_an_error_inside_restores_and_calls_can_be_nested(clean_env):
     assert blas_threads() == before
 
 
-def test_after_a_ctrl_c_at_any_step_the_next_call_restores(clean_env):
+@pytest.mark.parametrize("exact", [True, False])
+def test_after_a_ctrl_c_at_any_step_the_next_call_restores(clean_env, exact):
     """Entering and leaving, interrupted before every bytecode in turn; a lock left taken must not hang the next call either."""
-    clean_env.setenv("JETGP_BLAS_THREADS", "2")
+    if exact:
+        clean_env.setenv("JETGP_BLAS_THREADS", "2")
+    else:
+        clean_env.setattr(threads, "team_threads", lambda: 2)
     clean_env.setattr(threads, "_PATIENCE", 0.01, raising=False)
 
     def enter_and_leave():
