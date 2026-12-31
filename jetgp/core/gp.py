@@ -40,6 +40,74 @@ class Data(NamedTuple):
     noise: np.ndarray = None
 
 
+def _columns(table, noise, what):
+    """A table with one row per point and one column per input, and its noise in the same shape or one number."""
+    table = _numbers(table, what)
+    if table.ndim != 2:
+        raise ValueError(f"{what} needs a table with one row per point and one column per input, not shape {table.shape}")
+    noise = None if noise is None else _numbers(noise, f"{what}: noise")
+    if noise is not None and noise.ndim and noise.shape != table.shape:
+        raise ValueError(f"{what}: noise must be one number or a table of shape {table.shape}, not {noise.shape}")
+    return table, lambda i: noise if noise is None or not noise.ndim else noise[:, i]
+
+
+def main_terms(table, order, at=None, noise=None):
+    """
+    The pure derivatives of one order along every input, as a list of :class:`Data`: ``*main_terms(T, 2)`` are d2f/dx1^2, d2f/dx2^2, ...
+
+    Parameters
+    ----------
+    table : array_like, shape (points, inputs)
+        ``table[i, j]`` is the derivative of that order along input j at point i.
+    order : int
+        1 for slopes (as :func:`gradient`), 2 for second derivatives, up to 6.
+    at, noise
+        As in :class:`Data`; the noise is one number, or a table like ``table``.
+    """
+    if order != int(order) or not 1 <= order <= MAX_ORDER:
+        raise ValueError(f"main_terms: the order must be a whole number from 1 to {MAX_ORDER}, not {order}")
+    table, of = _columns(table, noise, "gradient" if order == 1 else "main_terms")
+    return [Data(table[:, i], along=[e] * int(order), at=at, noise=of(i)) for i, e in enumerate(np.eye(table.shape[1]))]
+
+
+def gradient(table, at=None, noise=None):
+    """
+    Whole gradients as a list of :class:`Data`, one for each input: ``GP(X, [Data(f), *gradient(G)])``.
+
+    ``table[i, j]`` is the slope along input j at point i; ``at`` and ``noise`` as in :func:`main_terms`.
+    """
+    return main_terms(table, 1, at, noise)
+
+
+def hessian(table, at=None, noise=None):
+    """
+    Whole Hessians as a list of :class:`Data`, each second derivative once: ``GP(X, [Data(f), *gradient(G), *hessian(H)])``.
+
+    Parameters
+    ----------
+    table : array_like, shape (points, inputs, inputs)
+        ``table[i, j, k]`` is d2f / dxj dxk at point i. It must be symmetric in j and k; differences of up to 1% of the largest entry, as finite differences
+        make them, are averaged.
+    at, noise
+        As in :class:`Data`; the noise is one number, or a table like ``table``.
+    """
+    table = _numbers(table, "hessian")
+    if table.ndim != 3 or table.shape[1] != table.shape[2]:
+        raise ValueError(f"hessian needs shape (points, inputs, inputs), not {table.shape}")
+    turned, d = table.transpose(0, 2, 1), table.shape[1]
+    if table.size and np.abs(table - turned).max() > 0.01 * np.abs(table).max():
+        raise ValueError("hessian: the table is not symmetric; table[i, j, k] must be the derivative along inputs j and k at point i")
+    j, k = np.triu_indices(d)
+    if noise is not None and np.ndim(noise):
+        noise = _numbers(noise, "hessian: noise")
+        if noise.shape != table.shape:
+            raise ValueError(f"hessian: noise must be one number or a table of shape {table.shape}, not {noise.shape}")
+        noise = noise[:, j, k]
+    values, of = _columns((table / 2 + turned / 2)[:, j, k], noise, "hessian")
+    axes = np.eye(d)
+    return [Data(values[:, i], along=[axes[a], axes[b]], at=at, noise=of(i)) for i, (a, b) in enumerate(zip(j, k))]
+
+
 class _Normalized:
     """The data in units in which the inputs and the values have mean 0 and spread 1, and the way there and back."""
 
@@ -151,6 +219,10 @@ class GP:
         model.fit()
         mean, variance = model.predict(Z, variance=True)
         slope = model.predict(Z, along=[e1]).mean
+
+    Whole gradients and Hessians, from tables ``G[point, input]`` and ``H[point, input, input]``, with :func:`gradient` and :func:`hessian`::
+
+        model = GP(X, [Data(f), *gradient(G), *hessian(H)])
 
     Two new points with a slope along a direction ``v``, and training again::
 
@@ -374,6 +446,8 @@ def _directions(along, count, d, where=""):
 
 def _checked(X, data):
     """The user's Data as copies in one form: points named, one noise per number."""
+    if not isinstance(data, Data) and any(isinstance(line, list) and line and isinstance(line[0], Data) for line in data):
+        raise TypeError("gradient, hessian and main_terms make a list of Data: put a star before them, as in [Data(f), *gradient(G)]")
     if isinstance(data, Data) or not all(isinstance(line, Data) for line in data):
         raise TypeError("the data must be a list of Data: GP(X, [Data(f), Data(g, along=[v])])")
     lines = []
@@ -387,7 +461,7 @@ def _checked(X, data):
         if at.size and (at.min() < 0 or at.max() >= len(X)):
             raise ValueError(f"{where}: at names a point outside 0 to {len(X) - 1}")
         if len(y) != len(at):
-            raise ValueError(f"{where} has {len(y)} numbers for {len(at)} points" + ("; a table of slopes needs one Data for each direction" if table else ""))
+            raise ValueError(f"{where} has {len(y)} numbers for {len(at)} points" + ("; for a whole gradient use *gradient(G) instead of Data(G, ...)" if table else ""))
         if not np.isfinite(y).all():
             raise ValueError(f"{where}: the numbers must be finite")
         noise = _numbers(0.0 if noise is None else noise, f"{where}: noise")

@@ -5,7 +5,7 @@ The new core of JetGP: one Gaussian process on values and derivatives along any 
 
 It grows beside the models in ``jetgp`` and nothing there uses it yet. Build it with ``python -m jetgp.core.build``.
 """
-__all__ = ["GP", "Data"]
+__all__ = ["GP", "Data", "gradient", "hessian", "main_terms"]
 
 
 def __getattr__(name):                                  # only when asked for: jetgp.core.build must run before there is a compiled part to load

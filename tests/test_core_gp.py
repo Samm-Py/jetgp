@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 pytest.importorskip("jetgp.core._core", reason="jetgp.core is not built: python -m jetgp.core.build", exc_type=ImportError)
-from jetgp.core import GP, Data, _core  # noqa: E402
+from jetgp.core import GP, Data, _core, gradient, hessian, main_terms  # noqa: E402
 from jetgp.core import gp as module  # noqa: E402
 from jetgp.core.likelihood import PENALTY, Evaluation  # noqa: E402
 
@@ -336,7 +336,7 @@ def test_refuses_what_does_not_fit():
             ([Data(np.ones(6))], ValueError, "not all the same"), ([Data(y[:5])], ValueError, "5 numbers for 6 points"), ([Data(y), Data(g, along=[E1], at=[0, 1])], ValueError, "6 numbers for 2 points"),
             ([Data(np.r_[y[:5], np.nan])], ValueError, "Data 1: the numbers must be finite"), ([Data(y), Data(g, along=E1)], TypeError, "Data 2: along must be a list"),
             ([Data(y), Data(g, along=np.eye(2))], TypeError, "along must be a list"), ([Data(y), Data(g, along=[1.0, 0.0])], ValueError, r"Data 2: .* write along=\[\[1, 0\]\], not along=\[1, 0\]"),
-            ([Data(y), Data(np.c_[g, g], along=[E1])], ValueError, "Data 2 has 12 numbers for 6 points; a table of slopes needs one Data for each direction"),
+            ([Data(y), Data(np.c_[g, g], along=[E1])], ValueError, r"Data 2 has 12 numbers for 6 points; for a whole gradient use \*gradient\(G\)"),
             ([Data(y), Data(g, along=[np.ones(3)])], ValueError, "a direction needs shape"), ([Data(y), Data(g, along=[np.zeros(2)])], ValueError, "not zero"),
             ([Data(y), Data(g, along=[[np.inf, 1]])], ValueError, "finite"), ([Data(y), Data(g, along=[E1], at=[0, 1, 2, 3, 4, 6])], ValueError, "Data 2: at names a point outside 0 to 5"),
             ([Data(y, at=[0, 1, 2, 3, 4, -1])], ValueError, "Data 1: at names a point outside"), ([Data(y, at=np.arange(6) + 0.5)], TypeError, "row numbers"),
@@ -504,3 +504,56 @@ def test_adding_before_training_and_refusals(model):
     rough = GP(X, [Data(f(X))], kernel="Matern")
     with pytest.raises(ValueError, match="build the GP with smoothness=2 or more"):
         rough.add(N, [Data(f(N, E1, E1), along=[E1, E1])])
+
+
+def tables(X):
+    """G[point, input], H[point, input, input] and the pure third derivatives of f."""
+    axes = [E1, E2]
+    third = np.stack([-1000 * np.cos((X - LOW) @ (np.array([2.1, -1.3]) / WIDTH)) * (np.array([2.1, -1.3])[i] / WIDTH[i]) ** 3 for i in range(2)], axis=1)
+    return np.stack([f(X, e) for e in axes], axis=1), np.stack([np.stack([f(X, a, b) for b in axes], axis=1) for a in axes], axis=1), third
+
+
+def same_lines(one, other):
+    return len(one) == len(other) and all(np.allclose(a.y, b.y, rtol=1e-14) and np.array_equal(np.array(a.along), np.array(b.along)) and np.array_equal(a.at, b.at)
+                                          and np.array_equal(a.noise, b.noise) for a, b in zip(one, other))
+
+
+def test_whole_tables():
+    """They write the Data one would write by hand."""
+    X = points(5, 50)
+    G, H, T = tables(X)
+    assert same_lines(gradient(G), [Data(G[:, 0], along=[E1]), Data(G[:, 1], along=[E2])])
+    assert same_lines(hessian(H, noise=0.1), [Data(H[:, 0, 0], along=[E1, E1], noise=0.1), Data(H[:, 0, 1], along=[E1, E2], noise=0.1), Data(H[:, 1, 1], along=[E2, E2], noise=0.1)])
+    assert same_lines(main_terms(T, 3, at=[0, 1, 2, 4, 3]), [Data(T[:, 0], along=[E1] * 3, at=[0, 1, 2, 4, 3]), Data(T[:, 1], along=[E2] * 3, at=[0, 1, 2, 4, 3])])
+    assert same_lines(main_terms(G, 1), gradient(G))
+    each = np.arange(10.0).reshape(5, 2), np.arange(20.0).reshape(5, 2, 2)
+    assert [list(line.noise) for line in gradient(G, noise=each[0])] == [list(each[0][:, 0]), list(each[0][:, 1])]
+    assert [list(line.noise) for line in hessian(H, noise=each[1])] == [list(each[1][:, 0, 0]), list(each[1][:, 0, 1]), list(each[1][:, 1, 1])]
+    rough = H.copy()
+    rough[:, 0, 1] += 1e-3 * np.abs(H).max()                               # as finite differences make them
+    assert np.allclose(hessian(rough)[1].y, (rough[:, 0, 1] + rough[:, 1, 0]) / 2)
+
+
+def test_a_gp_of_whole_tables():
+    X, Z = points(6, 51), points(100, 52)
+    G, H, T = tables(X)
+    model = GP(X, [Data(f(X)), *gradient(G), *hessian(H), *main_terms(T, 3)]).fit()
+    assert "observations\n\n  values                6 at 6 points\n  slopes               12 at 6 points\n  second derivatives   18 at 6 points\n  third derivatives    12 at 6 points" in repr(model)
+    assert np.sqrt(np.mean((model.predict(Z).mean - f(Z)) ** 2)) < 0.01 * f(Z).std()
+    N = points(2, 53)
+    more = model.add(N, [*gradient(tables(N)[0], at=[1, 0])])
+    assert "slopes               16 at 8 points" in repr(more)
+
+
+def test_tables_of_the_wrong_kind():
+    X = points(5, 54)
+    G, H, _ = tables(X)
+    crossed = np.stack([H[:, :, 0], G], axis=1)
+    for wrong, kind, error in ((lambda: gradient(G[:, 0]), ValueError, "gradient needs a table with one row per point"), (lambda: gradient(H), ValueError, "gradient needs a table"),
+                               (lambda: hessian(G), ValueError, "hessian needs shape"), (lambda: hessian(crossed), ValueError, "not symmetric"),
+                               (lambda: main_terms(G, 0), ValueError, "from 1 to 6"), (lambda: main_terms(G, 2.5), ValueError, "from 1 to 6"), (lambda: main_terms(G, 7), ValueError, "from 1 to 6"),
+                               (lambda: gradient(G, noise=np.ones(5)), ValueError, r"one number or a table of shape \(5, 2\)"), (lambda: hessian(H, noise=np.ones((5, 2))), ValueError, "one number or a table"),
+                               (lambda: GP(X, [Data(f(X)), gradient(G)]), TypeError, "put a star before them"), (lambda: GP(X, [Data(f(X)), *gradient(G.T)]), ValueError, "Data 2 has 2 numbers for 5 points"),
+                               (lambda: gradient(np.ma.masked_less(G, 0)), TypeError, "masked arrays")):
+        with pytest.raises(kind, match=error):
+            wrong()
