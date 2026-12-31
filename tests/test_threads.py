@@ -130,6 +130,15 @@ def test_the_new_core_and_blas_share_the_cpus(clean_env, tmp_path, both, users, 
     _spawn([sys.executable, "-c", TWO_TEAMS.format(cpus=cpus, each=each)], str(tmp_path / "output.txt"))
 
 
+@pytest.mark.parametrize("cpus, each", [(8, 4), (16, 8), (None, 8)])
+def test_the_cpus_are_shared_where_the_system_does_not_say_which_ones_are_allowed(monkeypatch, cpus, each):
+    """As on macOS and Windows. Eight cores, with one hardware thread each or with two; or a machine that says nothing at all."""
+    monkeypatch.setattr(threads, "_allowed_cpus", lambda: None)
+    monkeypatch.setattr(threads, "physical_cores", lambda: 8)
+    monkeypatch.setattr(os, "cpu_count", lambda: cpus)
+    assert threads._threads_each.__wrapped__(2) == each and threads._threads_each.__wrapped__(1) == 8
+
+
 FEWER_CORES = """
 import os
 from jetgp import threads

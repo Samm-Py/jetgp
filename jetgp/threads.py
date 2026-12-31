@@ -126,8 +126,8 @@ def share_with_blas():
 
 @functools.lru_cache(maxsize=2)
 def _threads_each(teams):
-    cores, cpus = physical_cores(), _allowed_cpus()
-    return min(cores, (len(cpus) + teams - 1) // teams) if cores and cpus else cores
+    cores, cpus = physical_cores(), len(_allowed_cpus() or ()) or os.cpu_count()        # the system may not say which: then all of them
+    return min(cores, (cpus + teams - 1) // teams) if cores and cpus else cores
 
 
 def _users_threads():
