@@ -10,7 +10,7 @@ first order, a numerical search at higher orders, or the best of a finite set). 
 package provides scores, not a loop: which observations to consider, what they cost and when to
 retrain the hyperparameters stay with the caller.
 
-Supported models: DEGP and GDDEGP, and SDEGP with ``submodel_type='degp'`` or ``'gddegp'``.
+Supported models: ``jetgp.core.GP``, DEGP and GDDEGP, and SDEGP with ``submodel_type='degp'`` or ``'gddegp'``.
 """
 from jetgp.active_learning.actions import Action, ActionResult
 from jetgp.active_learning.observations import Observations

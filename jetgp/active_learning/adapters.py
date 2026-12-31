@@ -33,6 +33,9 @@ _PRIOR_LOG10_NOISE = 8.0
 
 def adapter_for(model, params):
     """The adapter for ``model``; raises NotImplementedError for models not supported yet."""
+    if type(model).__module__ == "jetgp.core.gp":       # by name: the core may not be built
+        from jetgp.active_learning.gp_adapter import GPAdapter
+        return GPAdapter(model)
     from jetgp.full_degp.degp import degp
     from jetgp.full_gddegp.gddegp import gddegp
     from jetgp.sdegp.sdegp import sdegp
@@ -47,7 +50,7 @@ def adapter_for(model, params):
         return adapter_for(model._full_predict_model, params)
     raise NotImplementedError(
         f"jetgp.active_learning does not support {type(model).__module__}."
-        f"{type(model).__name__} yet (supported: DEGP, GDDEGP, and SDEGP with "
+        f"{type(model).__name__} yet (supported: jetgp.core's GP, DEGP, GDDEGP, and SDEGP with "
         "submodel_type='degp' or 'gddegp'). DDEGP and WDEGP adapters are planned.")
 
 
@@ -263,8 +266,6 @@ class PredictAdapter:
         (DEGP's own for partials, GDDEGP's own for directional derivatives). Without, each
         partial's noise combined like the observation.
         """
-        nugget = (10.0 ** self.params[-1]) ** 2
-        normalize = getattr(self.model, 'normalize', False)
         c, S = self.noise_rule()
         known = np.array(a.noise, dtype=float)
         out = np.where(np.isnan(known), 0.0, known)
@@ -280,16 +281,7 @@ class PredictAdapter:
             if factors is not None:
                 out[r] += c * math.prod(float(v ** 2 @ S) ** p for v, p in factors)
                 continue
-            total = 0.0
-            for alpha, coef in functional.items():
-                scale = 1.0
-                if normalize:
-                    scale = float(np.ravel(self.model.sigma_y)[0])
-                    sigmas_x = np.ravel(self.model.sigmas_x)
-                    for j, p in enumerate(alpha):
-                        scale /= float(sigmas_x[j]) ** p
-                total += coef ** 2 * scale ** 2
-            out[r] += nugget * total
+            out[r] += c * sum(coef ** 2 * float(np.prod(S ** np.asarray(alpha))) for alpha, coef in functional.items())
         return out
 
 
@@ -415,7 +407,7 @@ class _FastScoring:
     def _init_fast(self):
         self._factor = None
         self._kernels = {}
-        self._ref_key, self._ref_V = None, None
+        self._ref = None, None                          # (reference points, V_R): one object, so that threads never pair one set's points with another's V_R
 
     def _value_scale(self):
         return float(np.ravel(self.model.sigma_y)[0]) if self.model.normalize else 1.0
@@ -427,12 +419,12 @@ class _FastScoring:
     def _reference_V(self, X):
         """V_R = L^-1 Cov(D, f(X)) for the reference points X, cached for the last X."""
         key = (X.shape, X.tobytes())
-        if key != self._ref_key:
+        known, V = self._ref
+        if key != known:
             L, low = self._train_factor()
-            self._ref_V = solve_triangular(L, self._train_vs_values(self._normalized_points(X)),
-                                           lower=low)
-            self._ref_key = key
-        return self._ref_V
+            V = solve_triangular(L, self._train_vs_values(self._normalized_points(X)), lower=low)
+            self._ref = key, V
+        return V
 
     def cross_values(self, X, obs_groups):
         """Cov(f(X), z) and Cov(z, z) for every observation list z in obs_groups (the same
