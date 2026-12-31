@@ -68,6 +68,18 @@ def test_the_noise_is_put_back_after_rough_descents_of_a_cheaper_function(descen
     assert all(any(np.array_equal(d[1], e) for e in ends) for d in descents if d[0] == 200)
 
 
+def test_a_larger_noise_of_a_cheaper_function_is_kept(descents):
+    """It belongs to the valley: from a small noise, the descent can end where the noise counts as part of the function."""
+    def rising_noise(x):
+        value, gradient = two_valleys(x)
+        return value - 0.01 * x[2], gradient - np.array([0.0, 0.0, 0.01])
+
+    run(rough_func_and_grad=rising_noise)
+    ends = [d[2][-1] for d in descents if d[0] == 20]
+    starts = [d[1][-1] for d in descents if d[0] == 200]
+    assert min(ends) > -3.5 and starts and set(starts) <= set(ends)
+
+
 @pytest.mark.parametrize("agree", [1, 2, 4])
 def test_no_more_starts_once_enough_share_the_lowest_valley(descents, agree):
     run(agree=agree)
