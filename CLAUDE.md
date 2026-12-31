@@ -54,6 +54,7 @@ Read `STATUS.md` first; rewrite it (don't append) when things change.
   page; output in `docs/build/html`. `conf.py` sets `OMP_NUM_THREADS=2` (pyoti's memory
   reservation otherwise breaks the notebook kernels' fork) and puts the repo first on the kernels'
   `PYTHONPATH` (so they never import another jetgp from the environment).
+- Pages that use `jetgp.core` need its compiled part in the checkout the docs are built from: `python -m jetgp.core.build` first.
 - The build rewrites tracked files (`docs/source/coverage/`, `docs/gddegp_mixed_coverage.png`):
   restore them with `git checkout -- <paths>` unless updating them on purpose.
 - Publishing: copy `docs/build/html/` into the `gh-pages` branch through a worktree, commit
