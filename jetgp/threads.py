@@ -21,8 +21,8 @@ Control it with the ``JETGP_BLAS_THREADS`` environment variable:
   those the job was given; fewer if ``jetgp.core`` needs some of them, see :func:`team_threads`).
   If the user has set ``OPENBLAS_NUM_THREADS`` or ``MKL_NUM_THREADS``, JetGP leaves BLAS threads
   alone. With ``OMP_NUM_THREADS`` it does so too, unless ``jetgp.core`` is in use: then the number
-  is the most that each of the two gets;
-  A smaller number set in the program, with threadpoolctl for example, is kept;
+  is the most that each of the two gets. A smaller number set in the program, with
+  threadpoolctl for example, is kept;
 - a positive integer: use exactly that many BLAS threads;
 - ``off`` (or ``0``): never change BLAS threads.
 
@@ -42,7 +42,7 @@ _changing = threading.Lock()  # guards the two names below; take it with _lock()
 _PATIENCE = 1.0  # seconds to wait for it: it is needed for microseconds
 _inside = weakref.WeakSet()  # the calls inside limit_blas_threads() now, over all threads
 _teams = 1  # of threads: BLAS's, and those of jetgp.core once it is imported
-_saved = None  # the user's setting, from before the first of them came in until it is restored
+_saved = None  # (library, the user's number, ours) of each, from before the first of them came in until the users' are restored
 
 
 class _Call:
@@ -168,23 +168,23 @@ def blas_thread_limit():
     return team_threads()
 
 
-def _limiter(n):
-    """threadpoolctl's object that remembers the present setting and, if n is not None, limits BLAS to n threads; None if that is not possible."""
+def _libraries():
+    """threadpoolctl's objects for the BLAS libraries that say how many threads they have; none if that is not possible."""
     global _controller
     try:
         if _controller is None:
             from threadpoolctl import ThreadpoolController
             _controller = ThreadpoolController()
-        return _controller.limit(limits=n, user_api="blas")
+        return [library for library in _controller.lib_controllers if library.user_api == "blas" and library.num_threads]
     except Exception:  # threadpoolctl missing or unable to inspect the BLAS library
-        return None
+        return []
 
 
-def _at_most(n):
-    """Limit each BLAS library to n threads. One that has fewer keeps them: the user, or a program that runs several jobs side by side, wanted that."""
-    for library in _controller.lib_controllers if _controller is not None else ():
-        if library.user_api == "blas" and library.num_threads > n:
-            library.set_num_threads(n)
+def _restore():
+    """Give the libraries the user's numbers back. One that no longer has ours has been given another since, and keeps it."""
+    for library, users, ours in _saved or ():
+        if library.num_threads == ours:
+            library.set_num_threads(users)
 
 
 def _lock():
@@ -214,11 +214,10 @@ def _limited(n, exact):
         try:
             _inside.add(call)
             if len(_inside) == 1:
-                if _saved is None:
-                    _saved = _limiter(None)
-                else:                           # an interrupted call left its limit behind
-                    _saved.restore_original_limits()
-                _limiter(n) if exact else _at_most(n)
+                _restore()                      # an interrupted call may have left its limit behind
+                _saved = [(library, library.num_threads, n if exact else min(n, library.num_threads)) for library in _libraries()]
+                for library, _, ours in _saved:
+                    library.set_num_threads(ours)
         finally:
             lock.release()
         yield
@@ -227,7 +226,7 @@ def _limited(n, exact):
         try:
             _inside.discard(call)
             if not _inside and _saved is not None:
-                _saved.restore_original_limits()
+                _restore()
                 _saved = None
         finally:
             lock.release()

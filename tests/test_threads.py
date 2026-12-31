@@ -309,6 +309,26 @@ def test_after_a_ctrl_c_at_any_step_the_next_call_restores(clean_env, exact):
     assert step > 100
 
 
+def test_what_an_interrupted_call_left_is_told_from_the_users_choice(clean_env):
+    """A Ctrl-C while leaving, under the user's own limit, which ends just after: the next call must not bring that limit back (Safety_Wren)."""
+    clean_env.setattr(threads, "team_threads", lambda: 2)
+    before = blas_threads()
+    if min(before) < 2:
+        pytest.skip("BLAS has only one thread")
+    try:
+        for users in (1, 4):
+            with threadpool_limits(limits=users, user_api="blas"):
+                threads._saved = [(library, users, min(2, users)) for library in threads._libraries()]
+                for library, _, ours in threads._saved:
+                    library.set_num_threads(ours)                   # as it was when the call was interrupted
+            with threads.limit_blas_threads():
+                assert blas_threads() == [min(2, n) for n in before]
+            assert blas_threads() == before
+    finally:
+        threads._saved = None
+        threadpool_limits(limits=max(before), user_api="blas")
+
+
 FORK = """
 import os
 import scipy.linalg
