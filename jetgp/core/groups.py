@@ -17,13 +17,13 @@ from scipy.spatial.distance import cdist
 
 from jetgp.core.likelihood import Evaluation
 
-RESTARTS, MANY_POINTS = 10, 2000        # of the k-means; above so many points only one (the time grows about as points^2.5, and one is within 0.5% of the best)
+RESTARTS, MANY_PLACES = 10, 1000        # of the k-means; above so many places only one (the time grows about as places^2.5, and one is within 0.5% of the best)
 
 
 def _importance(lines, spread):
     """
     The mean square of the slope along each input, per spread of that input, from the slopes measured along the axes. An input without any counts as average;
-    all are 1 if there are none.
+    all are 1 if that says nothing.
     """
     inputs = len(spread)
     square = np.full(inputs, np.nan)
@@ -38,13 +38,13 @@ def _importance(lines, spread):
         if found.size:
             square[i] = found.mean()
     known = np.isfinite(square)
-    return np.where(known, square, square[known].mean()) if known.any() else np.ones(inputs)
+    return np.where(known, square, square[known].mean()) if square[known].any() else np.ones(inputs)      # none known, or all of them 0
 
 
 def _equal_kmeans(Z, sizes, seed):
     """K-means whose groups have exactly the given sizes: points are assigned to places, as many per centre as its group has. Labels and inertia."""
     count, places = len(sizes), np.repeat(np.arange(len(sizes)), sizes)
-    with warnings.catch_warnings():
+    with warnings.catch_warnings(), np.errstate(invalid="ignore"):
         warnings.simplefilter("ignore", UserWarning)    # an empty first group is harmless: the assignment fills it
         centres, _ = kmeans2(Z, count, seed=seed, minit="++")
     labels = None
@@ -58,20 +58,27 @@ def _equal_kmeans(Z, sizes, seed):
     return labels, ((Z - centres[labels]) ** 2).sum()
 
 
+def places(X):
+    """The different points, in their order, and the place of every point: one that is given again stays in one group with the first."""
+    _, first, which = np.unique(X, axis=0, return_index=True, return_inverse=True)
+    rank = np.empty(len(first), dtype=int)
+    rank[np.argsort(first)] = np.arange(len(first))
+    return X[np.sort(first)], rank[np.ravel(which)]
+
+
 def split(X, lines, count):
     """
-    ``count`` groups of (almost) the same size, of points that are close to each other, and the links of a tree that joins them.
+    ``count`` groups with (almost) the same number of different points, close to each other, and the links of a tree that joins them.
 
     Close in the inputs that matter: they are weighed by how strongly the function changes along them (``_importance``).
     """
-    spread, n = X.std(axis=0), len(X)
-    X = X / spread
-    weight = _importance(lines, spread)
-    Z = X * np.sqrt(weight)
+    P, place = places(X)
+    spread, n = P.std(axis=0), len(P)
+    Z = P / spread * np.sqrt(_importance(lines, spread))
     sizes = [n // count + (i < n % count) for i in range(count)]
-    labels, _ = min((_equal_kmeans(Z, sizes, r) for r in range(RESTARTS if n <= MANY_POINTS else 1)), key=lambda found: found[1])
-    groups = [np.flatnonzero(labels == c) for c in range(count)]
-    centres = np.array([Z[g].mean(axis=0) for g in groups])
+    labels, _ = min((_equal_kmeans(Z, sizes, r) for r in range(RESTARTS if n <= MANY_PLACES else 1)), key=lambda found: found[1])
+    groups = [np.flatnonzero(labels[place] == c) for c in range(count)]
+    centres = np.array([Z[labels == c].mean(axis=0) for c in range(count)])
     distance = cdist(centres, centres)
     distance[(distance == 0) & ~np.eye(count, dtype=bool)] = np.finfo(float).tiny       # 0 would mean no link
     return groups, sorted(tuple(sorted((int(i), int(j)))) for i, j in zip(*np.nonzero(minimum_spanning_tree(distance).toarray())))

@@ -211,7 +211,7 @@ class GP:
 
     def _likelihood(self, points_per_group=None):
         """Of all the data, or the sum of small ones that stands for it, if there are at least three groups."""
-        data, count = self._data, 1 if points_per_group is None else round(len(self._X) / points_per_group)
+        data, count = self._data, 1 if points_per_group is None else round(len(groups.places(self._X)[0]) / points_per_group)
         make = lambda d: Likelihood(d.observations, d.y, known_noise=d.known_noise, **self._options)
         if count < 3:
             return make(data)
@@ -235,7 +235,7 @@ class GP:
         Parameters
         ----------
         points_per_group : int, optional
-            For big problems: train on groups of about so many neighbouring points and pairs of such groups, instead of all the data at once. Much faster and
+            For big problems: train on groups of about so many different neighbouring points and pairs of such groups, instead of all the data at once. Much faster and
             slightly less exact; 10 is a good first choice. Predictions use all the data all the same. (With fewer than three groups it makes no difference.)
         options
             Those of :func:`jetgp.hyperparameter_optimizers.lbfgs`, for example ``n_restart_optimizer=10`` (the starts) or ``seed=42``. With

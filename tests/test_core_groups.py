@@ -111,7 +111,7 @@ def test_independent_groups_lose_nothing():
 
 
 def test_few_points_train_on_everything(mixed):
-    for size in (10, 24, 1000):
+    for size in (10, 23, 1000):
         assert isinstance(mixed._likelihood(size), module.Likelihood)
     assert isinstance(mixed._likelihood(8), groups.GroupedLikelihood)
     if _core.backend() != "Cuda":
@@ -177,3 +177,26 @@ def test_running_out_of_memory_halfway(mixed, monkeypatch):
     with pytest.raises(MemoryError) as error:
         mixed.fit(points_per_group=4)
     assert len(made) == 4 and not any(core() is not None for core in made), error
+
+
+def test_slopes_along_an_idle_input_only():
+    """They are all 0 and say nothing about which inputs matter; no warning, no error (Safety_Wren)."""
+    X, Z = points(24, 8), points(200, 9)
+    X, Z = np.c_[X, np.linspace(0, 1, 24)], np.c_[Z, np.full(200, 0.5)]
+    model = GP(X, [Data(f(X[:, :3])), Data(np.zeros(24), along=[np.eye(4)[3]])])
+    for options in (dict(points_per_group=4), dict(rough_iterations=10)):
+        assert np.sqrt(np.mean((model.fit(**options).predict(Z).mean - f(Z[:, :3])) ** 2)) < 0.1 * f(Z[:, :3]).std()
+
+
+def test_repeated_measurements_stay_together():
+    """Twelve places measured four times: a group is so many different places (Safety_Wren)."""
+    P = points(12, 10)
+    X = np.concatenate([P] * 4)
+    y = f(X) + 0.5 * np.random.default_rng(11).standard_normal(48)
+    model = GP(X, [Data(y)])
+    found, links = groups.split(model._X, model._lines, 4)
+    assert all(len(g) == 12 and len(np.unique(g % 12)) == 3 for g in found) and len(links) == 3
+    assert isinstance(model._likelihood(5), module.Likelihood)              # 12 places make two groups of 5
+    Z = points(200, 12)
+    error = lambda m: np.sqrt(np.mean((m.predict(Z).mean - f(Z)) ** 2))
+    assert error(model.fit(points_per_group=3)) < 2 * error(GP(X, [Data(y)]).fit())
