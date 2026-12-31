@@ -86,8 +86,8 @@ def hessian(table, at=None, noise=None):
     Parameters
     ----------
     table : array_like, shape (points, inputs, inputs)
-        ``table[i, j, k]`` is d2f / dxj dxk at point i. It must be symmetric in j and k; differences of up to 1% of the largest entry, as finite differences
-        make them, are averaged.
+        ``table[i, j, k]`` is d2f / dxj dxk at point i. It must be symmetric in j and k; differences of up to 1%, as finite differences make them,
+        are averaged.
     at, noise
         As in :class:`Data`; the noise is one number, or a table like ``table``.
     """
@@ -95,8 +95,12 @@ def hessian(table, at=None, noise=None):
     if table.ndim != 3 or table.shape[1] != table.shape[2]:
         raise ValueError(f"hessian needs shape (points, inputs, inputs), not {table.shape}")
     turned, d = table.transpose(0, 2, 1), table.shape[1]
-    if table.size and np.abs(table - turned).max() > 0.01 * np.abs(table).max():
-        raise ValueError("hessian: the table is not symmetric; table[i, j, k] must be the derivative along inputs j and k at point i")
+    if table.size:
+        size = np.abs(table).max(axis=0)                # of every pair of inputs, whatever their units
+        size = np.maximum(np.maximum(size, size.T), np.sqrt(np.outer(np.diag(size), np.diag(size))))
+        wrong = np.argwhere(np.abs(table - turned).max(axis=0) > 0.01 * size)
+        if len(wrong):
+            raise ValueError(f"hessian: the table is not symmetric in inputs {wrong[0][0] + 1} and {wrong[0][1] + 1}; table[i, j, k] must be the derivative along inputs j and k at point i")
     j, k = np.triu_indices(d)
     if noise is not None and np.ndim(noise):
         noise = _numbers(noise, "hessian: noise")

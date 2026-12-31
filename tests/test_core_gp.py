@@ -530,8 +530,22 @@ def test_whole_tables():
     assert [list(line.noise) for line in gradient(G, noise=each[0])] == [list(each[0][:, 0]), list(each[0][:, 1])]
     assert [list(line.noise) for line in hessian(H, noise=each[1])] == [list(each[1][:, 0, 0]), list(each[1][:, 0, 1]), list(each[1][:, 1, 1])]
     rough = H.copy()
-    rough[:, 0, 1] += 1e-3 * np.abs(H).max()                               # as finite differences make them
+    rough[:, 0, 1] *= 1.005                                             # as finite differences make them
     assert np.allclose(hessian(rough)[1].y, (rough[:, 0, 1] + rough[:, 1, 0]) / 2)
+
+
+def test_symmetric_whatever_the_units():
+    """A mix-up between two inputs shows, however large the numbers of a third; the noise of finite differences does not."""
+    X, w = np.random.default_rng(55).uniform(size=(6, 3)), np.array([1.0, 2.0, 0.0])
+    H = -np.sin(X @ w)[:, None, None] * np.outer(w, w)                       # the third input does nothing
+    H[:, 2, 2] = 1.0
+    H += 1e-6 * np.random.default_rng(56).standard_normal(H.shape)
+    for units in (np.ones(3), np.array([1e-3, 1.0, 1e5])):
+        scaled = H / np.outer(units, units)
+        assert len(hessian(scaled)) == 6
+        scaled[:, 0, 1] *= 1.5
+        with pytest.raises(ValueError, match="not symmetric in inputs 1 and 2"):
+            hessian(scaled)
 
 
 def test_a_gp_of_whole_tables():
