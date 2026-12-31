@@ -151,6 +151,27 @@ def test_finds_the_noise_nobody_told_it_about():
     assert GP(X, [Data(clean[0]), Data(clean[1], along=[E1])]).fit().fitted_noise < 1e-3 * clean[0].std()
 
 
+def test_data_said_to_be_exact(monkeypatch):
+    """noise=0 on all the data keeps the older models' limit for the noise; saying nothing is not the same, nor is saying it of some only."""
+    X = np.linspace(0, 4, 4)[:, None]                       # so few that training takes the function for noise
+    y, g = np.sin(3 * X[:, 0]) + X[:, 0] / 2, 3 * np.cos(3 * X) + 0.5
+    most = lambda *data: GP(X, list(data))._bounds[-1, 1]
+    assert most(Data(y, noise=0), *gradient(g, noise=0)) == most(Data(y, noise=[0, 0, 0, 0]), *gradient(g, noise=np.zeros((4, 1)))) == -3
+    assert most(Data(y), *gradient(g)) == most(Data(y, noise=0), *gradient(g)) == most(Data(y), *gradient(g, noise=0)) == most(Data(y, noise=0), *gradient(g, noise=0.1)) == 0
+    gap = np.where(np.arange(4)[:, None] == 1, np.nan, g)
+    assert most(Data(y, noise=0), *gradient(gap, noise=0)) == -3 and most(Data(y, noise=0), *gradient(gap)) == 0
+    assert most(Data(y, noise=0), *hessian(g[:, :, None], noise=0)) == -3 and most(Data(y, noise=0), *hessian(g[:, :, None])) == 0
+
+    said, unsaid = GP(X, [Data(y, noise=0), *gradient(g, noise=0)]).fit(), GP(X, [Data(y), *gradient(g)]).fit()
+    assert said.fitted_noise < 2e-3 * y.std() < 0.1 * y.std() < unsaid.fitted_noise
+    assert "exact" in str(said) and "exact" not in str(unsaid)
+    more = np.array([[5.0]]), np.sin([15.0]) + 2.5
+    assert said.add(more[0], [Data(more[1], noise=0)])._bounds[-1, 1] == -3 and said._bounds[-1, 1] == -3
+    assert said.add(more[0], [Data(more[1])])._bounds[-1, 1] == 0 and unsaid.add(more[0], [Data(more[1], noise=0)])._bounds[-1, 1] == 0
+    monkeypatch.setattr(module, "NOISE", (-16, -3))         # the older models' limit for everybody
+    assert np.array_equal(GP(X, [Data(y), *gradient(g)]).fit().hyperparameters, said.hyperparameters)
+
+
 def test_slopes_belong_to_the_direction_as_given(model):
     Z, v = points(6, 13), np.array([3.0, -200.0])
     one, twice = model.predict(Z, along=[v], variance=True), model.predict(Z, along=[2 * v], variance=True)
