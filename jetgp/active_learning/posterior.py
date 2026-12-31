@@ -51,8 +51,8 @@ class Posterior:
     All covariances are in original units (those of ``predict``). Hyperparameters stay fixed:
     retraining them on new data is the caller's choice.
 
-    While a score is computed, BLAS uses one thread per physical core (``jetgp.threads``), as in
-    training and prediction; this includes functions of yours that it calls (``given``, ``objective``).
+    While a score is computed, BLAS uses at most one thread per physical core (``jetgp.threads``), as
+    in training and prediction; this includes functions of yours that it calls (``given``, ``objective``).
 
     Examples
     --------
