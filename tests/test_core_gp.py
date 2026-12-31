@@ -4,6 +4,7 @@ import gc
 import threading
 import warnings
 import weakref
+from copy import copy
 
 import numpy as np
 import pytest
@@ -311,7 +312,8 @@ def test_refuses_what_does_not_fit():
         with pytest.raises(ValueError, match=error):
             GP(X_, [Data(y)])
     for lines, kind, error in (
-            (Data(y), TypeError, "list of Data"), ([y], TypeError, "list of Data"), ([], ValueError, "needs values"), ([Data(g, along=[E1])], ValueError, "needs values"),
+            (Data(y), TypeError, "list of Data"), ([y], TypeError, "list of Data"), ([], ValueError, "no Data has anything at point 0 and 5 more"), ([Data(g, along=[E1])], ValueError, "needs values"),
+            ([Data(y[1:], at=range(1, 6))], ValueError, "no Data has anything at point 0: leave out"),
             ([Data(np.ones(6))], ValueError, "not all the same"), ([Data(y[:5])], ValueError, "5 numbers for 6 points"), ([Data(y), Data(g, along=[E1], at=[0, 1])], ValueError, "6 numbers for 2 points"),
             ([Data(np.r_[y[:5], np.nan])], ValueError, "Data 1: the numbers must be finite"), ([Data(y), Data(g, along=E1)], TypeError, "Data 2: along must be a list"),
             ([Data(y), Data(g, along=np.eye(2))], TypeError, "along must be a list"), ([Data(y), Data(g, along=[1.0, 0.0])], ValueError, "a direction needs shape"),
@@ -395,7 +397,9 @@ def test_adding_keeps_the_settings_and_the_old_model(model):
     same = better.predict(Z).mean
     better.hyperparameters = better.hyperparameters                     # by hand: they still mean the same
     assert np.array_equal(better.predict(Z).mean, same) and np.array_equal(better.length_scales, model.length_scales)
+    kept, was = copy(better), better.predict(Z).mean                    # the way back after a training that changed the units
     assert "added since" not in repr(better.fit())
+    assert not np.array_equal(better.predict(Z).mean, was) and np.array_equal(kept.predict(Z).mean, was)
 
 
 def test_adding_and_training_is_building_from_all_the_data():
@@ -467,7 +471,7 @@ def test_adding_before_training_and_refusals(model):
     assert "9 points, 9 observations" in repr(again.fit()) and np.isclose(again.predict(X[:1], along=[E1]).mean[0], f(X[:1], E1)[0], rtol=1e-3)
     for wrong, lines, kind, error in ((N[:, :1], [Data(f(N))], ValueError, "X_new needs shape"), (N * np.nan, [Data(f(N))], ValueError, "X_new: the points must be finite"),
                                       (N, [Data(f(X))], ValueError, "Data 1 has 6 numbers for 2 points"), (N, [Data(f(N), at=[0, 2])], ValueError, "Data 1: at names a point outside 0 to 1"),
-                                      (N, Data(f(N)), TypeError, "list of Data")):
+                                      (N, Data(f(N)), TypeError, "list of Data"), (N, [], ValueError, "no Data has anything at point 0 and 1 more")):
         with pytest.raises(kind, match=error):
             model.add(wrong, lines)
     rough = GP(X, [Data(f(X))], kernel="Matern")

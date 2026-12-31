@@ -119,7 +119,8 @@ class GP:
     hyperparameters : ndarray
         What training works with: log10 of theta (1 / length scale; one per input or a single one), of the signal and of the noise, for normalized data.
         They can be set, instead of calling ``fit``. They belong to the normalization of the model they come from, and the same numbers mean something else in
-        a model of other data: compare models by ``length_scales``, ``signal`` and ``noise``.
+        a model of other data, or in this one after ``add`` and ``fit``. Compare models by ``length_scales``, ``signal`` and ``noise``; to be able to go back
+        after another ``fit``, keep a copy of the model (``copy.copy(model)`` shares the data).
 
     Examples
     --------
@@ -358,6 +359,9 @@ def _checked(X, data):
         if noise.shape not in ((), y.shape) or not (np.isfinite(noise) & (noise >= 0)).all():
             raise ValueError(f"{where}: noise must be a standard deviation, one for all or one for each of the {len(y)} numbers")
         lines.append(Data(y, _directions(along, len(at), X.shape[1], f"{where}: "), at.astype(int), np.broadcast_to(noise, y.shape).copy()))
+    unnamed = np.setdiff1d(np.arange(len(X)), np.concatenate([line.at for line in lines] or [np.zeros(0, dtype=int)]))
+    if unnamed.size:
+        raise ValueError(f"no Data has anything at point {unnamed[0]}" + (f" and {unnamed.size - 1} more" if unnamed.size > 1 else "") + ": leave out points without data")
     return lines
 
 
