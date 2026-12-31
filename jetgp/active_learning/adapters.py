@@ -21,7 +21,6 @@ import numpy as np
 from scipy.linalg import cho_factor, solve_triangular
 from scipy.sparse import csr_matrix
 
-import jetgp.utils as utils
 from jetgp.active_learning.directions import direction_coefficients, order_alphas
 from jetgp.active_learning.observations import Observations, spec_from_alpha
 from jetgp import nugget as _nugget
@@ -97,6 +96,7 @@ class PredictAdapter:
 
     def points_per_call(self, alphas):
         """Test points per predict call so its arrays stay within utils.PREDICT_MEMORY_BYTES."""
+        from jetgp import utils
         order = max([sum(a) for a in alphas] + [0])
         predict_order = max(order, self.model.n_order)
         n_coef = utils.n_oti_coefficients(self.d, 2 * predict_order)
@@ -344,6 +344,7 @@ class GDDEGPAdapter(PredictAdapter):
 
     def points_per_call(self, alphas):
         """Test points (copies included) per predict call within utils.PREDICT_MEMORY_BYTES."""
+        from jetgp import utils
         orders = {sum(a) for a in alphas}
         predict_order = max(orders | {self.model.n_order})
         n_coef = utils.n_oti_coefficients(self.model.n_bases, 2 * predict_order)
@@ -425,6 +426,7 @@ class _FastScoring:
         return float(np.ravel(self.model.sigma_y)[0]) if self.model.normalize else 1.0
 
     def _normalized_points(self, X):
+        from jetgp import utils
         m = self.model
         return utils.normalize_x_data_test(X, m.sigmas_x, m.mus_x) if m.normalize else X
 
@@ -561,6 +563,7 @@ class FastGDDEGPAdapter(_FastScoring, GDDEGPAdapter):
         return self._factor
 
     def _normalized(self, X, rays=None):
+        from jetgp import utils
         m = self.model
         if not m.normalize:
             return X, rays
@@ -717,6 +720,7 @@ class FastDEGPAdapter(_FastScoring, PredictAdapter):
         """Prior covariance (normalized units) between side_a's observations and the outputs
         [f, d^spec f for spec in specs_b] at Xb, as DEGP's predict builds it: (n_obs_a, n_out_b),
         or (n_out_b, n_out_b) among Xb's outputs with calc_cov=True."""
+        from jetgp import utils
         from jetgp.full_degp import degp_utils
         m = self.model
         Xa, specs_a, powers_a, locs_a = side_a
@@ -748,6 +752,7 @@ class FastDEGPAdapter(_FastScoring, PredictAdapter):
         return (m.x_train, m.flattened_der_indices, m.powers, m.derivative_locations)
 
     def _values_side(self, Xn):
+        from jetgp import utils
         return (Xn, [], utils.build_companion_array(self.model.n_bases, self.model.n_order, []),
                 [])
 

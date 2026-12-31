@@ -199,8 +199,6 @@ class Posterior:
         >>> post2 = post.add(z, f_and_gradient(x_new))                      # doctest: +SKIP
         >>> post2.model.predict(X_test, post2.params)                       # doctest: +SKIP
         """
-        from jetgp.active_learning.adapters import GDDEGPAdapter, PredictAdapter
-        from jetgp.active_learning.rebuild import add_to_gddegp, add_to_model
         if not isinstance(obs, Observations):
             raise TypeError("add takes Observations")
         if self.conditioned_on is not None:
@@ -220,6 +218,8 @@ class Posterior:
         if type(self.model).__module__ == "jetgp.core.gp":
             from jetgp.active_learning.gp_adapter import add_to_gp
             return Posterior(add_to_gp(adapter.model, obs, values))
+        from jetgp.active_learning.adapters import GDDEGPAdapter, PredictAdapter
+        from jetgp.active_learning.rebuild import add_to_gddegp, add_to_model
         if isinstance(adapter, GDDEGPAdapter):
             model, params = add_to_gddegp(self.model, self.params, adapter.model, obs, values)
         elif isinstance(adapter, PredictAdapter):
