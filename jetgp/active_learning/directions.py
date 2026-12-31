@@ -60,21 +60,28 @@ def partials_at(x, alphas):
 KNOWN = 1e-10
 
 
-def _solve(S, B, prior):
+def _root(S, prior):
     """
-    S^+ B for S = Cov(Z, Z) + noise, symmetric positive semidefinite, with the known directions
-    of Z dropped.
+    T with T T^T = S^+ for S = Cov(Z, Z) + noise, symmetric positive semidefinite, with the known
+    directions of Z dropped (columns of zeros). S and ``prior`` can be stacks: many Z at once.
 
     ``prior`` holds the prior variances of Z's observations. S is scaled to unit prior variance
     (one scale per observation, so values and derivatives mix in any units) and its
     eigendirections below ``KNOWN`` are dropped: a pseudo-inverse on what Z can still teach.
     """
     prior = np.asarray(prior, dtype=float)
+    if not (np.isfinite(S).all() and np.isfinite(prior).all()):          # numpy's eigh does not look
+        raise ValueError("the covariances of these observations are not finite: a point or a direction is too large")
     s = np.where(prior > 0, 1.0 / np.sqrt(np.where(prior > 0, prior, 1.0)), 0.0)
-    w, U = eigh(S * np.outer(s, s))
+    w, U = np.linalg.eigh(S * (s[..., :, None] * s[..., None, :]))
     keep = w > KNOWN
-    U = U[:, keep] * s[:, None]
-    return U @ ((U.T @ B) / w[keep, None])
+    return U * s[..., :, None] * np.where(keep, 1.0 / np.sqrt(np.where(keep, w, 1.0)), 0.0)[..., None, :]
+
+
+def _solve(S, B, prior):
+    """S^+ B, see ``_root``."""
+    T = _root(S, prior)
+    return T @ (T.T @ B)
 
 
 def condition(C_rZ, S_ZZ, noise_Z, n_given, prior_Z):

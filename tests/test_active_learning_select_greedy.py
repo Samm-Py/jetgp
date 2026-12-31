@@ -90,3 +90,17 @@ def test_closure_and_allowed():
                                     allowed=lambda chosen, c: c.orders[0] == 0)
     assert all(bundle.orders[i] == 0 for i in only_values.indices)
     assert len(only_values.indices) == 3 and only_values.stopped_by == "exhausted"
+
+
+@pytest.mark.parametrize("model", ["degp", "gddegp"])
+def test_many_picks_add_up(model):
+    """More than a hundred picks: the gains of the first k add up to the reduction of these k
+    observations taken together, for any k."""
+    _, ref, _ = _setup(model=model)
+    new = np.random.default_rng(5).uniform(0, 1, (45, D))
+    bundle = Observations.value(new) + Observations.gradient(new)
+    sel = ref.select_greedy(bundle, fraction=1.0, k=133)
+    assert len(sel.indices) == len(set(sel.indices)) == 133
+    for k in (1, 2, 63, 64, 65, 66, 128, 129, 130, 133):
+        together = ref.imse_reduction(bundle[sel.indices[:k]])
+        np.testing.assert_allclose(sel.cumulative[k - 1], together, rtol=1e-8)

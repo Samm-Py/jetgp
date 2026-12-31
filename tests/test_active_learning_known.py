@@ -66,6 +66,29 @@ def test_a_known_value_gains_nothing(name):
     assert both <= ref.imse()
 
 
+def test_a_known_value_among_other_candidates():
+    """Scored together with observations of other sizes and units, known ones still gain nothing."""
+    m, p, X, i = _models()["degp"]
+    ref = Posterior(m, p).reference(np.random.default_rng(1).uniform(0, 1, (128, D)))
+    x, tiny = X[i:i + 1], np.array([[1e-5, 0.0]])                # a very short direction: a tiny variance
+    lists = [Observations.value(x), Observations.directional(np.array([[0.3, 0.7]]), tiny)]
+    for some in (lists, lists[::-1]):
+        gains = ref.imse_reductions(some)
+        np.testing.assert_allclose(gains, [ref.imse_reduction(z) for z in some], rtol=1e-9)
+        assert sorted(gains > 0) == [False, True]
+
+
+def test_numbers_that_overflow_are_an_error_not_a_gain_of_zero():
+    m, p, X, i = _models()["degp"]
+    post = Posterior(m, p)
+    ref = post.reference(np.random.default_rng(1).uniform(0, 1, (20, D)))
+    fine = Observations.value(np.array([[0.3, 0.7]]))
+    broken = Observations.directional(np.array([[0.4, 0.6]]), np.array([[1e160, 0.0]]))
+    for call in (lambda: ref.imse_reductions([fine, broken]), lambda: post.condition(broken)):
+        with np.errstate(all="ignore"), pytest.raises(ValueError):
+            call()
+
+
 def test_conditioning_on_a_known_value_changes_nothing():
     m, p, X, i = _models()["degp"]
     post = Posterior(m, p)

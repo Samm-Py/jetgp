@@ -17,6 +17,7 @@ An ``Observations`` object is a list of such functionals. Lists combine with ``+
 derivatives) is one ``Observations`` object.
 """
 import math
+from functools import lru_cache
 from itertools import combinations_with_replacement
 
 import numpy as np
@@ -65,7 +66,15 @@ def _partial_label(alpha):
 
 def _axis_factors(alpha, d):
     """Factors of the partial derivative d^alpha f: the coordinate axes with their orders."""
-    return tuple((np.eye(d)[j], int(a)) for j, a in enumerate(alpha) if a > 0)
+    axes = _axes(d)
+    return tuple((axes[j], int(a)) for j, a in enumerate(alpha) if a > 0)
+
+
+@lru_cache(maxsize=None)
+def _axes(d):
+    axes = np.eye(d)
+    axes.flags.writeable = False                              # shared: Observations copies them
+    return axes
 
 
 def _points(X, name="X"):
@@ -399,6 +408,16 @@ class Observations:
                             self.functionals + other.functionals, self.labels + other.labels,
                             np.concatenate([self.noise, other.noise]),
                             self.factors + other.factors)
+
+    @classmethod
+    def _joined(cls, lists):
+        """The sum of many lists, made at once (their entries are shared, not copied)."""
+        out = object.__new__(cls)
+        out.points = np.vstack([z.points for z in lists if len(z)] or [lists[0].points])
+        out.noise = np.concatenate([z.noise for z in lists])
+        for name in ("functionals", "labels", "factors"):
+            setattr(out, name, [entry for z in lists for entry in getattr(z, name)])
+        return out
 
     def __getitem__(self, index):
         idx = np.arange(len(self))[index]
