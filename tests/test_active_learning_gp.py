@@ -4,9 +4,11 @@ import warnings
 
 import numpy as np
 import pytest
+from threadpoolctl import threadpool_info
 
 pytest.importorskip("jetgp.core._core", reason="jetgp.core is not built: python -m jetgp.core.build", exc_type=ImportError)
 from jetgp.active_learning import Action, Observations, Posterior  # noqa: E402
+from jetgp.active_learning.gp_adapter import GPAdapter  # noqa: E402
 from jetgp.core import GP, Data  # noqa: E402
 
 LOW, WIDTH = np.array([-5.0, 100.0]), np.array([15.0, 800.0])
@@ -99,6 +101,23 @@ def test_many_candidates_at_once(pair, monkeypatch):
     monkeypatch.setattr(GPAdapter, "_CHUNK", 9)
     for a, b in zip(whole, (new.cov(z), new.var(z), new.reference(X_REF).imse_reductions(bundles))):
         assert close(a, b, 9)
+
+
+def test_lists_of_any_sizes_at_once(pair):
+    """Lists of one and of several points, short and long, scored together: each as on its own, before and after conditioning."""
+    X, z = points(9, 5), everything()
+    lists = [Observations.value(X[:1]), Observations.gradient(X[1:2]), z, Observations.value(X[2:3], noise=4.0), Observations.gradient(X[3:4], noise=1e-3), z[:4], z[5:6],
+             Observations.value(X[4:6]), Observations.value(X[6:7]) + Observations.gradient(X[6:7]), Observations.gradient(X[7:]),
+             Observations(X[:2], [{(0, 0): 2.0, (1, 0): -30.0}, {(1, 1): 5e3, (0, 1): 700.0}], ["from coefficients"] * 2, [np.nan, 0.3])]
+    for post in pair:
+        for p in (post, post.condition(z[1:3] + Observations.value(X[8:9]))):
+            ref = p.reference(X_REF)
+            np.testing.assert_allclose(ref.imse_reductions(lists), [ref.imse_reduction(one) for one in lists], rtol=1e-9)
+            together = lists[0] + lists[1] + lists[7]
+            np.testing.assert_allclose(p.var(together), np.diag(p.cov(together)), rtol=1e-9)
+            np.testing.assert_allclose(p.cov(z, together), p.cov(together, z).T, rtol=1e-9, atol=1e-12 * np.abs(p.prior_cov(together)).max())
+    np.testing.assert_allclose(pair[1].reference(X_REF).imse_reductions(lists), pair[0].reference(X_REF).imse_reductions(lists), rtol=1e-6)
+    assert pair[1].reference(X_REF).imse_reductions([]).shape == (0,)
 
 
 def test_add_is_what_condition_promised(pair):
@@ -203,3 +222,26 @@ def test_refusals(pair):
     rough.hyperparameters = SETTINGS
     with pytest.raises(ValueError, match="build the GP with smoothness=2 or more"):
         Posterior(rough).cov(Observations.hessian(x))
+
+
+def test_every_score_limits_the_blas_threads_and_frees_them_after(monkeypatch):
+    """With nothing set, BLAS starts two threads per core, which made scores up to ten times slower; training and prediction had the limit already."""
+    monkeypatch.setenv("JETGP_BLAS_THREADS", "1")
+    threads, seen = lambda: [i["num_threads"] for i in threadpool_info() if i["user_api"] == "blas"], []
+    for name in ("_covariance", "value_variance"):
+        original = getattr(GPAdapter, name)
+        monkeypatch.setattr(GPAdapter, name, lambda *a, original=original, **k: (seen.extend(threads()), original(*a, **k))[1])
+    gp, x, before = GP(points(8, 0), [Data(f(points(8, 0)))]), points(1, 5), threads()
+    gp.hyperparameters = SETTINGS
+    z, actions = Observations.value(x) + Observations.gradient(x), [Action("value", Observations.value, 1.0)]
+    own = lambda gains, costs: (seen.extend(threads()), gains)[1]
+    calls = [("condition", z), ("cov", z), ("prior_cov", z), ("var", z), ("mse", z), ("best_direction", x)]
+    calls += [("imse",), ("imse_reduction", z), ("imse_reductions", [z]), ("select_greedy", z), ("best_direction", x), ("best_action", actions, x, own)]
+    for i, (name, *given) in enumerate(calls):
+        seen.clear()
+        post = Posterior(gp)
+        getattr(post if i < 6 else post.reference(X_REF), name)(*given)
+        assert seen and set(seen) == {1} and threads() == before, name
+    with pytest.raises(ZeroDivisionError):
+        Posterior(gp).reference(X_REF).best_action(actions, x, lambda *_: 1 / 0)
+    assert threads() == before

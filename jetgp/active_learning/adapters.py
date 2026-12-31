@@ -19,6 +19,7 @@ import math
 
 import numpy as np
 from scipy.linalg import cho_factor, solve_triangular
+from scipy.sparse import csr_matrix
 
 import jetgp.utils as utils
 from jetgp.active_learning.directions import direction_coefficients, order_alphas
@@ -108,14 +109,15 @@ class PredictAdapter:
 
     @staticmethod
     def _weights(functionals, local_points, alphas, n_points):
-        """Rows mapping each functional (at its local point) onto the joint covariance."""
+        """Rows mapping each functional (at its local point) onto the joint covariance (sparse)."""
         column = {a: 1 + i for i, a in enumerate(alphas)}
-        W = np.zeros((len(functionals), (1 + len(alphas)) * n_points))
+        rows, cols, coefs = [], [], []
         for r, (functional, p) in enumerate(zip(functionals, local_points)):
             for alpha, coef in functional.items():
-                o = column.get(alpha, 0) if any(alpha) else 0
-                W[r, o * n_points + p] += coef
-        return W
+                rows.append(r)
+                cols.append(column.get(alpha, 0) * n_points + int(p))
+                coefs.append(coef)
+        return csr_matrix((coefs, (rows, cols)), (len(functionals), (1 + len(alphas)) * n_points))
 
     @staticmethod
     def _alphas(functionals):
@@ -163,7 +165,7 @@ class PredictAdapter:
             C = self._joint(P[pts], alphas, prior)
             W = self._weights([a.functionals[r] for r in rows], inverse[rows] - start,
                               alphas, len(pts))
-            out[rows] = np.einsum('ij,jk,ik->i', W, C, W)
+            out[rows] = np.ravel(W.multiply(W @ C).sum(axis=1))
         return out
 
     def input_scales(self):
@@ -229,9 +231,14 @@ class PredictAdapter:
     def prior_variances(self, a):
         """
         Prior variance of each observation in a (original units, noise excluded): c^T K_0 c
-        for its coefficients c over the partials, K_0 their prior covariance at one point
-        (stationary kernels: the same at every point; cached per set of partials).
+        for its coefficients c over the partials, K_0 their prior covariance at one point.
         """
+        C, K0 = self._at_one_point(a)
+        return ((C @ K0) * C).sum(axis=1)
+
+    def _at_one_point(self, a):
+        """Coefficients of each observation in a over the partials in a, and the partials' prior
+        covariance at one point (stationary kernels: the same at every point; cached)."""
         alphas = sorted({al for functional in a.functionals for al in functional})
         cache = self.__dict__.setdefault('_prior_partials_cache', {})
         key = tuple(alphas)
@@ -245,7 +252,7 @@ class PredictAdapter:
         for r, functional in enumerate(a.functionals):
             for al, c in functional.items():
                 C[r, index[al]] += c
-        return np.einsum('ij,jk,ik->i', C, cache[key], C)
+        return C, cache[key]
 
     def noise_rule(self):
         """(c, S): the model's noise of ``prod_t D_{v_t}^{a_t} f`` is
@@ -276,13 +283,16 @@ class PredictAdapter:
             # Observations a model cannot store (DEGP: directional derivatives) get the same,
             # as one row would, so condition and best_direction agree.
             out += _nugget.EPS * self.prior_variances(a)
-        for r, functional in enumerate(a.functionals):
-            factors = a.factors[r]
-            if factors is not None:
-                out[r] += c * math.prod(float(v ** 2 @ S) ** p for v, p in factors)
-                continue
-            out[r] += c * sum(coef ** 2 * float(np.prod(S ** np.asarray(alpha))) for alpha, coef in functional.items())
-        return out
+        along = [(r, v, p) for r, factors in enumerate(a.factors) for v, p in factors or ()]
+        rule = np.ones(len(a))
+        if along:
+            r, V, p = (np.array(column) for column in zip(*along))
+            np.multiply.at(rule, r, (V ** 2 @ S) ** p)
+        for r, factors in enumerate(a.factors):
+            if factors is None:
+                rule[r] = sum(coef ** 2 * float(np.prod(S ** np.asarray(alpha)))
+                              for alpha, coef in a.functionals[r].items())
+        return out + c * rule
 
 
 class GDDEGPAdapter(PredictAdapter):
@@ -399,7 +409,9 @@ class _FastScoring:
 
     with V_z = L^-1 k(D, z): L once per posterior, V_R once per reference set, and per
     candidate only kernel blocks against it. Subclasses provide ``_train_factor()``,
-    ``_train_vs_values(Xn)`` (Cov(D, f) at normalized points) and ``_chunk(P, alphas)``.
+    ``_train_vs_values(Xn)`` (Cov(D, f) at normalized points), ``_chunk(P, alphas, Xn_ref)``
+    (the candidates against D and R) and ``_among(P, alphas)`` (against each other: only
+    needed for lists with several points).
     """
 
     _CHUNK = 256          # test outputs per chunk of candidates
@@ -430,38 +442,61 @@ class _FastScoring:
         """Cov(f(X), z) and Cov(z, z) for every observation list z in obs_groups (the same
         results as the predict-based adapter's)."""
         X = np.asarray(X, dtype=float)
-        V_R = self._reference_V(X)
-        L, low = self._train_factor()
+        V_R = self._reference_V(X) * self._value_scale()
         Xn_ref = self._normalized_points(X)
-        r_scale = self._value_scale()
-        cross, within = [None] * len(obs_groups), [None] * len(obs_groups)
-        start = 0
-        while start < len(obs_groups):
-            stop, pts, alphas = start, set(), set()
-            while stop < len(obs_groups):
-                g = obs_groups[stop]
-                new_pts = pts | {tuple(x) for x in g.points}
-                new_alphas = alphas | set(self._alphas(g.functionals))
-                if (stop > start
-                        and len(new_pts) * self.copies(sorted(new_alphas)) > self._CHUNK):
-                    break
-                pts, alphas, stop = new_pts, new_alphas, stop + 1
-            alphas = sorted(alphas)
-            P = np.array(sorted(pts))
-            local = {tuple(x): k for k, x in enumerate(P)}
-            K_DP, K_RP, K_PP, c_scale, Wmap = self._chunk(P, alphas, Xn_ref)
-            V_z = solve_triangular(L, K_DP, lower=low)
-            C_RP = (K_RP - V_R.T @ V_z) * (r_scale * c_scale)[None, :]
-            C_PP = (K_PP - V_z.T @ V_z) * np.outer(c_scale, c_scale)
-            if Wmap is not None:
-                C_RP, C_PP = C_RP @ Wmap.T, Wmap @ C_PP @ Wmap.T
-            for k, g in enumerate(obs_groups[start:stop]):
-                Wg = self._weights(g.functionals, [local[tuple(x)] for x in g.points], alphas,
-                                   len(P))
-                cross[start + k] = C_RP @ Wg.T
-                within[start + k] = Wg @ C_PP @ Wg.T
-            start = stop
+        cross, within = [], []
+        for groups in self._chunks(obs_groups):
+            V, C = self._features(Observations._joined(groups), Xn_ref)
+            C -= V_R.T @ V
+            stop = 0
+            for g, prior in zip(groups, self._priors(groups)):
+                start, stop = stop, stop + len(g)
+                cross.append(C[:, start:stop])
+                within.append(prior - V[:, start:stop].T @ V[:, start:stop])
         return cross, within
+
+    def _chunks(self, obs_groups):
+        """The lists of obs_groups, as many at a time as have at most _CHUNK outputs."""
+        chunk, pts, alphas = [], set(), set()
+        for g in obs_groups:
+            new_pts = {tuple(x) for x in g.points} - pts
+            new_alphas = alphas | set(self._alphas(g.functionals))
+            if chunk and (len(pts) + len(new_pts)) * self.copies(sorted(new_alphas)) > self._CHUNK:
+                yield chunk
+                chunk, pts, alphas = [], set(), set()
+                new_pts, new_alphas = {tuple(x) for x in g.points}, set(self._alphas(g.functionals))
+            chunk.append(g)
+            pts |= new_pts
+            alphas = new_alphas
+        if chunk:
+            yield chunk
+
+    def _at_points(self, obs):
+        """The distinct points and the partials of obs, and the map from these outputs to obs."""
+        alphas = self._alphas(obs.functionals)
+        P, local = np.unique(obs.points, axis=0, return_inverse=True)
+        return P, alphas, self._weights(obs.functionals, np.ravel(local), alphas, len(P))
+
+    def _features(self, obs, Xn_ref):
+        """V = L^-1 Cov(D, obs) and the prior Cov(f(R), obs), in the units of the data."""
+        P, alphas, W = self._at_points(obs)
+        K_DP, K_RP, c_scale, Wmap = self._chunk(P, alphas, Xn_ref)
+        W = W if Wmap is None else W @ Wmap
+        to_obs = lambda K: (W @ (K * c_scale).T).T
+        L, low = self._train_factor()
+        return solve_triangular(L, to_obs(K_DP), lower=low), to_obs(K_RP) * self._value_scale()
+
+    def _priors(self, groups):
+        """The prior Cov(z, z) of every list z in groups."""
+        everything, stops = Observations._joined(groups), np.cumsum([len(g) for g in groups])
+        if all((g.points == g.points[:1]).all() for g in groups):    # the same at every point
+            W, K0 = self._at_one_point(everything)
+            return [W[b - len(g):b] @ K0 @ W[b - len(g):b].T for g, b in zip(groups, stops)]
+        P, alphas, W = self._at_points(everything)
+        K, c_scale, Wmap = self._among(P, alphas)
+        W = W if Wmap is None else W @ Wmap
+        K = W @ (W @ (K * np.outer(c_scale, c_scale))).T
+        return [K[b - len(g):b, b - len(g):b] for g, b in zip(groups, stops)]
 
 
 class FastGDDEGPAdapter(_FastScoring, GDDEGPAdapter):
@@ -614,15 +649,19 @@ class FastGDDEGPAdapter(_FastScoring, GDDEGPAdapter):
         return X, rays, orders, W
 
     def _chunk(self, P, alphas, Xn_ref):
-        """Normalized blocks for candidate points P: (K_DP, K_RP, K_PP), the output scales and
-        the polarization map onto [f, d^alpha f]."""
+        """Normalized blocks for candidate points P: (K_DP, K_RP), the output scale and the
+        polarization map onto [f, d^alpha f]."""
         Xt, rays, orders, Wmap = self._candidate_map(P, alphas)
         Xn, raysn = self._normalized(Xt, rays)
         K_DP = self._block(self._train_side(), Xn, raysn, orders)
         K_RP = self._block((Xn_ref, None, [], []), Xn, raysn, orders)
-        K_PP = self._self_block(Xn, raysn, orders)
-        c_scale = np.full(K_PP.shape[0], self._value_scale())   # every output: sigma_y
-        return K_DP, K_RP, K_PP, c_scale, Wmap
+        return K_DP, K_RP, self._value_scale(), csr_matrix(Wmap)          # every output: sigma_y
+
+    def _among(self, P, alphas):
+        """The candidate points' own block, with its scale and map as in ``_chunk``."""
+        Xt, rays, orders, Wmap = self._candidate_map(P, alphas)
+        K = self._self_block(*self._normalized(Xt, rays), orders)
+        return K, np.full(len(K), self._value_scale()), csr_matrix(Wmap)
 
 
 class FastDEGPAdapter(_FastScoring, PredictAdapter):
@@ -716,18 +755,25 @@ class FastDEGPAdapter(_FastScoring, PredictAdapter):
         return self._block(self._train_side(), Xn, [])
 
     def _chunk(self, P, alphas, Xn_ref):
-        m = self.model
         specs = [spec_from_alpha(a) for a in alphas]
         Pn = self._normalized_points(P)
         K_DP = self._block(self._train_side(), Pn, specs)
         K_RP = self._block(self._values_side(Xn_ref), Pn, specs)
-        K_PP = self._block((Pn, None, None, None), Pn, specs, calc_cov=True)
-        # output scales to original units: sigma_y / prod sigma_x^alpha (each output at P)
+        return K_DP, K_RP, self._output_scale(P, alphas), None
+
+    def _among(self, P, alphas):
+        Pn = self._normalized_points(P)
+        K = self._block((Pn, None, None, None), Pn, [spec_from_alpha(a) for a in alphas],
+                        calc_cov=True)
+        return K, self._output_scale(P, alphas), None
+
+    def _output_scale(self, P, alphas):
+        """To original units: sigma_y / prod sigma_x^alpha (each output at P)."""
+        m = self.model
         sy = self._value_scale()
         sx = np.ravel(m.sigmas_x) if m.normalize else np.ones(self.d)
         per_output = [sy] + [sy / float(np.prod(sx ** np.asarray(a))) for a in alphas]
-        c_scale = np.repeat(per_output, len(P))
-        return K_DP, K_RP, K_PP, c_scale, None
+        return np.repeat(per_output, len(P))
 
 
 class ConditionedAdapter:
@@ -744,49 +790,40 @@ class ConditionedAdapter:
     """
 
     def __init__(self, base, Z, prior_Z):
-        from jetgp.active_learning.directions import _solve
+        from jetgp.active_learning.directions import _root
         self.base = base
         self.Z = Z
         self.d = base.d
         S = base.cov(Z, Z) + np.diag(base.noise(Z))
-        self._solve = lambda B: _solve(S, B, prior_Z)
+        self._T = _root(S, prior_Z)
 
-    def _correction(self, Ca, Cb):
-        """Ca (Z, Z)^-1 Cb^T for Ca = Cov(a, Z), Cb = Cov(b, Z)."""
-        return Ca @ self._solve(Cb.T)
+    def _reduced(self, a):
+        """G with G_a G_b^T = Cov(a, Z) (Z, Z)^-1 Cov(Z, b): what Z takes off Cov(a, b)."""
+        return self.base.cov(a, self.Z) @ self._T
 
     def cov(self, a, b, prior=False):
         if prior:
             return self.base.cov(a, b, prior=True)
-        both = a + b
-        C = self.base.cov(both, self.Z)
-        return self.base.cov(a, b) - self._correction(C[:len(a)], C[len(a):])
+        Ga = self._reduced(a)
+        return self.base.cov(a, b) - Ga @ (Ga if b is a else self._reduced(b)).T
 
     def var(self, a, prior=False):
         if prior:
             return self.base.var(a, prior=True)
-        C = self.base.cov(a, self.Z)
-        return self.base.var(a) - np.einsum('ij,ji->i', C, self._solve(C.T))
+        return self.base.var(a) - (self._reduced(a) ** 2).sum(axis=1)
 
     def value_variance(self, X):
-        from jetgp.active_learning.observations import Observations
-        C = self.base.cov(Observations.value(X), self.Z)
-        return self.base.value_variance(X) - np.einsum('ij,ji->i', C, self._solve(C.T))
+        return self.base.value_variance(X) - (self._reduced(Observations.value(X)) ** 2).sum(axis=1)
 
     def cross_values(self, X, obs_groups):
-        from jetgp.active_learning.observations import Observations
         cross, within = self.base.cross_values(X, obs_groups)
-        Cf = self.base.cov(Observations.value(X), self.Z)          # Cov(f(X), Z)
-        everything = obs_groups[0]
-        for g in obs_groups[1:]:
-            everything = everything + g
-        Cg_all = self.base.cov(everything, self.Z)                   # Cov(candidates, Z), at once
-        start = 0
+        Gf = self._reduced(Observations.value(X))
+        G = self._reduced(Observations._joined(obs_groups))          # all candidates at once
+        stop = 0
         for i, g in enumerate(obs_groups):
-            Cg = Cg_all[start:start + len(g)]
-            start += len(g)
-            cross[i] = cross[i] - self._correction(Cf, Cg)
-            within[i] = within[i] - self._correction(Cg, Cg)
+            start, stop = stop, stop + len(g)
+            cross[i] = cross[i] - Gf @ G[start:stop].T
+            within[i] = within[i] - G[start:stop] @ G[start:stop].T
         return cross, within
 
     def noise(self, a):

@@ -91,7 +91,7 @@ def select_greedy(reference, candidates, fraction=0.99, k=None, min_gain=None, c
     adapter = reference.posterior._adapter
     w = reference.weights
     cross, within = adapter.cross_values(reference.X_ref, [candidates])
-    C = np.array(cross[0], dtype=float)                       # Cov(f(refs), candidates)
+    C = np.array(cross[0], dtype=float, order="C")            # Cov(f(refs), candidates)
     S = np.array(within[0], dtype=float) + np.diag(adapter.noise(candidates))
     S = (S + S.T) / 2
     prior = reference.posterior._prior_variances(candidates)
@@ -99,10 +99,10 @@ def select_greedy(reference, candidates, fraction=0.99, k=None, min_gain=None, c
     floor = KNOWN * prior                                     # a known candidate: nothing to gain
     parents = _parents(candidates) if closure else [[] for _ in range(m)]
     chosen, gains, remaining = [], [], np.ones(m, dtype=bool)
+    d, updates = np.diag(S).copy(), np.empty((min(m, 64), m))   # what conditioning took off S: updates^T updates
     stopped_by = "exhausted"
     while remaining.any():
-        d = np.diag(S)
-        g = np.where(d > floor, (w[:, None] * C ** 2).sum(axis=0) / np.where(d > floor, d, 1.0),
+        g = np.where(d > floor, np.einsum('r,rj,rj->j', w, C, C) / np.where(d > floor, d, 1.0),
                      0.0)
         eligible = remaining.copy()
         if closure:
@@ -123,9 +123,12 @@ def select_greedy(reference, candidates, fraction=0.99, k=None, min_gain=None, c
         chosen.append(j)
         gains.append(float(g[j]))
         remaining[j] = False
-        s, c, pivot = S[:, j].copy(), C[:, j].copy(), S[j, j]
-        S -= np.outer(s, s) / pivot                                 # condition on candidate j
-        C -= np.outer(c, s) / pivot
+        n = len(chosen) - 1                                         # condition on candidate j
+        if n == len(updates):
+            updates = np.vstack([updates, np.empty((min(n, m - n), m))])
+        updates[n] = (S[j] - updates[:n, j] @ updates[:n]) / np.sqrt(d[j])
+        C -= np.outer(C[:, j] / np.sqrt(d[j]), updates[n])
+        d -= updates[n] ** 2
         if sum(gains) >= fraction * total:
             stopped_by = "fraction"
             break

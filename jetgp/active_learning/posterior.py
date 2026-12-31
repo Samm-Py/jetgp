@@ -19,6 +19,7 @@ from jetgp.active_learning import directions as _dirs
 from jetgp import nugget as _nugget
 from jetgp.active_learning.adapters import adapter_for
 from jetgp.active_learning.observations import Observations, _points
+from jetgp.threads import blas_limited
 
 
 def _quadratic_form_sum(C, S, weights, prior):
@@ -26,8 +27,7 @@ def _quadratic_form_sum(C, S, weights, prior):
     sum_r w_r C[r] S^+ C[r]^T for S = Cov(Z, Z) + noise, without Z's known directions
     (``prior``: Z's prior variances; see ``directions._solve``).
     """
-    Y = _dirs._solve(S, C.T, prior)
-    return float(np.sum(weights * np.einsum('ij,ji->i', C, Y)))
+    return float(np.sum(weights * ((C @ _dirs._root(S, prior)) ** 2).sum(axis=1)))
 
 
 class Posterior:
@@ -51,6 +51,9 @@ class Posterior:
     All covariances are in original units (those of ``predict``). Hyperparameters stay fixed:
     retraining them on new data is the caller's choice.
 
+    While a score is computed, BLAS uses one thread per physical core (``jetgp.threads``), as in
+    training and prediction; this includes functions of yours that it calls (``given``, ``objective``).
+
     Examples
     --------
     >>> post = Posterior(model, params)                                # doctest: +SKIP
@@ -71,6 +74,7 @@ class Posterior:
         self._mse_scale = {}
         self._prior_partials = {}
 
+    @blas_limited
     def condition(self, obs):
         """
         The posterior as if ``obs`` were observed too (a new ``Posterior``; this one is unchanged).
@@ -122,7 +126,7 @@ class Posterior:
         for r, functional in enumerate(obs.functionals):
             for a, c in functional.items():
                 W[r, index[a]] += c
-        return np.einsum('ij,jk,ik->i', W, K0, W)
+        return ((W @ K0) * W).sum(axis=1)
 
     def add(self, obs, values):
         """
@@ -230,6 +234,7 @@ class Posterior:
         from jetgp.active_learning.adapters import ConditionedAdapter
         return self._adapter.Z if isinstance(self._adapter, ConditionedAdapter) else None
 
+    @blas_limited
     def cov(self, a, b=None):
         """
         Posterior covariance between observation lists ``a`` and ``b`` (``b`` defaults to
@@ -237,10 +242,12 @@ class Posterior:
         """
         return self._adapter.cov(a, a if b is None else b)
 
+    @blas_limited
     def prior_cov(self, a, b=None):
         """Prior covariance (before any training data) between ``a`` and ``b``."""
         return self._adapter.cov(a, a if b is None else b, prior=True)
 
+    @blas_limited
     def var(self, a):
         """Posterior variance of each observation in ``a``."""
         return self._adapter.var(a)
@@ -258,6 +265,7 @@ class Posterior:
         """
         return self._adapter.noise(a)
 
+    @blas_limited
     def mse(self, a):
         """
         Relative posterior variance of each observation in ``a`` (the MSE criterion).
@@ -320,6 +328,7 @@ class Posterior:
                                          allowed)
         return V[0], float(scores[0])
 
+    @blas_limited
     def best_directions(self, X, order=1, given=None, allowed=None):
         """
         ``best_direction`` at every point of X (n, d). ``given`` is None or a callable
@@ -431,6 +440,7 @@ class Reference:
                                  "and not all zero")
         self.weights = w / w.sum()
 
+    @blas_limited
     def imse(self):
         """Current integrated posterior variance of f: sum_r w_r Var_n(f(r))."""
         var = self.posterior._adapter.value_variance(self.X_ref)
@@ -447,6 +457,7 @@ class Reference:
         """
         return float(self.imse_reductions([obs])[0])
 
+    @blas_limited
     def imse_reductions(self, candidates):
         """
         ``imse_reduction`` for each observation list in ``candidates`` (each scored on its
@@ -455,13 +466,24 @@ class Reference:
         candidates = list(candidates)
         post = self.posterior
         adapter = post._adapter
+        if not candidates:
+            return np.empty(0)
         cross, within = adapter.cross_values(self.X_ref, candidates)
+        everything = Observations._joined(candidates)
+        noise, prior = adapter.noise(everything), post._prior_variances(everything)
+        size = np.array([len(obs) for obs in candidates])
+        first = np.cumsum(size) - size
         out = np.empty(len(candidates))
-        for i, obs in enumerate(candidates):
-            S = within[i] + np.diag(adapter.noise(obs))
-            out[i] = _quadratic_form_sum(cross[i], S, self.weights, post._prior_variances(obs))
+        for m in np.unique(size):                             # candidates of one size together
+            some = np.flatnonzero(size == m)
+            rows = first[some, None] + np.arange(m)
+            S = np.stack([within[i] for i in some])
+            S[:, np.arange(m), np.arange(m)] += noise[rows]
+            T = _dirs._root(S, prior[rows])
+            out[some] = [self.weights @ ((cross[i] @ t) ** 2).sum(axis=1) for i, t in zip(some, T)]
         return out
 
+    @blas_limited
     def select_greedy(self, candidates, fraction=0.99, k=None, min_gain=None, closure=False,
                       allowed=None):
         """
@@ -503,6 +525,7 @@ class Reference:
         from jetgp.active_learning.selection import select_greedy
         return select_greedy(self, candidates, fraction, k, min_gain, closure, allowed)
 
+    @blas_limited
     def best_action(self, actions, candidates=None, objective=None, bounds=None, n_screen=256,
                     n_refine=3, seed=0):
         """
@@ -594,6 +617,7 @@ class Reference:
                                         allowed, noise)
         return V[0], float(gains[0])
 
+    @blas_limited
     def best_directions(self, X, order=1, given=None, allowed=None, noise=None):
         """
         ``best_direction`` at every point of X (n, d), batched. ``given`` is None or a
