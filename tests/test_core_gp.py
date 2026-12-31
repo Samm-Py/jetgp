@@ -327,7 +327,7 @@ def test_refuses_what_does_not_fit():
     with pytest.raises(ValueError, match="'SE' or 'Matern'"):
         GP(X, [Data(y)], kernel="RQ")
     for smoothness in (0, 1.5, 2.5, 21, -1):                            # 2.5 looks like nu
-        with pytest.raises(ValueError, match="a whole number from 1"):
+        with pytest.raises(ValueError, match=r"a whole number, at least the highest derivative order in the data \(1\)"):
             GP(X, [Data(y), Data(g, along=[E1])], kernel="Matern", smoothness=smoothness)
     model = GP(X, [Data(y, noise=np.full((6, 1), 0.1))])               # columns are as good as rows
     with pytest.raises(ValueError, match="at least one start"):

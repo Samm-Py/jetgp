@@ -134,7 +134,7 @@ class GP:
         if smoothness is None:
             smoothness = max(1, order)
         elif smoothness != int(smoothness) or not order <= smoothness <= _core.max_smoothness:
-            raise ValueError(f"smoothness is Matern's p (nu = p + 1/2): a whole number from {order}, the highest order in the data, to {_core.max_smoothness}, not {smoothness}")
+            raise ValueError(f"smoothness is Matern's p (nu = p + 1/2): a whole number, at least the highest derivative order in the data ({order}) and at most {_core.max_smoothness}, not {smoothness}")
         self._options = dict(kernel=kernel, smoothness=int(smoothness), known_noise=np.concatenate([v / (self._y_spread * size) for v, size in zip(noise, sizes)]),
                              isotropic=bool(isotropic))
         self._bounds = np.array(([THETA_ISOTROPIC] if isotropic else [THETA] * X.shape[1]) + [SIGNAL, NOISE], dtype=float)
