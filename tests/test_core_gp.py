@@ -319,7 +319,9 @@ def test_a_prediction_is_not_an_array(model):
     for wrong in (lambda: p - truth, lambda: truth - p, lambda: np.asarray(p), lambda: np.sqrt(p), lambda: np.allclose(p, truth)):
         with pytest.raises(TypeError, match="use .mean, .variance or .sd"):
             wrong()
-    assert model.predict(Z).sd is None
+    assert model.predict(Z).variance is None
+    with pytest.raises(AttributeError, match="variance=True"):
+        model.predict(Z).sd
 
 
 def test_refuses_what_does_not_fit():
@@ -348,6 +350,9 @@ def test_refuses_what_does_not_fit():
     for short, right in (([2.0], r"\[\[2\]\]"), ([1.0, 1.0], r"\[\[1\], \[1\]\]")):
         with pytest.raises(ValueError, match="write along=" + right):
             line.add(X[:, :1], [Data(g, along=short)])
+    for wrong, base in (([0], line), ([0], GP(X, [Data(y)])), ([1], GP(X, [Data(y)])), ([0, 0], GP(X, [Data(y)]))):         # the number of an input?
+        with pytest.raises(ValueError, match=r"such as along=\[\[1(, 0)?\]\] for the first input"):
+            base.add(base._X[:1], [Data([1.0], along=wrong)])
     with pytest.raises(ValueError, match="'SE' or 'Matern'"):
         GP(X, [Data(y)], kernel="RQ")
     for smoothness in (0, 1.5, 2.5, 21, -1):                            # 2.5 looks like nu

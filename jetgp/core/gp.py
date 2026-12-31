@@ -89,7 +89,7 @@ class _Settings:
 
 class Prediction:
     """
-    What :meth:`GP.predict` returns: one number per point in ``mean`` and, if asked for (else None), in ``variance`` and ``sd``, the standard deviation; without
+    What :meth:`GP.predict` returns: one number per point in ``mean`` and, if asked for, in ``variance`` and ``sd``, the standard deviation; without
     noise. ``mean, variance = model.predict(Z, variance=True)`` works too.
     """
 
@@ -98,7 +98,9 @@ class Prediction:
 
     @property
     def sd(self):
-        return None if self.variance is None else np.sqrt(self.variance)
+        if self.variance is None:
+            raise AttributeError("no standard deviations were asked for: use predict(Z, variance=True)")
+        return np.sqrt(self.variance)
 
     def __iter__(self):
         return iter((self.mean, self.variance))
@@ -357,8 +359,11 @@ def _directions(along, count, d, where=""):
     directions = [np.array(v, dtype=float) for v in along]
     if directions and all(v.ndim == 0 for v in directions):
         short = [f"{v:g}" for v in directions]
-        right = "], [".join(short) if d == 1 else ", ".join(short)
-        raise ValueError(f"{where}a direction is a list with one number per input: write along=[[{right}]], not along=[{', '.join(short)}]")
+        if d == 1 and all(directions) or d == len(directions) and any(directions):
+            right = "], [".join(short) if d == 1 else ", ".join(short)
+            raise ValueError(f"{where}a direction is a list with one number per input: write along=[[{right}]], not along=[{', '.join(short)}]")
+        first = ", ".join(["1"] + ["0"] * (d - 1)) if d < 5 else "1, 0, ..., 0"           # perhaps the number of an input was meant
+        raise ValueError(f"{where}a direction is a list with one number per input, such as along=[[{first}]] for the first input, not along=[{', '.join(short)}]")
     for v in directions:
         if v.shape not in ((d,), (count, d)):
             raise ValueError(f"{where}a direction needs shape ({d},), the same for all points, or ({count}, {d}), one row per point, not {v.shape}")
