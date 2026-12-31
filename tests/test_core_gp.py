@@ -1,0 +1,291 @@
+"""jetgp.core's public class, GP: the same answers as today's models in the units of the data, training, and what it refuses. Needs the compiled part
+(python -m jetgp.core.build); skipped without it."""
+import warnings
+
+import numpy as np
+import pytest
+
+pytest.importorskip("jetgp.core._core", reason="jetgp.core is not built: python -m jetgp.core.build", exc_type=ImportError)
+from jetgp.core import GP, Data, _core  # noqa: E402
+from jetgp.core import gp as module  # noqa: E402
+from jetgp.core.likelihood import PENALTY, Evaluation  # noqa: E402
+
+LOW, WIDTH = np.array([-5.0, 100.0]), np.array([15.0, 800.0])          # two inputs in very different units
+E1, E2 = np.eye(2)
+
+
+def f(X, *along):
+    """1000 sin(u) + 50 u + 7 with u linear in the inputs, or its derivative along the directions given (each of shape (d,) or one row per point)."""
+    w = np.array([2.1, -1.3]) / WIDTH
+    u, k = (X - LOW) @ w, len(along)
+    wave = [np.sin, np.cos, lambda t: -np.sin(t), lambda t: -np.cos(t)][k](u)
+    return 1000 * wave * np.prod([v @ w * np.ones(len(X)) for v in along] or [np.ones(len(X))], axis=0) + (50 * u + 7 if k == 0 else 50 * (along[0] @ w) if k == 1 else 0)
+
+
+def points(n, seed):
+    return LOW + WIDTH * np.random.default_rng(seed).uniform(size=(n, 2))
+
+
+def todays(name, X, rays, spec, **options):
+    """Today's model of values and the derivatives in ``spec``, and its observations as GP's Data."""
+    from jetgp.full_ddegp.ddegp import ddegp
+    from jetgp.full_degp.degp import degp
+    from jetgp.full_gddegp.gddegp import gddegp
+    n, flat = len(X), [e for level in spec for e in level]
+    lines = [Data(f(X))]
+    for e in flat:
+        along = [rays[t - 1] for t, times in e for _ in range(times)]
+        lines.append(Data(f(X, *along), along=along))
+    common = dict(derivative_locations=[list(range(n))] * len(flat), **options)
+    Y, order = [line.y[:, None] for line in lines], len(spec)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        if name == "degp":
+            return degp(X, Y, order, 2, spec, **common), lines
+        if name == "ddegp":
+            return ddegp(X, Y, order, spec, np.array(rays).T, **common), lines
+        return gddegp(X, Y, order, [r.T for r in rays], spec, **common), lines
+
+
+FIRST = [[[[1, 1]], [[2, 1]]]]
+SECOND = FIRST + [[[[1, 2]], [[1, 1], [2, 1]], [[2, 2]]]]
+
+
+def rays_of(name, n, seed):
+    rng = np.random.default_rng(seed)
+    return [E1, E2] if name == "degp" else list(rng.standard_normal((2, 2)) * WIDTH) if name == "ddegp" else list(rng.standard_normal((2, n, 2)) * WIDTH)
+
+
+@pytest.mark.parametrize("kernel", ["SE", "Matern"])
+@pytest.mark.parametrize("name", ["degp", "ddegp", "gddegp"])
+def test_predicts_as_todays_models(name, kernel):
+    """At the same hyperparameters, second order: values and slopes with their variances, in the units of the data."""
+    n, m, x = 12, 9, np.array([-0.2, 0.1, 0.3, -3.5])
+    X, Z, rays, there = points(n, 0), points(m, 1), rays_of(name, n, 2), rays_of(name, m, 3 if name == "gddegp" else 2)
+    model, lines = todays(name, X, rays, SECOND, kernel=kernel, **(dict(smoothness_parameter=2) if kernel == "Matern" else {}))
+    new = GP(X, lines, kernel=kernel)
+    new.hyperparameters = x
+    more = dict(rays_predict=[r.T for r in there]) if name == "gddegp" else {}
+    mean, variance = model.predict(Z, x, calc_cov=True, return_deriv=True, derivs_to_predict=[[[1, 1]], [[2, 1]]], **more)
+    prior = [new.signal ** 2] + [new.signal ** 2 * np.sum((np.broadcast_to(v, (m, 2)) / new.length_scales) ** 2, axis=1) for v in there]
+    for k, along in enumerate([[], [there[0]], [there[1]]]):
+        got = new.predict(Z, along=along, variance=True)
+        assert np.allclose(got.mean, np.ravel(mean[k]), rtol=0, atol=1e-8 * np.abs(mean[k]).max())
+        assert (np.abs(got.variance - np.ravel(variance[k])) < 1e-8 * prior[k]).all()
+
+
+@pytest.mark.parametrize("name,kernel", [("degp", "SE"), ("ddegp", "SE"), ("gddegp", "SE"), ("degp", "Matern")])
+def test_trains_as_todays_models(name, kernel):
+    """The same search on the same data ends at an equally likely place."""
+    X = points(12, 4)
+    model, lines = todays(name, X, rays_of(name, 12, 5), FIRST, kernel=kernel)
+    old = model.optimize_hyperparameters()
+    new = GP(X, lines, kernel=kernel).fit().hyperparameters
+    assert abs(model.optimizer.nll_wrapper(new) - model.optimizer.nll_wrapper(old)) < 0.01
+
+
+@pytest.mark.parametrize("kernel", ["SE", "Matern"])
+@pytest.mark.parametrize("isotropic", [False, True])
+def test_searches_where_todays_models_do(isotropic, kernel, monkeypatch):
+    """The bounds, and the noise that every descent starts from."""
+    X = points(12, 24)
+    model, lines = todays("degp", X, [E1, E2], FIRST, kernel=kernel, kernel_type="isotropic" if isotropic else "anisotropic")
+    seen, search = {}, module.lbfgs
+
+    def spy(function, lower, upper, **options):
+        seen.update(options, bounds=np.c_[lower, upper])
+        return search(function, lower, upper, **options)
+    monkeypatch.setattr(module, "lbfgs", spy)
+    GP(X, lines, kernel=kernel, isotropic=isotropic).fit(n_restart_optimizer=1)
+    assert np.array_equal(seen["bounds"], np.array(model.bounds)) and seen["start_noise"] == module.START_NOISE == -3.5
+
+
+@pytest.mark.parametrize("name", ["degp", "gddegp"])
+def test_known_noise_as_todays_models(name):
+    X, Z, x, rng = points(10, 6), points(5, 7), np.array([-0.2, 0.0, 0.2, -8.0]), np.random.default_rng(8)
+    rays = rays_of(name, 10, 9)
+    noise = [rng.uniform(1, 30, 10)] + [rng.uniform(0.01, 0.2, 10) * np.abs(f(X, r)).max() for r in rays]
+    model, lines = todays(name, X, rays, FIRST, sigma_data=np.concatenate(noise))
+    new = GP(X, [line._replace(noise=s) for line, s in zip(lines, noise)])
+    new.hyperparameters = x
+    mean, variance = model.predict(Z, x, calc_cov=True)
+    got = new.predict(Z, variance=True)
+    assert np.allclose(got.mean, np.ravel(mean), rtol=1e-8) and np.allclose(got.variance, np.ravel(variance), rtol=1e-7)
+    one = GP(X, [lines[0]._replace(noise=5.0)])
+    each = GP(X, [lines[0]._replace(noise=np.full(10, 5.0))])
+    one.hyperparameters = each.hyperparameters = x
+    assert np.array_equal(one.predict(Z).mean, each.predict(Z).mean)
+
+
+@pytest.fixture
+def model():
+    """Values everywhere; a slope along one ray per point at four points; a mixed second derivative at three."""
+    X, rays, at, some = points(20, 10), np.random.default_rng(11).standard_normal((4, 2)) * WIDTH, [1, 5, 6, 19], [0, 2, 5]
+    return GP(X, [Data(f(X)), Data(f(X[at], rays), along=[rays], at=at), Data(f(X[some], E1, E2), along=[E1, E2], at=some)]).fit()
+
+
+def test_learns_the_function(model):
+    Z = points(200, 12)
+    mean, variance = model.predict(Z, variance=True)
+    assert np.sqrt(np.mean((mean - f(Z)) ** 2)) < 1e-3 * f(Z).std()
+    assert mean.shape == variance.shape == (200,) and (variance >= 0).all()
+    assert model.predict(Z).variance is None
+    for along in ([E1], [E2], [E1, E2]):
+        assert np.abs(model.predict(Z, along=along).mean - f(Z, *along)).max() < 0.05 * np.abs(f(Z, *along)).max()
+
+
+def test_slopes_belong_to_the_direction_as_given(model):
+    Z, v = points(6, 13), np.array([3.0, -200.0])
+    one, twice = model.predict(Z, along=[v], variance=True), model.predict(Z, along=[2 * v], variance=True)
+    assert np.allclose(twice.mean, 2 * one.mean, rtol=1e-12) and np.allclose(twice.variance, 4 * one.variance, rtol=1e-12)
+    each = model.predict(Z, along=[np.tile(v, (6, 1))], variance=True)
+    assert np.allclose(each.mean, one.mean, rtol=1e-12) and np.allclose(each.variance, one.variance, rtol=1e-12)
+    h = 1e-4 * v
+    assert np.allclose((model.predict(Z + h).mean - model.predict(Z - h).mean) / 2e-4, one.mean, rtol=1e-5, atol=1e-5 * np.abs(one.mean).max())
+
+
+@pytest.mark.parametrize("isotropic", [False, True])
+def test_other_units_change_nothing(isotropic):
+    """Inputs in other units, and the output too: the same predictions and the same settings, in the new units."""
+    X, Z, a, b = points(15, 14), points(8, 15), np.array([1e-3, 40.0]), 1e4
+    one = GP(X, [Data(f(X)), Data(f(X, E1), along=[E1])], isotropic=isotropic).fit()
+    other = GP(X * a + 5, [Data(b * f(X) - 3), Data(b * f(X, E1) / a[0], along=[E1])], isotropic=isotropic)
+    other.hyperparameters = one.hyperparameters
+    p, q = one.predict(Z, variance=True), other.predict(Z * a + 5, variance=True)
+    assert np.allclose(q.mean, b * p.mean - 3, rtol=0, atol=1e-7 * b * np.abs(p.mean).max())
+    assert np.allclose(q.variance, b ** 2 * p.variance, rtol=0, atol=1e-8 * (b * one.signal) ** 2)
+    assert np.allclose(other.length_scales, one.length_scales * a) and np.isclose(other.signal, b * one.signal) and np.isclose(other.noise, b * one.noise)
+    assert one.length_scales.shape == (2,) and one.hyperparameters.shape == ((3,) if isotropic else (4,))
+
+
+def test_a_variance_below_zero_is_returned_as_zero(model, monkeypatch):
+    from jetgp.core import posterior
+    raw = posterior.Posterior.predict
+
+    def lowered(self, observations, variance=False, covariance=False):
+        p = raw(self, observations, variance, covariance)
+        return p._replace(variance=p.variance - p.variance.max() / 2)
+    monkeypatch.setattr(posterior.Posterior, "predict", lowered)
+    variance = model.predict(points(30, 16), variance=True).variance
+    assert variance.min() == 0 and variance.max() > 0
+
+
+def test_settings(model):
+    x = model.hyperparameters
+    x[0] = 9.0                                                          # a copy: the model's own are untouched
+    assert model.hyperparameters[0] != 9.0
+    Z = points(4, 17)
+    before = model.predict(Z).mean
+    x = model.hyperparameters + 0.1
+    model.hyperparameters = x
+    assert np.array_equal(model.hyperparameters, x) and not np.array_equal(model.predict(Z).mean, before)
+    for wrong in (x[:-1], np.r_[x[:-1], np.nan], x[None]):
+        with pytest.raises(ValueError, match="expected 4 finite numbers"):
+            model.hyperparameters = wrong
+    assert np.array_equal(model.hyperparameters, x)
+
+
+def test_the_data_are_copied():
+    X = points(8, 18)
+    y, rays = f(X), np.tile(E1, (8, 1))
+    model = GP(X, [Data(y), Data(f(X, E1), along=[rays])])
+    model.hyperparameters = [0.0, 0.0, 0.0, -6.0]
+    Z = points(4, 19)
+    before = model.predict(Z).mean
+    X *= 2
+    y += 1
+    rays *= 3
+    model.hyperparameters = model.hyperparameters                       # factorizes again
+    assert np.array_equal(model.predict(Z).mean, before)
+
+
+def test_options_of_the_training():
+    X = points(10, 20)
+    model = GP(X, [Data(f(X))])
+    assert model.fit(n_restart_optimizer=2, seed=1) is model
+    two = model.hyperparameters
+    assert np.array_equal(model.fit(n_restart_optimizer=2, seed=1).hyperparameters, two)
+    model.fit(rough_iterations=20)
+    assert np.isfinite(model.predict(X).mean).all()
+    with pytest.warns(UserWarning, match="does not know the option"):
+        model.fit(n_restart_optimizer=1, nonsense=1)
+
+
+def test_a_training_that_fails_says_so(monkeypatch):
+    X = points(10, 21)
+    model = GP(X, [Data(f(X))])
+    monkeypatch.setattr(module.Likelihood, "evaluate", lambda self, x, gradient=True: Evaluation(PENALTY, np.zeros(4), True))
+    with pytest.raises(np.linalg.LinAlgError, match="training failed"):
+        model.fit()
+    with pytest.raises(RuntimeError, match="not trained yet"):
+        model.predict(X)
+
+
+def test_printed(model):
+    X = np.c_[points(15, 22), np.linspace(0, 700, 15)]                 # the third input does nothing
+    plain = GP(X, [Data(f(X[:, :2]))] + [Data(f(X[:, :2], e), along=[np.r_[e, 0]]) for e in (E1, E2)] + [Data(np.zeros(15), along=[[0, 0, 1]])], kernel="Matern", smoothness=2)
+    assert repr(plain) == "GP, Matern 5/2 kernel: 3 inputs, 15 points, 60 observations\n\n  not trained yet: call fit()"
+    plain.hyperparameters = [0.0, 0.3, -2.0, 0.5, -3.0]
+    lines = repr(plain).splitlines()
+    assert lines[2].split() == ["input", "length", "scale", "range", "of", "the", "data"]
+    assert [line.split()[0] for line in lines[3:6]] == ["1", "2", "3"] and lines[5].split()[2] == "700"
+    assert ["limit" in line for line in lines[3:]] == [False, False, True, False, False, True]
+    assert float(lines[7].split()[1]) == pytest.approx(plain.signal, rel=0.05) and float(lines[8].split()[1]) == pytest.approx(plain.noise, rel=0.05)
+    assert "SE kernel: 2 inputs, 20 points, 27 observations" in str(model)
+
+
+def test_refuses_what_does_not_fit():
+    X = points(6, 23)
+    y, g = f(X), f(X, E1)
+    for X_, error in ((X[:, 0], "X needs shape"), (np.where(X == X[0, 0], np.nan, X), "finite"), (np.c_[X, np.ones(6)], "input 3 has the same value"), (X[:0], "X needs shape")):
+        with pytest.raises(ValueError, match=error):
+            GP(X_, [Data(y)])
+    for lines, kind, error in (
+            (Data(y), TypeError, "list of Data"), ([y], TypeError, "list of Data"), ([], ValueError, "needs values"), ([Data(g, along=[E1])], ValueError, "needs values"),
+            ([Data(np.ones(6))], ValueError, "not all the same"), ([Data(y[:5])], ValueError, "5 numbers for 6 points"), ([Data(y, at=[0, 1])], ValueError, "6 numbers for 2 points"),
+            ([Data(np.r_[y[:5], np.nan])], ValueError, "Data 1: the numbers must be finite"), ([Data(y), Data(g, along=E1)], TypeError, "Data 2: along must be a list"),
+            ([Data(y), Data(g, along=np.eye(2))], TypeError, "along must be a list"), ([Data(y), Data(g, along=[1.0, 0.0])], ValueError, "a direction needs shape"),
+            ([Data(y), Data(g, along=[np.ones(3)])], ValueError, "a direction needs shape"), ([Data(y), Data(g, along=[np.zeros(2)])], ValueError, "not zero"),
+            ([Data(y), Data(g, along=[[np.inf, 1]])], ValueError, "finite"), ([Data(y, at=[0, 1, 2, 3, 4, 6])], ValueError, "outside"),
+            ([Data(y, at=[0, 1, 2, 3, 4, -1])], ValueError, "outside"), ([Data(y, at=np.arange(6) + 0.5)], TypeError, "row numbers"),
+            ([Data(y, at=np.ones(6, dtype=bool))], TypeError, "row numbers"), ([Data(y, noise=-1.0)], ValueError, "standard deviation"),
+            ([Data(y, noise=np.ones(5))], ValueError, "standard deviation"), ([Data(y, noise=np.nan)], ValueError, "standard deviation"),
+            ([Data(y), Data(g, along=[E1] * 7)], ValueError, "highest order")):
+        with pytest.raises(kind, match=error):
+            GP(X, lines)
+    with pytest.raises(ValueError, match="'SE' or 'Matern'"):
+        GP(X, [Data(y)], kernel="RQ")
+    with pytest.raises(ValueError):
+        GP(X, [Data(y), Data(g, along=[E1, E1])], kernel="Matern", smoothness=1).fit()
+    model = GP(X, [Data(y)])
+    for use in (lambda: model.predict(X), lambda: model.hyperparameters, lambda: model.length_scales, lambda: model.signal, lambda: model.noise):
+        with pytest.raises(RuntimeError, match="call fit"):
+            use()
+    model.hyperparameters = [0.0, 0.0, 0.0, -6.0]
+    for Z in (X[:, :1], X[0], np.full((2, 2), np.nan)):
+        with pytest.raises(ValueError):
+            model.predict(Z)
+    with pytest.raises(TypeError, match="along must be a list"):
+        model.predict(X, along=E1)
+    assert model.predict(X[:0], along=[E1], variance=True).mean.shape == (0,)
+
+
+def test_needs_no_otilib(tmp_path):
+    """The new core works without pyoti, and importing jetgp.core does not need the compiled part."""
+    import sys
+    from jetgp.kernel_funcs.kernel_funcs import _spawn       # subprocess fails once another test has loaded pyoti
+    log = tmp_path / "log"
+    _spawn([sys.executable, "-W", "ignore", "-c", f"""
+import sys
+import jetgp.core
+assert 'jetgp.core._core' not in sys.modules
+import numpy as np
+from jetgp.core import GP, Data, _core
+assert _core.__file__ == {_core.__file__!r}
+X = np.random.default_rng(0).uniform(size=(9, 2))
+model = GP(X, [Data(np.sin(X.sum(axis=1)))]).fit(n_restart_optimizer=2)
+model.predict(X, variance=True)
+assert not any(name.split('.')[0] == 'pyoti' for name in sys.modules), 'pyoti was loaded'
+print('fine')
+"""], str(log))
+    assert log.read_text().strip().endswith("fine")
