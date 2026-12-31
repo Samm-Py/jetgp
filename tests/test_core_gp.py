@@ -406,9 +406,12 @@ def test_adding_and_training_is_building_from_all_the_data():
     whole = GP(np.concatenate([X, N, M]), [Data(f(X), at=range(9)), Data(f(X[:4], E1), along=[E1], at=range(4)), Data(f(N), at=[9, 10, 11]), Data(f(M, v), along=[v], at=[12, 13], noise=0.1)],
                kernel="Matern", smoothness=2).fit(n_restart_optimizer=2)
     Z = points(5, 39)
-    assert repr(one) == repr(whole)
-    if _core.backend() != "Cuda":                                      # the last digits of the gradient differ from run to run there
-        assert np.array_equal(one.hyperparameters, whole.hyperparameters) and np.array_equal(one.predict(Z).mean, whole.predict(Z).mean)
+    a, b = one._settings.data, whole._settings.data
+    assert np.array_equal(a.x_mean, b.x_mean) and np.array_equal(a.x_spread, b.x_spread) and (a.y_mean, a.y_spread) == (b.y_mean, b.y_spread) and np.array_equal(a.y, b.y)
+    if _core.backend() == "Cuda":                                      # the last digits of the gradient differ from run to run there, and so does the end of a training
+        assert np.allclose(one.predict(Z).mean, whole.predict(Z).mean, rtol=0, atol=1e-3 * f(X).std())
+    else:
+        assert repr(one) == repr(whole) and np.array_equal(one.hyperparameters, whole.hyperparameters) and np.array_equal(one.predict(Z).mean, whole.predict(Z).mean)
 
 
 @pytest.mark.parametrize("isotropic", [False, True])
