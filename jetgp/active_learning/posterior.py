@@ -66,8 +66,8 @@ class Posterior:
         if gp != (params is None):
             raise TypeError("a jetgp.core.GP remembers its hyperparameters: Posterior(model)" if gp else
                             "this model needs its hyperparameters: Posterior(model, params)")
-        self.params = model.hyperparameters if gp else np.asarray(params, dtype=float)
-        self._adapter = adapter_for(model, self.params)
+        self._adapter = adapter_for(model, None if gp else np.asarray(params, dtype=float))
+        self.params = self._adapter.params
         self._mse_scale = {}
         self._prior_partials = {}
 

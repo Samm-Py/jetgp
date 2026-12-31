@@ -20,10 +20,10 @@ class GPAdapter(_FastScoring, PredictAdapter):
 
     _CHUNK = 2048                                       # outputs (points x derivatives asked for) at once; ``copies`` counts them per point
 
-    def __init__(self, model, params=None):
+    def __init__(self, model):
         self.model = copy(model)
-        self.params = model.hyperparameters
-        self.data = self.model._trained().data
+        settings = self.model._trained()                # one object: another thread may be training the user's GP
+        self.params, self.data = settings.x.copy(), settings.data
         self.d = len(self.data.x_spread)
         kernel = self.model._options
         self._kernel = dict(theta=np.broadcast_to(10 ** self.params[:-2], (self.d,)), signal_variance=10 ** (2 * self.params[-2]), kernel=kernel["kernel"],

@@ -131,6 +131,43 @@ def test_training_the_gp_later_leaves_the_posterior_alone(pair):
     assert not np.allclose(Posterior(new.model).reference(X_REF).imse(), before[1], rtol=1e-3)
 
 
+def test_a_gp_trained_while_a_posterior_is_made(pair, monkeypatch):
+    """Data and settings come from one state of the GP (Safety_Wren)."""
+    from jetgp.active_learning import gp_adapter
+    model, z = pair[1].model, everything()
+    copy = gp_adapter.copy
+
+    def meanwhile(gp):
+        copied = copy(gp)
+        gp.hyperparameters = SETTINGS + 0.3                             # as another thread would, in the middle of making the posterior
+        return copied
+    monkeypatch.setattr(gp_adapter, "copy", meanwhile)
+    post = Posterior(model)
+    assert np.array_equal(post.params, SETTINGS) and np.array_equal(post.cov(z), pair[1].cov(z))
+
+
+@pytest.mark.parametrize("which", ["today", "gp"])
+def test_two_reference_sets_at_once(pair, which):
+    """Another thread asks for its own reference points just as one's are stored: neither may keep the other's (Safety_Wren). Today's models share this code."""
+    post, other, bundle = pair[which == "gp"], points(40, 13), everything(1)
+    right = [post.reference(X).imse_reduction(bundle) for X in (X_REF, other)]
+    adapter = post._adapter
+
+    class Interrupted(type(adapter)):
+        armed = False
+
+        def __setattr__(self, name, value):
+            super().__setattr__(name, value)
+            if self.armed and name.startswith("_ref"):
+                super().__setattr__("armed", False)
+                self._reference_V(other)
+    fresh = Interrupted(adapter.model) if which == "gp" else Interrupted(adapter.model, adapter.params)
+    fresh.armed, post._adapter = True, fresh
+    for _ in range(2):
+        assert np.allclose([post.reference(X).imse_reduction(bundle) for X in (X_REF, other)], right, rtol=1e-10)
+    assert not fresh.armed
+
+
 def test_a_loop_learns(pair):
     """Score, act, add, train: slopes along the best direction at points of its choice."""
     post, Z = pair[1], points(300, 10)
@@ -156,6 +193,9 @@ def test_refusals(pair):
     x = points(1, 12)
     with pytest.raises(ValueError, match="coefficients alone"):
         new.add(Observations(x, [{(1, 0): 1.0, (0, 1): 1.0}], ["sum"], [np.nan]), [1.0])
+    for noise in (-1.0, np.inf):
+        with pytest.raises(ValueError, match="noise is a variance"):
+            Observations.value(x, noise=noise)
     with pytest.raises(ValueError, match="one value per observation"):
         new.add(Observations.value(x), [1.0, 2.0])
     assert new.add(Observations.value(x)[:0], []) is new

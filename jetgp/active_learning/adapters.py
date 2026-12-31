@@ -407,7 +407,7 @@ class _FastScoring:
     def _init_fast(self):
         self._factor = None
         self._kernels = {}
-        self._ref_key, self._ref_V = None, None
+        self._ref = None, None                          # (reference points, V_R): one object, so that threads never pair one set's points with another's V_R
 
     def _value_scale(self):
         return float(np.ravel(self.model.sigma_y)[0]) if self.model.normalize else 1.0
@@ -419,12 +419,12 @@ class _FastScoring:
     def _reference_V(self, X):
         """V_R = L^-1 Cov(D, f(X)) for the reference points X, cached for the last X."""
         key = (X.shape, X.tobytes())
-        if key != self._ref_key:
+        known, V = self._ref
+        if key != known:
             L, low = self._train_factor()
-            self._ref_V = solve_triangular(L, self._train_vs_values(self._normalized_points(X)),
-                                           lower=low)
-            self._ref_key = key
-        return self._ref_V
+            V = solve_triangular(L, self._train_vs_values(self._normalized_points(X)), lower=low)
+            self._ref = key, V
+        return V
 
     def cross_values(self, X, obs_groups):
         """Cov(f(X), z) and Cov(z, z) for every observation list z in obs_groups (the same

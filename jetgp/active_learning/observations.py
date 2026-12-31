@@ -149,6 +149,8 @@ class Observations:
         self.functionals = [dict(f) for f in functionals]
         self.labels = list(labels)
         self.noise = np.asarray(noise, dtype=float).reshape(len(functionals))
+        if np.any(self.noise < 0) or np.any(np.isinf(self.noise)):
+            raise ValueError("noise is a variance: it must be finite and not negative")
         if factors is None:
             factors = [None] * len(functionals)
         if len(factors) != len(functionals):
