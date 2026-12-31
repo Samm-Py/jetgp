@@ -8,6 +8,7 @@ dependencies:
   - numpy
   - scipy
   - threadpoolctl
+  - psutil
   - cython=0.29.*
   - pandas
   - make
