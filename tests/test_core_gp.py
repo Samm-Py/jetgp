@@ -552,6 +552,15 @@ def test_tables_with_gaps():
     half[2] = np.nan
     lines = hessian(half)
     assert [list(line.at) for line in lines] == [[0, 1, 3, 4]] * 3 and np.array_equal(lines[0].y, H[[0, 1, 3, 4], 0, 0])
+    each = np.arange(1.0, 21).reshape(5, 2, 2)                             # the noise of the entry that was measured counts (Safety_Wren)
+    lower, unknown = H.copy(), each.copy()
+    lower[:, 0, 1] = unknown[:, 0, 1] = np.nan
+    assert list(hessian(lower, noise=unknown)[1].noise) == list(each[:, 1, 0]) and list(hessian(H, noise=each)[1].noise) == list(each[:, 0, 1])
+    for empty in (lambda: gradient(np.full((5, 2), np.nan)), lambda: hessian(np.full((5, 2, 2), np.nan))):
+        with pytest.raises(ValueError, match="no number at all, only nan"):
+            empty()
+    with pytest.raises(TypeError, match="gradient: at must be a list"):
+        gradient(G[:1], at=3)
     G[:, 0] = np.nan                                                       # nothing at all along the first input
     assert "slopes   4 at 4 points" in repr(GP(X, [Data(f(X)), *gradient(G)]))
     with pytest.raises(ValueError, match="no Data has anything at point 4"):

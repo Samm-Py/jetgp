@@ -45,7 +45,11 @@ def _table(table, along, at, noise, what):
     table = _numbers(table, what)
     if table.ndim != 2:
         raise ValueError(f"{what} needs a table with one row per point and one column per input, not shape {table.shape}")
-    if at is not None and np.ndim(at) == 1 and len(at) != len(table):
+    if table.size and np.isnan(table).all():
+        raise ValueError(f"{what}: the table has no number at all, only nan")
+    if at is not None and np.ndim(at) != 1:
+        raise TypeError(f"{what}: at must be a list of row numbers of the points")
+    if at is not None and len(at) != len(table):
         raise ValueError(f"{what}: the table has {len(table)} rows for {len(at)} points in at; give only the rows of these points")
     if np.isinf(table).any():
         raise ValueError(f"{what}: the table has infinite entries; nan means not measured")
@@ -104,7 +108,7 @@ def hessian(table, at=None, noise=None):
     turned, d = table.transpose(0, 2, 1), table.shape[1]
     if np.isinf(table).any():
         raise ValueError("hessian: the table has infinite entries; nan means not measured")
-    table = np.where(np.isnan(table), turned, table)
+    mirrored, table = np.isnan(table), np.where(np.isnan(table), turned, table)
     turned, measured = table.transpose(0, 2, 1), np.nan_to_num(table)
     if table.size:
         size = np.abs(measured).max(axis=0)             # of every pair of inputs, whatever their units
@@ -117,7 +121,7 @@ def hessian(table, at=None, noise=None):
         noise = _numbers(noise, "hessian: noise")
         if noise.shape != table.shape:
             raise ValueError(f"hessian: noise must be one number or a table of shape {table.shape}, not {noise.shape}")
-        noise = noise[:, j, k]
+        noise = np.where(mirrored, noise.transpose(0, 2, 1), noise)[:, j, k]       # of the entry that was measured
     axes = np.eye(d)
     return _table((table / 2 + turned / 2)[:, j, k], lambda _: [[axes[a], axes[b]] for a, b in zip(j, k)], at, noise, "hessian")
 
