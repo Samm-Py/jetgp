@@ -141,6 +141,28 @@ which reduces to
 
 This simplification significantly reduces the computational cost of making predictions while still benefiting from derivative information during training.
 
+Another View: a Multi-output GP
+-------------------------------
+
+A multi-output GP models several related functions together, with a covariance :math:`k_{tt'}` between every two of them :footcite:`LIU2018102`. A gradient-enhanced GP (GEK) or derivative-enhanced GP (DEGP) can be interpreted as a *structured* multi-output GP, where the outputs correspond to the function value and its partial derivatives:
+
+.. math::
+
+    \mathbf{f}(\mathbf{x}) = \Big(f(\mathbf{x}), \; \tfrac{\partial f}{\partial x_1}(\mathbf{x}), \; \ldots, \; \tfrac{\partial f}{\partial x_d}(\mathbf{x}) \Big)^T .
+
+In this setting, the cross-covariances are not arbitrary but derived by differentiation of a single latent covariance function :math:`k`. With the function as output 0 and its slope along :math:`x_i` as output :math:`i`:
+
+.. math::
+
+    \begin{aligned}
+    k_{00}(\mathbf{x}, \mathbf{x}') &= k(\mathbf{x}, \mathbf{x}'), \\
+    k_{0j}(\mathbf{x}, \mathbf{x}') &= \frac{\partial}{\partial x'_j} k(\mathbf{x}, \mathbf{x}'), \\
+    k_{i0}(\mathbf{x}, \mathbf{x}') &= \frac{\partial}{\partial x_i} k(\mathbf{x}, \mathbf{x}'), \\
+    k_{ij}(\mathbf{x}, \mathbf{x}') &= \frac{\partial^2}{\partial x_i \partial x'_j} k(\mathbf{x}, \mathbf{x}').
+    \end{aligned}
+
+Thus, GEK/DEGP can be viewed as a special case of a multi-output GP where the correlation between outputs is dictated by calculus rather than learned freely. Gradient information augments the GP model without introducing additional latent processes.
+
 References
 ----------
 
