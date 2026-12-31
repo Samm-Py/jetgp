@@ -166,8 +166,8 @@ class GP:
         Find the hyperparameters that make the data most likely, and keep them for :meth:`predict`.
 
         Several descents (L-BFGS-B) from different starting points; the best end is kept. ``options`` are those of
-        :func:`jetgp.hyperparameter_optimizers.lbfgs`, for example ``n_restart_optimizer=10`` (the starts), ``seed=42``, or ``rough_iterations=20``: short
-        descents first, then a full one for each optimum they lead to.
+        :func:`jetgp.hyperparameter_optimizers.lbfgs`, for example ``n_restart_optimizer=10`` (the starts) or ``seed=42``. With ``rough_iterations``, the short
+        first descents run on this model itself, not on a sparse version of it as in DEGP: that misses the best end more often.
 
         Returns
         -------
