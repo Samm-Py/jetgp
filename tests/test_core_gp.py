@@ -158,6 +158,8 @@ def test_data_said_to_be_exact(monkeypatch):
     most = lambda *data: GP(X, list(data))._bounds[-1, 1]
     assert most(Data(y, noise=0), *gradient(g, noise=0)) == most(Data(y, noise=[0, 0, 0, 0]), *gradient(g, noise=np.zeros((4, 1)))) == -3
     assert most(Data(y), *gradient(g)) == most(Data(y, noise=0), *gradient(g)) == most(Data(y), *gradient(g, noise=0)) == most(Data(y, noise=0), *gradient(g, noise=0.1)) == 0
+    assert most(Data(y, noise="0")) == most(Data(y, noise=["0"] * 4)) == -3 and most(Data(y, noise="0.1")) == 0      # as read from a file
+    assert GP(X, (Data(v, noise=0) for v in (y, y)))._bounds[-1, 1] == -3                                           # a generator can be read only once
     gap = np.where(np.arange(4)[:, None] == 1, np.nan, g)
     assert most(Data(y, noise=0), *gradient(gap, noise=0)) == -3 and most(Data(y, noise=0), *gradient(gap)) == 0
     assert most(Data(y, noise=0), *hessian(g[:, :, None], noise=0)) == -3 and most(Data(y, noise=0), *hessian(g[:, :, None])) == 0

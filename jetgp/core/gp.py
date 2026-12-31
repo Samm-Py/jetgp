@@ -260,7 +260,7 @@ class GP:
         constant = np.flatnonzero(np.ptp(X, axis=0) == 0)
         if constant.size:
             raise ValueError(f"input {constant[0] + 1} has the same value at every point, so nothing can be learned about it: leave it out")
-        lines = _checked(X, data)                       # before the kernel: GP(X, Data(f), *gradient(G)) lacks the brackets
+        lines, exact = _checked(X, data)                       # before the kernel: GP(X, Data(f), *gradient(G)) lacks the brackets
         if kernel not in ("SE", "Matern"):
             raise ValueError(f"the kernel must be 'SE' or 'Matern', not {kernel!r}")
         order = max((len(line.along) for line in lines), default=0)
@@ -269,7 +269,7 @@ class GP:
         elif smoothness != int(smoothness) or not order <= smoothness <= _core.max_smoothness:
             raise ValueError(f"smoothness is Matern's p (nu = p + 1/2): a whole number, at least the highest derivative order in the data ({order}) and at most {_core.max_smoothness}, not {smoothness}")
         self._options = dict(kernel=kernel, smoothness=int(smoothness), isotropic=bool(isotropic))
-        self._exact = _exact(data)
+        self._exact = exact
         self._X, self._lines, self._data, self._settings = X, lines, _Normalized(X, lines), None
 
     def add(self, X_new, data):
@@ -291,12 +291,12 @@ class GP:
         GP
         """
         X_new = _points(X_new, "X_new", self._X.shape[1])
-        lines = _checked(X_new, data)
+        lines, exact = _checked(X_new, data)
         order = max((len(line.along) for line in lines), default=0)
         if self._options["kernel"] == "Matern" and order > self._options["smoothness"]:
             raise ValueError(f"a Matern kernel with smoothness {self._options['smoothness']} has no derivatives of order {order}: build the GP with smoothness={order} or more")
         new = copy(self)
-        new._exact = self._exact and _exact(data)
+        new._exact = self._exact and exact
         new._X = np.concatenate([self._X, X_new])
         new._lines = self._lines + [line._replace(at=line.at + len(self._X)) for line in lines]
         new._data, settings = _Normalized(new._X, new._lines), self._settings
@@ -511,12 +511,13 @@ def _directions(along, count, d, where=""):
 
 
 def _checked(X, data):
-    """The user's Data as copies in one form: points named, one noise per number."""
+    """The user's Data as copies in one form: points named, one noise per number. And whether all of them are said to have no noise; saying nothing is not the same."""
+    data = data if isinstance(data, Data) else list(data)
     if not isinstance(data, Data) and any(isinstance(line, list) and line and isinstance(line[0], Data) for line in data):
         raise TypeError("gradient, hessian and main_terms make a list of Data: put a star before them, as in [Data(f), *gradient(G)]")
     if isinstance(data, Data) or not all(isinstance(line, Data) for line in data):
         raise TypeError("the data must be a list of Data, in square brackets: GP(X, [Data(f), Data(g, along=[v])])")
-    lines = []
+    lines, exact = [], True
     for number, (y, along, at, noise) in enumerate(data, 1):
         where = f"Data {number}"
         y = _numbers(y, where)
@@ -531,7 +532,8 @@ def _checked(X, data):
                              "; a table needs one row per point and one column per input" if len(y) == X.shape[1] and along else ""))
         if not np.isfinite(y).all():
             raise ValueError(f"{where}: the numbers must be finite; leave missing ones out and name the points of the others with at=")
-        noise = _numbers(0.0 if noise is None else noise, f"{where}: noise")
+        told, noise = noise is not None, _numbers(0.0 if noise is None else noise, f"{where}: noise")
+        exact = exact and told and not noise.any()
         noise = noise.ravel() if noise.ndim else noise
         if noise.shape not in ((), y.shape) or not (np.isfinite(noise) & (noise >= 0)).all():
             raise ValueError(f"{where}: noise must be a standard deviation, one for all or one for each of the {len(y)} numbers")
@@ -539,12 +541,7 @@ def _checked(X, data):
     unnamed = np.setdiff1d(np.arange(len(X)), np.concatenate([line.at for line in lines] or [np.zeros(0, dtype=int)]))
     if unnamed.size:
         raise ValueError(f"no Data has anything at point {unnamed[0]}" + (f" and {unnamed.size - 1} more" if unnamed.size > 1 else "") + ": leave out points without data")
-    return lines
-
-
-def _exact(data):
-    """Whether the user says of all of the data that they have no noise. Saying nothing (None) is not the same."""
-    return all(line.noise is not None and not np.any(line.noise) for line in data)
+    return lines, exact
 
 
 def _numbers(values, what):
