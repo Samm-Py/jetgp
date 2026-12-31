@@ -36,6 +36,7 @@ def test_physical_cores_is_positive_or_unknown():
 
 
 def test_default_is_physical_cores(clean_env):
+    clean_env.setattr(threads, "_teams", 1)
     assert threads.blas_thread_limit() == threads.physical_cores()
 
 
@@ -101,6 +102,43 @@ def test_the_cores_are_counted_without_sys_or_psutil(monkeypatch, hidden, psutil
     assert threads.physical_cores.__wrapped__() == expected
 
 
+TWO_TEAMS = """
+import os
+os.sched_setaffinity(0, {cpus})
+from jetgp import threads
+
+assert threads.blas_thread_limit() == (None if "OMP_NUM_THREADS" in os.environ else 4)      # BLAS alone, as with the older models
+from jetgp.core.covariance import _core, _start
+_start()
+assert (_core.threads(), threads.blas_thread_limit()) == ({each}, {each}), (_core.threads(), threads.blas_thread_limit())
+os.environ["OPENBLAS_NUM_THREADS"] = "3"                    # a number for BLAS alone is exact
+assert threads.blas_thread_limit() is None
+"""
+
+
+@pytest.mark.parametrize("both, users, each", [(False, None, 2), (True, None, 4), (False, "4", 2), (False, "1", 1), (True, "4", 4), (True, "3,2", 3), (True, "8", 4), (True, "many", 4)])
+def test_the_new_core_and_blas_share_the_cpus(clean_env, tmp_path, both, users, each):
+    """Four cores: with one hardware thread each there is no room for two teams of four. ``users``: OMP_NUM_THREADS, the most a team gets."""
+    pytest.importorskip("jetgp.core._core")
+    from jetgp.kernel_funcs.kernel_funcs import _spawn
+    cores = _siblings()
+    if len(cores) < 4 or both and len(cores[0]) < 2:
+        pytest.skip("needs a machine with more cores, or with two hardware threads per core")
+    cpus = {cpu for core in cores[:4] for cpu in (core[:2] if both else core[:1])}
+    if users:
+        clean_env.setenv("OMP_NUM_THREADS", users)
+    _spawn([sys.executable, "-c", TWO_TEAMS.format(cpus=cpus, each=each)], str(tmp_path / "output.txt"))
+
+
+@pytest.mark.parametrize("cpus, each", [(8, 4), (16, 8), (None, 8)])
+def test_the_cpus_are_shared_where_the_system_does_not_say_which_ones_are_allowed(monkeypatch, cpus, each):
+    """As on macOS and Windows. Eight cores, with one hardware thread each or with two; or a machine that says nothing at all."""
+    monkeypatch.setattr(threads, "_allowed_cpus", lambda: None)
+    monkeypatch.setattr(threads, "physical_cores", lambda: 8)
+    monkeypatch.setattr(os, "cpu_count", lambda: cpus)
+    assert threads._threads_each.__wrapped__(2) == each and threads._threads_each.__wrapped__(1) == 8
+
+
 FEWER_CORES = """
 import os
 from jetgp import threads
@@ -140,6 +178,7 @@ def test_invalid_jetgp_variable_is_ignored_with_warning(clean_env):
 
 @pytest.mark.parametrize("var", ["OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"])
 def test_user_thread_setting_is_respected(clean_env, var):
+    clean_env.setattr(threads, "_teams", 1)
     clean_env.setenv(var, "5")
     assert threads.blas_thread_limit() is None
 

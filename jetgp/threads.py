@@ -18,9 +18,10 @@ limit and the last one out restores the setting.
 Control it with the ``JETGP_BLAS_THREADS`` environment variable:
 
 - unset (default): limit to the number of physical cores this process may use (on a cluster,
-  those the job was given), unless the user has set
-  ``OPENBLAS_NUM_THREADS``, ``OMP_NUM_THREADS`` or ``MKL_NUM_THREADS``, in which
-  case JetGP leaves BLAS threads alone;
+  those the job was given; fewer if ``jetgp.core`` needs some of them, see :func:`team_threads`).
+  If the user has set ``OPENBLAS_NUM_THREADS`` or ``MKL_NUM_THREADS``, JetGP leaves BLAS threads
+  alone. With ``OMP_NUM_THREADS`` it does so too, unless ``jetgp.core`` is in use: then the number
+  is the most that each of the two gets;
 - a positive integer: use exactly that many BLAS threads;
 - ``off`` (or ``0``): never change BLAS threads.
 
@@ -34,11 +35,12 @@ import threading
 import warnings
 import weakref
 
-_USER_THREAD_VARS = ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")
+_BLAS_THREAD_VARS = ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
 _controller = None  # cached threadpoolctl.ThreadpoolController (creating one costs ~0.6 ms)
 _changing = threading.Lock()  # guards the two names below; take it with _lock()
 _PATIENCE = 1.0  # seconds to wait for it: it is needed for microseconds
 _inside = weakref.WeakSet()  # the calls inside limit_blas_threads() now, over all threads
+_teams = 1  # of threads: BLAS's, and those of jetgp.core once it is imported
 _saved = None  # the user's setting, from before the first of them came in until it is restored
 
 
@@ -51,6 +53,7 @@ def _after_fork():
     global _changing, _inside
     _changing, _inside = threading.Lock(), weakref.WeakSet()
     physical_cores.cache_clear()  # a child can be given fewer cores than its parent
+    _threads_each.cache_clear()
 
 
 if hasattr(os, "register_at_fork"):
@@ -115,6 +118,36 @@ def physical_cores():
     return min(n, len(allowed)) if n and allowed else n or None
 
 
+def share_with_blas():
+    """``jetgp.core`` calls this when it is imported: from then on there are two teams of threads (:func:`team_threads`)."""
+    global _teams
+    _teams = 2
+
+
+@functools.lru_cache(maxsize=2)
+def _threads_each(teams):
+    cores, cpus = physical_cores(), len(_allowed_cpus() or ()) or os.cpu_count()        # the system may not say which: then all of them
+    return min(cores, (cpus + teams - 1) // teams) if cores and cpus else cores
+
+
+def _users_threads():
+    """The number in ``OMP_NUM_THREADS`` (the first one of a list, which is the one for us), or None."""
+    first = os.environ.get("OMP_NUM_THREADS", "").split(",")[0].strip()
+    return int(first) if first.isdecimal() and int(first) > 0 else None
+
+
+def team_threads():
+    """
+    One thread per physical core or, if there is no room for two such teams, half of the CPUs for each. None if the cores cannot be determined.
+
+    ``jetgp.core`` has threads of its own beside BLAS's. They take turns, but a team keeps spinning for a while after its work. With two hardware threads per core
+    both fit. With one, as on many clusters, they block each other: a training step on 40 points took 190 ms on 8 cores, and 0.9 ms with 4 threads each.
+
+    ``OMP_NUM_THREADS`` is the most a team gets: on a cluster it is often the number of cores of the job, which has to do for both.
+    """
+    return min((n for n in (_users_threads(), _threads_each(_teams)) if n), default=None)
+
+
 def blas_thread_limit():
     """The BLAS thread count JetGP will apply, or None if it leaves BLAS threads alone."""
     setting = os.environ.get("JETGP_BLAS_THREADS", "").strip().lower()
@@ -129,9 +162,9 @@ def blas_thread_limit():
             pass
         warnings.warn(f"Ignoring JETGP_BLAS_THREADS={setting!r}: expected a positive integer or 'off'.")
         return None
-    if any(os.environ.get(v) for v in _USER_THREAD_VARS):
+    if any(os.environ.get(v) for v in _BLAS_THREAD_VARS) or (os.environ.get("OMP_NUM_THREADS") and _teams == 1):
         return None
-    return physical_cores()
+    return team_threads()
 
 
 def _limiter(n):
