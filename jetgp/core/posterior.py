@@ -45,7 +45,8 @@ class Posterior:
 
         The covariances with the data are computed in blocks of at most ``PREDICT_MEMORY_BYTES``; ``covariance=True`` needs all of them at once.
         A variance is a difference of two numbers that nearly agree close to the data: its error is about 1e-16 of the prior variance times the condition
-        number of the matrix, and it can come out slightly below 0.
+        number of the matrix, and it can come out slightly below 0. Wrap calls in ``jetgp.threads.limit_blas_threads()``, as GP does: without it, variances of
+        small models can take 20 times as long.
         """
         if self._smoothness is not None and observations._core.order > self._smoothness:
             raise ValueError(f"a Matern kernel with smoothness {self._smoothness} has no derivatives of order {observations._core.order}")
