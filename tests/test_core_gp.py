@@ -528,6 +528,7 @@ def test_whole_tables():
     assert same_lines(main_terms(G, 1), gradient(G))
     each = np.arange(10.0).reshape(5, 2), np.arange(20.0).reshape(5, 2, 2)
     assert [list(line.noise) for line in gradient(G, noise=each[0])] == [list(each[0][:, 0]), list(each[0][:, 1])]
+    assert [list(line.noise) for line in gradient(G, noise=[0.1, 0.2])] == [[0.1] * 5, [0.2] * 5]                                     # one per input
     assert [list(line.noise) for line in hessian(H, noise=each[1])] == [list(each[1][:, 0, 0]), list(each[1][:, 0, 1]), list(each[1][:, 1, 1])]
     rough = H.copy()
     rough[:, 0, 1] *= 1.005                                             # as finite differences make them
@@ -566,8 +567,10 @@ def test_tables_of_the_wrong_kind():
     for wrong, kind, error in ((lambda: gradient(G[:, 0]), ValueError, "gradient needs a table with one row per point"), (lambda: gradient(H), ValueError, "gradient needs a table"),
                                (lambda: hessian(G), ValueError, "hessian needs shape"), (lambda: hessian(crossed), ValueError, "not symmetric"),
                                (lambda: main_terms(G, 0), ValueError, "from 1 to 6"), (lambda: main_terms(G, 2.5), ValueError, "from 1 to 6"), (lambda: main_terms(G, 7), ValueError, "from 1 to 6"),
-                               (lambda: gradient(G, noise=np.ones(5)), ValueError, r"one number or a table of shape \(5, 2\)"), (lambda: hessian(H, noise=np.ones((5, 2))), ValueError, "one number or a table"),
-                               (lambda: GP(X, [Data(f(X)), gradient(G)]), TypeError, "put a star before them"), (lambda: GP(X, [Data(f(X)), *gradient(G.T)]), ValueError, "Data 2 has 2 numbers for 5 points"),
+                               (lambda: gradient(G, noise=np.ones(5)), ValueError, r"one number, 2 numbers, one per input, or a table of shape \(5, 2\)"), (lambda: hessian(H, noise=np.ones((5, 2))), ValueError, "one number or a table"),
+                               (lambda: GP(X, [Data(f(X)), gradient(G)]), TypeError, "put a star before them"), (lambda: GP(X, [Data(f(X)), *gradient(G.T)]), ValueError, "Data 2 has 2 numbers for 5 points; a table needs one row per point"),
+                               (lambda: gradient(G, at=[0, 1, 2]), ValueError, "gradient: the table has 5 rows for 3 points in at"), (lambda: hessian(H, at=[0, 1]), ValueError, "hessian: the table has 5 rows"),
+                               (lambda: GP(X, Data(f(X)), *gradient(G)), TypeError, "in square brackets"), (lambda: GP(X, [Data(f(X)), *gradient(np.where(G > 0, G, np.nan))]), ValueError, "leave missing ones out"),
                                (lambda: gradient(np.ma.masked_less(G, 0)), TypeError, "masked arrays")):
         with pytest.raises(kind, match=error):
             wrong()

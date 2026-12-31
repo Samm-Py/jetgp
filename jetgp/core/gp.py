@@ -40,15 +40,20 @@ class Data(NamedTuple):
     noise: np.ndarray = None
 
 
-def _columns(table, noise, what):
-    """A table with one row per point and one column per input, and its noise in the same shape or one number."""
+def _columns(table, at, noise, what):
+    """A table with one row per point and one column per input, and the noise of each column."""
     table = _numbers(table, what)
     if table.ndim != 2:
         raise ValueError(f"{what} needs a table with one row per point and one column per input, not shape {table.shape}")
-    noise = None if noise is None else _numbers(noise, f"{what}: noise")
-    if noise is not None and noise.ndim and noise.shape != table.shape:
-        raise ValueError(f"{what}: noise must be one number or a table of shape {table.shape}, not {noise.shape}")
-    return table, lambda i: noise if noise is None or not noise.ndim else noise[:, i]
+    if at is not None and np.ndim(at) == 1 and len(at) != len(table):
+        raise ValueError(f"{what}: the table has {len(table)} rows for {len(at)} points in at; give only the rows of these points")
+    if noise is None:
+        return table, lambda i: None
+    noise = _numbers(noise, f"{what}: noise")
+    if noise.shape not in ((), table.shape[1:], table.shape):
+        raise ValueError(f"{what}: noise must be one number, {table.shape[1]} numbers, one per input, or a table of shape {table.shape}, not {noise.shape}")
+    each = np.broadcast_to(noise, table.shape)
+    return table, lambda i: each[:, i] if noise.ndim else noise
 
 
 def main_terms(table, order, at=None, noise=None):
@@ -62,11 +67,11 @@ def main_terms(table, order, at=None, noise=None):
     order : int
         1 for slopes (as :func:`gradient`), 2 for second derivatives, up to 6.
     at, noise
-        As in :class:`Data`; the noise is one number, or a table like ``table``.
+        As in :class:`Data`; the noise is one number, one per input, or a table like ``table``.
     """
     if order != int(order) or not 1 <= order <= MAX_ORDER:
         raise ValueError(f"main_terms: the order must be a whole number from 1 to {MAX_ORDER}, not {order}")
-    table, of = _columns(table, noise, "gradient" if order == 1 else "main_terms")
+    table, of = _columns(table, at, noise, "gradient" if order == 1 else "main_terms")
     return [Data(table[:, i], along=[e] * int(order), at=at, noise=of(i)) for i, e in enumerate(np.eye(table.shape[1]))]
 
 
@@ -107,7 +112,7 @@ def hessian(table, at=None, noise=None):
         if noise.shape != table.shape:
             raise ValueError(f"hessian: noise must be one number or a table of shape {table.shape}, not {noise.shape}")
         noise = noise[:, j, k]
-    values, of = _columns((table / 2 + turned / 2)[:, j, k], noise, "hessian")
+    values, of = _columns((table / 2 + turned / 2)[:, j, k], at, noise, "hessian")
     axes = np.eye(d)
     return [Data(values[:, i], along=[axes[a], axes[b]], at=at, noise=of(i)) for i, (a, b) in enumerate(zip(j, k))]
 
@@ -240,9 +245,9 @@ class GP:
         constant = np.flatnonzero(np.ptp(X, axis=0) == 0)
         if constant.size:
             raise ValueError(f"input {constant[0] + 1} has the same value at every point, so nothing can be learned about it: leave it out")
+        lines = _checked(X, data)                       # before the kernel: GP(X, Data(f), *gradient(G)) lacks the brackets
         if kernel not in ("SE", "Matern"):
             raise ValueError(f"the kernel must be 'SE' or 'Matern', not {kernel!r}")
-        lines = _checked(X, data)
         order = max((len(line.along) for line in lines), default=0)
         if smoothness is None:
             smoothness = max(1, order)
@@ -453,7 +458,7 @@ def _checked(X, data):
     if not isinstance(data, Data) and any(isinstance(line, list) and line and isinstance(line[0], Data) for line in data):
         raise TypeError("gradient, hessian and main_terms make a list of Data: put a star before them, as in [Data(f), *gradient(G)]")
     if isinstance(data, Data) or not all(isinstance(line, Data) for line in data):
-        raise TypeError("the data must be a list of Data: GP(X, [Data(f), Data(g, along=[v])])")
+        raise TypeError("the data must be a list of Data, in square brackets: GP(X, [Data(f), Data(g, along=[v])])")
     lines = []
     for number, (y, along, at, noise) in enumerate(data, 1):
         where = f"Data {number}"
@@ -465,9 +470,10 @@ def _checked(X, data):
         if at.size and (at.min() < 0 or at.max() >= len(X)):
             raise ValueError(f"{where}: at names a point outside 0 to {len(X) - 1}")
         if len(y) != len(at):
-            raise ValueError(f"{where} has {len(y)} numbers for {len(at)} points" + ("; for a whole gradient use *gradient(G) instead of Data(G, ...)" if table else ""))
+            raise ValueError(f"{where} has {len(y)} numbers for {len(at)} points" + ("; for a whole gradient use *gradient(G) instead of Data(G, ...)" if table else
+                             "; a table needs one row per point and one column per input" if len(y) == X.shape[1] and along else ""))
         if not np.isfinite(y).all():
-            raise ValueError(f"{where}: the numbers must be finite")
+            raise ValueError(f"{where}: the numbers must be finite; leave missing ones out and name the points of the others with at=")
         noise = _numbers(0.0 if noise is None else noise, f"{where}: noise")
         noise = noise.ravel() if noise.ndim else noise
         if noise.shape not in ((), y.shape) or not (np.isfinite(noise) & (noise >= 0)).all():
