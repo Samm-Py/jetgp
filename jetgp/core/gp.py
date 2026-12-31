@@ -48,7 +48,8 @@ class _Normalized:
             values = np.concatenate([line.y for line in lines if not line.along] or [np.zeros(0)])
             if values.size == 0 or np.ptp(values) == 0:
                 raise ValueError("a GP needs values that are not all the same: a Data without directions")
-            self.x_mean, self.x_spread, self.y_mean, self.y_spread = X.mean(axis=0), X.std(axis=0), values.mean(), values.std()
+            once = X[np.sort(np.unique(X, axis=0, return_index=True)[1])]       # a point given again, to add something there, does not count twice
+            self.x_mean, self.x_spread, self.y_mean, self.y_spread = once.mean(axis=0), once.std(axis=0), values.mean(), values.std()
         else:
             self.x_mean, self.x_spread, self.y_mean, self.y_spread = like.x_mean, like.x_spread, like.y_mean, like.y_spread
         blocks, y, noise = [], [], []
@@ -117,7 +118,8 @@ class GP:
         The standard deviations of the function and of the fitted noise of its values.
     hyperparameters : ndarray
         What training works with: log10 of theta (1 / length scale; one per input or a single one), of the signal and of the noise, for normalized data.
-        They can be set, instead of calling ``fit``.
+        They can be set, instead of calling ``fit``. They belong to the normalization of the model they come from, and the same numbers mean something else in
+        a model of other data: compare models by ``length_scales``, ``signal`` and ``noise``.
 
     Examples
     --------

@@ -414,6 +414,17 @@ def test_adding_and_training_is_building_from_all_the_data():
         assert repr(one) == repr(whole) and np.array_equal(one.hyperparameters, whole.hyperparameters) and np.array_equal(one.predict(Z).mean, whole.predict(Z).mean)
 
 
+def test_a_point_given_again_does_not_count_twice():
+    """A slope added at a point the GP has: as if it had been there from the start (Performance_wren)."""
+    X = points(8, 44)
+    added = GP(X, [Data(f(X))], isotropic=True).add(X[2:3], [Data(f(X[2:3], E1), along=[E1])])
+    whole = GP(X, [Data(f(X)), Data(f(X[2:3], E1), along=[E1], at=[2])], isotropic=True)
+    assert np.array_equal(added._data.x_mean, whole._data.x_mean) and np.array_equal(added._data.x_spread, whole._data.x_spread) and np.array_equal(whole._data.x_mean, X.mean(axis=0))
+    added.hyperparameters = whole.hyperparameters = [-0.1, 0.3, -4.0]
+    Z = points(6, 45)
+    assert np.allclose(added.predict(Z).mean, whole.predict(Z).mean, rtol=1e-9)
+
+
 @pytest.mark.parametrize("isotropic", [False, True])
 def test_starting_from_the_present_settings(isotropic, monkeypatch):
     """x0 = hyperparameters means the same Gaussian process, although fit normalizes anew."""
