@@ -162,3 +162,18 @@ def test_the_memory_is_given_back(mixed, monkeypatch):
         assert len(made) > 10 and not any(core() is not None for core in made)
     finally:
         gc.enable()
+
+
+def test_running_out_of_memory_halfway(mixed, monkeypatch):
+    """What was made before is given back at once."""
+    made, make = [], module.Likelihood.__init__
+
+    def scarce(self, *args, **options):
+        if len(made) == 4:
+            raise MemoryError
+        make(self, *args, **options)
+        made.append(weakref.ref(self._core))
+    monkeypatch.setattr(module.Likelihood, "__init__", scarce)
+    with pytest.raises(MemoryError) as error:
+        mixed.fit(points_per_group=4)
+    assert len(made) == 4 and not any(core() is not None for core in made), error

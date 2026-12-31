@@ -101,6 +101,9 @@ class GroupedLikelihood:
     def __init__(self, weighted):
         self._weighted = weighted                       # (weight, Likelihood)
 
+    def add(self, weight, likelihood):
+        self._weighted.append((weight, likelihood))
+
     def evaluate(self, x, gradient=True):
         value, slope = 0.0, 0.0
         for weight, likelihood in self._weighted:

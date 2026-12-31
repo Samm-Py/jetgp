@@ -216,7 +216,14 @@ class GP:
         if count < 3:
             return make(data)
         parts = groups.blocks(*groups.split(self._X, self._lines, count))
-        return groups.GroupedLikelihood([(weight, make(_Normalized(self._X[points], groups.lines_at(self._lines, points, len(self._X)), like=data))) for weight, points in parts])
+        made = groups.GroupedLikelihood([])
+        try:
+            for weight, points in parts:
+                made.add(weight, make(_Normalized(self._X[points], groups.lines_at(self._lines, points, len(self._X)), like=data)))
+        except BaseException:                           # out of memory or Ctrl-C halfway: give back what was made
+            made.close()
+            raise
+        return made
 
     @blas_limited
     def fit(self, points_per_group=None, **options):
