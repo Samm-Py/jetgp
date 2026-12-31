@@ -198,6 +198,87 @@ def test_input_units_do_not_change_choices():
     np.testing.assert_allclose(g2, b ** 2 * g1, rtol=1e-8)
 
 
+def _sized(sizes, seed=3):
+    """Values everywhere and slopes along the first two of three inputs, whose sizes are given:
+    the same function, design and hyperparameters for any sizes."""
+    rng = np.random.default_rng(seed)
+    d, n, w = 3, 12, np.array([1.5, 2.0, 0.7])
+    U, P, R = rng.uniform(size=(n, d)), rng.uniform(size=(20, d)), rng.uniform(size=(60, d))
+    slope = np.cos(U @ w).reshape(-1, 1)
+    y = [np.sin(U @ w).reshape(-1, 1)] + [slope * w[j] / sizes[j] for j in range(2)]
+    model = degp(U * sizes, y, 1, d, [[[[1, 1]], [[2, 1]]]], derivative_locations=[list(range(n))] * 2,
+                 normalize=True, kernel="SE", kernel_type="anisotropic")
+    ref = Posterior(model, np.array([-0.2, -0.1, -0.3, 0.3, -4.0])).reference(R * sizes)
+    return ref, np.vstack([P, U]) * sizes                    # new points, then the data's
+
+
+@pytest.mark.parametrize("order", [1, 2])
+@pytest.mark.parametrize("sizes", [(0.1, 1.0, 30.0), (0.01, 1.0, 300.0), (1e-6, 1.0, 1e7)])
+def test_best_directions_with_inputs_of_any_size(sizes, order):
+    """The slope along an input with large numbers is small, but not known: the same physical
+    directions with the same gains, whatever the sizes of the inputs."""
+    sizes = np.array(sizes)
+    (ref1, X1), (ref2, X2) = _sized(np.ones(3)), _sized(sizes)
+    rows = slice(None) if order == 1 else slice(16, 24)
+    V1, g1 = ref1.best_directions(X1[rows], order=order)
+    V2, g2 = ref2.best_directions(X2[rows], order=order)
+    assert np.all(g1 > 0)
+    np.testing.assert_allclose(g2, g1, rtol=1e-5)
+    U2 = V2 / sizes
+    np.testing.assert_allclose(np.linalg.norm(V2, axis=1), 1.0)
+    along = np.abs(np.sum(U2 * V1, axis=1)) / np.linalg.norm(U2, axis=1)
+    assert np.all(along > 1 - 1e-5)
+
+
+@pytest.mark.parametrize("order", [1, 2])
+def test_best_direction_with_a_fixed_noise_and_inputs_of_different_sizes(order):
+    """A fixed noise variance is that of the derivative along a unit vector in original units: no
+    unit vector does better, and the score is that of the observation itself."""
+    sizes = np.array([0.1, 1.0, 30.0])
+    ref, X = _sized(sizes)
+    rng = np.random.default_rng(0)
+    for x in X[[0, 14]]:
+        for noise in (1e-4, 1.0):
+            v, gain = ref.best_direction(x[None], order=order, noise=noise)
+            W = rng.normal(size=(20000, 3)) * sizes ** rng.uniform(-1, 1, (20000, 1))
+            W /= np.linalg.norm(W, axis=1)[:, None]
+            w, best = ref.best_direction(x[None], order=order, noise=noise, allowed=W)
+            assert np.any(np.all(W == w, axis=1))             # a row, as given
+            assert gain >= best * (1 - 1e-9)
+            z = Observations.directional(x[None], v[None], order, noise=noise)
+            np.testing.assert_allclose(gain, ref.imse_reduction(z), rtol=1e-8)
+
+
+@pytest.mark.parametrize("order", [1, 2])
+def test_a_fixed_noise_does_not_hide_the_small_input(order):
+    """Input 2 has numbers 1e8 times those of input 1, so its slope is lost in a noise that the
+    slope along input 1 stands out from. The search must still find input 1 (Safety_Wren's case)."""
+    rng = np.random.default_rng(0)
+    sizes, U = np.array([1.0, 1e8]), rng.uniform(size=(12, 2))
+    model = degp(U * sizes, [np.sin(3 * U[:, 0] + U[:, 1]).reshape(-1, 1)], 1, 2, [], derivative_locations=[],
+                 normalize=True, kernel="SE", kernel_type="anisotropic")
+    post = Posterior(model, np.array([-0.1, -0.2, 0.2, -4.0]))
+    ref = post.reference(rng.uniform(size=(60, 2)) * sizes)
+    first = np.array([[1.0, 0.0]])
+    for x in rng.uniform(size=(4, 1, 2)) * sizes:
+        prior = float(post.prior_cov(Observations.directional(x, first, order))[0, 0])
+        for noise in (0.01 * prior, prior, 100 * prior):
+            v, gain = ref.best_direction(x, order=order, noise=noise)
+            one = ref.imse_reduction(Observations.directional(x, first, order, noise=noise))
+            assert gain >= one * (1 - 1e-6) and one > 0
+            z = Observations.directional(x, v[None], order, noise=noise)
+            np.testing.assert_allclose(gain, ref.imse_reduction(z), rtol=1e-6)
+
+
+@pytest.mark.parametrize("rows", [np.ones((4, 1)), np.ones((4, 2)), np.ones(2), 2.0, np.zeros((0, 3)),
+                                  np.ones((2, 2, 3))], ids=lambda r: str(np.shape(r)))
+def test_allowed_directions_of_the_wrong_shape_are_refused(rows):
+    X, _, post, ref = _setup(d=3)
+    for scorer in (ref, post):
+        with pytest.raises(ValueError, match="allowed directions"):
+            scorer.best_direction(X[1:2], allowed=rows)
+
+
 def test_direction_coefficients_match_observations():
     v = np.array([[0.3, -0.5, 0.81]])
     alphas = dirs.order_alphas(3, 2)

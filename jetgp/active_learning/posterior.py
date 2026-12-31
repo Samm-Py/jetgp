@@ -320,7 +320,7 @@ class Posterior:
         D = np.diag([_scaled(a, sigma) for a in alphas])
         allowed_scaled = None
         if allowed is not None:
-            allowed = np.atleast_2d(np.asarray(allowed, dtype=float))
+            allowed = _direction_rows(allowed, X.shape[1])
             allowed_scaled = allowed / sigma
             allowed_scaled /= np.linalg.norm(allowed_scaled, axis=1, keepdims=True)
         V, scores = np.empty_like(X), np.empty(len(X))
@@ -373,6 +373,16 @@ class Posterior:
             normalized to sum to one. Uniform by default.
         """
         return Reference(self, X_ref, weights)
+
+
+def _direction_rows(allowed, d):
+    """``allowed`` as rows of d numbers, or an error: dividing by the input scales would stretch
+    a single column over all inputs."""
+    allowed = np.atleast_2d(np.asarray(allowed, dtype=float))
+    if allowed.ndim != 2 or allowed.shape[1] != d or len(allowed) == 0:
+        raise ValueError(f"allowed directions must have shape (m, {d}), m at least 1; got "
+                         f"{allowed.shape}")
+    return allowed
 
 
 def _scaled(alpha, sigma):
@@ -587,9 +597,25 @@ class Reference:
             bundles.append(P if G is None else G + P)
             n_given.append(0 if G is None else len(G))
         cross, within = adapter.cross_values(self.X_ref, bundles)
+        # The search is over directions u = v / sigma in scaled inputs, with the partials there
+        # (as in Posterior.best_directions): in original units an input with large numbers has
+        # tiny derivatives, which would look known below.
+        prior = adapter.cov(*(2 * [_dirs.partials_at(X[:1], alphas)]), prior=True)
+        sigma = adapter.input_scales()
+        if allowed is not None:
+            allowed = _direction_rows(allowed, X.shape[1])
+            allowed_scaled = allowed / sigma
+        elif noise is not None:
+            # A fixed noise belongs to a unit vector in original units: scaled, it swamps the
+            # inputs with large numbers, and next to them all others would look negligible.
+            # These inputs are shrunk until noise and prior variance are of one size (any
+            # positive sigma describes the same directions).
+            pure = [alphas.index(tuple(order * e)) for e in np.eye(X.shape[1], dtype=int)]
+            sigma = sigma / (1 + float(noise) / np.diag(prior)[pure]) ** (0.5 / order)
+        D = np.diag([_scaled(a, sigma) for a in alphas])
         # Directions whose posterior variance is below 1e-10 of the prior are known: score 0
         # rather than a ratio of round-off (a training point whose gradient is in the data).
-        prior = adapter.cov(*(2 * [_dirs.partials_at(X[:1], alphas)]), prior=True)
+        prior = D @ prior @ D
         floor = _dirs.KNOWN * float(np.mean(np.diag(prior)))
         V, gains = np.empty_like(X), np.empty(len(X))
         c_rule, S_rule = adapter.noise_rule()          # the model's noise of D_v^k f
@@ -597,13 +623,20 @@ class Reference:
             noise_Z = adapter.noise(Z)
             g, H = _dirs.condition(cross[i], within[i], noise_Z, n_given[i],
                                    self.posterior._prior_variances(Z) if n_given[i] else None)
+            g, H = g @ D, D @ H @ D
             A = g.T @ (self.weights[:, None] * g)
             if _nugget.EPS:
                 # the relative nugget of D_v^k f = a^T P: EPS a^T K_0 a, K_0 = prior
                 # covariance of the partials P (any kernel)
                 H = H + _nugget.EPS * prior
-            terms = {"num": A, "den": H, "den_v": (S_rule, c_rule), "floor": floor}
-            if noise is not None:
-                terms["den_const"] = float(noise)
-            V[i], gains[i] = _dirs.best_direction(terms, order, alphas, allowed)
+            terms = {"num": A, "den": H, "den_v": [(S_rule * sigma ** 2, c_rule)], "floor": floor}
+            if allowed is not None:                              # rows as given
+                terms["den_const"] = 0.0 if noise is None else float(noise)
+                u, gains[i] = _dirs.best_direction(terms, order, alphas, allowed_scaled)
+                V[i] = allowed[int(np.argmin(np.linalg.norm(allowed_scaled - u, axis=1)))]
+                continue
+            if noise is not None:                                # of v = sigma u of length 1
+                terms["den_v"].append((sigma ** 2, float(noise)))
+            u, gains[i] = _dirs.best_direction(terms, order, alphas)
+            V[i] = sigma * u / np.linalg.norm(sigma * u)
         return V, gains
