@@ -14,6 +14,4 @@ Gaussian Processes
    weighted_gp
    directional_degp
    variance_acquisition
-   mogp
-   gemogp
    observation_noise
