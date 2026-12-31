@@ -185,6 +185,26 @@ def test_settings(model):
     assert np.array_equal(model.hyperparameters, x)
 
 
+def test_settings_changed_while_another_thread_predicts(model, monkeypatch):
+    """The factorization of the old settings must not outlive them (Safety_Wren)."""
+    Z, old, new = points(4, 25), model.hyperparameters, model.hyperparameters + 0.1
+    right = {}
+    for x in (old, new):
+        model.hyperparameters = x
+        right[x[0]] = model.predict(Z).mean
+    model.hyperparameters = old
+    build = module.Posterior
+
+    def meanwhile(*args, **kwargs):
+        monkeypatch.setattr(module, "Posterior", build)
+        built = build(*args, **kwargs)
+        model.hyperparameters = new                                     # as another thread would, before this one has stored what it built
+        return built
+    monkeypatch.setattr(module, "Posterior", meanwhile)
+    assert np.array_equal(model.predict(Z).mean, right[old[0]])         # one or the other, never a mixture
+    assert np.array_equal(model.predict(Z).mean, right[new[0]])
+
+
 def test_the_data_are_copied():
     X = points(8, 18)
     y, rays = f(X), np.tile(E1, (8, 1))

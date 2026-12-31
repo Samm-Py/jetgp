@@ -37,6 +37,13 @@ class Data(NamedTuple):
     noise: np.ndarray = None
 
 
+class _Settings:
+    """Hyperparameters and, once something has been predicted with them, their factorized matrix: one object, replaced as a whole, so that threads never mix two."""
+
+    def __init__(self, x):
+        self.x, self.posterior = x, None
+
+
 class Prediction(NamedTuple):
     """One mean per point, and its variance if asked for (else None), without noise."""
     mean: np.ndarray
@@ -124,7 +131,7 @@ class GP:
         self._options = dict(kernel=kernel, smoothness=smoothness, known_noise=np.concatenate([v / (self._y_spread * size) for v, size in zip(noise, sizes)]),
                              isotropic=bool(isotropic))
         self._bounds = np.array(([THETA_ISOTROPIC] if isotropic else [THETA] * X.shape[1]) + [SIGNAL, NOISE], dtype=float)
-        self._x = self._posterior = None
+        self._settings = None
 
     def _directions(self, along, count, where=""):
         """The directions for normalized inputs, each of length 1 there, and the factor by which that shrank the derivative (one per point)."""
@@ -188,29 +195,31 @@ class GP:
         Prediction
             ``mean`` and ``variance``, one number per point. Rounding can push a variance of almost 0 below it; it is returned as 0.
         """
-        x, Z = self.hyperparameters, np.asarray(Z, dtype=float)
+        settings, Z = self._trained(), np.asarray(Z, dtype=float)
         if Z.ndim != 2 or Z.shape[1] != len(self._x_spread):
             raise ValueError(f"Z needs shape (points, {len(self._x_spread)}), not {Z.shape}")
         directions, factor = self._directions(along, len(Z))
-        posterior = self._posterior
-        if posterior is None:
-            posterior = self._posterior = Posterior(*self._data, x, **self._options)
-        mean, var, _ = posterior.predict(Observations((Z - self._x_mean) / self._x_spread, [(np.arange(len(Z)), directions)]), variance=variance)
+        if settings.posterior is None:
+            settings.posterior = Posterior(*self._data, settings.x, **self._options)
+        mean, var, _ = settings.posterior.predict(Observations((Z - self._x_mean) / self._x_spread, [(np.arange(len(Z)), directions)]), variance=variance)
         factor = factor * self._y_spread
         return Prediction(mean * factor + (0.0 if directions else self._y_mean), np.maximum(var, 0) * factor ** 2 if variance else None)
 
+    def _trained(self):
+        if self._settings is None:
+            raise RuntimeError("the model is not trained yet: call fit() first")
+        return self._settings
+
     @property
     def hyperparameters(self):
-        if self._x is None:
-            raise RuntimeError("the model is not trained yet: call fit() first")
-        return self._x.copy()
+        return self._trained().x.copy()
 
     @hyperparameters.setter
     def hyperparameters(self, x):
         x = np.array(x, dtype=float)
         if x.shape != (len(self._bounds),) or not np.isfinite(x).all():
             raise ValueError(f"expected {len(self._bounds)} finite numbers: log10 of theta, of the signal and of the noise")
-        self._x, self._posterior = x, None
+        self._settings = _Settings(x)
 
     @property
     def length_scales(self):
@@ -230,9 +239,9 @@ class GP:
         count = lambda n, what: f"{n} {what}{'' if n == 1 else 's'}"
         text = (f"GP, {kernel if kernel == 'SE' else f'Matern {2 * p + 1}/2'} kernel: {count(len(self._x_spread), 'input')}, "
                 f"{count(len(observations.X), 'point')}, {count(len(observations), 'observation')}\n")
-        if self._x is None:
+        if self._settings is None:
             return text + "\n  not trained yet: call fit()"
-        limit = ["     (at the limit of the search)" if at else "" for at in (self._x <= self._bounds[:, 0]) | (self._x >= self._bounds[:, 1])]
+        limit = ["     (at the limit of the search)" if at else "" for at in (self.hyperparameters <= self._bounds[:, 0]) | (self.hyperparameters >= self._bounds[:, 1])]
         text += "\n  input   length scale   range of the data\n"
         for i, (scale, width) in enumerate(zip(self.length_scales, self._x_range)):
             text += f"  {i + 1:4d}   {_short(scale):>11s}   {_short(width):>14s}{limit[min(i, len(limit) - 3)]}\n"
