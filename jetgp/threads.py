@@ -75,23 +75,23 @@ def _allowed_cpus():
     return cpus or None
 
 
-def _cores_from_sys(cpu):
-    """What the logical CPUs of one core have in common: they all name the same siblings."""
-    with open(f"/sys/devices/system/cpu/cpu{cpu}/topology/thread_siblings_list") as f:
-        siblings = f.read().strip()
-    if not siblings:
-        raise LookupError(cpu)
-    return siblings
+def _cores_from_sys(cpus):
+    """The cores of these logical CPUs: those of one core all name the same siblings."""
+    cores = set()
+    for cpu in cpus:
+        with open(f"/sys/devices/system/cpu/cpu{cpu}/topology/thread_siblings_list") as f:
+            cores.add(f.read().strip())
+    if "" in cores:
+        raise LookupError("a CPU without siblings, not even itself")
+    return cores
 
 
-def _cores_from_cpuinfo(cpu):
-    """The same from /proc/cpuinfo: the numbers of the processor and of the core."""
+def _cores_from_cpuinfo(cpus):
+    """The same from /proc/cpuinfo, which has a block for every logical CPU: the numbers of its processor and of its core."""
     with open("/proc/cpuinfo") as f:
-        for block in f.read().split("\n\n"):
-            facts = dict(map(str.strip, line.split(":", 1)) for line in block.splitlines() if ":" in line)
-            if facts.get("processor") == str(cpu):
-                return facts["physical id"], facts["core id"]
-    raise LookupError(cpu)
+        blocks = [dict(map(str.strip, line.split(":", 1)) for line in block.splitlines() if ":" in line) for block in f.read().split("\n\n")]
+    cores = {int(b["processor"]): (b["physical id"], b["core id"]) for b in blocks if "processor" in b}
+    return {cores[cpu] for cpu in cpus}
 
 
 @functools.lru_cache(maxsize=1)
@@ -102,10 +102,10 @@ def physical_cores():
     That can be fewer than the machine has: a job on a cluster often gets some of them only.
     """
     allowed = _allowed_cpus()
-    for core_of in (_cores_from_sys, _cores_from_cpuinfo) if allowed else ():
+    for cores_of in (_cores_from_sys, _cores_from_cpuinfo) if allowed else ():
         try:
-            return len({core_of(cpu) for cpu in allowed})
-        except (OSError, LookupError):  # not there, for example in a sandbox, or without the cores
+            return len(cores_of(allowed))
+        except (OSError, LookupError, ValueError):  # not there, for example in a sandbox, or without the cores
             pass
     try:
         import psutil
