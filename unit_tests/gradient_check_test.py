@@ -582,7 +582,7 @@ class TestSDEGPGradient(unittest.TestCase):
     """FD gradient check for SDEGP using the simplified constructor.
 
     Uses the 2-appendant sliced likelihood factorization from
-    Cheng & Zimmermann (2024), with signed submodel weights (+1/-1).
+    Cheng & Zimmermann (2023), with signed submodel weights (+1/-1).
     """
 
     KERNELS = [

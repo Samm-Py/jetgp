@@ -17,7 +17,7 @@ Two built-in partitions:
   sizes) in sensitivity-scaled coordinates z_k = sqrt(S_k) x_k, where
   S_k = mean(df/dx_k ** 2) (eq. 11), joined by a minimum spanning tree on the
   group centroids.
-* ``"slice"``: the sample-space slicing of Cheng & Zimmermann (2024),
+* ``"slice"``: the sample-space slicing of Cheng & Zimmermann (2023),
   eqs. 11-12: m equal slices along the coordinate with the largest S_k, joined
   as a chain. This is their 2-appendant likelihood (eq. 17), with pair blocks
   weighted +1 and interior single-slice blocks -1.

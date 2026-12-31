@@ -1,5 +1,5 @@
 """
-Unit test for 1D SDEGP — reproduces Example 4.1 from Cheng & Zimmermann (2024).
+Unit test for 1D SDEGP — reproduces Example 4.1 from Cheng & Zimmermann (2023).
 
 Test function (eq. 26):
     g(x) = e^{-x} + sin(5x) + cos(5x) + 0.2x + 4,  x in [0, 6]
