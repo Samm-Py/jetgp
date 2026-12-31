@@ -110,15 +110,15 @@ from jetgp import threads
 assert threads.blas_thread_limit() == (None if "OMP_NUM_THREADS" in os.environ else 4)      # BLAS alone, as with the older models
 from jetgp.core.covariance import _core, _start
 _start()
-assert (_core.threads(), threads.blas_thread_limit()) == ({each}, {each}), (_core.threads(), threads.blas_thread_limit())
+assert (_core.threads(), threads.blas_thread_limit()) == ({core}, {blas}), (_core.threads(), threads.blas_thread_limit())
 os.environ["OPENBLAS_NUM_THREADS"] = "3"                    # a number for BLAS alone is exact
 assert threads.blas_thread_limit() is None
 """
 
 
-@pytest.mark.parametrize("both, users, each", [(False, None, 2), (True, None, 4), (False, "4", 2), (False, "1", 1), (True, "4", 4), (True, "3,2", 3), (True, "8", 4), (True, "many", 4)])
-def test_the_new_core_and_blas_share_the_cpus(clean_env, tmp_path, both, users, each):
-    """Four cores: with one hardware thread each there is no room for two teams of four. ``users``: OMP_NUM_THREADS, the most a team gets."""
+@pytest.mark.parametrize("both, users, core, blas", [(False, None, 2, 2), (True, None, 3, 4), (False, "4", 2, 2), (False, "1", 1, 1), (True, "4", 3, 4), (True, "3,2", 3, 3), (True, "8", 3, 4), (True, "many", 3, 4)])
+def test_the_new_core_and_blas_share_the_cpus(clean_env, tmp_path, both, users, core, blas):
+    """Four cores: with one hardware thread each there is no room for two teams of four, and with two a quarter of the CPUs stays free. ``users``: OMP_NUM_THREADS, the most a team gets."""
     pytest.importorskip("jetgp.core._core")
     from jetgp.kernel_funcs.kernel_funcs import _spawn
     cores = _siblings()
@@ -127,7 +127,7 @@ def test_the_new_core_and_blas_share_the_cpus(clean_env, tmp_path, both, users, 
     cpus = {cpu for core in cores[:4] for cpu in (core[:2] if both else core[:1])}
     if users:
         clean_env.setenv("OMP_NUM_THREADS", users)
-    _spawn([sys.executable, "-c", TWO_TEAMS.format(cpus=cpus, each=each)], str(tmp_path / "output.txt"))
+    _spawn([sys.executable, "-c", TWO_TEAMS.format(cpus=cpus, core=core, blas=blas)], str(tmp_path / "output.txt"))
 
 
 @pytest.mark.parametrize("cpus, each", [(8, 4), (16, 8), (None, 8)])
@@ -137,6 +137,43 @@ def test_the_cpus_are_shared_where_the_system_does_not_say_which_ones_are_allowe
     monkeypatch.setattr(threads, "physical_cores", lambda: 8)
     monkeypatch.setattr(os, "cpu_count", lambda: cpus)
     assert threads._threads_each.__wrapped__(2) == each and threads._threads_each.__wrapped__(1) == 8
+
+
+@pytest.mark.parametrize("cores, cpus, core, blas", [(8, 16, 5, 8), (8, 8, 3, 4), (32, 64, 29, 32), (64, 64, 29, 32), (4, 8, 3, 4), (5, 5, 2, 3), (1, 1, 1, 1), (1, 2, 1, 1), (2, 2, 1, 1), (3, 3, 2, 2),
+                                                     (2, 4, 2, 2), (4, 4, 2, 2), (3, 6, 3, 3), (6, 6, 3, 3)])
+def test_some_cpus_are_left_to_other_programs(clean_env, cores, cpus, core, blas):
+    """The two teams share the thread that calls: together they keep core + blas - 1 CPUs busy."""
+    clean_env.setattr(threads, "_teams", 2)
+    clean_env.setattr(threads, "_threads_each", threads._threads_each.__wrapped__)
+    clean_env.setattr(threads, "physical_cores", lambda: cores)
+    clean_env.setattr(threads, "_allowed_cpus", lambda: set(range(cpus)))
+    assert (threads.core_threads.__wrapped__(), threads.blas_thread_limit()) == (core, blas)
+
+
+OWN_NUMBER = """
+import os
+os.sched_setaffinity(0, {cpus})
+from jetgp import threads
+from jetgp.core.covariance import _core, _start
+_start()
+assert _core.threads() == {core}, _core.threads()
+threads._blas_threads_now = None                            # asking BLAS takes a millisecond: once is enough
+_start()
+"""
+
+
+@pytest.mark.parametrize("variables, core", [({"OMP_NUM_THREADS": "4", "OPENBLAS_NUM_THREADS": "4", "MKL_NUM_THREADS": "4"}, 1), ({"JETGP_BLAS_THREADS": "4"}, 1), ({"JETGP_BLAS_THREADS": "3"}, 1), ({"JETGP_BLAS_THREADS": "2"}, 2),
+                                             ({"OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}, 2), ({"JETGP_BLAS_THREADS": "off"}, 1)])
+def test_the_new_core_takes_what_the_users_number_for_blas_leaves(clean_env, tmp_path, variables, core):
+    """Four cores with one hardware thread each. Job scripts often set all three variables to the number of cores. "off": BLAS starts a thread for every CPU."""
+    pytest.importorskip("jetgp.core._core")
+    from jetgp.kernel_funcs.kernel_funcs import _spawn
+    cores = _siblings()
+    if len(cores) < 4:
+        pytest.skip("needs a machine with more cores")
+    for name, value in variables.items():
+        clean_env.setenv(name, value)
+    _spawn([sys.executable, "-c", OWN_NUMBER.format(cpus={c[0] for c in cores[:4]}, core=core)], str(tmp_path / "output.txt"))
 
 
 FEWER_CORES = """
