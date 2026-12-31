@@ -158,7 +158,7 @@ def test_other_units_change_nothing(isotropic):
     p, q = one.predict(Z, variance=True), other.predict(Z * a + 5, variance=True)
     assert np.allclose(q.mean, b * p.mean - 3, rtol=0, atol=1e-7 * b * np.abs(p.mean).max())
     assert np.allclose(q.variance, b ** 2 * p.variance, rtol=0, atol=1e-8 * (b * one.signal) ** 2)
-    assert np.allclose(other.length_scales, one.length_scales * a) and np.isclose(other.signal, b * one.signal) and np.isclose(other.noise, b * one.noise)
+    assert np.allclose(other.length_scales, one.length_scales * a) and np.isclose(other.signal, b * one.signal) and np.isclose(other.fitted_noise, b * one.fitted_noise)
     assert one.length_scales.shape == (2,) and one.hyperparameters.shape == ((3,) if isotropic else (4,))
 
 
@@ -294,15 +294,32 @@ def test_a_training_that_fails_says_so(monkeypatch):
 
 def test_printed(model):
     X = np.c_[points(15, 22), np.linspace(0, 700, 15)]                 # the third input does nothing
-    plain = GP(X, [Data(f(X[:, :2]))] + [Data(f(X[:, :2], e), along=[np.r_[e, 0]]) for e in (E1, E2)] + [Data(np.zeros(15), along=[[0, 0, 1]])], kernel="Matern", smoothness=2)
-    assert repr(plain) == "GP, Matern 5/2 kernel: 3 inputs, 15 points, 60 observations\n\n  not trained yet: call fit()"
+    plain = GP(X, [Data(f(X[:, :2]), noise=0.2)] + [Data(f(X[:, :2], e), along=[np.r_[e, 0]]) for e in (E1, E2)] + [Data(np.zeros(4), along=[[0, 0, 1]], at=range(4), noise=[0.1, 0.2, 0.3, 0.4])],
+               kernel="Matern", smoothness=2)
+    head = "GP, Matern 5/2 kernel: 3 inputs, 15 points, 49 observations\n\n  values   15 at 15 points   known noise 0.2\n  slopes   34 at 15 points   known noise 0 to 0.4\n"
+    assert repr(plain) == head + "\n  not trained yet: call fit()"
     plain.hyperparameters = [0.0, 0.3, -2.0, 0.5, -3.0]
-    lines = repr(plain).splitlines()
-    assert lines[2].split() == ["input", "length", "scale", "range", "of", "the", "data"]
-    assert [line.split()[0] for line in lines[3:6]] == ["1", "2", "3"] and lines[5].split()[2] == "700"
-    assert ["limit" in line for line in lines[3:]] == [False, False, True, False, False, True]
-    assert float(lines[7].split()[1]) == pytest.approx(plain.signal, rel=0.05) and float(lines[8].split()[1]) == pytest.approx(plain.noise, rel=0.05)
-    assert "SE kernel: 2 inputs, 20 points, 27 observations" in str(model)
+    assert repr(plain).startswith(head)
+    lines = repr(plain)[len(head):].splitlines()
+    assert lines[1].split() == ["input", "length", "scale", "range", "of", "the", "data"]
+    assert [line.split()[0] for line in lines[2:5]] == ["1", "2", "3"] and lines[4].split()[2] == "700"
+    assert ["limit" in line for line in lines[2:]] == [False, False, True, False, False, True]
+    assert float(lines[6].split()[1]) == pytest.approx(plain.signal, rel=0.05) and float(lines[7].split()[2]) == pytest.approx(plain.fitted_noise, rel=0.05)
+    assert "SE kernel: 2 inputs, 20 points, 27 observations\n\n  values               20 at 20 points\n  slopes                4 at  4 points\n  second derivatives    3 at  3 points\n".replace("at  ", "at ") in str(model)
+    five = GP(X[:5, :2], [Data(f(X[:5, :2])), Data(np.ones(5), along=list(np.random.default_rng(0).standard_normal((5, 2))))])
+    assert "fifth derivatives   5 at 5 points" in repr(five)            # one ray per point was meant: along=[rays]
+
+
+def test_a_prediction_is_not_an_array(model):
+    """truth - (mean, variance) would mix the two without a word (docs_wren)."""
+    Z = points(7, 46)
+    p, truth = model.predict(Z, variance=True), f(Z)
+    mean, variance = p
+    assert mean is p.mean and variance is p.variance and np.array_equal(p.sd, np.sqrt(variance)) and "variance=array" in repr(p)
+    for wrong in (lambda: p - truth, lambda: truth - p, lambda: np.asarray(p), lambda: np.sqrt(p), lambda: np.allclose(p, truth)):
+        with pytest.raises(TypeError, match="use .mean, .variance or .sd"):
+            wrong()
+    assert model.predict(Z).sd is None
 
 
 def test_refuses_what_does_not_fit():
@@ -316,7 +333,8 @@ def test_refuses_what_does_not_fit():
             ([Data(y[1:], at=range(1, 6))], ValueError, "no Data has anything at point 0: leave out"),
             ([Data(np.ones(6))], ValueError, "not all the same"), ([Data(y[:5])], ValueError, "5 numbers for 6 points"), ([Data(y), Data(g, along=[E1], at=[0, 1])], ValueError, "6 numbers for 2 points"),
             ([Data(np.r_[y[:5], np.nan])], ValueError, "Data 1: the numbers must be finite"), ([Data(y), Data(g, along=E1)], TypeError, "Data 2: along must be a list"),
-            ([Data(y), Data(g, along=np.eye(2))], TypeError, "along must be a list"), ([Data(y), Data(g, along=[1.0, 0.0])], ValueError, "a direction needs shape"),
+            ([Data(y), Data(g, along=np.eye(2))], TypeError, "along must be a list"), ([Data(y), Data(g, along=[1.0, 0.0])], ValueError, r"Data 2: .* write along=\[\[1, 0\]\], not along=\[1, 0\]"),
+            ([Data(y), Data(np.c_[g, g], along=[E1])], ValueError, "Data 2 has 12 numbers for 6 points; a table of slopes needs one Data for each direction"),
             ([Data(y), Data(g, along=[np.ones(3)])], ValueError, "a direction needs shape"), ([Data(y), Data(g, along=[np.zeros(2)])], ValueError, "not zero"),
             ([Data(y), Data(g, along=[[np.inf, 1]])], ValueError, "finite"), ([Data(y), Data(g, along=[E1], at=[0, 1, 2, 3, 4, 6])], ValueError, "Data 2: at names a point outside 0 to 5"),
             ([Data(y, at=[0, 1, 2, 3, 4, -1])], ValueError, "Data 1: at names a point outside"), ([Data(y, at=np.arange(6) + 0.5)], TypeError, "row numbers"),
@@ -326,6 +344,10 @@ def test_refuses_what_does_not_fit():
             ([Data(y), Data(g, along=[E1] * 7)], ValueError, "Data 2: derivatives go up to order 6")):
         with pytest.raises(kind, match=error):
             GP(X, lines)
+    line = GP(X[:, :1], [Data(y), Data(g, along=[[1.0]])])                # one input: the same form
+    for short, right in (([2.0], r"\[\[2\]\]"), ([1.0, 1.0], r"\[\[1\], \[1\]\]")):
+        with pytest.raises(ValueError, match="write along=" + right):
+            line.add(X[:, :1], [Data(g, along=short)])
     with pytest.raises(ValueError, match="'SE' or 'Matern'"):
         GP(X, [Data(y)], kernel="RQ")
     for smoothness in (0, 1.5, 2.5, 21, -1):                            # 2.5 looks like nu
@@ -334,7 +356,7 @@ def test_refuses_what_does_not_fit():
     model = GP(X, [Data(y, noise=np.full((6, 1), 0.1))])               # columns are as good as rows
     with pytest.raises(ValueError, match="at least one start"):
         model.fit(n_restart_optimizer=0)
-    for use in (lambda: model.predict(X), lambda: model.hyperparameters, lambda: model.length_scales, lambda: model.signal, lambda: model.noise):
+    for use in (lambda: model.predict(X), lambda: model.hyperparameters, lambda: model.length_scales, lambda: model.signal, lambda: model.fitted_noise):
         with pytest.raises(RuntimeError, match="call fit"):
             use()
     model.hyperparameters = [0.0, 0.0, 0.0, -6.0]
@@ -388,7 +410,7 @@ def test_adding_keeps_the_settings_and_the_old_model(model):
     before, shown = model.predict(Z, variance=True), repr(model)
     better = model.add(N, [Data(f(N)), Data(f(N, v), along=[v], noise=0.5), Data(f(N[1:], E2, E2), along=[E2, E2], at=[1, 2])])
     assert np.array_equal(better.hyperparameters, model.hyperparameters) and np.array_equal(better.length_scales, model.length_scales)
-    assert (better.signal, better.noise) == (model.signal, model.noise)
+    assert (better.signal, better.fitted_noise) == (model.signal, model.fitted_noise)
     after = model.predict(Z, variance=True)
     assert np.array_equal(after.mean, before.mean) and np.array_equal(after.variance, before.variance) and repr(model) == shown
     assert "23 points, 35 observations" in repr(better) and repr(better).endswith("3 points added since these settings were chosen")
@@ -440,7 +462,7 @@ def test_starting_from_the_present_settings(isotropic, monkeypatch):
         seen.update(options)
         return search(function, lower, upper, **options)
     monkeypatch.setattr(module, "lbfgs", spy)
-    scales, signal, noise = model.length_scales, model.signal, model.noise
+    scales, signal, noise = model.length_scales, model.signal, model.fitted_noise
     given = model.hyperparameters
     model.fit(x0=given, n_restart_optimizer=1)
     now, raised = model._settings.data, seen["x0"]

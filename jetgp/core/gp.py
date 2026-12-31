@@ -15,6 +15,7 @@ from jetgp.threads import blas_limited
 
 # Where training searches, as JetGP's models do: log10 of theta = 1 / length scale (one per input, or one for all), of the signal and of the noise, on normalized data
 THETA, THETA_ISOTROPIC, SIGNAL, NOISE = (-2, 1), (-3, 3), (-1, 5), (-16, -3)
+KINDS = ["values", "slopes", "second derivatives", "third derivatives", "fourth derivatives", "fifth derivatives", "sixth derivatives"]
 
 
 class Data(NamedTuple):
@@ -86,10 +87,27 @@ class _Settings:
         self.x, self.data, self.trained_on, self.posterior, self.lock = x, data, trained_on, None, Lock()
 
 
-class Prediction(NamedTuple):
-    """One mean per point, and its variance if asked for (else None), without noise."""
-    mean: np.ndarray
-    variance: np.ndarray
+class Prediction:
+    """
+    What :meth:`GP.predict` returns: one number per point in ``mean`` and, if asked for (else None), in ``variance`` and ``sd``, the standard deviation; without
+    noise. ``mean, variance = model.predict(Z, variance=True)`` works too.
+    """
+
+    def __init__(self, mean, variance=None):
+        self.mean, self.variance = mean, variance
+
+    @property
+    def sd(self):
+        return None if self.variance is None else np.sqrt(self.variance)
+
+    def __iter__(self):
+        return iter((self.mean, self.variance))
+
+    def __array__(self, *args, **kwargs):               # what NumPy asks for in prediction - truth; a tuple would quietly mix means and variances
+        raise TypeError("this is a prediction, not an array: use .mean, .variance or .sd")
+
+    def __repr__(self):
+        return f"Prediction(mean={self.mean!r}, variance={self.variance!r})"
 
 
 class GP:
@@ -114,12 +132,12 @@ class GP:
     ----------
     length_scales : ndarray, shape (d,)
         One per input: how far to go along it before the function changes noticeably.
-    signal, noise : float
-        The standard deviations of the function and of the fitted noise of its values.
+    signal, fitted_noise : float
+        The standard deviations of the function and of the noise of its values that training found, on top of the known noise in the data.
     hyperparameters : ndarray
         What training works with: log10 of theta (1 / length scale; one per input or a single one), of the signal and of the noise, for normalized data.
         They can be set, instead of calling ``fit``. They belong to the normalization of the model they come from, and the same numbers mean something else in
-        a model of other data, or in this one after ``add`` and ``fit``. Compare models by ``length_scales``, ``signal`` and ``noise``; to be able to go back
+        a model of other data, or in this one after ``add`` and ``fit``. Compare models by ``length_scales``, ``signal`` and ``fitted_noise``; to be able to go back
         after another ``fit``, keep a copy of the model (``copy.copy(model)`` shares the data).
 
     Examples
@@ -243,7 +261,7 @@ class GP:
         Returns
         -------
         Prediction
-            ``mean`` and ``variance``, one number per point. Rounding can push a variance of almost 0 below it; it is returned as 0.
+            ``mean``, ``variance`` and ``sd``, one number per point. Rounding can push a variance of almost 0 below it; it is returned as 0.
         """
         settings, Z = self._trained(), _points(Z, "Z", self._X.shape[1])
         data = settings.data
@@ -293,7 +311,7 @@ class GP:
         return float(settings.data.y_spread * 10 ** settings.x[-2])
 
     @property
-    def noise(self):
+    def fitted_noise(self):
         settings = self._trained()
         return float(settings.data.y_spread * 10 ** settings.x[-1])
 
@@ -301,15 +319,23 @@ class GP:
         kernel, p = self._options["kernel"], self._options["smoothness"]
         n, d = self._X.shape
         count = lambda n, what: f"{n} {what}{'' if n == 1 else 's'}"
+        kinds = []
+        for order in sorted({len(line.along) for line in self._lines}):
+            lines = [line for line in self._lines if len(line.along) == order]
+            at, known = np.concatenate([line.at for line in lines]), np.concatenate([line.noise for line in lines])
+            low, high = (_short(v) for v in (known.min(), known.max())) if known.size else ("0", "0")
+            kinds.append((KINDS[order], str(len(at)), count(len(np.unique(at)), "point"), "" if high == "0" else f"known noise {low if low == high else f'{low} to {high}'}"))
+        width = [max(len(kind[k]) for kind in kinds) for k in range(3)]
+        listed = "".join(f"  {a:{width[0]}s}   {b:>{width[1]}s} at {c:{width[2]}s}   {d}".rstrip() + "\n" for a, b, c, d in kinds)
         text = (f"GP, {kernel if kernel == 'SE' else f'Matern {2 * p + 1}/2'} kernel: {count(d, 'input')}, "
-                f"{count(n, 'point')}, {count(len(self._data.y), 'observation')}\n")
+                f"{count(n, 'point')}, {count(len(self._data.y), 'observation')}\n\n{listed}")
         if self._settings is None:
             return text + "\n  not trained yet: call fit()"
         limit = ["     (at the limit of the search)" if at else "" for at in (self.hyperparameters <= self._bounds[:, 0]) | (self.hyperparameters >= self._bounds[:, 1])]
         text += "\n  input   length scale   range of the data\n"
         for i, (scale, width) in enumerate(zip(self.length_scales, np.ptp(self._X, axis=0))):
             text += f"  {i + 1:4d}   {_short(scale):>11s}   {_short(width):>14s}{limit[min(i, len(limit) - 3)]}\n"
-        text += f"\n  signal   {_short(self.signal)}{limit[-2]}\n  noise    {_short(self.noise)}{limit[-1]}"
+        text += f"\n  signal         {_short(self.signal)}{limit[-2]}\n  fitted noise   {_short(self.fitted_noise)}{limit[-1]}"
         since = n - self._settings.trained_on
         return text + (f"\n\n  {count(since, 'point')} added since these settings were chosen" if since else "")
 
@@ -329,6 +355,10 @@ def _directions(along, count, d, where=""):
     if len(along) > MAX_ORDER:
         raise ValueError(f"{where}derivatives go up to order {MAX_ORDER}, not {len(along)}")
     directions = [np.array(v, dtype=float) for v in along]
+    if directions and all(v.ndim == 0 for v in directions):
+        short = [f"{v:g}" for v in directions]
+        right = "], [".join(short) if d == 1 else ", ".join(short)
+        raise ValueError(f"{where}a direction is a list with one number per input: write along=[[{right}]], not along=[{', '.join(short)}]")
     for v in directions:
         if v.shape not in ((d,), (count, d)):
             raise ValueError(f"{where}a direction needs shape ({d},), the same for all points, or ({count}, {d}), one row per point, not {v.shape}")
@@ -344,14 +374,15 @@ def _checked(X, data):
     lines = []
     for number, (y, along, at, noise) in enumerate(data, 1):
         where = f"Data {number}"
-        y = _numbers(y, where).ravel().copy()
+        y = _numbers(y, where)
+        table, y = y.ndim == 2 and min(y.shape) > 1, y.ravel().copy()
         at = np.arange(len(X)) if at is None else np.array(at)
         if at.ndim != 1 or (at.size and at.dtype.kind not in "iu"):
             raise TypeError(f"{where}: at must be a list of row numbers of the points")
         if at.size and (at.min() < 0 or at.max() >= len(X)):
             raise ValueError(f"{where}: at names a point outside 0 to {len(X) - 1}")
         if len(y) != len(at):
-            raise ValueError(f"{where} has {len(y)} numbers for {len(at)} points")
+            raise ValueError(f"{where} has {len(y)} numbers for {len(at)} points" + ("; a table of slopes needs one Data for each direction" if table else ""))
         if not np.isfinite(y).all():
             raise ValueError(f"{where}: the numbers must be finite")
         noise = _numbers(0.0 if noise is None else noise, f"{where}: noise")
@@ -373,4 +404,4 @@ def _numbers(values, what):
 
 def _short(number):
     """Two digits, written out unless that takes many zeros."""
-    return np.format_float_positional(float(f"{number:.1e}"), trim="-") if 1e-3 <= abs(number) < 1e6 else f"{number:.1e}"
+    return "0" if number == 0 else np.format_float_positional(float(f"{number:.1e}"), trim="-") if 1e-3 <= abs(number) < 1e6 else f"{number:.1e}"
