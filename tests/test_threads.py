@@ -82,6 +82,25 @@ def test_a_job_with_some_of_the_cores_gets_no_more_threads(clean_env, tmp_path, 
     _spawn([sys.executable, "-c", SOME_CORES.format(cpus=cpus, cores=n, first=first)], str(tmp_path / "output.txt"))     # raises if the process fails
 
 
+@pytest.mark.parametrize("hidden, psutils, expected", [((), None, 1), (("/sys/",), None, 1), (("/sys/", "/proc/cpuinfo"), 8, 2), (("/sys/", "/proc/cpuinfo"), None, None)])
+def test_the_cores_are_counted_without_sys_or_psutil(monkeypatch, hidden, psutils, expected):
+    """Both hardware threads of one core allowed. In a sandbox /sys can be missing, and psutil need not be installed; psutil knows the machine only."""
+    core = next((c for c in _siblings() if len(c) == 2), None)
+    if core is None:
+        pytest.skip("needs two hardware threads per core")
+    real = open
+
+    def some_hidden(path, *args, **kwargs):
+        if str(path).startswith(hidden):
+            raise PermissionError(path)
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr("builtins.open", some_hidden)
+    monkeypatch.setitem(sys.modules, "psutil", psutils and type("psutil", (), {"cpu_count": staticmethod(lambda logical: psutils)}))
+    monkeypatch.setattr(threads, "_allowed_cpus", lambda: set(core))
+    assert threads.physical_cores.__wrapped__() == expected
+
+
 FEWER_CORES = """
 import os
 from jetgp import threads
