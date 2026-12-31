@@ -129,9 +129,9 @@ def best_direction(score_terms, order, alphas, allowed=None, numerical=False,
     ----------
     score_terms : dict
         ``"num"``: (p, p) matrix of the numerator a^T num a; ``"den"``: (p, p) matrix of the
-        denominator a^T den a (noise included when it is a^T N a); ``"den_v"``: optional
-        ``(S, c)`` adding c (v^T diag(S) v)^k to the denominator (the model's noise of D_v^k f,
-        S = 1 / sigma_x^2); ``"den_const"``: float added to the denominator (a fixed noise
+        denominator a^T den a (noise included when it is a^T N a); ``"den_v"``: optional list of
+        ``(S, c)``, each adding c (v^T diag(S) v)^k to the denominator (the model's noise of
+        D_v^k f, S = 1 / sigma_x^2 for v in original units); ``"den_const"``: float added to the denominator (a fixed noise
         variance; 0 by default); ``"scale"``: float dividing the score (MSE's s_k; 1 by
         default).
     order : int
@@ -150,18 +150,18 @@ def best_direction(score_terms, order, alphas, allowed=None, numerical=False,
     num, den = score_terms["num"], score_terms["den"]
     const, scale = score_terms.get("den_const", 0.0), score_terms.get("scale", 1.0)
     floor = score_terms.get("floor", 0.0)
-    den_v = score_terms.get("den_v")
+    den_v = [(np.asarray(S, dtype=float), c) for S, c in score_terms.get("den_v", ())]
     d = len(alphas[0])
-    if den_v is not None and order == 1:          # c v^T S v: a matrix term, closed form stays
-        den = den + den_v[1] * np.diag(np.asarray(den_v[0], dtype=float))
-        den_v = None
+    if order == 1:                                # c v^T S v: a matrix term, closed form stays
+        den = den + sum(c * np.diag(S) for S, c in den_v)
+        den_v = []
 
     def score(V):
         a = direction_coefficients(V, alphas, order)
         top = np.einsum('im,mn,in->i', a, num, a)
         bottom = np.einsum('im,mn,in->i', a, den, a) + const
-        if den_v is not None:
-            bottom = bottom + den_v[1] * (np.atleast_2d(V) ** 2 @ np.asarray(den_v[0])) ** order
+        for S, c in den_v:
+            bottom = bottom + c * (np.atleast_2d(V) ** 2 @ S) ** order
         known = bottom <= floor * np.einsum('im,im->i', a, a)    # nothing measurable to gain
         return np.where(known, 0.0, top / np.where(known, 1.0, bottom)) / scale
 
