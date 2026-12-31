@@ -17,7 +17,8 @@ limit and the last one out restores the setting.
 
 Control it with the ``JETGP_BLAS_THREADS`` environment variable:
 
-- unset (default): limit to the number of physical cores, unless the user has set
+- unset (default): limit to the number of physical cores this process may use (on a cluster,
+  those the job was given), unless the user has set
   ``OPENBLAS_NUM_THREADS``, ``OMP_NUM_THREADS`` or ``MKL_NUM_THREADS``, in which
   case JetGP leaves BLAS threads alone;
 - a positive integer: use exactly that many BLAS threads;
@@ -55,33 +56,42 @@ if hasattr(os, "register_at_fork"):
     os.register_at_fork(after_in_child=_after_fork)
 
 
+def _allowed_cpus():
+    """
+    The logical CPUs this process may use, or None where the system does not say (macOS, Windows).
+
+    All threads are asked: OpenMP can tie each of its threads, the main one included, to one core (``OMP_PROC_BIND``).
+    """
+    try:
+        return set().union(*(os.sched_getaffinity(int(thread)) for thread in os.listdir("/proc/self/task")))
+    except (AttributeError, OSError):
+        return None
+
+
 @functools.lru_cache(maxsize=1)
 def physical_cores():
-    """Number of physical CPU cores, or None if it cannot be determined."""
+    """
+    Number of physical CPU cores this process may use, or None if it cannot be determined.
+
+    That can be fewer than the machine has: a job on a cluster often gets some of them only.
+    """
+    allowed = _allowed_cpus()
+    if allowed:
+        try:  # the logical CPUs of one core all name the same siblings
+            cores = set()
+            for cpu in allowed:
+                with open(f"/sys/devices/system/cpu/cpu{cpu}/topology/thread_siblings_list") as f:
+                    cores.add(f.read().strip())
+            if "" not in cores:
+                return len(cores)
+        except OSError:
+            pass
     try:
         import psutil
         n = psutil.cpu_count(logical=False)
-        if n:
-            return int(n)
     except Exception:
-        pass
-    try:  # Linux / WSL: count distinct (physical id, core id) pairs
-        cores, phys, core = set(), None, None
-        with open("/proc/cpuinfo") as f:
-            for line in f:
-                if line.startswith("physical id"):
-                    phys = line.split(":", 1)[1].strip()
-                elif line.startswith("core id"):
-                    core = line.split(":", 1)[1].strip()
-                elif not line.strip():
-                    if core is not None:
-                        cores.add((phys, core))
-                    phys = core = None
-        if core is not None:
-            cores.add((phys, core))
-        return len(cores) or None
-    except OSError:
         return None
+    return min(n, len(allowed)) if n and allowed else n or None
 
 
 def blas_thread_limit():
