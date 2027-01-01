@@ -55,6 +55,7 @@ def _after_fork():
     _changing, _inside = threading.Lock(), weakref.WeakSet()
     physical_cores.cache_clear()  # a child can be given fewer cores than its parent
     _threads_each.cache_clear()
+    core_threads.cache_clear()
 
 
 if hasattr(os, "register_at_fork"):
@@ -125,9 +126,14 @@ def share_with_blas():
     _teams = 2
 
 
+def _cpus():
+    """How many logical CPUs this process may use. The system may not say which: then all of them."""
+    return len(_allowed_cpus() or ()) or os.cpu_count()
+
+
 @functools.lru_cache(maxsize=2)
 def _threads_each(teams):
-    cores, cpus = physical_cores(), len(_allowed_cpus() or ()) or os.cpu_count()        # the system may not say which: then all of them
+    cores, cpus = physical_cores(), _cpus()
     return min(cores, (cpus + teams - 1) // teams) if cores and cpus else cores
 
 
@@ -145,8 +151,34 @@ def team_threads():
     both fit. With one, as on many clusters, they block each other: a training step on 40 points took 190 ms on 8 cores, and 0.9 ms with 4 threads each.
 
     ``OMP_NUM_THREADS`` is the most a team gets: on a cluster it is often the number of cores of the job, which has to do for both.
+
+    This is BLAS's number. ``jetgp.core`` can get fewer: :func:`core_threads`.
     """
     return min((n for n in (_users_threads(), _threads_each(_teams)) if n), default=None)
+
+
+@functools.lru_cache(maxsize=1)  # asked before every covariance, but Kokkos starts only once
+def core_threads():
+    """
+    The number of threads for ``jetgp.core``: as BLAS's, or fewer, so that the two teams together leave a quarter of the CPUs (at most 4) to other programs.
+
+    A step waits for its last thread, and a spinning thread does not make way. With every CPU taken, one other busy program can be enough to make training many
+    times slower: next to 4 of them, a step on 40 points took 80 ms on a laptop with 8 cores, and 1.1 ms with 5 threads here and BLAS's 8. BLAS keeps its number,
+    also one that you chose: on big problems it does most of the work. None if the cores cannot be determined.
+    """
+    most, cpus, blas = team_threads(), _cpus(), blas_thread_limit() or _blas_threads_now()
+    if not (most and cpus and blas):
+        return most
+    return max(1, min(most, cpus - min(4, cpus // 4) - blas + 1))       # + 1: the thread that calls is in both teams
+
+
+def _blas_threads_now():
+    """The number BLAS has when JetGP leaves it alone, or None if threadpoolctl cannot tell."""
+    try:
+        from threadpoolctl import threadpool_info
+        return max((library["num_threads"] for library in threadpool_info() if library["user_api"] == "blas"), default=None)
+    except Exception:
+        return None
 
 
 def blas_thread_limit():

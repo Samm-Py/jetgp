@@ -7,7 +7,7 @@ same thing.
 """
 import numpy as np
 
-from jetgp.threads import share_with_blas, team_threads
+from jetgp.threads import core_threads, share_with_blas
 
 try:
     from jetgp.core import _core
@@ -21,9 +21,9 @@ share_with_blas()
 def _start():
     """
     Start Kokkos at the first use, not at the import: a process forked in between can still use jetgp.core (one forked later cannot, and is told so).
-    With as many threads as the linear algebra gets (jetgp.threads.team_threads).
+    With as many threads as the linear algebra leaves it (jetgp.threads.core_threads).
     """
-    _core.initialize(team_threads() or 0)
+    _core.initialize(core_threads() or 0)
 
 
 class Observations:
