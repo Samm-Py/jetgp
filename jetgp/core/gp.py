@@ -1,9 +1,14 @@
 """
 The public class of the new core: one Gaussian process on values and derivatives along any directions, in the units of the data.
 """
+import json
+import os
+import shutil
 from copy import copy
 from threading import Lock
+from types import SimpleNamespace
 from typing import NamedTuple
+from uuid import uuid4
 
 import numpy as np
 
@@ -19,6 +24,7 @@ from jetgp.threads import blas_limited
 THETA, THETA_ISOTROPIC, SIGNAL, NOISE = (-2, 1), (-3, 3), (-1, 5), (-16, 0)
 NOISE_IF_EXACT = (-16, -3)                              # and theirs, if the user says that all the data are exact
 ROUGH_GROUPS = 3                                        # points per group for the short first descents of rough_iterations, as in today's models
+FILE_FORMAT = 1                                         # of GP.save; a change that older versions cannot read makes it 2
 KINDS = ["values", "slopes", "second derivatives", "third derivatives", "fourth derivatives", "fifth derivatives", "sixth derivatives"]
 
 
@@ -130,6 +136,9 @@ def hessian(table, at=None, noise=None):
         noise = np.where(mirrored, noise.transpose(0, 2, 1), noise)[:, j, k]       # of the entry that was measured
     axes = np.eye(d)
     return _table((table / 2 + turned / 2)[:, j, k], lambda _: [[axes[a], axes[b]] for a, b in zip(j, k)], at, noise, "hessian")
+
+
+UNITS = "x_mean", "x_spread", "y_mean", "y_spread"
 
 
 class _Normalized:
@@ -251,6 +260,11 @@ class GP:
     Two new points with a slope along a direction ``v``, and training again::
 
         better = model.add(X_new, [Data(f_new), Data(g_new, along=[v])]).fit()
+
+    Keeping a model for another day or another computer::
+
+        model.save("wing.npz")
+        model = GP.load("wing.npz")
     """
 
     def __init__(self, X, data, kernel="SE", smoothness=None, isotropic=False):
@@ -297,11 +311,101 @@ class GP:
             raise ValueError(f"a Matern kernel with smoothness {self._options['smoothness']} has no derivatives of order {order}: build the GP with smoothness={order} or more")
         new = copy(self)
         new._exact = self._exact and exact
+        new._options = {**self._options, "smoothness": max(self._options["smoothness"], order)}        # SE does not use it, but GP(...), and so load, checks it
         new._X = np.concatenate([self._X, X_new])
         new._lines = self._lines + [line._replace(at=line.at + len(self._X)) for line in lines]
         new._data, settings = _Normalized(new._X, new._lines), self._settings
         if settings is not None:
             new._settings = _Settings(settings.x, _Normalized(new._X, new._lines, like=settings.data), settings.trained_on)
+        return new
+
+    def save(self, path):
+        """
+        Write the model to one file, from which :meth:`load` makes it again: the points, the data and, if it is trained, its settings.
+
+        The file holds arrays and a little text, never code (NumPy's npz format; ``.npz`` is a good ending for its name). It replaces a file of that name.
+        """
+        path = os.path.realpath(os.fsdecode(path))      # behind a link: the file it names is replaced, not the link
+        folder, there = os.path.dirname(path), os.path.exists(path)
+        if not os.path.isdir(folder):
+            raise FileNotFoundError(f"there is no folder {folder}")
+        if there:
+            open(path, "r+b").close()                   # a folder, or a file that may not be written: the usual error, before anything happens
+            if not os.path.isfile(path):
+                raise ValueError(f"{path} is not a file")                               # /dev/null and the like are never replaced
+        unfinished = os.path.join(folder, f".{uuid4().hex}.part")       # a full disk or Ctrl-C does not cost the model that was there before; a name of its own,
+        try:                                                            # so that two can save at the same time: the last one wins
+            with open(unfinished, "xb") as file:
+                np.savez(file, **self._state())
+            if there:
+                shutil.copymode(path, unfinished)
+            os.replace(unfinished, path)
+        except BaseException:
+            if os.path.exists(unfinished):
+                os.remove(unfinished)
+            raise
+
+    @classmethod
+    def load(cls, path):
+        """
+        The model that :meth:`save` wrote, as a new one: ``model = GP.load(path)``. It predicts the same, and can be given more data or trained again.
+
+        Loading never runs code from the file, so it is safe with files of others (a pickle is not: ask them for a file of ``save``).
+        """
+        with open(path, "rb") as opened:                # a file that is not there or may not be read: the usual error
+            try:
+                with np.load(opened, allow_pickle=False) as file:
+                    if any(entry.compress_type for entry in file.zip.infolist()):
+                        raise ValueError("compressed")  # save never does: a small file cannot unfold into one that fills the memory
+                    state = {name: file[name] for name in file.files}
+                newer = json.loads(str(state["about"]))["format"] > FILE_FORMAT
+                model = None if newer else cls._restored(state)
+            except MemoryError:
+                raise
+            except Exception as error:                  # a damaged file makes zipfile and NumPy raise nearly anything, OSError and NotImplementedError too
+                raise ValueError(f"{path} is not a model that GP.save wrote, or it is damaged") from error
+        if newer:
+            raise ValueError(f"{path} was written by a newer JetGP: update JetGP to load it")
+        return model
+
+    def _state(self):
+        """All that makes the model, as named arrays. Not the factorized matrix: the first prediction makes it again."""
+        settings = self._settings
+        arrays = {"X": self._X, "about": json.dumps(dict(format=FILE_FORMAT, options=self._options, exact=self._exact, orders=[len(line.along) for line in self._lines],
+                                                         trained_on=None if settings is None else settings.trained_on))}
+        for k, line in enumerate(self._lines):
+            arrays.update({f"y{k}": line.y, f"at{k}": line.at, f"noise{k}": line.noise}, **{f"along{k}_{j}": v for j, v in enumerate(line.along)})
+        if settings is not None:                        # with the units they are meant for: after add() those are not the data's
+            arrays.update(hyperparameters=settings.x, **{unit: getattr(settings.data, unit) for unit in UNITS})
+        return arrays
+
+    @classmethod
+    def _restored(cls, state):
+        about = json.loads(str(state["about"]))
+        model = cls(state["X"], [Data(state[f"y{k}"], [state[f"along{k}_{j}"] for j in range(order)], state[f"at{k}"], state[f"noise{k}"]) for k, order in enumerate(about["orders"])], **about["options"])
+        model._exact = bool(about["exact"])
+        if about["trained_on"] is not None:
+            model.hyperparameters = state["hyperparameters"]
+            units = SimpleNamespace(**{unit: state[unit] for unit in UNITS})
+            if not (all(state[unit].shape == np.shape(getattr(model._data, unit)) and np.isfinite(state[unit]).all() for unit in UNITS) and (units.x_spread > 0).all() and units.y_spread > 0):
+                raise ValueError("units that no data have")
+            model._settings = _Settings(model.hyperparameters, _Normalized(model._X, model._lines, like=units), int(about["trained_on"]))
+        return model
+
+    def __getstate__(self):                             # pickle and copy.deepcopy; the matrix, its lock and the C++ objects cannot be copied
+        settings = self._settings
+        return {**self.__dict__, "_data": None, "_settings": None if settings is None else (settings.x, {unit: getattr(settings.data, unit) for unit in UNITS}, settings.trained_on)}
+
+    def __setstate__(self, state):
+        self.__dict__.update(state)
+        self._data = _Normalized(self._X, self._lines)
+        if self._settings is not None:
+            x, units, trained_on = self._settings
+            self._settings = _Settings(x, _Normalized(self._X, self._lines, like=SimpleNamespace(**units)), trained_on)
+
+    def __copy__(self):
+        new = object.__new__(type(self))
+        new.__dict__.update(self.__dict__)
         return new
 
     @property
