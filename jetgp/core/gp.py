@@ -466,6 +466,8 @@ class GP:
             x0 = options["x0"] = self._converted(options["x0"], data)
             if options["start_noise"] is not None:
                 x0[-1] = max(x0[-1], options["start_noise"])
+        else:
+            options["x0"] = self._first_start(options["start_noise"])
         if points_per_group is not None and not points_per_group >= 1:
             raise ValueError("points_per_group must be at least 1")
         likelihood = rough = self._likelihood(points_per_group)
@@ -533,6 +535,14 @@ class GP:
             np.fill_diagonal(cov, np.maximum(var, 0))
             cov *= factor[:, None] * factor
         return Prediction(mean * factor + (0.0 if directions else data.y_mean), None if var is None else np.maximum(var, 0) * factor ** 2, cov)
+
+    def _first_start(self, noise):
+        """
+        Where the first descent starts: length scales that grow with the root of the number of inputs, so that typical points know of each other however many inputs there are. The
+        other starts draw them from the whole box. With many inputs all points are then far apart in some of them, the likelihood is flat, and every descent ends where it began.
+        """
+        theta = [0.0] if self._options["isotropic"] else [0.0] * self._X.shape[1]
+        return np.clip(np.r_[np.array(theta) - np.log10(self._X.shape[1]) / 2, 0.0, START_NOISE if noise is None else noise], *self._bounds.T)
 
     def _trained(self):
         if self._settings is None:
