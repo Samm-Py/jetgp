@@ -435,7 +435,7 @@ class GP:
         """
         Find the hyperparameters that make the data most likely, and keep them for :meth:`predict`.
 
-        Several descents (L-BFGS-B) from different starting points; the best end is kept.
+        Several descents (L-BFGS-B) from different starting points, the first at length scales that suit the number of inputs, the others drawn at random; the best end is kept.
 
         It also finds one noise for all numbers, in the values' units and as large as it takes. If you know the noise, give it with ``Data(..., noise=)``:
         that is usually better, above all with few points and where some numbers are much noisier than others. If there is none, say ``noise=0``.
