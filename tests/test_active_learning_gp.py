@@ -1,5 +1,6 @@
 """Active learning on a GP of the new core: the same scores as on today's models with the same data and hyperparameters, and adding what was measured. Needs the
 compiled part (python -m jetgp.core.build); skipped without it."""
+import sys
 import warnings
 
 import numpy as np
@@ -255,3 +256,39 @@ def test_every_score_limits_the_blas_threads_and_frees_them_after(monkeypatch):
     with pytest.raises(ZeroDivisionError):
         Posterior(gp).reference(X_REF).best_action(actions, x, lambda *_: 1 / 0)
     assert threads() == before
+
+
+WITHOUT_OTILIB = """
+import sys
+
+class Forbidden:
+    def find_spec(self, name, path=None, target=None):
+        if name.split(".")[0] == "pyoti":
+            raise ImportError(name)
+
+sys.meta_path.insert(0, Forbidden())
+import numpy as np
+from jetgp.active_learning import Action, Observations, Posterior
+from jetgp.core import GP, Data
+
+rng = np.random.default_rng(0)
+f = lambda X: np.sin(3 * X[:, 0]) + X[:, 1] ** 2
+X, C, V = rng.uniform(size=(12, 2)), rng.uniform(size=(5, 2)), rng.standard_normal((5, 2))
+posterior = Posterior(GP(X, [Data(f(X)), Data(3 * np.cos(3 * X[:, 0]), along=[[1.0, 0.0]])]).fit(n_restart_optimizer=2))
+every = (Observations.value(C, noise=0.1) + Observations.gradient(C) + Observations.hessian(C) + Observations.directional(C, V, order=2) + Observations.jet(C, V[:, None], 2)
+         + Observations.main_terms(C, 2))
+for one in (posterior, posterior.condition(Observations.value(C[:2]))):
+    reference = one.reference(rng.uniform(size=(20, 2)))
+    numbers = [one.cov(every), one.prior_cov(every), one.var(every), one.mse(every), one.noise(every), reference.imse(), reference.imse_reductions([every, Observations.value(C)]),
+               reference.select_greedy(every).gains, reference.best_directions(C)[1], one.best_directions(C)[1], reference.best_direction(C[:1], order=2)[1]]
+    assert all(np.isfinite(n).all() for n in numbers)
+    reference.best_action([Action("value", Observations.value, 1.0, bounds=np.array([[0.0, 1.0]] * 2))], n_screen=8, n_refine=1)
+more = posterior.add(Observations.value(C), f(C))
+assert len(more.model.fit(n_restart_optimizer=2).predict(C).mean) == 5
+assert "pyoti" not in sys.modules
+"""
+
+
+def test_a_gp_needs_no_otilib(tmp_path):
+    from jetgp.kernel_funcs.kernel_funcs import _spawn       # a fresh process: another test has loaded it here
+    _spawn([sys.executable, "-W", "ignore", "-c", WITHOUT_OTILIB], str(tmp_path / "output.txt"))     # raises if the process fails

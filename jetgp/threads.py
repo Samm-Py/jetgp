@@ -9,8 +9,8 @@ thread per physical core: on an 8-core / 16-thread laptop, training a
 16, across 10 to 100 training points, with identical results. PyTorch already
 defaults to the physical core count.
 
-The limit applies only inside the decorated JetGP methods (``optimize_hyperparameters``
-and ``predict`` of each model) and the previous setting is restored afterwards,
+The limit applies only inside the decorated JetGP methods (training and ``predict`` of each
+model, and the scores of active learning) and the previous setting is restored afterwards,
 so code outside JetGP is unaffected. The setting belongs to the whole process: when
 several threads are inside such methods at the same time, the first one in applies the
 limit and the last one out restores the setting.
