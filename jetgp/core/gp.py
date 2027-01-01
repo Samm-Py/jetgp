@@ -3,11 +3,12 @@ The public class of the new core: one Gaussian process on values and derivatives
 """
 import json
 import os
+import shutil
 from copy import copy
 from threading import Lock
 from types import SimpleNamespace
 from typing import NamedTuple
-from zipfile import BadZipFile
+from uuid import uuid4
 
 import numpy as np
 
@@ -310,6 +311,7 @@ class GP:
             raise ValueError(f"a Matern kernel with smoothness {self._options['smoothness']} has no derivatives of order {order}: build the GP with smoothness={order} or more")
         new = copy(self)
         new._exact = self._exact and exact
+        new._options = {**self._options, "smoothness": max(self._options["smoothness"], order)}        # SE does not use it, but GP(...), and so load, checks it
         new._X = np.concatenate([self._X, X_new])
         new._lines = self._lines + [line._replace(at=line.at + len(self._X)) for line in lines]
         new._data, settings = _Normalized(new._X, new._lines), self._settings
@@ -323,27 +325,48 @@ class GP:
 
         The file holds arrays and a little text, never code (NumPy's npz format; ``.npz`` is a good ending for its name). It replaces a file of that name.
         """
-        unfinished = f"{os.fspath(path)}.part"          # a full disk or Ctrl-C does not cost the model that was there before
-        with open(unfinished, "wb") as file:
-            np.savez(file, **self._state())
-        os.replace(unfinished, path)
+        path = os.path.realpath(os.fsdecode(path))      # behind a link: the file it names is replaced, not the link
+        folder, there = os.path.dirname(path), os.path.exists(path)
+        if not os.path.isdir(folder):
+            raise FileNotFoundError(f"there is no folder {folder}")
+        if there:
+            open(path, "r+b").close()                   # a folder, or a file that may not be written: the usual error, before anything happens
+            if not os.path.isfile(path):
+                raise ValueError(f"{path} is not a file")                               # /dev/null and the like are never replaced
+        unfinished = os.path.join(folder, f".{uuid4().hex}.part")       # a full disk or Ctrl-C does not cost the model that was there before; a name of its own,
+        try:                                                            # so that two can save at the same time: the last one wins
+            with open(unfinished, "xb") as file:
+                np.savez(file, **self._state())
+            if there:
+                shutil.copymode(path, unfinished)
+            os.replace(unfinished, path)
+        except BaseException:
+            if os.path.exists(unfinished):
+                os.remove(unfinished)
+            raise
 
     @classmethod
     def load(cls, path):
         """
-        The model that :meth:`save` wrote: it predicts the same, and can be given more data or trained again.
+        The model that :meth:`save` wrote, as a new one: ``model = GP.load(path)``. It predicts the same, and can be given more data or trained again.
 
-        Loading never runs code from the file, so it is safe with files of others.
+        Loading never runs code from the file, so it is safe with files of others (a pickle is not: ask them for a file of ``save``).
         """
-        try:
-            with np.load(path, allow_pickle=False) as file:
-                state = {name: file[name] for name in file.files}
-            newer = json.loads(str(state["about"]))["format"] > FILE_FORMAT
-        except (ValueError, KeyError, TypeError, AttributeError, EOFError, BadZipFile) as error:
-            raise ValueError(f"{path} is not a model that GP.save wrote, or it is damaged") from error
+        with open(path, "rb") as opened:                # a file that is not there or may not be read: the usual error
+            try:
+                with np.load(opened, allow_pickle=False) as file:
+                    if any(entry.compress_type for entry in file.zip.infolist()):
+                        raise ValueError("compressed")  # save never does: a small file cannot unfold into one that fills the memory
+                    state = {name: file[name] for name in file.files}
+                newer = json.loads(str(state["about"]))["format"] > FILE_FORMAT
+                model = None if newer else cls._restored(state)
+            except MemoryError:
+                raise
+            except Exception as error:                  # a damaged file makes zipfile and NumPy raise nearly anything, OSError and NotImplementedError too
+                raise ValueError(f"{path} is not a model that GP.save wrote, or it is damaged") from error
         if newer:
             raise ValueError(f"{path} was written by a newer JetGP: update JetGP to load it")
-        return cls._restored(state)
+        return model
 
     def _state(self):
         """All that makes the model, as named arrays. Not the factorized matrix: the first prediction makes it again."""
@@ -360,15 +383,25 @@ class GP:
     def _restored(cls, state):
         about = json.loads(str(state["about"]))
         model = cls(state["X"], [Data(state[f"y{k}"], [state[f"along{k}_{j}"] for j in range(order)], state[f"at{k}"], state[f"noise{k}"]) for k, order in enumerate(about["orders"])], **about["options"])
-        model._exact = about["exact"]
+        model._exact = bool(about["exact"])
         if about["trained_on"] is not None:
             model.hyperparameters = state["hyperparameters"]
             units = SimpleNamespace(**{unit: state[unit] for unit in UNITS})
-            model._settings = _Settings(model.hyperparameters, _Normalized(model._X, model._lines, like=units), about["trained_on"])
+            if not (all(state[unit].shape == np.shape(getattr(model._data, unit)) and np.isfinite(state[unit]).all() for unit in UNITS) and (units.x_spread > 0).all() and units.y_spread > 0):
+                raise ValueError("units that no data have")
+            model._settings = _Settings(model.hyperparameters, _Normalized(model._X, model._lines, like=units), int(about["trained_on"]))
         return model
 
-    def __reduce__(self):                               # pickle and copy.deepcopy; the matrix and its lock cannot be copied
-        return self._restored, (self._state(),)
+    def __getstate__(self):                             # pickle and copy.deepcopy; the matrix, its lock and the C++ objects cannot be copied
+        settings = self._settings
+        return {**self.__dict__, "_data": None, "_settings": None if settings is None else (settings.x, {unit: getattr(settings.data, unit) for unit in UNITS}, settings.trained_on)}
+
+    def __setstate__(self, state):
+        self.__dict__.update(state)
+        self._data = _Normalized(self._X, self._lines)
+        if self._settings is not None:
+            x, units, trained_on = self._settings
+            self._settings = _Settings(x, _Normalized(self._X, self._lines, like=SimpleNamespace(**units)), trained_on)
 
     def __copy__(self):
         new = object.__new__(type(self))
