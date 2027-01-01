@@ -103,6 +103,15 @@ def test_known_options_do_not_warn():
             maxiter=50, ftol=1e-8, gtol=1e-8, disp=False, debug=False, grad_func=None)
 
 
+def test_disp_is_passed_on_only_if_asked_for(monkeypatch):
+    """SciPy 1.18 no longer knows this option and would warn at every training."""
+    seen, real = [], lbfgs_module.minimize
+    monkeypatch.setattr(lbfgs_module, "minimize", lambda *args, **kwargs: seen.append(kwargs["options"].get("disp")) or real(*args, **{**kwargs, "options": {}}))
+    for options in ({}, dict(disp=False), dict(disp=True)):
+        run(n_restart_optimizer=1, **options)
+    assert seen == [None, None, True]
+
+
 FORMS = {"func_and_grad": dict(func_and_grad=bowl), "grad_func": dict(grad_func=lambda x: bowl(x)[1]), "func": {}}
 
 

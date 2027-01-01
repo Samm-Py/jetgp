@@ -94,7 +94,8 @@ def lbfgs_smart(func, lb, ub, **kwargs):
         fun, values = _remembering(objective, has_gradient)
         res = minimize(fun, x_init, method="L-BFGS-B", jac=True if has_gradient else None,
                        bounds=list(zip(lb, ub)),
-                       options={"maxiter": iterations, "ftol": ftol, "gtol": gtol, "disp": disp})
+                       options={"maxiter": iterations, "ftol": ftol, "gtol": gtol,
+                                **({"disp": disp} if disp else {})})        # SciPy 1.18 no longer knows it, and warns
         # The value at the end point, as it was computed during the descent. After a line search that ends
         # abnormally, res.fun can belong to another point than res.x.
         end_val = values.get(np.asarray(res.x, dtype=float).tobytes())
