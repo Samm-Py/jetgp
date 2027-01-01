@@ -140,6 +140,24 @@ jetgp::Kernel make_kernel(const std::string& name, int smoothness, int order) {
 }
 
 PYBIND11_MODULE(_core, m) {
+  // Two errors that Kokkos raises as a runtime_error with a text of its own.
+  py::register_local_exception_translator([](std::exception_ptr thrown) {
+    try {
+      if (thrown) std::rethrow_exception(thrown);
+    } catch (const std::runtime_error& error) {
+      const std::string text = error.what(), full = "failed to allocate ";
+      if (const auto at = text.find(full); at != std::string::npos) {
+        const std::string size = text.substr(at + full.size(), text.find(" (label", at) - at - full.size());
+        PyErr_SetString(PyExc_MemoryError, ("not enough memory" + std::string(text.find("Cuda") < at ? " on the graphics card" : "") + " for a table of " + size).c_str());
+      } else if (text.find("cudaErrorNoDevice") != std::string::npos) {
+        PyErr_SetString(PyExc_RuntimeError, "this jetgp.core was built for an NVIDIA graphics card, and none can be used here: look at nvidia-smi and CUDA_VISIBLE_DEVICES, or build it for the "
+                                            "processor (python -m jetgp.core.build)");
+      } else {
+        throw;
+      }
+    }
+  });
+
   m.attr("max_order") = jetgp::max_order;
   m.attr("max_smoothness") = jetgp::max_smoothness;
 

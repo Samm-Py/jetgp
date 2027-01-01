@@ -204,17 +204,17 @@ CASES = {
         import resource
         n = 2100                                       # three tables of 35 MB: from 32 MB on, each needs fresh memory from the system
         o = Observations(np.random.default_rng(0).uniform(-1, 1, (n, 1)), [(range(50), []), (range(n), [np.ones(1)])]); y, p = np.ones(len(o)), np.array([1.0, 0.0, -1.0])
-        right, failed = Likelihood(o, y, "Matern").evaluate(p), 0
+        right, failed = Likelihood(o, y, "Matern").evaluate(p), []
         for room in range(5, 130, 20):                 # MB: from none of the tables to all of them
             like = Likelihood(o, y, "Matern"); like.evaluate(p, gradient=False)
             now = int([l for l in open("/proc/self/status") if "VmSize" in l][0].split()[1]) * 1024
             resource.setrlimit(resource.RLIMIT_AS, (now + room * 2 ** 20, resource.RLIM_INFINITY))
             try: like.evaluate(p)
-            except (RuntimeError, MemoryError): failed += 1
+            except MemoryError as error: failed.append(str(error))
             resource.setrlimit(resource.RLIMIT_AS, (resource.RLIM_INFINITY, resource.RLIM_INFINITY))
             assert np.allclose(like.evaluate(p).gradient, right.gradient, rtol=1e-9), room
         print("failed", failed, "of 7")
-        assert 3 <= failed < 7""",
+        assert 3 <= len(failed) < 7 and any(text.startswith("not enough memory for a table of ") for text in failed)""",
     "in-a-forked-child": """
         model = make(); model.evaluate(x)
         if os.fork() == 0:
@@ -234,6 +234,29 @@ def test_objects_and_the_end_of_a_process(case, tmp_path):
     if case == "out-of-memory-at-the-first-gradient" and not ON_CPU:
         pytest.skip("it limits the computer's memory; on a GPU the tables are on the card")
     _spawn([sys.executable, "-c", f"BACKEND = {_core.backend()!r}\n" + PROCESS + textwrap.dedent(CASES[case])], str(tmp_path / "output.txt"))      # raises if the process fails
+
+
+ON_THE_CARD = {
+    "full": """
+        held = []
+        try:
+            for _ in range(40): held.append(Likelihood(Observations(np.random.default_rng(0).uniform(size=(9000, 2))), np.ones(9000)))
+            sys.exit("40 matrices of 618 MB fitted")
+        except MemoryError as error: assert "not enough memory on the graphics card for a table of" in str(error), str(error)
+        held.clear(); gc.collect(); assert not make().evaluate(x).failed""",
+    "hidden": """
+        for _ in range(2):
+            try: make(); sys.exit("no error")
+            except RuntimeError as error: assert "built for an NVIDIA graphics card, and none can be used" in str(error), str(error)""",
+}
+
+
+@pytest.mark.skipif(ON_CPU, reason="needs the GPU build")
+@pytest.mark.parametrize("card", ON_THE_CARD)
+def test_what_a_user_reads_if_the_card_is(card, tmp_path):
+    from jetgp.kernel_funcs.kernel_funcs import _spawn
+    hide = ["env", "CUDA_VISIBLE_DEVICES="] if card == "hidden" else []
+    _spawn(hide + [sys.executable, "-c", f"BACKEND = {_core.backend()!r}\n" + PROCESS + textwrap.dedent(ON_THE_CARD[card])], str(tmp_path / "output.txt"))
 
 
 @pytest.mark.skipif(_core.backend() != "Cuda" or shutil.which("nvidia-smi") is None, reason="needs the GPU build and nvidia-smi")
