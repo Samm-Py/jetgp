@@ -27,8 +27,8 @@ Six runs of a model with one input. Each run returns a value and a slope:
    values, slopes = f(X[:, 0]), slope(X[:, 0])
    e1 = np.array([1.0])                         # the direction of the slopes: along the only input
 
-   model = GP(X, [Data(values),
-                  Data(slopes, along=[e1])])
+   model = GP(X, [Data(values, noise=0),
+                  Data(slopes, along=[e1], noise=0)])
    model.fit()
 
    X_new = np.array([[0.5], [1.5], [2.5]])
@@ -40,6 +40,11 @@ Six runs of a model with one input. Each run returns a value and a slope:
 that they are derivatives in the direction ``e1``. ``fit`` trains the model. ``predict`` gives the mean at new points and, with
 ``variance=True``, its standard deviation too.
 
+``noise=0`` says that the numbers are exact, for example because they come from a simulation without any noise of its own. Without
+it, ``GP`` looks for noise in your data, and with only a few runs it can take the function itself for noise: with values and slopes
+at the four runs of step 2, the error would be nearly five times larger. If your numbers may be noisy, leave it out, or give the
+noise if you know it, as in step 6.
+
 Step 2: Higher derivatives
 --------------------------
 ``along`` takes one direction for each order of the derivative: ``[e1]`` is a slope, ``[e1, e1]`` a second derivative, and so
@@ -50,11 +55,11 @@ on, up to order 6. Here are only four runs of the same function, first with valu
    X = np.linspace(0, 4, 4).reshape(-1, 1)
    x = X[:, 0]
 
-   data = [Data(f(x)),
-           Data(slope(x), along=[e1]),
-           Data(-9 * np.sin(3 * x), along=[e1, e1]),
-           Data(-27 * np.cos(3 * x), along=[e1, e1, e1]),
-           Data(81 * np.sin(3 * x), along=[e1, e1, e1, e1])]
+   data = [Data(f(x), noise=0),
+           Data(slope(x), along=[e1], noise=0),
+           Data(-9 * np.sin(3 * x), along=[e1, e1], noise=0),
+           Data(-27 * np.cos(3 * x), along=[e1, e1, e1], noise=0),
+           Data(81 * np.sin(3 * x), along=[e1, e1, e1, e1], noise=0)]
 
    models = [GP(X, data[:order + 1]).fit() for order in range(5)]
 
@@ -108,7 +113,7 @@ inputs:
    slope2 = g(X) / 2
    G = np.column_stack([slope1, slope2])        # one row per run, one column per input
 
-   model = GP(X, [Data(g(X)), *gradient(G)])
+   model = GP(X, [Data(g(X), noise=0), *gradient(G, noise=0)])
 
 Written out, that list is one line for the values and one for each input, with ``e1`` and ``e2`` as the directions of the two
 inputs:
@@ -117,9 +122,9 @@ inputs:
 
    e1, e2 = np.eye(2)
 
-   model = GP(X, [Data(g(X)),
-                  Data(slope1, along=[e1]),
-                  Data(slope2, along=[e2])])
+   model = GP(X, [Data(g(X), noise=0),
+                  Data(slope1, along=[e1], noise=0),
+                  Data(slope2, along=[e2], noise=0)])
 
 Second derivatives work as in step 2: ``[e1, e1]`` is the one along the first input, twice, and ``[e1, e2]`` is the mixed one.
 ``hessian`` writes these lines for a whole table of second derivatives, ``H[run, input, input]``:
@@ -138,9 +143,9 @@ Second derivatives work as in step 2: ``[e1, e1]`` is the one along the first in
        p = GP(X, data).fit().predict(X_new)
        return np.sqrt(np.mean((p.mean - g(X_new))**2))
 
-   errors = [error([Data(g(X))]),
-             error([Data(g(X)), *gradient(G)]),
-             error([Data(g(X)), *gradient(G), *hessian(H)])]
+   errors = [error([Data(g(X), noise=0)]),
+             error([Data(g(X), noise=0), *gradient(G, noise=0)]),
+             error([Data(g(X), noise=0), *gradient(G, noise=0), *hessian(H, noise=0)])]
    for name, value in zip(("values", "values and gradients", "... and Hessians"), errors):
        print(f"{name:21s} error (RMSE) {value:.4f}")
 
@@ -159,7 +164,7 @@ of ``X``:
 
    some = [0, 2, 4, 6, 8]
 
-   print(f"error (RMSE) {error([Data(g(X)), *gradient(G[some], at=some)]):.3f}")
+   print(f"error (RMSE) {error([Data(g(X), noise=0), *gradient(G[some], at=some, noise=0)]):.3f}")
 
 **Or mark the ones you don't have.** Give the whole table, one row per run, with ``nan`` wherever nothing was measured:
 
@@ -169,7 +174,7 @@ of ``X``:
    G_gaps[some] = G[some]
    print(G_gaps[:4].round(2))
 
-   print(f"error (RMSE) {error([Data(g(X)), *gradient(G_gaps)]):.3f}")
+   print(f"error (RMSE) {error([Data(g(X), noise=0), *gradient(G_gaps, noise=0)]):.3f}")
 
 The error is the same both ways. It lies between the errors of step 3, 0.627 with values alone and 0.068 with every gradient.
 
@@ -190,7 +195,7 @@ is the gradient times ``v``, ``G @ v``. Here each of the ten runs from step 3 gi
 
    v = np.array([1.0, 1.0])
 
-   print(f"error (RMSE) {error([Data(g(X)), Data(G @ v, along=[v])]):.3f}")
+   print(f"error (RMSE) {error([Data(g(X), noise=0), Data(G @ v, along=[v], noise=0)]):.3f}")
 
 The direction can also change from run to run. Then it is a table with one row for each number. This is the Hartmann function of
 three inputs, with one slope per run, each along its own gradient:
@@ -215,9 +220,9 @@ three inputs, with one slope per run, each along its own gradient:
    steepness = np.linalg.norm(G, axis=1)
    directions = G / steepness[:, None]          # one row per run
 
-   models = {"values": GP(X, [Data(values)]),
-             "one slope per run": GP(X, [Data(values), Data(steepness, along=[directions])]),
-             "whole gradients": GP(X, [Data(values), *gradient(G)])}
+   models = {"values": GP(X, [Data(values, noise=0)]),
+             "one slope per run": GP(X, [Data(values, noise=0), Data(steepness, along=[directions], noise=0)]),
+             "whole gradients": GP(X, [Data(values, noise=0), *gradient(G, noise=0)])}
 
    X_new = np.random.default_rng(0).random((2000, 3))
    errors = [np.sqrt(np.mean((model.fit().predict(X_new).mean - hartmann(X_new)[0])**2))
