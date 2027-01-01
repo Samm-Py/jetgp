@@ -78,6 +78,24 @@ def test_predicts_as_todays_models(name, kernel):
         assert (np.abs(got.variance - np.ravel(variance[k])) < 1e-8 * prior[k]).all()
 
 
+@pytest.mark.parametrize("name,kernel", [("degp", "SE"), ("degp", "Matern"), ("gddegp", "SE")])
+def test_covariances_as_todays_models(name, kernel):
+    """Between the values, and between the slopes, at every two new points: today's return_full_cov=True, which has the values first and then each derivative."""
+    n, m, x = 12, 7, np.array([-0.2, 0.1, 0.3, -3.5])
+    X, Z, there = points(n, 0), points(m, 1), rays_of(name, m, 3)
+    model, lines = todays(name, X, rays_of(name, n, 2), FIRST, kernel=kernel, **(dict(smoothness_parameter=2) if kernel == "Matern" else {}))
+    new = GP(X, lines, kernel=kernel, smoothness=2 if kernel == "Matern" else None)
+    new.hyperparameters = x
+    more = dict(rays_predict=[r.T for r in there]) if name == "gddegp" else {}
+    _, _, whole = model.predict(Z, x, calc_cov=True, return_deriv=True, return_full_cov=True, derivs_to_predict=[[[1, 1]], [[2, 1]]], **more)
+    for k, along in enumerate([[], [there[0]], [there[1]]]):
+        got, alone = new.predict(Z, along=along, covariance=True), new.predict(Z, along=along, variance=True)
+        sd = new.signal * (np.ones(m) if k == 0 else np.linalg.norm(np.broadcast_to(there[k - 1], (m, 2)) / new.length_scales, axis=1))
+        assert (np.abs(got.covariance - whole[k * m:(k + 1) * m, k * m:(k + 1) * m]) < 1e-8 * np.outer(sd, sd)).all()
+        assert np.array_equal(got.mean, alone.mean) and (np.abs(got.variance - alone.variance) < 1e-12 * sd ** 2).all() and np.array_equal(np.diag(got.covariance), got.variance)
+    assert alone.covariance is None and "covariance=array" in repr(got) and "covariance" not in repr(alone) and new.predict(Z[:0], covariance=True).covariance.shape == (0, 0)
+
+
 @pytest.mark.parametrize("name,kernel", [("degp", "SE"), ("ddegp", "SE"), ("gddegp", "SE"), ("degp", "Matern")])
 def test_trains_as_todays_models(name, kernel):
     """The same search on the same data ends at an equally likely place."""
