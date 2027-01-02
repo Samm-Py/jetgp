@@ -95,6 +95,49 @@ def test_all_inputs_flat():
     assert np.isfinite(model.length_scales).all() and error(model, steps) < 0.8
 
 
+def test_flat_only_once_another_is():
+    """With the third input flat, a slope of 0 along the second and the third is one along the second."""
+    U = (X[:, 0] - LOW[0]) / WIDTH[0]
+    data = [Data(50 * np.sin(5 * U)), Data(250 * np.cos(5 * U) / WIDTH[0], along=[E[0]]), Data(np.zeros(12), along=[E[2]]), Data(np.zeros(12), along=[E[1] + E[2]])]
+    model = GP(X, data).fit()
+    assert model._flat == [1, 2] and list(np.isinf(model.length_scales)) == [False, True, True]
+
+
+def test_exact_values_that_differ_in_it_alone():
+    """One input varied at a time, with a step: no model without that input can be right, whatever its likelihood says."""
+    step = lambda X: f(X) + 20 * (X[:, 2] > LOW[2] + 0.5 * WIDTH[2])
+    centre = LOW + 0.45 * WIDTH
+    X = np.array([centre] + [centre + s * WIDTH * e for e in E for s in (-0.4, -0.2, 0.2, 0.4)])
+    model = GP(X, [Data(step(X), noise=0), *gradient(G(X), noise=0)]).fit()
+    assert np.isfinite(model.length_scales[2]) and "but the values change with it" in repr(model)
+
+
+def test_settings_remember_what_they_left_out():
+    """add() changes no settings, and so nothing of what they were chosen on: a second slope of 0 does not make the first one go, and the model never knows less than before."""
+    model = GP(X, [Data(f(X), noise=0), Data([0.0], along=[E[2]], at=[0], noise=0)])
+    model.hyperparameters = [0.1, 0.0, -0.2, 0.2, -4.0]
+    grown = model.add(X[3:4], [Data([0.0], along=[E[2]], noise=0)])
+    assert grown._flat == [2] and (grown.predict(Z, variance=True).variance <= model.predict(Z, variance=True).variance * (1 + 1e-9)).all()
+    trained = GP(X, [Data(f(X), noise=0), *gradient(G(X), noise=0)]).fit()
+    later = trained.add(points(2, 9), [Data([1.0, 2.0], along=[E[2]])])
+    assert len(later._settings.data.y) == len(trained._settings.data.y) + 2 and "left out when these settings were chosen" in repr(later)
+
+
+def test_models_of_versions_that_left_nothing_out(tmp_path):
+    """A file or a pickle without left_out: its settings were trained with the zeros, so the predictions use them."""
+    model = GP(X, [Data(f(X) + 1, noise=0), *gradient(noisy(G(X)))])
+    model.hyperparameters = [0.3, 0.0, -1.5, 0.2, -2.0]
+    right = model.predict(Z, variance=True)
+    assert len(model._settings.data.y) == 48 and model._settings.left_out == ()
+    model.save(tmp_path / "model.npz")
+    state = {name: value for name, value in model.__getstate__().items() if name not in ("_left_out", "_kept", "_flat")}
+    old = object.__new__(GP)
+    old.__setstate__(state)
+    for again in (GP.load(tmp_path / "model.npz"), old):
+        p = again.predict(Z, variance=True)
+        assert np.array_equal(p.mean, right.mean) and np.array_equal(p.variance, right.variance)
+
+
 def test_kept_grown_and_scored(tmp_path):
     model = GP(X, [Data(f(X), noise=0), *gradient(G(X), noise=0)]).fit()
     model.save(tmp_path / "model.npz")

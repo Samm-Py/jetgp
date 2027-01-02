@@ -186,8 +186,9 @@ class _Settings:
     so that threads never mix two. ``trained_on``: the number of points when they were chosen.
     """
 
-    def __init__(self, x, data, trained_on):
+    def __init__(self, x, data, trained_on, left_out=()):
         self.x, self.data, self.trained_on, self.posterior, self.lock = x, data, trained_on, None, Lock()
+        self.left_out = tuple(left_out)                 # the inputs whose zeros (slopes of exactly 0) training left out, and so predictions too
 
 
 class Prediction:
@@ -237,7 +238,7 @@ class GP:
     ----------
     length_scales : ndarray, shape (d,)
         One per input: how far to go along it before the function changes noticeably; infinite for an input that does nothing, which is one along which every slope in the data is exactly 0
-        (unless the values change with it). ``print(model)`` names such inputs.
+        (unless the values change with it). ``print(model)`` names such inputs. With ``isotropic`` no input is left out.
     signal, fitted_noise : float
         The standard deviations of the function and of the noise of its values that training found, on top of the known noise in the data.
     hyperparameters : ndarray
@@ -321,7 +322,7 @@ class GP:
         settings = self._settings
         new._look_for_flat_inputs()
         if settings is not None:
-            new._settings = _Settings(settings.x, _Normalized(new._X, new._kept, like=settings.data), settings.trained_on)
+            new._settings = new._as_trained(settings.x, settings.data, settings.trained_on, settings.left_out)
         return new
 
     def save(self, path):
@@ -377,7 +378,7 @@ class GP:
         """All that makes the model, as named arrays. Not the factorized matrix: the first prediction makes it again."""
         settings = self._settings
         arrays = {"X": self._X, "about": json.dumps(dict(format=FILE_FORMAT, options=self._options, exact=self._exact, orders=[len(line.along) for line in self._lines],
-                                                         trained_on=None if settings is None else settings.trained_on))}
+                                                         trained_on=None if settings is None else settings.trained_on, left_out=[] if settings is None else settings.left_out))}
         for k, line in enumerate(self._lines):
             arrays.update({f"y{k}": line.y, f"at{k}": line.at, f"noise{k}": line.noise}, **{f"along{k}_{j}": v for j, v in enumerate(line.along)})
         if settings is not None:                        # with the units they are meant for: after add() those are not the data's
@@ -394,19 +395,20 @@ class GP:
             units = SimpleNamespace(**{unit: state[unit] for unit in UNITS})
             if not (all(state[unit].shape == np.shape(getattr(model._data, unit)) and np.isfinite(state[unit]).all() for unit in UNITS) and (units.x_spread > 0).all() and units.y_spread > 0):
                 raise ValueError("units that no data have")
-            model._settings = _Settings(model.hyperparameters, _Normalized(model._X, model._kept, like=units), int(about["trained_on"]))
+            model._settings = model._as_trained(model.hyperparameters, units, int(about["trained_on"]), [int(i) for i in about.get("left_out", [])])      # files of earlier versions left nothing out
         return model
 
     def __getstate__(self):                             # pickle and copy.deepcopy; the matrix, its lock and the C++ objects cannot be copied
         settings = self._settings
-        return {**self.__dict__, "_data": None, "_settings": None if settings is None else (settings.x, {unit: getattr(settings.data, unit) for unit in UNITS}, settings.trained_on)}
+        return {**self.__dict__, "_data": None, "_kept": None, "_left_out": () if settings is None else settings.left_out, "_settings": None if settings is None else (settings.x, {unit: getattr(settings.data, unit) for unit in UNITS}, settings.trained_on)}
 
     def __setstate__(self, state):
-        self.__dict__.update(state)
-        self._data = _Normalized(self._X, self._kept)
+        left_out = state.get("_left_out", ())           # missing in pickles of earlier versions, which left nothing out
+        self.__dict__.update({name: value for name, value in state.items() if name != "_left_out"})
+        self._look_for_flat_inputs()
         if self._settings is not None:
             x, units, trained_on = self._settings
-            self._settings = _Settings(x, _Normalized(self._X, self._kept, like=SimpleNamespace(**units)), trained_on)
+            self._settings = self._as_trained(x, SimpleNamespace(**units), trained_on, left_out)
 
     def __copy__(self):
         new = object.__new__(type(self))
@@ -421,6 +423,10 @@ class GP:
         self._flat = [] if self._options["isotropic"] else _flat_inputs(self._X, self._lines)
         self._kept = _without_zeros(self._lines, self._flat) if self._flat else self._lines
         self._data = _Normalized(self._X, self._kept)
+
+    def _as_trained(self, x, units, trained_on, left_out):
+        """Settings chosen on the first ``trained_on`` points, without the zeros along ``left_out``: the same are left out of the predictions, and nothing that came later."""
+        return _Settings(x, _Normalized(self._X, _without_zeros(self._lines, list(left_out), trained_on) if left_out else self._lines, like=units), trained_on, left_out)
 
     @property
     def _bounds(self):
@@ -516,10 +522,10 @@ class GP:
         d, flat = self._X.shape[1], self._flat
         on = [i for i in range(d) if i not in flat]
         x0 = None if options.get("x0") is None else self._converted(options["x0"], self._data)
-        if not on:                                      # nothing is left without them
+        if not on or self._exact and _told_apart(self._X[:, on], self._lines):         # without them nothing is left, or nothing could be right
             whole = copy(self)
             whole._flat, whole._settings = [], None
-            self._settings = _Settings(whole.fit(points_per_group, **{**options, "x0": x0}).hyperparameters, self._data, len(self._X))
+            self._settings = _Settings(whole.fit(points_per_group, **{**options, "x0": x0}).hyperparameters, self._data, len(self._X), flat)
             return self
         part = GP(self._X[:, on], [line._replace(along=[v[..., on] for v in line.along]) for line in self._kept], **self._options)
         part._exact = self._exact
@@ -546,7 +552,7 @@ class GP:
                     best, x = value + BACK * len(flat), end
         finally:
             likelihood.close()
-        self._settings = _Settings(x, self._data, len(self._X))
+        self._settings = _Settings(x, self._data, len(self._X), flat)
         return self
 
     @blas_limited
@@ -627,7 +633,7 @@ class GP:
         if x.shape != (len(self._bounds),) or not np.isfinite(x).all():
             raise ValueError(f"expected {len(self._bounds)} finite numbers: log10 of theta, of the signal and of the noise")
         old = self._settings
-        self._settings = _Settings(x, self._data if old is None else old.data, len(self._X))
+        self._settings = self._as_trained(x, self._data, len(self._X), ()) if old is None else _Settings(x, old.data, len(self._X), old.left_out)
 
     @property
     def length_scales(self):
@@ -666,8 +672,8 @@ class GP:
         for i, (scale, width) in enumerate(zip(self.length_scales, np.ptp(self._X, axis=0))):
             note = limit[min(i, len(limit) - 3)]
             if np.isinf(scale):
-                note = "     (does nothing: every slope along it is 0)"
-            elif i in self._flat:
+                note = "     (does nothing: every slope along it is 0)" if i in self._flat else "     (left out when these settings were chosen)"
+            elif i in self._settings.left_out:
                 note += "     (every slope along it is 0, but the values change with it)"
             text += f"  {i + 1:4d}   {'-' if np.isinf(scale) else _short(scale):>11s}   {_short(width):>14s}{note}\n"
         text += f"\n  signal         {_short(self.signal)}{limit[-2]}\n  fitted noise   {_short(self.fitted_noise)}{limit[-1]}"
@@ -680,7 +686,7 @@ def _along_axis(line, inputs):
     return np.array([np.broadcast_to(v, (len(line.y), inputs)) != 0 for v in line.along]).reshape(len(line.along), len(line.y), inputs)
 
 
-def _flat_inputs(X, lines):
+def _flat_by_themselves(X, lines):
     """
     The inputs that do nothing as far as their slopes say: measured along that input alone at two different places of it or more, and every derivative with a direction that has no other
     inputs than these is exactly 0. (One slope of 0 can be a hilltop. A direction that mixes them with others says nothing about them.)
@@ -706,15 +712,37 @@ def _flat_inputs(X, lines):
     return [int(i) for i in np.flatnonzero(flat)]
 
 
-def _without_zeros(lines, flat):
-    """The lines without the derivatives along flat inputs, which are all 0."""
+def _flat_inputs(X, lines):
+    """Those of :func:`_flat_by_themselves`, and then those that are it once the first are gone: with the third input flat, a slope of 0 along (0, 1, 1) is one along (0, 1, 0)."""
+    flat = []
+    while more := _flat_by_themselves(X, lines):
+        flat += more
+        other = np.ones(X.shape[1], dtype=bool)
+        other[flat] = False
+        lines = [line._replace(along=[v * other for v in line.along]) for line in _without_zeros(lines, flat)]
+    return sorted(flat)
+
+
+def _told_apart(X, lines):
+    """Whether two exact values at the same point of ``X`` differ. Then the inputs that X lacks do something, and a likelihood without them means nothing."""
+    values = np.concatenate([line.y for line in lines if not line.along])
+    place = np.unique(np.concatenate([X[line.at] for line in lines if not line.along]), axis=0, return_inverse=True)[1].ravel()
+    low, high = np.full(len(values), np.inf), np.full(len(values), -np.inf)
+    np.minimum.at(low, place, values), np.maximum.at(high, place, values)
+    return bool((high - low).max() > 1e-6 * np.ptp(values))
+
+
+def _without_zeros(lines, flat, before=np.inf):
+    """The lines without the derivatives along flat inputs, which are all 0, at the points ``before`` this one."""
     kept = []
     for line in lines:
         if line.along:
             d = line.along[0].shape[-1]
             other = np.ones(d, dtype=bool)
             other[flat] = False
-            use = (_along_axis(line, d) & other).any(axis=2).all(axis=0)
+            use = (_along_axis(line, d) & other).any(axis=2).all(axis=0) | (line.at >= before)
+            if line.y[~use].any():
+                raise ValueError("only derivatives that are 0 can be left out")
             line = line._replace(y=line.y[use], along=[v if v.ndim == 1 else v[use] for v in line.along], at=line.at[use], noise=line.noise[use])
             if not use.any():
                 continue
