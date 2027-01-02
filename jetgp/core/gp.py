@@ -549,7 +549,11 @@ class GP:
                     guess[flat], guess[-1] = theta, noise
                     guesses.append(np.clip(guess, *box.T))
             guesses.sort(key=lambda guess: likelihood.evaluate(guess, False).value)
-            for guess in guesses[:2] + ([with_them] if apart else []):         # runs that differ in the flat inputs alone, and in their values: noise, or not. From an end that took it for noise no descent leads back
+            # and from fit's own first start, since without these inputs the others, or the noise, may have explained their part some other way
+            more = [self._first_start(options.get("start_noise", START_NOISE))]
+            if apart:                                   # runs that differ in the flat inputs alone, and in their values: noise, or not. From an end that took it for noise no descent leads back
+                more.append(with_them)
+            for guess in guesses[:2] + more:
                 end, value = lbfgs(None, *box.T, x0=guess, n_restart_optimizer=1, func_and_grad=value_and_slope, **{k: v for k, v in options.items() if k in ("maxiter", "ftol", "gtol", "disp", "debug")})
                 if end is not None and value + BACK * len(flat) < best:
                     best, x = value + BACK * len(flat), end

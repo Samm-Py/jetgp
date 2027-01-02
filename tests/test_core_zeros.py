@@ -3,6 +3,7 @@ import pickle
 
 import numpy as np
 import pytest
+from scipy.stats.qmc import LatinHypercube
 
 pytest.importorskip("jetgp.core._core", reason="jetgp.core is not built: python -m jetgp.core.build", exc_type=ImportError)
 from jetgp.active_learning import Observations, Posterior  # noqa: E402
@@ -58,6 +59,17 @@ def test_an_input_that_matters_in_steps():
     model = GP(X, [Data(stairs(X), noise=0), *gradient(G(X), noise=0)]).fit()
     assert np.isfinite(model.length_scales).all() and "(every slope along it is 0, but the values change with it)" in repr(model)
     assert error(model, stairs) < 0.5
+
+
+@pytest.mark.parametrize("seed, place", [(4, 0.5), (3, 0.85)])
+def test_a_step_that_the_other_inputs_explain_away(seed, place):
+    """Without the third input, the length scales of the others take the step for something of theirs, and from there no guess leads back to it."""
+    X, Z = LatinHypercube(d=3, seed=seed).random(12), LatinHypercube(d=3, seed=99).random(300)
+    smooth = lambda X: np.sin(5 * X[:, 0]) * np.exp(-X[:, 1]) + X[:, 0] * X[:, 1]
+    step = lambda X: smooth(X) + 0.7 * (X[:, 2] > place)
+    slopes = np.column_stack([5 * np.cos(5 * X[:, 0]) * np.exp(-X[:, 1]) + X[:, 1], -np.sin(5 * X[:, 0]) * np.exp(-X[:, 1]) + X[:, 0], 0 * X[:, 0]])
+    model = GP(X, [Data(step(X), noise=0), *gradient(slopes, noise=0)]).fit()
+    assert np.isfinite(model.length_scales[2]) and np.sqrt(np.mean((model.predict(Z).mean - step(Z)) ** 2)) < 0.5 * step(Z).std()
 
 
 def test_what_counts_as_doing_nothing():
