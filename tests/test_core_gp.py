@@ -661,3 +661,17 @@ def test_tables_of_the_wrong_kind():
                                (lambda: gradient(np.ma.masked_less(G, 0)), TypeError, "masked arrays")):
         with pytest.raises(kind, match=error):
             wrong()
+
+
+def test_many_inputs():
+    """With 50 inputs, points drawn at random are far apart in some of them for most length scales, and training must still find the six that matter."""
+    w = np.zeros(50)
+    w[[3, 11, 19, 27, 35, 43]] = [3, 2.5, 2, 1.5, 1, 1]
+    rng = np.random.default_rng(0)
+    X, T = rng.random((200, 50)), rng.random((500, 50))
+    g = lambda X: np.sin((X - 0.5) @ w)
+    model = GP(X, [Data(g(X), noise=0)]).fit(n_restart_optimizer=2)
+    assert np.sqrt(np.mean((model.predict(T).mean - g(T)) ** 2)) < 0.3 * g(T).std()
+    assert set(np.argsort(model.length_scales)[:6]) == {3, 11, 19, 27, 35, 43}
+    for options in (dict(isotropic=True), dict(kernel="Matern")):               # the first start fits every kernel's settings, also alone, and a noise of the user's
+        assert np.isfinite(GP(X[:20, :3], [Data(g(X[:20]))], **options).fit(n_restart_optimizer=1, start_noise=None).hyperparameters).all()
