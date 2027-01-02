@@ -115,6 +115,16 @@ def test_flat_only_once_another_is():
     assert model._flat == [1, 2] and list(np.isinf(model.length_scales)) == [False, True, True]
 
 
+def test_points_of_which_only_zeros_are_known():
+    """A loop that goes back to an old run for a slope that turns out to be 0, and one that asks for nothing else at a new place."""
+    data = [Data(f(X), noise=0), *gradient(G(X), noise=0)]
+    plain, zero = GP(X, data).fit(), Data(np.zeros(3), along=[E[2]], noise=0)
+    for where in (X[:3], points(3, 12)):
+        model = plain.add(where, [zero]).fit()
+        assert np.isinf(model.length_scales[2])
+        np.testing.assert_allclose(model.predict(Z).mean, plain.predict(Z).mean, atol=1e-3 * plain.signal)
+
+
 def test_exact_values_that_differ_in_it_alone():
     """One input varied at a time, with a step: no model without that input can be right, whatever its likelihood says."""
     step = lambda X: f(X) + 20 * (X[:, 2] > LOW[2] + 0.5 * WIDTH[2])

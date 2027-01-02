@@ -530,7 +530,8 @@ class GP:
             if not on or self._exact:                   # without them nothing is left, or nothing could be right
                 self._settings = _Settings(with_them, self._data, len(self._X), flat)
                 return self
-        part = GP(self._X[:, on], [line._replace(along=[v[..., on] for v in line.along]) for line in self._kept], **self._options)
+        used = np.unique(np.concatenate([line.at for line in self._kept]))         # a point of which only such zeros were known has nothing left
+        part = GP(self._X[used][:, on], [line._replace(along=[v[..., on] for v in line.along]) for line in groups.lines_at(self._kept, used, len(self._X))], **self._options)
         part._exact = self._exact
         found = part.fit(points_per_group, **{**options, "x0": None if x0 is None else np.r_[x0[on], x0[-2:]]}).hyperparameters
         x = np.full(d + 2, float(OFF))
