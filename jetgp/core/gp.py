@@ -522,11 +522,14 @@ class GP:
         d, flat = self._X.shape[1], self._flat
         on = [i for i in range(d) if i not in flat]
         x0 = None if options.get("x0") is None else self._converted(options["x0"], self._data)
-        if not on or self._exact and _told_apart(self._X[:, on], self._lines):         # without them nothing is left, or nothing could be right
+        apart = bool(on) and _told_apart(self._X[:, on], self._lines)
+        if not on or apart:
             whole = copy(self)
             whole._flat, whole._settings = [], None
-            self._settings = _Settings(whole.fit(points_per_group, **{**options, "x0": x0}).hyperparameters, self._data, len(self._X), flat)
-            return self
+            with_them = whole.fit(points_per_group, **{**options, "x0": x0}).hyperparameters
+            if not on or self._exact:                   # without them nothing is left, or nothing could be right
+                self._settings = _Settings(with_them, self._data, len(self._X), flat)
+                return self
         part = GP(self._X[:, on], [line._replace(along=[v[..., on] for v in line.along]) for line in self._kept], **self._options)
         part._exact = self._exact
         found = part.fit(points_per_group, **{**options, "x0": None if x0 is None else np.r_[x0[on], x0[-2:]]}).hyperparameters
@@ -546,7 +549,7 @@ class GP:
                     guess[flat], guess[-1] = theta, noise
                     guesses.append(np.clip(guess, *box.T))
             guesses.sort(key=lambda guess: likelihood.evaluate(guess, False).value)
-            for guess in guesses[:2]:
+            for guess in guesses[:2] + ([with_them] if apart else []):         # runs that differ in the flat inputs alone, and in their values: noise, or not. From an end that took it for noise no descent leads back
                 end, value = lbfgs(None, *box.T, x0=guess, n_restart_optimizer=1, func_and_grad=value_and_slope, **{k: v for k, v in options.items() if k in ("maxiter", "ftol", "gtol", "disp", "debug")})
                 if end is not None and value + BACK * len(flat) < best:
                     best, x = value + BACK * len(flat), end

@@ -108,8 +108,9 @@ def test_exact_values_that_differ_in_it_alone():
     step = lambda X: f(X) + 20 * (X[:, 2] > LOW[2] + 0.5 * WIDTH[2])
     centre = LOW + 0.45 * WIDTH
     X = np.array([centre] + [centre + s * WIDTH * e for e in E for s in (-0.4, -0.2, 0.2, 0.4)])
-    model = GP(X, [Data(step(X), noise=0), *gradient(G(X), noise=0)]).fit()
-    assert np.isfinite(model.length_scales[2]) and "but the values change with it" in repr(model)
+    for told in (dict(noise=0), dict()):
+        model = GP(X, [Data(step(X), **told), *gradient(G(X), **told)]).fit()
+        assert np.isfinite(model.length_scales[2]) and "but the values change with it" in repr(model)
 
 
 def test_settings_remember_what_they_left_out():
