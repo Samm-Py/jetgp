@@ -42,7 +42,7 @@ def error(model, truth=f):
 def test_an_input_that_does_nothing():
     y = f(X) + np.random.default_rng(4).normal(size=12)
     model, without = GP(X, [Data(y), *gradient(noisy(G(X)))]).fit(), GP(X[:, :2], [Data(y), *gradient(noisy(G(X))[:, :2])]).fit()
-    assert np.isinf(model.length_scales[2]) and np.isfinite(model.length_scales[:2]).all() and "(does nothing: every slope along it is 0)" in repr(model) and "slopes   36 at 12 points" in repr(model)
+    assert np.isinf(model.length_scales[2]) and np.isfinite(model.length_scales[:2]).all() and "(every slope along it is 0, and the values do not show that it matters)" in repr(model) and "slopes   36 at 12 points" in repr(model)
     np.testing.assert_allclose(model.predict(Z).mean, without.predict(Z[:, :2]).mean, rtol=1e-9)
     np.testing.assert_allclose(model.length_scales[:2], without.length_scales, rtol=1e-9)
     assert model.fitted_noise > 0.1                                     # perfect zeros do not say that there is no noise

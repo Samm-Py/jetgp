@@ -237,8 +237,8 @@ class GP:
     Attributes
     ----------
     length_scales : ndarray, shape (d,)
-        One per input: how far to go along it before the function changes noticeably; infinite for an input that does nothing, which is one along which every slope in the data is exactly 0
-        (unless the values change with it). ``print(model)`` names such inputs. With ``isotropic`` no input is left out.
+        One per input: how far to go along it before the function changes noticeably; infinite for an input that seems to do nothing: every slope along it in the data is exactly 0,
+        and the values do not show that it matters. (With few runs it still can, where nobody has looked.) ``print(model)`` names such inputs. With ``isotropic`` no input is left out.
     signal, fitted_noise : float
         The standard deviations of the function and of the noise of its values that training found, on top of the known noise in the data.
     hyperparameters : ndarray
@@ -675,7 +675,7 @@ class GP:
         for i, (scale, width) in enumerate(zip(self.length_scales, np.ptp(self._X, axis=0))):
             note = limit[min(i, len(limit) - 3)]
             if np.isinf(scale):
-                note = "     (does nothing: every slope along it is 0)" if i in self._flat else "     (left out when these settings were chosen)"
+                note = "     (every slope along it is 0, and the values do not show that it matters)" if i in self._flat else "     (left out when these settings were chosen)"
             elif i in self._settings.left_out:
                 note += "     (every slope along it is 0, but the values change with it)"
             text += f"  {i + 1:4d}   {'-' if np.isinf(scale) else _short(scale):>11s}   {_short(width):>14s}{note}\n"
