@@ -22,6 +22,7 @@ from jetgp.threads import blas_limited
 # Where training searches: log10 of theta = 1 / length scale (one per input, or one for all), of the signal and of the noise, on normalized data. As JetGP's older
 # models do, except for the noise, which they keep below 10^-3: here it may explain everything, so that a GP nobody told about its noise can find it
 THETA, THETA_ISOTROPIC, SIGNAL, NOISE = (-2, 1), (-3, 3), (-1, 5), (-16, 0)
+OFF, BACK = -300, 1.0                                   # log10 of theta of an input that does nothing; how much more likely the data must be with it, for each such input, to take it back
 NOISE_IF_EXACT = (-16, -3)                              # and theirs, if the user says that all the data are exact
 ROUGH_GROUPS = 3                                        # points per group for the short first descents of rough_iterations, as in today's models
 FILE_FORMAT = 1                                         # of GP.save; a change that older versions cannot read makes it 2
@@ -234,7 +235,8 @@ class GP:
     Attributes
     ----------
     length_scales : ndarray, shape (d,)
-        One per input: how far to go along it before the function changes noticeably.
+        One per input: how far to go along it before the function changes noticeably; infinite for an input that does nothing, which is one along which every slope in the data is exactly 0
+        (unless the values change with it). ``print(model)`` names such inputs.
     signal, fitted_noise : float
         The standard deviations of the function and of the noise of its values that training found, on top of the known noise in the data.
     hyperparameters : ndarray
@@ -284,7 +286,8 @@ class GP:
             raise ValueError(f"smoothness is Matern's p (nu = p + 1/2): a whole number, at least the highest derivative order in the data ({order}) and at most {_core.max_smoothness}, not {smoothness}")
         self._options = dict(kernel=kernel, smoothness=int(smoothness), isotropic=bool(isotropic))
         self._exact = exact
-        self._X, self._lines, self._data, self._settings = X, lines, _Normalized(X, lines), None
+        self._X, self._lines, self._settings = X, lines, None
+        self._look_for_flat_inputs()
 
     def add(self, X_new, data):
         """
@@ -314,9 +317,10 @@ class GP:
         new._options = {**self._options, "smoothness": max(self._options["smoothness"], order)}        # SE does not use it, but GP(...), and so load, checks it
         new._X = np.concatenate([self._X, X_new])
         new._lines = self._lines + [line._replace(at=line.at + len(self._X)) for line in lines]
-        new._data, settings = _Normalized(new._X, new._lines), self._settings
+        settings = self._settings
+        new._look_for_flat_inputs()
         if settings is not None:
-            new._settings = _Settings(settings.x, _Normalized(new._X, new._lines, like=settings.data), settings.trained_on)
+            new._settings = _Settings(settings.x, _Normalized(new._X, new._kept, like=settings.data), settings.trained_on)
         return new
 
     def save(self, path):
@@ -389,7 +393,7 @@ class GP:
             units = SimpleNamespace(**{unit: state[unit] for unit in UNITS})
             if not (all(state[unit].shape == np.shape(getattr(model._data, unit)) and np.isfinite(state[unit]).all() for unit in UNITS) and (units.x_spread > 0).all() and units.y_spread > 0):
                 raise ValueError("units that no data have")
-            model._settings = _Settings(model.hyperparameters, _Normalized(model._X, model._lines, like=units), int(about["trained_on"]))
+            model._settings = _Settings(model.hyperparameters, _Normalized(model._X, model._kept, like=units), int(about["trained_on"]))
         return model
 
     def __getstate__(self):                             # pickle and copy.deepcopy; the matrix, its lock and the C++ objects cannot be copied
@@ -398,15 +402,24 @@ class GP:
 
     def __setstate__(self, state):
         self.__dict__.update(state)
-        self._data = _Normalized(self._X, self._lines)
+        self._data = _Normalized(self._X, self._kept)
         if self._settings is not None:
             x, units, trained_on = self._settings
-            self._settings = _Settings(x, _Normalized(self._X, self._lines, like=SimpleNamespace(**units)), trained_on)
+            self._settings = _Settings(x, _Normalized(self._X, self._kept, like=SimpleNamespace(**units)), trained_on)
 
     def __copy__(self):
         new = object.__new__(type(self))
         new.__dict__.update(self.__dict__)
         return new
+
+    def _look_for_flat_inputs(self):
+        """
+        ``_flat``: the inputs along which every slope is exactly 0. ``_kept``: the data without those zeros, which training and predictions use. The zeros have said what they can, and there is
+        one noise for all numbers: perfect ones would tell it that there is none, whatever the others look like.
+        """
+        self._flat = [] if self._options["isotropic"] else _flat_inputs(self._X, self._lines)
+        self._kept = _without_zeros(self._lines, self._flat) if self._flat else self._lines
+        self._data = _Normalized(self._X, self._kept)
 
     @property
     def _bounds(self):
@@ -420,11 +433,11 @@ class GP:
         make = lambda d: Likelihood(d.observations, d.y, known_noise=d.known_noise, **self._options)
         if count < 3:
             return make(data)
-        parts = groups.blocks(*groups.split(self._X, self._lines, count))
+        parts = groups.blocks(*groups.split(self._X, self._kept, count))
         made = groups.GroupedLikelihood([])
         try:
             for weight, points in parts:
-                made.add(weight, make(_Normalized(self._X[points], groups.lines_at(self._lines, points, len(self._X)), like=data)))
+                made.add(weight, make(_Normalized(self._X[points], groups.lines_at(self._kept, points, len(self._X)), like=data)))
         except BaseException:                           # out of memory or Ctrl-C halfway: give back what was made
             made.close()
             raise
@@ -460,6 +473,8 @@ class GP:
         """
         if options.get("n_restart_optimizer", 1) < 1:
             raise ValueError("training needs at least one start (n_restart_optimizer)")
+        if self._flat:
+            return self._fit_with_flat_inputs(points_per_group, options)
         data = self._data
         options.setdefault("start_noise", START_NOISE)
         if options.get("x0") is not None:
@@ -489,6 +504,33 @@ class GP:
         if failed:
             raise np.linalg.LinAlgError("training failed: the covariance matrix could not be factorized where it ended")
         self._settings = _Settings(np.array(x), data, len(self._X))
+        return self
+
+    def _fit_with_flat_inputs(self, points_per_group, options):
+        """
+        Train without the inputs whose slopes are all 0, and with them; they stay only if the data are then clearly more likely. A function can be flat at every run and still change with an
+        input: in steps, or only where nobody has looked. In the first case the values say so.
+        """
+        x0 = None if options.get("x0") is None else self._converted(options["x0"], self._data)
+        d, on = self._X.shape[1], [i for i in range(self._X.shape[1]) if i not in self._flat]
+        whole = copy(self)
+        whole._flat, whole._settings = [], None
+        ends = [(whole.fit(points_per_group, **{**options, "x0": x0}), 0.0)]
+        if on:
+            part = GP(self._X[:, on], [line._replace(along=[v[..., on] for v in line.along]) for line in self._kept], **self._options)
+            part._exact = self._exact
+            ends.append((part.fit(points_per_group, **{**options, "x0": None if x0 is None else np.r_[x0[on], x0[-2:]]}), -BACK * len(self._flat)))
+        values = []
+        for model, bonus in ends:
+            likelihood = model._likelihood()
+            values.append(likelihood.evaluate(model.hyperparameters, False).value + bonus)
+            likelihood.close()
+        x = ends[0][0].hyperparameters
+        if len(ends) == 2 and values[1] <= values[0]:
+            x[:d] = OFF
+            x[on] = part.hyperparameters[:-2] + np.log10(self._data.x_spread[on] / part._data.x_spread)        # the same but where two points differ in the others alone
+            x[-2:] = part.hyperparameters[-2:]
+        self._settings = _Settings(x, self._data, len(self._X))
         return self
 
     @blas_limited
@@ -574,7 +616,8 @@ class GP:
     @property
     def length_scales(self):
         settings = self._trained()
-        return settings.data.x_spread / 10 ** settings.x[:-2]
+        with np.errstate(over="ignore"):
+            return np.where(settings.x[:-2] <= OFF, np.inf, settings.data.x_spread / 10 ** np.maximum(settings.x[:-2], OFF))
 
     @property
     def signal(self):
@@ -599,16 +642,68 @@ class GP:
         width = [max(len(kind[k]) for kind in kinds) for k in range(3)]
         listed = "".join(f"  {a:{width[0]}s}   {b:>{width[1]}s} at {c:{width[2]}s}   {d}".rstrip() + "\n" for a, b, c, d in kinds)
         text = (f"GP, {kernel if kernel == 'SE' else f'Matern {2 * p + 1}/2'} kernel: {count(d, 'input')}, "
-                f"{count(n, 'point')}, {count(len(self._data.y), 'observation')}\n\n{listed}")
+                f"{count(n, 'point')}, {count(sum(len(line.y) for line in self._lines), 'observation')}\n\n{listed}")
         if self._settings is None:
             return text + "\n  not trained yet: call fit()"
         limit = ["     (at the limit of the search)" if at else "" for at in (self.hyperparameters <= self._bounds[:, 0]) | (self.hyperparameters >= self._bounds[:, 1])]
         text += "\n  input   length scale   range of the data\n"
         for i, (scale, width) in enumerate(zip(self.length_scales, np.ptp(self._X, axis=0))):
-            text += f"  {i + 1:4d}   {_short(scale):>11s}   {_short(width):>14s}{limit[min(i, len(limit) - 3)]}\n"
+            note = limit[min(i, len(limit) - 3)]
+            if np.isinf(scale):
+                note = "     (does nothing: every slope along it is 0)"
+            elif i in self._flat:
+                note += "     (every slope along it is 0, but the values change with it)"
+            text += f"  {i + 1:4d}   {'-' if np.isinf(scale) else _short(scale):>11s}   {_short(width):>14s}{note}\n"
         text += f"\n  signal         {_short(self.signal)}{limit[-2]}\n  fitted noise   {_short(self.fitted_noise)}{limit[-1]}"
         since = n - self._settings.trained_on
         return text + (f"\n\n  {count(since, 'point')} added since these settings were chosen" if since else "")
+
+
+def _along_axis(line, inputs):
+    """For every direction (rows) and every number (columns) of a line: which inputs the direction has, as a table of yes and no with one more axis."""
+    return np.array([np.broadcast_to(v, (len(line.y), inputs)) != 0 for v in line.along]).reshape(len(line.along), len(line.y), inputs)
+
+
+def _flat_inputs(X, lines):
+    """
+    The inputs that do nothing as far as their slopes say: measured along that input alone at two different places of it or more, and every derivative with a direction that has no other
+    inputs than these is exactly 0. (One slope of 0 can be a hilltop. A direction that mixes them with others says nothing about them.)
+    """
+    d, asked, places, moves = X.shape[1], [line for line in lines if line.along], [[] for _ in range(X.shape[1])], np.zeros(X.shape[1], dtype=bool)
+    for line in asked:
+        has = _along_axis(line, d)
+        single = has & (has.sum(axis=2, keepdims=True) == 1)
+        moves |= (single.any(axis=0) & (line.y != 0)[:, None]).any(axis=0)
+        if len(line.along) == 1:
+            for i in np.flatnonzero(single[0].any(axis=0)):
+                places[i].append(X[line.at[single[0][:, i]], i])
+    flat = ~moves & np.array([len(np.unique(np.concatenate(found))) > 1 if found else False for found in places])
+    while flat.any():                                   # a direction within the flat ones along which something changes: then one of its inputs is not flat
+        wrong = np.zeros(d, dtype=bool)
+        for line in asked:
+            has = _along_axis(line, d)
+            inside = ~(has & ~flat).any(axis=2) & (line.y != 0)
+            wrong |= (has & inside[:, :, None]).any(axis=(0, 1))
+        if not (wrong & flat).any():
+            break
+        flat &= ~wrong
+    return [int(i) for i in np.flatnonzero(flat)]
+
+
+def _without_zeros(lines, flat):
+    """The lines without the derivatives along flat inputs, which are all 0."""
+    kept = []
+    for line in lines:
+        if line.along:
+            d = line.along[0].shape[-1]
+            other = np.ones(d, dtype=bool)
+            other[flat] = False
+            use = (_along_axis(line, d) & other).any(axis=2).all(axis=0)
+            line = line._replace(y=line.y[use], along=[v if v.ndim == 1 else v[use] for v in line.along], at=line.at[use], noise=line.noise[use])
+            if not use.any():
+                continue
+        kept.append(line)
+    return kept
 
 
 def _points(X, what, inputs=None):

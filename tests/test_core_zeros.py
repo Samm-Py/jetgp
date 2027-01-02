@@ -1,0 +1,108 @@
+"""Inputs along which every slope is exactly 0: GP leaves them out, unless the values change with them. Needs the compiled part (python -m jetgp.core.build); skipped without it."""
+import pickle
+
+import numpy as np
+import pytest
+
+pytest.importorskip("jetgp.core._core", reason="jetgp.core is not built: python -m jetgp.core.build", exc_type=ImportError)
+from jetgp.active_learning import Observations, Posterior  # noqa: E402
+from jetgp.core import GP, Data, gradient, hessian  # noqa: E402
+
+rng = np.random.default_rng(0)
+LOW, WIDTH = np.array([-5.0, 100.0, 1e-3]), np.array([15.0, 800.0, 2e-3])              # three inputs in different units; the last one does nothing
+E = np.eye(3)
+
+
+def f(X):
+    U = (X - LOW) / WIDTH
+    return 50 * np.sin(5 * U[:, 0]) * np.exp(-U[:, 1])
+
+
+def G(X):
+    U = (X - LOW) / WIDTH
+    return np.column_stack([250 * np.cos(5 * U[:, 0]) * np.exp(-U[:, 1]), -f(X), 0 * f(X)]) / WIDTH
+
+
+def points(n, seed):
+    return LOW + WIDTH * np.random.default_rng(seed).random((n, 3))
+
+
+X, Z = points(12, 1), points(300, 2)
+
+
+def noisy(G, share=0.02):
+    """With noise wherever there is a slope at all, as a solver has it."""
+    return np.where(G == 0, 0, G + share * np.abs(G).max(axis=0) * np.random.default_rng(3).normal(size=G.shape))
+
+
+def error(model, truth=f):
+    return np.sqrt(np.mean((model.predict(Z).mean - truth(Z)) ** 2)) / truth(Z).std()
+
+
+def test_an_input_that_does_nothing():
+    y = f(X) + np.random.default_rng(4).normal(size=12)
+    model, without = GP(X, [Data(y), *gradient(noisy(G(X)))]).fit(), GP(X[:, :2], [Data(y), *gradient(noisy(G(X))[:, :2])]).fit()
+    assert np.isinf(model.length_scales[2]) and np.isfinite(model.length_scales[:2]).all() and "(does nothing: every slope along it is 0)" in repr(model) and "slopes   36 at 12 points" in repr(model)
+    np.testing.assert_allclose(model.predict(Z).mean, without.predict(Z[:, :2]).mean, rtol=1e-9)
+    np.testing.assert_allclose(model.length_scales[:2], without.length_scales, rtol=1e-9)
+    assert model.fitted_noise > 0.1                                     # perfect zeros do not say that there is no noise
+    p = model.predict(Z, along=[E[2]], variance=True)
+    assert not p.mean.any() and not p.variance.any()
+    assert np.array_equal(model.predict(Z).mean, model.predict(Z + [0, 0, 1e6]).mean)
+
+
+def test_an_input_that_matters_in_steps():
+    """Flat at every run, but the values change with it."""
+    stairs = lambda X: f(X) + 30 * np.floor(3 * (X[:, 2] - LOW[2]) / WIDTH[2])
+    X = points(25, 5)
+    model = GP(X, [Data(stairs(X), noise=0), *gradient(G(X), noise=0)]).fit()
+    assert np.isfinite(model.length_scales).all() and "(every slope along it is 0, but the values change with it)" in repr(model)
+    assert error(model, stairs) < 0.5
+
+
+def test_what_counts_as_doing_nothing():
+    g, flat = G(X), lambda *data: GP(X, [Data(f(X)), *data])._flat
+    assert flat(*gradient(g)) == [2] and flat(*gradient(g)[:2]) == []                # not measured: not known
+    assert flat(Data([0.0], along=[E[2]], at=[3])) == [] and flat(Data([0.0, 0.0], along=[-2 * E[2]], at=[3, 5])) == [2]        # one 0 can be a hilltop
+    assert flat(Data([0.0, 1e-300], along=[E[2]], at=[3, 5])) == []
+    assert flat(Data(np.zeros(12), along=[E[2]]), Data([1.0], along=[E[2], E[2]], at=[0])) == []             # a second derivative says otherwise
+    assert flat(Data(np.zeros(12), along=[E[2]]), Data([1.0], along=[E[0], E[2]], at=[0])) == []
+    tilted = np.array([1.0, 0.0, 1.0])
+    assert flat(Data(np.zeros(12), along=[E[2]]), Data(np.ones(12), along=[tilted])) == [2]                   # it may all come from the first input
+    every = np.zeros(12)
+    assert flat(Data(every, along=[E[1]]), Data(every, along=[E[2]]), Data([1.0], along=[E[1] + E[2]], at=[4])) == []           # but this can only come from the two
+    assert flat(Data(every, along=[np.tile(E[2], (12, 1))])) == [2] and GP(X, [Data(f(X)), *gradient(g)], isotropic=True)._flat == []
+
+
+def test_every_other_way_in():
+    H = np.zeros((12, 3, 3))
+    U = (X - LOW) / WIDTH
+    H[:, 0, 0], H[:, 1, 1], H[:, 0, 1] = -25 * f(X) / WIDTH[0] ** 2, f(X) / WIDTH[1] ** 2, -250 * np.cos(5 * U[:, 0]) * np.exp(-U[:, 1]) / WIDTH[0] / WIDTH[1]
+    H[:, 1, 0] = H[:, 0, 1]
+    data = [Data(f(X), noise=0), *gradient(G(X), noise=0), *hessian(H, noise=0)]
+    for options, how in ((dict(), dict()), (dict(kernel="Matern"), dict()), (dict(), dict(rough_iterations=20)), (dict(), dict(points_per_group=3)), (dict(), dict(n_restart_optimizer=2, seed=7))):
+        model = GP(X, data, **options).fit(**how)
+        assert np.isinf(model.length_scales[2]) and error(model) < 0.05
+    again = model.fit(x0=model.hyperparameters, n_restart_optimizer=1)
+    assert np.isinf(again.length_scales[2]) and error(again) < 0.05
+
+
+def test_all_inputs_flat():
+    """Every slope 0, but not every value the same: steps in all inputs."""
+    steps = lambda X: np.floor(2 * (X[:, 0] - LOW[0]) / WIDTH[0]) + 2 * np.floor(2 * (X[:, 1] - LOW[1]) / WIDTH[1])
+    X = points(30, 6)
+    model = GP(X, [Data(steps(X)), *gradient(np.zeros((30, 3)))]).fit()
+    assert np.isfinite(model.length_scales).all() and error(model, steps) < 0.8
+
+
+def test_kept_grown_and_scored(tmp_path):
+    model = GP(X, [Data(f(X), noise=0), *gradient(G(X), noise=0)]).fit()
+    model.save(tmp_path / "model.npz")
+    for copy in (GP.load(tmp_path / "model.npz"), pickle.loads(pickle.dumps(model))):
+        assert repr(copy) == repr(model) and np.array_equal(copy.predict(Z).mean, model.predict(Z).mean)
+    more = points(3, 8)
+    grown = model.add(more, [Data(f(more), noise=0), Data([0.0, 0.0, 5.0], along=[E[2]], noise=0)])          # now a slope along it that is not 0
+    assert np.isinf(grown.length_scales[2]) and np.isfinite(grown.predict(Z).mean).all() and grown._flat == []
+    assert np.isfinite(grown.fit().length_scales).all()
+    gains = Posterior(model).reference(Z[:50]).imse_reductions([Observations.directional(Z[:1], E[j][None]) for j in range(3)])
+    assert gains[2] == 0 and (gains[:2] > 0).all()                      # a loop that buys slopes never buys this one
