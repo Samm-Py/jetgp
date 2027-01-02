@@ -125,6 +125,14 @@ def test_points_of_which_only_zeros_are_known():
         np.testing.assert_allclose(model.predict(Z).mean, plain.predict(Z).mean, atol=1e-3 * plain.signal)
 
 
+def test_groups_and_points_of_which_only_zeros_are_known():
+    """No group is made of points that have nothing left."""
+    data = [Data(f(X), noise=0), *gradient(G(X), noise=0)]
+    model = GP(X, data).add(points(30, 12), [Data(np.zeros(30), along=[E[2]], noise=0)]).fit(points_per_group=2)
+    assert np.isinf(model.length_scales[2])
+    np.testing.assert_allclose(model.predict(Z).mean, GP(X, data).fit().predict(Z).mean, atol=0.05 * model.signal)
+
+
 def test_exact_values_that_differ_in_it_alone():
     """One input varied at a time, with a step: no model without that input can be right, whatever its likelihood says."""
     step = lambda X: f(X) + 20 * (X[:, 2] > LOW[2] + 0.5 * WIDTH[2])

@@ -436,15 +436,17 @@ class GP:
 
     def _likelihood(self, points_per_group=None):
         """Of all the data, or the sum of small ones that stands for it, if there are at least three groups."""
-        data, count = self._data, 1 if points_per_group is None else round(len(groups.places(self._X)[0]) / points_per_group)
+        data, used = self._data, np.unique(np.concatenate([line.at for line in self._kept]))       # a point of which only zeros were known that are left out has nothing for a group
+        X, lines = (self._X, self._kept) if len(used) == len(self._X) else (self._X[used], groups.lines_at(self._kept, used, len(self._X)))
+        count = 1 if points_per_group is None else round(len(groups.places(X)[0]) / points_per_group)
         make = lambda d: Likelihood(d.observations, d.y, known_noise=d.known_noise, **self._options)
         if count < 3:
             return make(data)
-        parts = groups.blocks(*groups.split(self._X, self._kept, count))
+        parts = groups.blocks(*groups.split(X, lines, count))
         made = groups.GroupedLikelihood([])
         try:
             for weight, points in parts:
-                made.add(weight, make(_Normalized(self._X[points], groups.lines_at(self._kept, points, len(self._X)), like=data)))
+                made.add(weight, make(_Normalized(X[points], groups.lines_at(lines, points, len(X)), like=data)))
         except BaseException:                           # out of memory or Ctrl-C halfway: give back what was made
             made.close()
             raise
