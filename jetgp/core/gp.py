@@ -23,6 +23,7 @@ from jetgp.threads import blas_limited
 # models do, except for the noise, which they keep below 10^-3: here it may explain everything, so that a GP nobody told about its noise can find it
 THETA, THETA_ISOTROPIC, SIGNAL, NOISE = (-2, 1), (-3, 3), (-1, 5), (-16, 0)
 OFF, BACK = -300, 1.0                                   # log10 of theta of an input that does nothing; how much more likely the data must be with it, for each such input, to take it back
+GUESSES = (-1, -0.5, 0, 0.5, 1)                         # and log10 of its theta to begin with, should they want it back
 NOISE_IF_EXACT = (-16, -3)                              # and theirs, if the user says that all the data are exact
 ROUGH_GROUPS = 3                                        # points per group for the short first descents of rough_iterations, as in today's models
 FILE_FORMAT = 1                                         # of GP.save; a change that older versions cannot read makes it 2
@@ -508,28 +509,43 @@ class GP:
 
     def _fit_with_flat_inputs(self, points_per_group, options):
         """
-        Train without the inputs whose slopes are all 0, and with them; they stay only if the data are then clearly more likely. A function can be flat at every run and still change with an
-        input: in steps, or only where nobody has looked. In the first case the values say so.
+        Train without the inputs whose slopes are all 0, and then ask whether the data want them back: a function can be flat at every run and still change with an input, in steps, or only
+        where nobody has looked. In the first case the values say so: from the end without these inputs, a few guesses of their length scale are followed, and they come back if the data are
+        then clearly more likely.
         """
+        d, flat = self._X.shape[1], self._flat
+        on = [i for i in range(d) if i not in flat]
         x0 = None if options.get("x0") is None else self._converted(options["x0"], self._data)
-        d, on = self._X.shape[1], [i for i in range(self._X.shape[1]) if i not in self._flat]
-        whole = copy(self)
-        whole._flat, whole._settings = [], None
-        ends = [(whole.fit(points_per_group, **{**options, "x0": x0}), 0.0)]
-        if on:
-            part = GP(self._X[:, on], [line._replace(along=[v[..., on] for v in line.along]) for line in self._kept], **self._options)
-            part._exact = self._exact
-            ends.append((part.fit(points_per_group, **{**options, "x0": None if x0 is None else np.r_[x0[on], x0[-2:]]}), -BACK * len(self._flat)))
-        values = []
-        for model, bonus in ends:
-            likelihood = model._likelihood()
-            values.append(likelihood.evaluate(model.hyperparameters, False).value + bonus)
+        if not on:                                      # nothing is left without them
+            whole = copy(self)
+            whole._flat, whole._settings = [], None
+            self._settings = _Settings(whole.fit(points_per_group, **{**options, "x0": x0}).hyperparameters, self._data, len(self._X))
+            return self
+        part = GP(self._X[:, on], [line._replace(along=[v[..., on] for v in line.along]) for line in self._kept], **self._options)
+        part._exact = self._exact
+        found = part.fit(points_per_group, **{**options, "x0": None if x0 is None else np.r_[x0[on], x0[-2:]]}).hyperparameters
+        x = np.full(d + 2, float(OFF))
+        x[on] = found[:-2] + np.log10(self._data.x_spread[on] / part._data.x_spread)            # the same but where two points differ in the others alone
+        x[-2:] = found[-2:]
+        likelihood, box = self._likelihood(points_per_group), self._bounds
+
+        def value_and_slope(x):
+            e = likelihood.evaluate(x)
+            return e.value, e.gradient
+        try:
+            best, guesses = likelihood.evaluate(x, False).value, [] if x0 is None else [x0]
+            for theta in GUESSES:
+                for noise in {x[-1], x[-1] if options.get("start_noise", START_NOISE) is None else options.get("start_noise", START_NOISE)}:
+                    guess = x.copy()
+                    guess[flat], guess[-1] = theta, noise
+                    guesses.append(np.clip(guess, *box.T))
+            guesses.sort(key=lambda guess: likelihood.evaluate(guess, False).value)
+            for guess in guesses[:2]:
+                end, value = lbfgs(None, *box.T, x0=guess, n_restart_optimizer=1, func_and_grad=value_and_slope, **{k: v for k, v in options.items() if k in ("maxiter", "ftol", "gtol", "disp", "debug")})
+                if end is not None and value + BACK * len(flat) < best:
+                    best, x = value + BACK * len(flat), end
+        finally:
             likelihood.close()
-        x = ends[0][0].hyperparameters
-        if len(ends) == 2 and values[1] <= values[0]:
-            x[:d] = OFF
-            x[on] = part.hyperparameters[:-2] + np.log10(self._data.x_spread[on] / part._data.x_spread)        # the same but where two points differ in the others alone
-            x[-2:] = part.hyperparameters[-2:]
         self._settings = _Settings(x, self._data, len(self._X))
         return self
 
