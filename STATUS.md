@@ -1,6 +1,6 @@
 # JetGP status
 
-Rewritten 2026-12-31 (the new core is finished for daily use; what is left before the old models go). Condensed on
+Rewritten 2027-01-01 (three changes to the new core are built and wait for their sealed tests). Condensed on
 12-19 from 1184 lines (the long form is `git show 78596be:STATUS.md`); every session summary and decision is in the design records named
 below. Rewrite this file in place: session history goes to the design records, not here. The
 to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
@@ -35,20 +35,22 @@ to-do list lives here and in the study READMEs, not in GitHub issues (12-11).
 
 ## Next
 
-1. **The new core, `jetgp.core`** (Sammie's idea; on Sparrow instead of otilib). **The plan, the 29 decisions, what was measured and where to continue: `/root/Research/jetgp_sparrow_backend/PLAN.md`.**
+1. **The new core, `jetgp.core`** (Sammie's idea; on Sparrow instead of otilib). **The plan, the 36 decisions, what was measured and where to continue: `/root/Research/jetgp_sparrow_backend/PLAN.md`.**
    `from jetgp.core import GP, Data, gradient, hessian, main_terms`: one GP on values and derivatives along any directions (SE, Matern, orders up to 6), CPU and GPU from one source, everything in the units of the data;
    `fit`, `predict`, `add`; active learning accepts it (`Posterior(model)`). Against today's models: the same trainings 1.4 to 9 times faster, predictions with variances 20 to 50 times, memory 7 to 20 times smaller. On this laptop's GPU a training step is slower than on the CPU.
    Since 12-31 on main: it finds noise nobody told it about, and `noise=0` says that data are exact (#180); scoring many candidates 4 to 30 times faster (#178); thread numbers that fit clusters (#177, #183); training in groups no longer fills the card (#179).
    Since the evening of 12-31: active learning on a `GP` without otilib (#184); no warning with SciPy 1.18 (#185); the thread limit never raises a user's number (#186); `predict(covariance=True)` (#187); a MemoryError that says how much was asked for (#188);
    `jetgp.core` leaves a quarter of the CPUs, at most 4, to other programs (#189); `tests/` starts 11 s sooner (#190). Not tried on a real cluster or on macOS.
+   Since 01-01: a trained model in one file, `model.save` and `GP.load` (#197). Open: #200, training no longer fails with 50 inputs or more.
+   **On local branches, in this order:** (a) exact zeros, `feat/exact-zeros`: an input along which every slope is exactly 0 is left out, unless the values ask for it; its sealed test is running. (b) `kernel="spectral mixture"`, `feat/spectral-mixture`, for functions that repeat (Sammie's idea): built and reviewed;
+   after the merges, marks and a sealed test. (c) The limit on the length scale, item 2. (d) Directions that matter, found from the gradients (Sammie's question; `active_directions/README.md` beside PLAN.md).
    **Built, and failed on held-out functions; a second look on another day (agreed 12-31):** one fitted noise per order of derivative (`feat/core-noise-per-kind`, 2 of 7 marks missed) and a search for the noise that starts at 10% of the spread (`perf/noise-start`, 4 missed), both on local branches.
    Until then: `noise=0` for exact data, `noise=` for known noise.
-   **The docs are being rewritten around `GP`** (docs_wren): Installation is on main (#192), Your Data's exact examples with `noise=0` is #193; still local and not reviewed: a page for users of the old models, Training with Noisy Data, Good to Know, a chain of examples with cycling, the front page. The Kernels page waits.
-   These pages are not online yet.
-   **The way from here (Decisions 20 to 23): no wrappers; the five old models are deleted later in one go**, with a tag that the front page points to, for WDEGP and for code from the paper. SDEGP lives on in `fit` (`rough_iterations=20` first, `points_per_group` for problems too big for all the data); RQ goes.
-   What is left before that day: `docs/OLD_MODELS_CHECKLIST.md` beside PLAN.md (Sammie's decisions first: the periodic kernel, the tag). After it: the shopping list (items 2 and 3), the spectral mixture kernel, a team of experts (one GP per part of the domain).
+   **The docs are being rewritten around `GP`** (docs_wren, with Sammie): Installation, Your Data, Predictions, the page for users of the old models, One Slope per Run, Good to Know and the API page are on main; the front page and "Where Should I Run Next?" are in review. None is online yet. Benchmarks are rerun once (a) to (c) are settled.
+   **The way from here (Decisions 20 to 23): no wrappers; the five old models are deleted later in one go**, tagged **v1.0.0** (the paper names v0.0.1; the new core is version 2), which the front page points to. The periodic kernel goes with them; the spectral mixture takes its place. SDEGP lives on in `fit` (`rough_iterations=20` first, `points_per_group` for problems too big for all the data); RQ goes.
+   What is left before that day: `docs/OLD_MODELS_CHECKLIST.md` beside PLAN.md (the decisions are made). After it: the shopping list (items 2 and 3), then streaming data and a team of experts (one GP per part of the domain) as one topic.
    **Before working on an item below that concerns the old code (Open 1 and 4, most of Speed, WDEGP, SDEGP), ask whether it is worth it: that code is going away.**
-2. **The cap on the length scale, a small study of its own**, next after the core (Sammie, 12-30 and 12-31; it opens Open item 8; draft marks, not agreed: `length_scale_limit/DRAFT.md` beside PLAN.md). `kernel_funcs.py`, bounds (-2, 1) for every model and kernel (normalized data, anisotropic), keeps a GP from switching off an input that does nothing.
+2. **The cap on the length scale, a small study of its own**, (Sammie; it opens Open item 8). **Its sealed test on 01-01 missed one mark of seven** (with idle inputs clearly better 2.5 times as often as clearly worse, 3 was asked; the shopping-list loop got 0.37 of the error): `length_scale_limit/MARKS.md` beside PLAN.md. Again on top of the exact zeros, with new functions. `kernel_funcs.py`, bounds (-2, 1) for every model and kernel (normalized data, anisotropic), keeps a GP from switching off an input that does nothing.
    With the bound at -4 and the same data, the error with 6 idle inputs fell to 0.57 (values only) and 0.61 (gradients, 4 points per input) of today's; with none it did not change. Exploratory: SE, DEGP, no noise, functions made for the question. First the marks, with Sammie; what to cover:
    `/root/Research/jetgp_derivative_worth/climbing_loop/NOTES.md`, last section.
 3. **The shopping-list loop in JetGP** (Sammie's idea, 12-29): which points to run and which derivatives to buy in each batch, at known prices. **Its held-out test passed on 12-30** (see "What is a derivative worth?"). After the Sparrow core and the cap study (Sammie, 12-30): `select_greedy` plus prices and a budget.
